@@ -29,7 +29,7 @@ footer {
   height: 1.6em;
 }
 .footer-tagline {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--white-a50);
   font-weight: 300;
   max-width: 280px;
@@ -37,7 +37,7 @@ footer {
 }
 .footer-links-group h3,
 .footer-links-group h4 {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -46,7 +46,7 @@ footer {
 }
 .footer-links-group a {
   display: block;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--white-a50);
   text-decoration: none;
   margin-bottom: 0.6rem;
@@ -65,8 +65,8 @@ footer {
   gap: 1rem;
 }
 .footer-copy {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.75rem;
+  color: var(--white-a70);
   font-weight: 300;
 }
 .footer-legal {
@@ -74,8 +74,8 @@ footer {
   gap: 1.5rem;
 }
 .footer-legal a {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.75rem;
+  color: var(--white-a70);
   text-decoration: none;
   transition: color 0.3s;
 }

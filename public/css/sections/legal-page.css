@@ -11,7 +11,7 @@
   max-width: 900px;
 }
 .legal-title {
-  font-family: var(--font-display);
+  font-family: var(--serif);
   font-size: 3rem;
   margin-bottom: 1rem;
   color: var(--text-dark);
@@ -25,7 +25,7 @@
   line-height: 1.8;
 }
 .legal-body h2 {
-  font-family: var(--font-display);
+  font-family: var(--serif);
   font-size: 1.8rem;
   margin: 2.5rem 0 1rem;
   color: var(--navy-mid);
@@ -54,7 +54,7 @@
 .legal-callout {
   margin-top: 2.5rem;
   padding: 1.5rem;
-  background: rgba(197, 165, 90, 0.1);
+  background: var(--gold-a12);
   border-left: 3px solid var(--gold);
 }
 .legal-callout-lead {

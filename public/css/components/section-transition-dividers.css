@@ -21,7 +21,7 @@
   background: linear-gradient(
     to right,
     transparent,
-    rgba(197, 165, 90, 0.45),
+    var(--gold-a40),
     transparent
   );
 }

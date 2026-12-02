@@ -9,7 +9,7 @@
   color: var(--gold);
 }
 .page-hero h1 {
-  font-family: var(--font-display);
+  font-family: var(--serif);
   font-size: clamp(2.5rem, 4vw, 3.5rem);
   color: var(--white);
   line-height: 1.25;

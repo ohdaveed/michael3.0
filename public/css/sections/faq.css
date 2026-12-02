@@ -27,7 +27,6 @@
   color: var(--text-dark);
   background: var(--cream-light);
   border: 1px solid var(--gold-a25);
-  border-radius: 4px;
   transition: all 0.3s ease;
 }
 .faq-search-wrapper input:focus {

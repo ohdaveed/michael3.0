@@ -34,7 +34,7 @@
 .wte-callout {
   margin: 2rem 0;
   padding: 1.5rem;
-  background: rgba(197, 165, 90, 0.1);
+  background: var(--gold-a12);
   border-left: 3px solid var(--gold);
 }
 .wte-callout p {

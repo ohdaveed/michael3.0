@@ -128,7 +128,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--stone);
 }
 .calc-error {

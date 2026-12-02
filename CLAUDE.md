@@ -108,6 +108,10 @@ Things that break silently if only one side is changed:
 - `docs/audit/`, `docs/hours/` (+ `scripts/hours/calculate_hours.py`) — a past multi-agent site audit and billable-hours reporting.
 - `README.md` — human-facing setup: local dev, Tally/Calendly/GA4 configuration, Bluehost FTP one-time setup, launch checklist.
 
+## Design system
+
+Read `DESIGN.md` before changing any UI, CSS, or layout. It documents the site's actual color tokens, typography scale, spacing/shape rules, components, breakpoints, and open style inconsistencies.
+
 ## Content/copy QA
 
 For any content or copy edits to the marketing/legal pages, the `lehr-law-copy-qa` skill (`.claude/skills/lehr-law-copy-qa/SKILL.md`, mirrored at `.cursor/skills/lehr-law-copy-qa/SKILL.md`) defines this site's voice/tone rules, attorney-advertising constraints, and a review checklist (placeholders, link validity, cross-page consistency of phone/address/price/hours, HTML entity escaping). Read it before editing visible copy — it documents things like: don't add testimonials or `aggregateRating` schema without substantiation, keep results-page case studies anonymized, and get lawyer approval before substantive edits to the privacy/disclaimer/attorney-advertising trio.

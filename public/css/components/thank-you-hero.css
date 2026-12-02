@@ -8,7 +8,7 @@
   color: var(--gold);
 }
 .thank-you-hero h1 {
-  font-family: var(--font-display);
+  font-family: var(--serif);
   font-size: clamp(2.25rem, 4vw, 3.25rem);
   color: var(--white);
   margin-bottom: 1.25rem;
@@ -31,7 +31,7 @@
   margin: 0 auto 2rem;
   font-size: 1rem;
   line-height: 1.7;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--white-a65);
 }
 .thank-you-actions {
   display: flex;
@@ -69,9 +69,8 @@
 }
 .booking-widget {
   border: 1px solid var(--gold-a20);
-  border-radius: 4px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 8px var(--black-a05);
   padding: 3rem 2rem;
   text-align: center;
   background: var(--white);
@@ -90,7 +89,6 @@
   color: var(--navy);
   background: var(--gold);
   border: 2px solid var(--gold);
-  border-radius: 4px;
   text-decoration: none;
   transition: all 0.3s ease;
   cursor: pointer;
@@ -99,7 +97,7 @@
   background: var(--gold-light);
   border-color: var(--gold-light);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(197, 165, 90, 0.3);
+  box-shadow: 0 4px 12px var(--gold-a30);
 }
 .booking-trust {
   list-style: none;
@@ -111,7 +109,7 @@
   padding: 0;
 }
 .booking-trust li {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--stone);
   letter-spacing: 0.03em;
 }

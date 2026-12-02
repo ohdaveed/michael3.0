@@ -10,11 +10,7 @@
   inset: 0;
   background:
     var(--grain),
-    radial-gradient(
-      ellipse at 80% 50%,
-      rgba(197, 165, 90, 0.04),
-      transparent 60%
-    );
+    radial-gradient(ellipse at 80% 50%, var(--gold-a05), transparent 60%);
   background-size:
     240px 240px,
     auto;
@@ -89,7 +85,7 @@
   margin-bottom: 0.85rem;
 }
 .practice-card p {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   line-height: 1.7;
   color: var(--white-a50);
   font-weight: 300;
