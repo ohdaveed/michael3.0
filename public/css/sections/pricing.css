@@ -95,7 +95,7 @@
   justify-content: space-between;
   align-items: center;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(197, 165, 90, 0.1);
+  border-bottom: 1px solid var(--gold-a12);
   font-size: 0.95rem;
 }
 .pricing-item span:first-child {
@@ -112,28 +112,4 @@
   color: var(--stone);
   font-style: italic;
   margin-bottom: 2rem;
-}
-.btn-secondary-dark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  color: var(--navy);
-  padding: 0.9rem 2rem;
-  font-family: var(--sans);
-  font-size: 0.85rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-  border: 1px solid var(--navy);
-  cursor: pointer;
-  transition: all 0.35s ease;
-}
-.btn-secondary-dark:hover {
-  background: var(--navy);
-  color: var(--white);
-}
-.btn-secondary-dark:active {
-  transform: scale(0.96);
 }

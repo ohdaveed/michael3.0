@@ -34,8 +34,7 @@
   .footer-top,
   .quiz-option-btn[data-answer="no"],
   .quiz-result-view.quiz-result--urgent,
-  .result-card,
-  .results-highlights .btn-secondary-dark {
+  .result-card {
     border-color: var(--white-a55);
   }
   .quiz-question-area {

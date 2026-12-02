@@ -27,7 +27,7 @@
 }
 .funding-progress-track {
   height: 4px;
-  background: rgba(11, 29, 51, 0.08);
+  background: var(--navy-a10);
   overflow: hidden;
 }
 .funding-progress-fill {
@@ -37,7 +37,7 @@
   width: 0%;
 }
 .funding-progress-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--stone);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -105,7 +105,7 @@
   line-height: 1.6;
   max-width: 420px;
 }
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .funding-checklist-widget {
     padding: 2rem 1.5rem;
   }

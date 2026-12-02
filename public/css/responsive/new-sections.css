@@ -9,7 +9,7 @@
   .case-detail {
     padding: 1.25rem 0;
     border-right: none;
-    border-bottom: 1px solid rgba(11, 29, 51, 0.1);
+    border-bottom: 1px solid var(--navy-a10);
   }
   .case-detail + .case-detail {
     padding-left: 0;
@@ -59,7 +59,7 @@
 @media (max-width: 480px) {
   .results-disclaimer p {
     text-align: left;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
   }
   .case-card {
     padding: 2rem 1.25rem;
@@ -76,7 +76,8 @@
     flex-direction: column;
   }
   .next-steps-actions .btn-primary,
-  .next-steps-actions .btn-secondary {
+  .next-steps-actions .btn-secondary,
+  .next-steps-actions .btn-secondary-dark {
     justify-content: center;
     width: 100%;
   }

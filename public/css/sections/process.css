@@ -109,14 +109,14 @@
   margin-top: 1.5rem;
 }
 .btn-text {
-  font-size: 0.9rem;
-  color: var(--gold);
+  font-size: 0.95rem;
+  color: var(--gold-text);
   text-decoration: none;
   font-weight: 500;
   transition: color 0.3s;
 }
 .btn-text:hover {
-  color: var(--gold-light);
+  color: var(--navy-mid);
 }
 .process-cta {
   text-align: center;

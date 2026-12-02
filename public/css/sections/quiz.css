@@ -59,7 +59,7 @@
   width: 0%;
 }
 .quiz-progress-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.4);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -89,7 +89,7 @@
   min-width: 120px;
   padding: 0.9rem 2rem;
   font-family: var(--sans);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -144,7 +144,7 @@
   margin-bottom: 0.5rem;
 }
 .quiz-result-score-label {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.45);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -176,7 +176,7 @@
   border: none;
   color: rgba(255, 255, 255, 0.35);
   font-family: var(--sans);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   cursor: pointer;
   letter-spacing: 0.04em;
   padding: 0.5rem;

@@ -38,7 +38,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--white-a50);
   cursor: pointer;
   transition: all 0.35s ease;
 }
@@ -48,4 +48,47 @@
 }
 .btn-secondary:active {
   transform: scale(0.96);
+}
+.btn-secondary-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  color: var(--navy);
+  padding: 0.9rem 2rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid var(--navy);
+  cursor: pointer;
+  transition: all 0.35s ease;
+}
+.btn-secondary-dark:hover {
+  background: var(--navy);
+  color: var(--white);
+}
+.btn-secondary-dark:active {
+  transform: scale(0.96);
+}
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-secondary-dark:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn-primary:disabled:hover {
+  background: var(--gold);
+}
+.btn-secondary:disabled:hover {
+  border-color: var(--white-a50);
+  color: var(--white);
+}
+.btn-secondary-dark:disabled:hover {
+  background: transparent;
+  color: var(--navy);
 }

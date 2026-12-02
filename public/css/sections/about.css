@@ -75,7 +75,7 @@
   /* Reset the <dd> user-agent margin-inline-start now that .about-stats
      uses <dl>/<dt>/<dd> for semantics. */
   margin-left: 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--stone);
   text-transform: uppercase;
   letter-spacing: 0.06em;
