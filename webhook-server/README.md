@@ -57,6 +57,8 @@ TALLY_FORM_ID         ob17lb
 DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
 LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 BOOKING_URL           (optional — defaults to the Calendly consultation page)
+INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
+INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 ```
 
 **Lead acknowledgment email.** When `LEAD_ACK_ENABLED=true`, every valid
@@ -70,6 +72,19 @@ it goes in front of prospects — flip the variable on in Railway once he
 signs off. Rejected payloads (unknown form, bad `form_source`) never get
 an acknowledgment, and a failed acknowledgment send never blocks Michael's
 own notification.
+
+**Intake questionnaire invitation.** When both `INTAKE_INVITE_ENABLED=true`
+and `INTAKE_FORM_URL` are set, moving a Client Pipeline item to `Consult
+Held` emails the client a link to the Jotform questionnaire, pre-filled with
+their name, email, and phone (`lib/intake-invite.js`). Michael's stage change
+is the approval step; the lead acknowledgment tells people to hold off on
+confidential details until he asks. Michael still gets a notification either
+way. With the flag off, or when the item has no email, he gets the original
+"send the questionnaire manually" reminder. The pre-fill parameter names in
+`PREFILL_PARAMS` must match the unique names set on the form's first-page
+fields in Jotform. The link carries personal details, so it is only ever put
+in the email to that client and is never logged. It ships **disabled** until
+Michael approves the copy.
 
 (The `GRAPH_*`/`SHAREPOINT_*` variables that power both the SharePoint sync
 and email sending are set up in the "SharePoint Client Pipeline sync"
