@@ -174,6 +174,12 @@ Read this file and [tokens.css](public/css/base/tokens.css) before editing or cr
 
 ---
 
+## Conventions for type sizes and alpha colors
+
+- **Small and body text** uses `0.75rem` / `0.85rem` / `0.95rem` / `1rem`. Do not introduce in-between sizes such as `0.8rem`, `0.875rem` or `0.92rem`. Larger display and heading sizes (`1.05rem`–`4rem`) are intentionally varied.
+- **Text and border alphas** on dark surfaces use the `--white-a*` and `--gold-a*` tokens. Muted text on navy should be at least `--white-a50`; lower alphas fail contrast.
+- **Raw `rgba()` is acceptable only for one-off overlays and shadows**: frosted nav and subnav glass, hero scrims, `0 … rgba(0, 0, 0, …)` shadows, and the light-gold (`212, 186, 120`) quiz highlights. Do not add tokens for these.
+
 ## Open questions
 
-1. **Near-duplicate font sizes and alpha colors:** Body copy mixes `0.92rem`, `0.95rem`, and `1rem`; small text mixes `0.72rem`–`0.88rem` across 8 steps; ~35 raw `rgba()` values sit within `0.02`–`0.05` of existing tokens (e.g., `rgba(197, 165, 90, 0.28)` vs `--gold-a30`, `rgba(255, 255, 255, 0.72)` vs `--white-a70`). _Suggested fix:_ Standardize on `0.75rem` / `0.85rem` / `0.95rem` / `1rem` and add `--navy-a10` (`rgba(11, 29, 51, 0.1)`) for light-surface navy dividers.
+None.
