@@ -60,7 +60,7 @@
 }
 .quiz-progress-label {
   font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--white-a50);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   margin-bottom: 2rem;
@@ -95,7 +95,7 @@
   text-transform: uppercase;
   cursor: pointer;
   transition: all 0.3s ease;
-  border: 1px solid rgba(197, 165, 90, 0.35);
+  border: 1px solid var(--gold-a40);
   background: transparent;
   color: rgba(255, 255, 255, 0.8);
 }
@@ -145,7 +145,7 @@
 }
 .quiz-result-score-label {
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--white-a50);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 1.5rem;
@@ -174,7 +174,7 @@
 .quiz-retake-btn {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--white-a50);
   font-family: var(--sans);
   font-size: 0.85rem;
   cursor: pointer;
