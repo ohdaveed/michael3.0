@@ -99,11 +99,11 @@
           },
         },
         {
-          element: ".process-cta",
+          element: ".cta-banner",
           popover: {
             title: "Begin Your Plan Today",
             description:
-              "Ready to take the first step? Send Michael a message to schedule your free consultation.",
+              "Ready to take the first step? Book your free consultation with Michael.",
             side: "top",
             align: "center",
           },
