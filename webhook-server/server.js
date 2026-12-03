@@ -501,12 +501,17 @@ function createApp({
       const body = parsed.data;
       eventType = body.event;
       const payload = body.payload;
-      const invitee = payload.invitee || {};
-      // payload.event is either the expanded object or the scheduled-event
-      // URI string (see lib/schemas.js). Only the object form carries the
-      // fields below; the string degrades to the same defaults as before.
+      // Two payload shapes reach this handler (see lib/schemas.js). In the
+      // older, enriched one the invitee sits under payload.invitee and
+      // payload.event is the expanded scheduled event. In Calendly's current
+      // v2 delivery, payload IS the invitee (name, email and cancellation at
+      // its top level), payload.event is only the scheduled-event URI, and
+      // the event details are in payload.scheduled_event.
+      const invitee = payload.invitee || payload;
       const event =
-        payload.event && typeof payload.event === "object" ? payload.event : {};
+        payload.event && typeof payload.event === "object"
+          ? payload.event
+          : payload.scheduled_event || {};
       // The invitee's own URI is the stable idempotency key — present and
       // unchanged across both invitee.created and invitee.canceled for the
       // same booking.

@@ -93,6 +93,15 @@ const calendlyWebhookSchema = z.looseObject({
           }),
         ])
         .optional(),
+      // Calendly's v2 invitee.* delivery: the scheduled event's details,
+      // alongside the bare URI in `event`.
+      scheduled_event: z
+        .looseObject({
+          name: z.string().optional(),
+          start_time: z.string().optional(),
+          end_time: z.string().optional(),
+        })
+        .optional(),
       questions_and_answers: z
         .array(
           z.looseObject({
