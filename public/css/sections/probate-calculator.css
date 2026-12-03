@@ -67,6 +67,11 @@
   font-weight: 400;
   min-width: 0;
 }
+/* The default placeholder grey on cream measures under 4.5:1. */
+.calc-field::placeholder {
+  color: var(--stone);
+  opacity: 1;
+}
 .calc-go-btn {
   flex-shrink: 0;
   align-self: flex-end;

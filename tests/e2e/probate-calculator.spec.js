@@ -13,9 +13,10 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#calcProbateCost")).toHaveText(
       "$38,000 minimum",
     );
-    await expect(page.locator("#calcSavings")).toHaveText("$35,505 minimum");
+    await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
+    // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
-      "Your family could avoid at least $35,505 in statutory fees → Book a Free Consultation",
+      "See how a funded trust could help → Book a Free Consultation (opens in a new tab)",
     );
   });
 
@@ -43,5 +44,19 @@ test.describe("Probate cost calculator", () => {
 
     await expect(page.locator("#estateValueInput")).toHaveValue("1000000");
     await expect(page.locator("#calcSliderValue")).toHaveText("$1,000,000");
+  });
+
+  test("rejects a value above the field's maximum", async ({ page }) => {
+    await page.goto("/index.html");
+
+    await page.locator("#estateValueInput").fill("99999999");
+    // Beyond the slider's range, its label says so instead of misreporting.
+    await expect(page.locator("#calcSliderValue")).toHaveText("$5,000,000+");
+    await page.locator("#calcGoBtn").click();
+
+    await expect(page.locator(".calc-error")).toHaveText(
+      "Please enter a value up to $50,000,000. For larger estates, talk with Michael directly.",
+    );
+    await expect(page.locator("#calcOutput")).toBeHidden();
   });
 });

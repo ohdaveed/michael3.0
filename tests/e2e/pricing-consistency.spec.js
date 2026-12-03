@@ -35,7 +35,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     // Statutory fee on $800,000 is $38,000 (Probate Code §10810).
     const savings = (38000 - toNumber(price)).toLocaleString("en-US");
     await expect(page.locator("#calcSavings")).toHaveText(
-      `$${savings} minimum`,
+      `$${savings} estimated`,
     );
   });
 

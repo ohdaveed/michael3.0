@@ -1,14 +1,9 @@
 /* === HERO === */
+/* Split hero: the promise and both doors on the left, Michael on the right,
+   so the first screen answers "who will do this work?" before any scroll. */
 .hero {
-  min-height: 100dvh;
   background: var(--navy-deep);
-  display: flex;
-  align-items: center;
-  padding-top: 6.5rem;
-  /* Keep the centred content clear of the ::after cream fade, so the
-     secondary CTA and text link never sit on a light background. */
-  --hero-fade: 200px;
-  padding-bottom: var(--hero-fade);
+  padding: 9.5rem 0 6rem;
   position: relative;
   overflow: hidden;
 }
@@ -31,107 +26,106 @@
     auto,
     auto;
 }
-.hero::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: var(--hero-fade);
-  background: linear-gradient(to top, var(--cream-light), transparent);
-  z-index: 2;
-}
-.hero-deco {
-  position: absolute;
-  top: 15%;
-  right: 8%;
-  width: 300px;
-  height: 300px;
-  border: 1px solid var(--gold-a08);
-  transform: rotate(45deg);
-  z-index: 1;
-  animation: heroDecoDrift 90s linear infinite;
-}
-@keyframes heroDecoDrift {
-  from {
-    transform: rotate(45deg);
-  }
-  to {
-    transform: rotate(405deg);
-  }
-}
-.hero-deco::before {
-  content: "";
-  position: absolute;
-  top: 30px;
-  left: 30px;
-  right: 30px;
-  bottom: 30px;
-  border: 1px solid var(--gold-a05);
-}
-.hero-content {
+.hero-grid {
   position: relative;
   z-index: 3;
-  max-width: 750px;
-  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.hero-label {
-  font-family: var(--sans);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--gold);
-  margin-bottom: 1.5rem;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 4.5rem;
   align-items: center;
-  gap: 1rem;
 }
-.hero-label::before {
-  content: "";
-  display: block;
-  width: 40px;
-  height: 1px;
-  background: var(--gold);
-  animation: lineGrow 0.5s ease 0.3s both;
+.hero-content {
+  max-width: 640px;
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .hero h1 {
   font-family: var(--serif);
-  font-size: clamp(2.8rem, 5.5vw, 4.5rem);
+  font-size: clamp(2.6rem, 4.6vw, 4rem);
   font-weight: 400;
   color: var(--white);
-  line-height: 1.2;
+  line-height: 1.15;
   margin-bottom: 1.5rem;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .hero h1 em {
+  display: block;
   font-style: italic;
   color: var(--gold-light);
 }
 .hero-body {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 300;
-  color: var(--white-a65);
+  /* Brighter than the other navy-band body copy: this is the paragraph
+     every visitor reads, many of them older readers. */
+  color: rgba(255, 255, 255, 0.84);
   line-height: 1.75;
-  margin-bottom: 2.5rem;
-  max-width: 560px;
+  margin-bottom: 2.25rem;
+  max-width: 34em;
+  text-wrap: pretty;
 }
 .hero-btns {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
 }
-.hero-text-link {
-  display: inline-block;
-  margin-top: 2rem;
-  padding: 0.5rem 0;
+.hero-phone-line {
+  margin-top: 1.5rem;
+  font-size: 1rem;
   color: var(--white-a70);
-  font-size: 0.95rem;
+}
+.hero-phone-line a {
+  color: var(--gold-light);
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-shadow: 0 1px 8px rgba(6, 18, 33, 0.6);
-  transition: color 0.35s ease;
+  white-space: nowrap;
 }
-.hero-text-link:hover {
-  color: var(--gold-light);
+.hero-phone-line a:hover {
+  color: var(--white);
+}
+.hero-portrait {
+  position: relative;
+  margin: 0;
+  justify-self: end;
+  width: 100%;
+  max-width: 420px;
+}
+/* Offset gold square behind the frame: the same accent the About photo
+   carried, now anchoring the hero's right column. */
+.hero-portrait::before {
+  content: "";
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  width: 140px;
+  height: 140px;
+  border: 1px solid var(--gold);
+  opacity: 0.35;
+}
+.hero-portrait-frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: var(--navy);
+  overflow: hidden;
+}
+.hero-portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid var(--gold-a30);
+  pointer-events: none;
+}
+.hero-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.hero-portrait-caption {
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--white-a70);
 }

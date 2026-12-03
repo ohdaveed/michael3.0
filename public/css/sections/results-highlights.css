@@ -93,6 +93,9 @@
   margin-bottom: 1.5rem;
 }
 .result-card .btn-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--gold);
   font-size: 0.85rem;
 }

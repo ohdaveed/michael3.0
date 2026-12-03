@@ -1,4 +1,24 @@
-<aside aria-label="Book a consultation">
+<aside class="sticky-dock" aria-label="Book a consultation or send a message">
+  <a
+    href="contact.html#contact"
+    class="sticky-cta sticky-msg"
+    id="stickyMessage"
+    data-cta-location="sticky"
+    aria-label="Send Michael a message"
+  >
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2" ry="2" />
+      <polyline points="3 7 12 13 21 7" />
+    </svg>
+  </a>
   <a
     href="{{BOOKING_URL}}"
     class="sticky-cta"

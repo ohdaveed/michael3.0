@@ -51,27 +51,39 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       input.focus();
       return;
     }
+    // The field's own max is only a hint to the browser; typed values past
+    // it still arrive here, and the statutory schedule is no guide that high.
+    var max = Number(input.max);
+    if (raw > max) {
+      if (opts.silent) return;
+      errorMsg.textContent =
+        "Please enter a value up to " +
+        formatCurrency(max) +
+        ". For larger estates, talk with Michael directly.";
+      errorMsg.hidden = false;
+      output.hidden = true;
+      input.focus();
+      return;
+    }
     errorMsg.hidden = true;
     var probateCost = calcStatutoryFee(raw);
     var trustPackage = TRUST_PACKAGE_PRICE;
     var savings = probateCost - trustPackage;
 
     probateCostEl.textContent = formatCurrency(probateCost) + " minimum";
+    // An estimate, never a floor: the package price is a starting price and
+    // not every asset avoids probate, so no "at least"/"minimum" wording here.
     savingsEl.textContent =
       savings > 0
-        ? formatCurrency(savings) + " minimum"
-        : "No savings (trust cost exceeds estimated probate fees)";
+        ? formatCurrency(savings) + " estimated"
+        : "None (the package's starting price exceeds these fees)";
 
     if (calcCta) {
-      if (savings > 500) {
-        calcCta.textContent =
-          "Your family could avoid at least " +
-          formatCurrency(savings) +
-          " in statutory fees → Book a Free Consultation";
-      } else {
-        calcCta.textContent =
-          "Protect Your Estate Before Probate Costs Start →";
-      }
+      // Static strings only; the sr-only span keeps the new-tab notice.
+      calcCta.innerHTML =
+        savings > 500
+          ? 'See how a funded trust could help → Book a Free Consultation<span class="sr-only"> (opens in a new tab)</span>'
+          : 'Protect Your Estate Before Probate Costs Start<span class="sr-only"> (opens in a new tab)</span> →';
     }
 
     output.hidden = false;
@@ -92,8 +104,11 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
   });
 
   if (slider && sliderValueEl) {
-    var syncSliderLabel = function () {
-      sliderValueEl.textContent = formatCurrency(Number(slider.value));
+    // The slider covers typical estates; a typed value beyond its range
+    // pins it to the end and reads "$5,000,000+" rather than misreporting.
+    var syncSliderLabel = function (beyondRange) {
+      sliderValueEl.textContent =
+        formatCurrency(Number(slider.value)) + (beyondRange ? "+" : "");
     };
     syncSliderLabel();
 
@@ -111,7 +126,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
           Number(slider.max),
         );
         slider.value = String(clamped);
-        syncSliderLabel();
+        syncSliderLabel(raw > Number(slider.max));
         if (!output.hidden) calculate({ silent: true });
       }
     });

@@ -82,8 +82,8 @@ test.describe("Mobile drawer actions", () => {
     await expect(page.locator(".nav-actions .nav-cta")).toBeVisible();
 
     // The trap must wrap from the last visible link, not a hidden one.
-    const faq = navLinks.locator('a[href="faq.html"]');
-    await faq.focus();
+    const lastVisible = navLinks.locator('a[href="contact.html#contact"]');
+    await lastVisible.focus();
     await page.keyboard.press("Tab");
     await expect(navLinks.locator("a").first()).toBeFocused();
   });

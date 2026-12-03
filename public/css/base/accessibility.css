@@ -53,18 +53,8 @@ textarea:focus-visible {
   .skip-link {
     transition: none;
   }
-  .hero-deco {
-    animation: none !important;
-  }
   .hero-content {
     animation: none !important;
-  }
-  /* lineGrow ends at 60px but the base width is 40px, so removing the
-     animation alone would leave the accent line shorter than its resting
-     state. Pin it to the final width. */
-  .hero-label::before {
-    animation: none !important;
-    width: 60px !important;
   }
   .custom-cursor {
     display: none !important;

@@ -112,4 +112,5 @@
   color: var(--stone);
   font-style: italic;
   margin-bottom: 2rem;
+  text-wrap: pretty;
 }

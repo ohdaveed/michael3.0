@@ -1,9 +1,18 @@
-/* === STICKY CTA BUTTON === */
-.sticky-cta {
+/* === STICKY CTA DOCK === */
+/* Booking pill plus a round "send a message" button: both doors stay one tap
+   away once the hero's buttons scroll out of view. */
+.sticky-dock {
   position: fixed;
   bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
   right: calc(2rem + env(safe-area-inset-right, 0px));
   z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.sticky-cta {
+  pointer-events: auto;
   background: var(--gold);
   color: var(--navy);
   padding: 1rem 1.5rem;
@@ -37,4 +46,20 @@
 }
 .sticky-cta svg {
   flex-shrink: 0;
+}
+/* Secondary door: navy with a gold ring, so gold fill stays reserved for
+   booking. */
+.sticky-msg {
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: var(--navy);
+  color: var(--gold-light);
+  border: 1px solid var(--gold);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+.sticky-msg:hover {
+  background: var(--navy-mid);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
 }
