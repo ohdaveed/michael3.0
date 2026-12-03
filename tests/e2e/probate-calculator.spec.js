@@ -13,9 +13,10 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#calcProbateCost")).toHaveText(
       "$38,000 minimum",
     );
-    await expect(page.locator("#calcSavings")).toHaveText("$35,505 minimum");
+    await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
+    // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
-      "Your family could avoid at least $35,505 in statutory fees → Book a Free Consultation",
+      "See how a funded trust could help → Book a Free Consultation (opens in a new tab)",
     );
   });
 
