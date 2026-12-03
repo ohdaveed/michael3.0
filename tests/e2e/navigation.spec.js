@@ -112,7 +112,7 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
     await expect(page.locator(".nav-links")).toHaveClass(/open/);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
 
-    // Cross the 1024px breakpoint in css/responsive/general.css. The menu is
+    // Cross the 1240px breakpoint in css/responsive/general.css. The menu is
     // no longer reachable — the toggle is display:none above it — so if the
     // open state is not torn down, `inert` on main/footer and the locked body
     // scroll strand the desktop page with no way to recover.
