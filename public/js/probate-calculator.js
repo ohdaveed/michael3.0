@@ -51,6 +51,20 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       input.focus();
       return;
     }
+    // The field's own max is only a hint to the browser; typed values past
+    // it still arrive here, and the statutory schedule is no guide that high.
+    var max = Number(input.max);
+    if (raw > max) {
+      if (opts.silent) return;
+      errorMsg.textContent =
+        "Please enter a value up to " +
+        formatCurrency(max) +
+        ". For larger estates, talk with Michael directly.";
+      errorMsg.hidden = false;
+      output.hidden = true;
+      input.focus();
+      return;
+    }
     errorMsg.hidden = true;
     var probateCost = calcStatutoryFee(raw);
     var trustPackage = TRUST_PACKAGE_PRICE;
@@ -90,8 +104,11 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
   });
 
   if (slider && sliderValueEl) {
-    var syncSliderLabel = function () {
-      sliderValueEl.textContent = formatCurrency(Number(slider.value));
+    // The slider covers typical estates; a typed value beyond its range
+    // pins it to the end and reads "$5,000,000+" rather than misreporting.
+    var syncSliderLabel = function (beyondRange) {
+      sliderValueEl.textContent =
+        formatCurrency(Number(slider.value)) + (beyondRange ? "+" : "");
     };
     syncSliderLabel();
 
@@ -109,7 +126,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
           Number(slider.max),
         );
         slider.value = String(clamped);
-        syncSliderLabel();
+        syncSliderLabel(raw > Number(slider.max));
         if (!output.hidden) calculate({ silent: true });
       }
     });

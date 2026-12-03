@@ -108,7 +108,8 @@
 .quiz-option-btn:active {
   transform: scale(0.96);
 }
-.quiz-option-btn[data-answer="no"] {
+.quiz-option-btn[data-answer="no"],
+.quiz-option-btn[data-answer="na"] {
   border-color: rgba(255, 255, 255, 0.15);
   color: var(--white-a50);
 }
@@ -156,6 +157,50 @@
   font-weight: 500;
   color: var(--white);
   margin-bottom: 0.75rem;
+}
+/* Programmatic focus target only: it receives focus when the result
+   renders, so it needs no hover/press affordance. */
+.quiz-result-message:focus {
+  outline: none;
+}
+/* Each "No" answer, named, with the page that explains the fix. */
+.quiz-gap-list {
+  list-style: none;
+  margin: 1.5rem auto 1.75rem;
+  padding: 0;
+  max-width: 560px;
+  text-align: left;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.quiz-gap-list li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.quiz-gap-list strong {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--white);
+}
+.quiz-gap-list span {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--white-a70);
+  font-weight: 300;
+}
+.quiz-gap-list a {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 0.9rem;
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quiz-gap-list a:hover {
+  color: var(--white);
 }
 .quiz-result-detail {
   font-size: 0.95rem;

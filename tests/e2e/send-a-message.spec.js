@@ -38,9 +38,13 @@ async function waitForTallyFrame(page) {
   await page.waitForFunction(() =>
     document.querySelector("iframe[data-tally-src]")?.getAttribute("src"),
   );
-  const frame = page.frame({ url: /^https:\/\/tally\.so\/embed\// });
-  expect(frame, "mocked Tally iframe should have loaded").toBeTruthy();
-  return frame;
+  // The src attribute is set before the frame has navigated to it, so poll
+  // for the frame itself rather than looking it up once.
+  const tallyFrame = () => page.frame({ url: /^https:\/\/tally\.so\/embed\// });
+  await expect
+    .poll(tallyFrame, { message: "mocked Tally iframe should have loaded" })
+    .toBeTruthy();
+  return tallyFrame();
 }
 
 test.describe("Contact page — send a message", () => {

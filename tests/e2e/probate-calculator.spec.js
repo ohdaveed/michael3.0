@@ -45,4 +45,18 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#estateValueInput")).toHaveValue("1000000");
     await expect(page.locator("#calcSliderValue")).toHaveText("$1,000,000");
   });
+
+  test("rejects a value above the field's maximum", async ({ page }) => {
+    await page.goto("/index.html");
+
+    await page.locator("#estateValueInput").fill("99999999");
+    // Beyond the slider's range, its label says so instead of misreporting.
+    await expect(page.locator("#calcSliderValue")).toHaveText("$5,000,000+");
+    await page.locator("#calcGoBtn").click();
+
+    await expect(page.locator(".calc-error")).toHaveText(
+      "Please enter a value up to $50,000,000. For larger estates, talk with Michael directly.",
+    );
+    await expect(page.locator("#calcOutput")).toBeHidden();
+  });
 });
