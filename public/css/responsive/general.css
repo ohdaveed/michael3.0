@@ -34,6 +34,9 @@
   .nav-actions {
     display: none;
   }
+  .hero {
+    --hero-fade: 96px;
+  }
   .about-grid {
     grid-template-columns: 1fr;
     gap: 3rem;
