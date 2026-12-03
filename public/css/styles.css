@@ -2,6 +2,7 @@
    Import order matches the original file's top-to-bottom rule order
    so cascade behavior is unchanged. */
 
+@import "base/fonts.css";
 @import "base/tokens.css";
 @import "base/reset.css";
 @import "base/utilities.css";

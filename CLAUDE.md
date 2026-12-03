@@ -57,7 +57,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 ## Site source conventions (`public/`)
 
 - **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time; all 11 pages include all four.
-- **`css/styles.css`** is a pure `@import` manifest (44 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
+- **`css/styles.css`** is a pure `@import` manifest (45 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
 - **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Two modules are deliberately not imported there:
   - `js/hooks.js` — shared `useScroll`, `useIntersectionObserver`, `useAccordion`, imported by the feature modules. Reuse these instead of adding fresh scroll/observer listeners.
   - `js/booking-url.js` — the single source of truth for the Calendly consultation URL, imported directly by `vite.config.js`. HTML references it as `{{BOOKING_URL}}`. **Never hardcode the booking URL in a page.**
@@ -73,7 +73,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 
 ## CI/CD (`.github/workflows/`)
 
-- **`ci.yml`** — on pull requests. Job `check`: `npm ci` → `npm run check` → install chromium → `npm run test:e2e` (uploads `playwright-report/` as an artifact on failure) → `npm run build`. Job `webhook-server`: `npm ci && npm test` inside `webhook-server/`. No deploy.
+- **`ci.yml`** — on pull requests. Job `check`: `npm ci` → `npm run check` → `npm run build` → install chromium → `npm run test:e2e` (uploads `playwright-report/` as an artifact when the E2E step itself fails). Job `webhook-server`: `npm ci && npm test` inside `webhook-server/`. Both jobs run Node 22 and carry a `timeout-minutes`; a `concurrency` group cancels superseded runs on the same PR. No deploy.
 - **`deploy.yml`** — "Deploy to Bluehost". Runs on pushes to `main` that touch `public/**`, `vite.config.js`, `package.json`, or the workflow file itself, plus `workflow_dispatch`. Installs deps, runs `npm run check`, builds, then uploads `dist/` via `SamKirkland/FTP-Deploy-Action` over FTPS using an FTP-diff state file (`.ftp-deploy-sync-state.json`) kept server-side. Requires the `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` secrets (and optionally an `FTP_SERVER_DIR` repo variable if the FTP account's home directory isn't already the document root). If the optional `DEPLOY_WEBHOOK_URL` secret is set, success and failure each POST a JSON status payload to it.
 - **`dolt-sync.yml`** — on pushes to `main`. Mirrors the commit log into DoltHub and appends it to a Google Sheet devlog via `.github/scripts/`. Independent of the site build.
 - **`copilot-setup-steps.yml`** — dependency preinstall for GitHub Copilot agents.

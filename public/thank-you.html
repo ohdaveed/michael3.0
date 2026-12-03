@@ -40,11 +40,26 @@
       name="twitter:image"
       content="https://www.lehr-law.com/images/michael-lehr.webp"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Lexend:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="fonts/fraunces-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/fraunces-opsz-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/lexend-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" />
@@ -89,8 +104,8 @@
             Your message is in <em>Michael's inbox</em>
           </h1>
           <p class="animate visible delay-2 lede">
-            Michael will review your note and reply within 24 hours—often the
-            same day on business days. If your matter is urgent, email
+            Michael will review your note and usually reply within one business
+            day—often the same day. If your matter is urgent, email
             <a href="mailto:michael@lehr-law.com">michael@lehr-law.com</a>
             with “urgent” in the subject line.
           </p>
@@ -114,9 +129,8 @@
             <div class="booking-header">
               <h2>Ready to schedule?</h2>
               <p>
-                Book your free consultation directly in the calendar below.
-                Select a time that works best for you—evening and weekend
-                appointments available.
+                Want to talk sooner? Choose a time in Michael's calendar—evening
+                and weekend appointments available.
               </p>
             </div>
             <div class="booking-widget">
@@ -125,6 +139,7 @@
                 target="_blank"
                 rel="noopener"
                 data-cta="book-consult"
+                data-cta-location="post-lead"
                 class="btn-booking"
               >
                 Open Booking Calendar<span class="sr-only">

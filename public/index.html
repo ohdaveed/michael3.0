@@ -42,11 +42,26 @@
       name="twitter:image"
       content="https://www.lehr-law.com/images/michael-lehr.webp"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Lexend:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="fonts/fraunces-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/fraunces-opsz-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/lexend-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" />
@@ -81,15 +96,15 @@
         "openingHoursSpecification": {
           "@type": "OpeningHoursSpecification",
           "dayOfWeek": [
-            "Monday",
             "Tuesday",
             "Wednesday",
             "Thursday",
             "Friday",
-            "Saturday"
+            "Saturday",
+            "Sunday"
           ],
-          "opens": "09:00",
-          "closes": "20:00"
+          "opens": "10:00",
+          "closes": "19:00"
         },
         "priceRange": "$$",
         "areaServed": {
@@ -290,6 +305,17 @@
               <div class="about-image-frame">
                 <img
                   src="images/michael-lehr.webp"
+                  srcset="
+                    images/michael-lehr-600.webp   600w,
+                    images/michael-lehr-720.webp   720w,
+                    images/michael-lehr-900.webp   900w,
+                    images/michael-lehr-1200.webp 1200w
+                  "
+                  sizes="(max-width: 768px) min(400px, 100vw - 38px), (max-width: 1024px) 40vw, 528px"
+                  width="1200"
+                  height="1600"
+                  loading="lazy"
+                  decoding="async"
                   alt="Michael Lehr, Attorney at Law"
                   class="about-photo"
                 />
@@ -474,8 +500,8 @@
             Straightforward Pricing for <em>Real Protection</em>
           </h2>
           <p class="pricing-intro animate delay-2">
-            Clear numbers up front—no hidden fees. You get a written fee outline
-            before work begins.
+            Clear numbers up front. Fees are outlined in writing before work
+            begins.
           </p>
 
           <div class="pricing-grid">
@@ -714,7 +740,7 @@
                 Based on California Probate Code §10810 statutory minimum rates.
                 Actual costs including court fees, appraisals, and months of
                 delay can be significantly higher. A properly funded Living
-                Trust avoids probate for most families — but every estate is
+                Trust can avoid probate for many assets — but every estate is
                 different. These figures are estimates only and do not
                 constitute legal advice.
               </p>
@@ -732,7 +758,9 @@
                 >
                 →</a
               >
-              <a href="contact.html?service=TRUST_PACKAGE" class="calc-soft-cta"
+              <a
+                href="contact.html?service=TRUST_PACKAGE#contact"
+                class="calc-soft-cta"
                 >Prefer to write first? Send Michael these numbers →</a
               >
             </div>
@@ -750,7 +778,7 @@
             <p class="animate delay-1">
               Book a free consultation online—meet by Zoom, Google Meet, or at
               the office. Prefer to write first? Send a message and Michael
-              usually replies within 24 hours.
+              usually replies within one business day.
             </p>
             <div class="cta-actions animate delay-2">
               <a

@@ -1,6 +1,7 @@
 // GA4 custom events. Codes and locations only — never send names, email
 // addresses, phone numbers, message content, or booking/matter IDs.
 function linkLocation(link) {
+  if (link.dataset.ctaLocation) return link.dataset.ctaLocation;
   const section = link.closest("section[class], nav, footer");
   return section
     ? section.id || section.className.split(" ")[0] || section.tagName
@@ -18,6 +19,15 @@ document.addEventListener("click", (event) => {
     });
     // Booking links open in a new tab, so there is no navigation race with
     // the event being sent.
+    return;
+  }
+
+  const messageLink = event.target.closest('a[href*="contact.html#contact"]');
+  if (messageLink) {
+    window.gtag("event", "send_message_click", {
+      link_location: linkLocation(messageLink),
+      page_path: window.location.pathname,
+    });
     return;
   }
 

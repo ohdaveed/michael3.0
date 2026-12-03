@@ -94,14 +94,40 @@ function staticImagesPlugin() {
 // warning describes for other generated artifacts.
 const LLMS_INTRO = `# Michael Lehr, Attorney at Law
 
-> Estate planning attorney in San Francisco's Financial District — Living Trusts, Wills, Probate Administration, and Powers of Attorney for individuals and families, with free consultations and evening/weekend remote meetings.
+> Estate planning law practice in San Francisco's Financial District: Living Trusts, Wills, Powers of Attorney, Advance Health Care Directives, Probate Administration, Trust Administration and Elder Law for individuals and families. Free initial consultations.
 
-Michael Lehr (State Bar of California #235888) provides direct, personal estate planning counsel — clients work with Michael himself, not a rotating associate. Office: One Sansome Street, Suite 1400, San Francisco, CA 94104. Phone: +1-415-800-1795.
+Michael Lehr is a California attorney (State Bar of California #235888; J.D., New College of California School of Law; 20+ years' experience). Clients work with Michael directly, not a rotating associate. This is attorney advertising; site content is general information, not legal advice, and reading it does not create an attorney-client relationship.
+
+## Key facts
+
+- Office: One Sansome Street, Suite 1400, San Francisco, CA 94104
+- Phone: +1-415-800-1795
+- Email: michael@lehr-law.com (usually replies within one business day)
+- Book a free consultation: ${BOOKING_URL}
+- Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
+- Meetings: at the office or remote by phone, Zoom or Google Meet; evening and weekend appointments available at no extra charge
+- Fees (as stated on the site; a written fee outline is provided before work begins):
+  - Complete Living Trust Package: starting at $2,495 (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
+  - Will only: $750+; Power of Attorney: $350+; Advance Health Care Directive: $250+; Trust Amendment: $500+
+  - Probate Administration and Trust Administration: consultation required
 `;
 
 // Curated reading order for the primary pages; anything else indexed
 // (present but not listed here) still gets appended automatically further
 // down so a future new page is never silently dropped from llms.txt.
+const AI_CRAWLERS = [
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "GPTBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "ClaudeBot",
+  "PerplexityBot",
+  "Google-Extended",
+  "Applebot-Extended",
+  "CCBot",
+];
+
 const LLMS_PAGE_ORDER = [
   "index.html",
   "services.html",
@@ -178,7 +204,17 @@ function seoFilesPlugin() {
       );
       writeFileSync(
         resolve(outDir, "robots.txt"),
-        `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`,
+        [
+          "# Public marketing site: search and AI crawlers are welcome.",
+          ...AI_CRAWLERS.map((bot) => `User-agent: ${bot}`),
+          "Allow: /",
+          "",
+          "User-agent: *",
+          "Allow: /",
+          "",
+          `Sitemap: ${SITE_URL}sitemap.xml`,
+          "",
+        ].join("\n"),
       );
 
       const optionalFiles = LLMS_OPTIONAL_PAGES.filter((f) =>

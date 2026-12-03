@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures.js";
 
 test.describe("Shared third-party-blocking fixture", () => {
-  test("aborts googletagmanager.com and Google Fonts requests automatically", async ({
+  test("aborts googletagmanager.com requests automatically", async ({
     page,
   }) => {
     const failedHosts = [];
@@ -17,13 +17,6 @@ test.describe("Shared third-party-blocking fixture", () => {
 
     expect(
       failedHosts.some((host) => host.includes("googletagmanager.com")),
-    ).toBe(true);
-    expect(
-      failedHosts.some(
-        (host) =>
-          host.includes("fonts.googleapis.com") ||
-          host.includes("fonts.gstatic.com"),
-      ),
     ).toBe(true);
   });
 

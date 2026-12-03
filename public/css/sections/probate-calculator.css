@@ -132,7 +132,7 @@
   color: var(--stone);
 }
 .calc-error {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--error);
   margin-top: 0.5rem;
   font-weight: 400;
@@ -195,7 +195,7 @@
   display: block;
   margin-top: 0.875rem;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--stone);
   text-decoration: underline;
   text-underline-offset: 3px;
