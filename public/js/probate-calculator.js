@@ -1,4 +1,6 @@
 // === PROBATE COST CALCULATOR ===
+import { TRUST_PACKAGE_PRICE } from "./pricing.js";
+
 (function () {
   var input = document.getElementById("estateValueInput");
   var calcBtn = document.getElementById("calcGoBtn");
@@ -51,9 +53,7 @@
     }
     errorMsg.hidden = true;
     var probateCost = calcStatutoryFee(raw);
-    // Keep in sync with the "Starting at $2,495" figure quoted for the
-    // Complete Living Trust Package in the pricing section on index.html.
-    var trustPackage = 2495;
+    var trustPackage = TRUST_PACKAGE_PRICE;
     var savings = probateCost - trustPackage;
 
     probateCostEl.textContent = formatCurrency(probateCost) + " minimum";

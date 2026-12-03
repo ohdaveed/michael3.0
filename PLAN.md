@@ -41,3 +41,70 @@ Branch: `fix/ui-nice-to-have`.
 - [x] **FAQ search placeholder:** fully visible at 375px.
 - [x] **Footer links:** each link's hit area is at least 44px tall on touch-width screens.
 - [x] **Verify:** `npm run check`, full e2e, webhook-server tests and `npm run build` pass; screenshots at 375/1440.
+
+---
+
+# PLAN — Update site pricing to Michael's audit comments
+
+Source: Michael's email "Website Audit Report - Comments Michael - FINAL" (pricing section)
+and "Summary of Comments - Website Audit Report" (2026-04-19).
+Branch (when executed): `fix/pricing-copy`, in its own worktree off `origin/main`
+(`git worktree add ../wt-pricing -b fix/pricing-copy origin/main`) — the main worktree has
+another session's uncommitted change in `public/css/components/thank-you-hero.css`.
+
+## Tonight (2026-12-02) — no decisions needed
+
+- [x] Draft the four-question email to Michael (Gmail draft, not sent — David sends it).
+- [x] Worktree `../wt-pricing` on `fix/pricing-copy`; this plan committed.
+- [x] Package price has one source: `public/js/pricing.js` exports it; HTML uses `{{TRUST_PACKAGE_PRICE}}`
+      (substituted by `vite.config.js` like `{{BOOKING_URL}}`); `probate-calculator.js` imports it.
+      Rendered pages are unchanged ($2,495).
+- [x] E2E test asserts the card, calculator, contact, services and FAQ (visible + JSON-LD) all show the same price.
+- [x] Pricing note says estate planning is flat-fee; probate and trust administration are quoted after a consultation.
+- [ ] `npm run check && npm run test:e2e && npm run build` green; PR open; CI green. Merge waits for David.
+
+## Phase 0 — Decisions for Michael (blocking; one email)
+
+- [ ] **D1 Package price:** keep `$2,495` (his own figure, already live) or move to the draft's
+      Individual `$2,950` / Couple `$3,950`? Tiers mean a second pricing card, not a number swap.
+- [ ] **D2 Individual documents:** he wrote "$495–$795"; site lists Will `$750+`, POA `$350+`,
+      AHCD `$250+`, Trust Amendment `$500+`. Need a figure per line, and whether Trust Amendment stays.
+- [ ] **D3 Probate:** he wrote `$3,500+` but also says probate can't be flat-quoted (statutory fees).
+      Keep "Consultation Required" + a short statutory-fee explainer, or show `$3,500+`?
+- [ ] **D4 Rename** "Complete Living Trust Package" → "Comprehensive Estate Planning Package":
+      site copy only, or also the Tally dropdown and SharePoint choice? (Site-only leaves the
+      embedded Tally form on `contact.html` showing the old name.)
+- [ ] **D5 Positioning line:** "Estate Planning, Probate, and Trust Administration" — confirm wording
+      and that estate planning is the only flat-fee service.
+
+## Phase 1 — Copy edits (after Phase 0)
+
+- [ ] Read `.claude/skills/lehr-law-copy-qa/SKILL.md` before writing any copy.
+- [ ] `public/index.html` pricing section: package card (≈L511–514), individual list (≈L625–648),
+      pricing note (≈L650) stating estate planning is flat-fee and probate/trust admin are scoped.
+- [ ] `public/index.html` calculator label/figure (≈L728–730) and `public/js/probate-calculator.js:56`
+      (`trustPackage = 2495`) — same number as the card.
+- [ ] `public/contact.html:122`, `public/services.html:115` — price and package name.
+- [ ] `public/faq.html:276` **and** its JSON-LD at `:47` — edit together; schema text must match visible text.
+- [ ] If D3 = explainer: statutory fee example uses the calculator's math (Probate Code §10810:
+      $1M estate → $23,000 to attorney and $23,000 to personal representative), not the email's "$25,000".
+- [ ] Do NOT add the audit's "$15K–$50K / 12–18 months" probate claim (auditor's, unsourced).
+- [ ] Do NOT touch `public/disclaimer.html:206` without Michael's sign-off (lawyer-approval page).
+- [ ] Check each edited page's `<meta name="description">` / `og:description` for stale price/name.
+
+## Phase 2 — Product contract (only if D4 = rename everywhere)
+
+- [ ] Change the `TRUST_PACKAGE` label (code unchanged) in `public/js/product-contract.json` and
+      `webhook-server/product-contract.json`; bump `contract_version`; `cmp` the two files.
+- [ ] Update `docs/client-pipeline.md` §3 (L123).
+- [ ] Update `webhook-server/lib/product-contract.test.js` and `webhook-server/server.test.js` fixtures.
+- [ ] Manual, timed with deploy: rename the Tally option (form `ob17lb`) and the SharePoint choice.
+
+## Phase 3 — Verify & ship
+
+- [ ] `npm run check && npm run test:e2e && npm run build` (e2e via the second-port Playwright config
+      noted in the previous PLAN.md if :5173 is occupied).
+- [ ] If Phase 2 ran: `cd webhook-server && npm test`.
+- [ ] `grep -r` `dist/` for the old price(s) and old label → no hits.
+- [ ] Playwright screenshots of the pricing section at 375 / 768 / 1440; clean console.
+- [ ] PR → CI green → **ask before merge** (merge to `main` deploys to Bluehost) → verify live.
