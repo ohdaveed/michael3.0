@@ -42,11 +42,26 @@
       name="twitter:image"
       content="https://www.lehr-law.com/images/michael-lehr.webp"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Lexend:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="fonts/fraunces-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/fraunces-opsz-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/lexend-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" />
@@ -290,6 +305,17 @@
               <div class="about-image-frame">
                 <img
                   src="images/michael-lehr.webp"
+                  srcset="
+                    images/michael-lehr-600.webp   600w,
+                    images/michael-lehr-720.webp   720w,
+                    images/michael-lehr-900.webp   900w,
+                    images/michael-lehr-1200.webp 1200w
+                  "
+                  sizes="(max-width: 768px) min(400px, 100vw - 38px), (max-width: 1024px) 40vw, 528px"
+                  width="1200"
+                  height="1600"
+                  loading="lazy"
+                  decoding="async"
                   alt="Michael Lehr, Attorney at Law"
                   class="about-photo"
                 />

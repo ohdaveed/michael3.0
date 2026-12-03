@@ -1,0 +1,86 @@
+"use strict";
+
+// Client-facing intake questionnaire invitation, sent when Michael moves a
+// pipeline item to "Consult Held" (stage-engine.js). Michael's stage change
+// is the approval gate: the acknowledgment email tells leads to hold off on
+// confidential details until he asks, so this email is the "asking".
+//
+// Copy is DRAFT pending Michael's approval. The send is gated behind
+// INTAKE_INVITE_ENABLED in server.js so deploying this code does not put
+// unapproved copy in front of clients.
+
+const { escapeHtml } = require("./html");
+
+// Jotform prefills a field from a query-string parameter named after the
+// field's *unique name* (Form Builder → field Properties → Advanced).
+// These must match the unique names set on the questionnaire's first page.
+// Name and phone are Jotform's composite widgets, hence the bracket keys.
+const PREFILL_PARAMS = {
+  firstName: "fullName[first]",
+  lastName: "fullName[last]",
+  email: "email",
+  phone: "phone[full]",
+};
+
+// The result carries the client's name, email and phone in its query
+// string, so it must only ever be placed in the email to that same person.
+// Never log it.
+function buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone }) {
+  const url = new URL(formUrl);
+  const values = { firstName, lastName, email, phone };
+  for (const [key, param] of Object.entries(PREFILL_PARAMS)) {
+    const value = values[key];
+    if (value) url.searchParams.set(param, String(value).trim());
+  }
+  return url.toString();
+}
+
+function buildIntakeInviteEmail({ firstName, intakeUrl }) {
+  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const subject = "Your estate planning questionnaire — Lehr Law";
+
+  const text = [
+    greeting,
+    ``,
+    `Thank you for meeting with Michael. The next step is a short online`,
+    `questionnaire about your family, assets, and wishes. It takes about`,
+    `20-30 minutes, and you can save your progress and come back to it.`,
+    ``,
+    `Start here: ${intakeUrl}`,
+    ``,
+    `The questionnaire is private and encrypted, and only the questions`,
+    `that apply to you will appear. Approximate numbers are fine.`,
+    ``,
+    `Please do not send Social Security numbers by email. Michael will`,
+    `collect those with you in person.`,
+    ``,
+    `Lehr Law — Estate Planning, San Francisco`,
+  ].join("\n");
+
+  const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#0b1d33">
+  <h2 style="color:#0b1d33">Your estate planning questionnaire</h2>
+  <p>${escapeHtml(greeting)}</p>
+  <p>
+    Thank you for meeting with Michael. The next step is a short online
+    questionnaire about your family, assets, and wishes. It takes about
+    20&ndash;30 minutes, and you can save your progress and come back to it.
+  </p>
+  <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
+    <a href="${escapeHtml(intakeUrl)}" style="color:#0b1d33;font-weight:600">Start your questionnaire</a>
+  </div>
+  <p style="font-size:13px;color:#6b6559">
+    The questionnaire is private and encrypted, and only the questions that
+    apply to you will appear. Approximate numbers are fine. Please do not
+    send Social Security numbers by email &mdash; Michael will collect those
+    with you in person.
+  </p>
+  <p style="margin-top:24px;font-size:12px;color:#9a9088">
+    Lehr Law &mdash; Estate Planning, San Francisco
+  </p>
+</div>`;
+
+  return { subject, text, html };
+}
+
+module.exports = { buildIntakeInviteUrl, buildIntakeInviteEmail };

@@ -8,7 +8,7 @@ Static marketing site (plain HTML/CSS/JS, no framework) built with Vite. Include
 
 ### Prerequisites
 
-- Node.js 18+ (recommended)
+- Node.js 22 — pinned in `.node-version` (fnm/nvm/Volta pick it up; CI and deploy read the same file). npm 10.9, the version bundled with Node 22; a newer npm can write a lockfile that `npm ci` on Node 22 rejects.
 
 ### Run locally
 

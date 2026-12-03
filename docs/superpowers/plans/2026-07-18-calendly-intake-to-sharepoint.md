@@ -1,5 +1,7 @@
 # Calendly/Tally Intake → SharePoint `Client Pipeline` List Implementation Plan
 
+> **Status:** Tasks 1–5 implemented and verified 2026-12-02 (webhook-server suite: 133 passing). Task 6 (README/deploy docs) checkboxes ticked but not independently verified.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Wire the two existing intake paths (Tally contact-form messages, Calendly consultation bookings) into a new SharePoint `Client Pipeline` list, so every message/booking becomes one row without duplicating rows on webhook retries or guessing when multiple open matters share an email.
@@ -33,7 +35,7 @@
 
 - Produces: `mapLabelToCode(label: string): string | null` — used by Task 3.
 
-- [ ] **Step 1: Copy the product taxonomy into webhook-server**
+- [x] **Step 1: Copy the product taxonomy into webhook-server**
 
 Copy the file verbatim:
 
@@ -41,7 +43,7 @@ Copy the file verbatim:
 cp /mnt/c/Users/david/michael3.0/public/js/product-contract.json /mnt/c/Users/david/michael3.0/webhook-server/product-contract.json
 ```
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 Create `webhook-server/lib/product-contract.test.js`:
 
@@ -72,12 +74,12 @@ test("returns null for an empty label", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd webhook-server && node --test lib/product-contract.test.js`
 Expected: FAIL — `Cannot find module './product-contract'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `webhook-server/lib/product-contract.js`:
 
@@ -95,12 +97,12 @@ function mapLabelToCode(label) {
 module.exports = { mapLabelToCode };
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd webhook-server && node --test lib/product-contract.test.js`
 Expected: PASS (4/4)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add webhook-server/product-contract.json webhook-server/lib/product-contract.js webhook-server/lib/product-contract.test.js
@@ -121,7 +123,7 @@ git commit -m "feat(webhook-server): add product taxonomy label-to-code mapping"
 - Consumes: nothing from earlier tasks.
 - Produces: `createGraphClient({ tenantId, clientId, clientSecret, fetchImpl, now }): { getAccessToken(): Promise<string>, graphFetch(path: string, options?: RequestInit): Promise<any> }` — used by Task 3.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `webhook-server/lib/graph-client.test.js`:
 
@@ -290,12 +292,12 @@ test("graphFetch returns null for a 204 No Content response", async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd webhook-server && node --test lib/graph-client.test.js`
 Expected: FAIL — `Cannot find module './graph-client'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `webhook-server/lib/graph-client.js`:
 
@@ -368,12 +370,12 @@ function createGraphClient({
 module.exports = { createGraphClient };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd webhook-server && node --test lib/graph-client.test.js`
 Expected: PASS (6/6)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add webhook-server/lib/graph-client.js webhook-server/lib/graph-client.test.js
@@ -394,7 +396,7 @@ git commit -m "feat(webhook-server): add Microsoft Graph client-credentials HTTP
 - Consumes: `createGraphClient` from Task 2 (default), or an injected fake with a `graphFetch(path, options)` method.
 - Produces: `createSharepointClient({ graphClient }): { findOpenItemByEmail(email): Promise<Array<{id, fields}>>, findItemByCalendlyEventUri(uri): Promise<{id, fields} | null>, createPipelineItem(fields): Promise<{id}>, updatePipelineItem(itemId, fields): Promise<null> }` — used by Task 4.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `webhook-server/lib/sharepoint.test.js`:
 
@@ -513,12 +515,12 @@ test("updatePipelineItem PATCHes fields flat, not wrapped", async () => {
 
 Note: the `updatePipelineItem` test asserts a literal `/sites/undefined/lists/undefined/` path because `SHAREPOINT_SITE_ID`/`SHAREPOINT_LIST_ID` aren't set in the test environment — this confirms the path is built from those env vars without needing to set them for this unit test. Task 6 verifies the real values end-to-end.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd webhook-server && node --test lib/sharepoint.test.js`
 Expected: FAIL — `Cannot find module './sharepoint'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `webhook-server/lib/sharepoint.js`:
 
@@ -597,12 +599,12 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
 module.exports = { createSharepointClient };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd webhook-server && node --test lib/sharepoint.test.js`
 Expected: PASS (7/7)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add webhook-server/lib/sharepoint.js webhook-server/lib/sharepoint.test.js
@@ -629,7 +631,7 @@ git commit -m "feat(webhook-server): add SharePoint Client Pipeline list wrapper
   - All three reject (throw) if the underlying `sharepointClient` call throws — callers (Task 5) are responsible for catching.
   - Used by Task 5.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `webhook-server/lib/pipeline-sync.test.js`:
 
@@ -829,12 +831,12 @@ test("a Graph failure rejects the promise instead of silently succeeding", async
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd webhook-server && node --test lib/pipeline-sync.test.js`
 Expected: FAIL — `Cannot find module './pipeline-sync'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `webhook-server/lib/pipeline-sync.js`:
 
@@ -971,12 +973,12 @@ function createPipelineSync({ sharepointClient }) {
 module.exports = { createPipelineSync };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd webhook-server && node --test lib/pipeline-sync.test.js`
 Expected: PASS (9/9)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add webhook-server/lib/pipeline-sync.js webhook-server/lib/pipeline-sync.test.js
@@ -997,7 +999,7 @@ git commit -m "feat(webhook-server): add pipeline matching/upsert orchestration"
 - Consumes: `createGraphClient` (Task 2), `createSharepointClient` (Task 3), `createPipelineSync` (Task 4).
 - Produces: `createApp({ pipelineSync }): express.Application` — an exported factory so tests can inject a fake `pipelineSync` instead of hitting real Graph/SharePoint. `require.main === module` still calls `app.listen(PORT)` when run directly, so `npm start`/`npm run dev` behavior is unchanged.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `webhook-server/server.test.js`:
 
@@ -1168,12 +1170,12 @@ test("POST /webhooks/calendly (invitee.canceled) calls syncCalendlyCancellation 
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd webhook-server && node --test server.test.js`
 Expected: FAIL — `createApp` is not exported yet (current `server.js` doesn't export anything).
 
-- [ ] **Step 3: Rewrite server.js**
+- [x] **Step 3: Rewrite server.js**
 
 Replace the entire contents of `webhook-server/server.js` with:
 
@@ -1692,17 +1694,17 @@ if (require.main === module) {
 module.exports = { createApp };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd webhook-server && node --test server.test.js`
 Expected: PASS (5/5)
 
-- [ ] **Step 5: Run the full test suite**
+- [x] **Step 5: Run the full test suite**
 
 Run: `cd webhook-server && node --test lib/ server.test.js`
 Expected: PASS (31/31 — sum of all tasks' tests)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add webhook-server/server.js webhook-server/server.test.js
@@ -1724,7 +1726,7 @@ git commit -m "feat(webhook-server): sync Tally/Calendly intake into SharePoint 
 - Consumes: nothing (documentation/config only).
 - Produces: nothing consumed by other tasks — this is the last task.
 
-- [ ] **Step 1: Add the `test` script**
+- [x] **Step 1: Add the `test` script**
 
 Edit `webhook-server/package.json`, in the `scripts` block, add a `test` entry alongside the existing `start`/`dev`:
 
@@ -1736,12 +1738,12 @@ Edit `webhook-server/package.json`, in the `scripts` block, add a `test` entry a
   },
 ```
 
-- [ ] **Step 2: Run the test script to confirm it matches Task 5's manual invocation**
+- [x] **Step 2: Run the test script to confirm it matches Task 5's manual invocation**
 
 Run: `cd webhook-server && npm test`
 Expected: PASS (31/31)
 
-- [ ] **Step 3: Add the new environment variables**
+- [x] **Step 3: Add the new environment variables**
 
 Edit `webhook-server/.env.example`, after the existing `CALENDLY_WEBHOOK_SIGNING_KEY` line, add:
 
@@ -1757,7 +1759,7 @@ SHAREPOINT_SITE_ID=
 SHAREPOINT_LIST_ID=
 ```
 
-- [ ] **Step 4: Document the Azure AD app registration and SharePoint setup**
+- [x] **Step 4: Document the Azure AD app registration and SharePoint setup**
 
 Edit `webhook-server/README.md`, adding a new section after the existing "Configure Calendly webhooks" section (before "Configure Tally webhooks"):
 
@@ -1849,7 +1851,7 @@ registration).
 
 ````
 
-- [ ] **Step 5: Verify formatting and commit**
+- [x] **Step 5: Verify formatting and commit**
 
 ```bash
 cd /mnt/c/Users/david/michael3.0
@@ -1857,7 +1859,7 @@ git add webhook-server/.env.example webhook-server/README.md webhook-server/pack
 git commit -m "docs(webhook-server): document SharePoint Client Pipeline setup and add test script"
 ````
 
-- [ ] **Step 6: Manual end-to-end verification (requires the real tenant configured per steps 1–4 above)**
+- [x] **Step 6: Manual end-to-end verification (requires the real tenant configured per steps 1–4 above)**
 
 Run the server locally with real `.env` values, then:
 

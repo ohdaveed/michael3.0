@@ -1,5 +1,7 @@
 # Flow E Phase 1 — Stage Engine Foundations Implementation Plan
 
+> **Status:** Implemented and verified 2026-12-02 (webhook-server suite: 133 passing, CI runs it). The questionnaire send was a stub at the time; the real email shipped afterwards in #59.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build Flow E Phase 1 per `docs/superpowers/specs/2026-07-24-flow-e-stage-engine-design.md` §8: Graph change-notification subscription infrastructure, the `/webhooks/graph-pipeline` fast-ack handler, EventKey idempotency against the Pipeline Activity list, the per-item lock, the `Consult Held` case (questionnaire-send stubbed as an email to Michael), and wiring `webhook-server`'s existing `npm test` into CI.
@@ -34,7 +36,7 @@
 - Consumes: nothing (pure, no deps).
 - Produces: `createItemLock()` → `{ withItemLock(itemId, fn) }`. `withItemLock` returns a promise resolving/rejecting with `fn`'s result; calls for the same `itemId` run strictly in sequence; a rejection does not block the next queued call; different ids are unserialized.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // webhook-server/lib/pipeline-item-lock.test.js
@@ -109,12 +111,12 @@ test("returns the wrapped function's resolved value", async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run (from `webhook-server/`): `node --test lib/pipeline-item-lock.test.js`
 Expected: FAIL — `Cannot find module './pipeline-item-lock'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 ```js
 // webhook-server/lib/pipeline-item-lock.js
@@ -149,12 +151,12 @@ function createItemLock() {
 module.exports = { createItemLock };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run (from `webhook-server/`): `node --test lib/pipeline-item-lock.test.js`
 Expected: PASS (4 tests)
 
-- [ ] **Step 5: Run the whole suite, then commit**
+- [x] **Step 5: Run the whole suite, then commit**
 
 Run (from `webhook-server/`): `npm test` — expected: all pass.
 
@@ -179,7 +181,7 @@ git commit -m "feat(webhook-server): per-item lock for pipeline item serializati
 
 **Column-name caveat:** the live `Pipeline Activity` list was built 2026-07-24 to match `client-pipeline.md` §4.2 (`EventType`, `EventSource`, `EventTimestamp`, `ActorOrFlow`, `CorrelationID`, `EventKey`, `Summary`, `Outcome`, `ErrorDetails`, plus a lookup to the pipeline item). Internal Graph field names cannot be verified from this machine (no local `.env`). Keep every field name in one `FIELDS` constant so a deploy-time correction is a one-place edit, write the pipeline-item reference as a plain text `PipelineItemID` field (not the lookup — lookups need `<Field>LookupId` and the internal name is unverified), and list verification as a deploy-checklist step.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // webhook-server/lib/pipeline-activity.test.js
@@ -302,12 +304,12 @@ test("recordActivity includes errorDetails on failure records", async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run (from `webhook-server/`): `node --test lib/pipeline-activity.test.js`
 Expected: FAIL — `Cannot find module './pipeline-activity'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 ```js
 // webhook-server/lib/pipeline-activity.js
@@ -391,12 +393,12 @@ function createPipelineActivityClient({
 module.exports = { createPipelineActivityClient };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run (from `webhook-server/`): `node --test lib/pipeline-activity.test.js`
 Expected: PASS (5 tests)
 
-- [ ] **Step 5: Run the whole suite, then commit**
+- [x] **Step 5: Run the whole suite, then commit**
 
 Run (from `webhook-server/`): `npm test` — expected: all pass.
 
@@ -419,7 +421,7 @@ git commit -m "feat(webhook-server): Pipeline Activity client with EventKey idem
 - Consumes: `graphClient.graphFetch(path, options)` (injected).
 - Produces: `createSubscriptionsClient({ graphClient, siteId, listId, notificationUrl, clientState, now })` → `{ listActiveSubscriptions(), createSubscription(), renewSubscription(subscriptionId), ensureSubscription() }`. `ensureSubscription()` returns `{ action: "created", id }` or `{ action: "checked", subscriptions: [{ action: "renewed"|"ok", id }] }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // webhook-server/lib/subscriptions.test.js
@@ -562,12 +564,12 @@ test("ensureSubscription leaves a healthy subscription alone", async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run (from `webhook-server/`): `node --test lib/subscriptions.test.js`
 Expected: FAIL — `Cannot find module './subscriptions'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 ```js
 // webhook-server/lib/subscriptions.js
@@ -657,12 +659,12 @@ function createSubscriptionsClient({
 module.exports = { createSubscriptionsClient };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run (from `webhook-server/`): `node --test lib/subscriptions.test.js`
 Expected: PASS (5 tests)
 
-- [ ] **Step 5: Run the whole suite, then commit**
+- [x] **Step 5: Run the whole suite, then commit**
 
 Run (from `webhook-server/`): `npm test` — expected: all pass.
 
@@ -685,7 +687,7 @@ git commit -m "feat(webhook-server): Graph change-notification subscription life
 - Consumes: the existing `graphClient.graphFetch` inside `createSharepointClient`. Note `graphFetch` errors carry the message shape `` `[graph] GET ${path} failed: ${status} ${body}` `` — the 410 detection matches `/failed: 410/` on that message.
 - Produces: `sharepointClient.fetchListDelta(deltaLink)` → `{ reset: boolean, items: [], deltaLink: string|null }`. `deltaLink` argument is the absolute `@odata.deltaLink` URL from the previous call, or `null` for a full baseline sync. `reset: true` means Graph returned `410 Gone` (expired token) and the caller must restart from `null`.
 
-- [ ] **Step 1: Write the failing tests** (append to `lib/sharepoint.test.js`; it already defines `fakeGraphClient`)
+- [x] **Step 1: Write the failing tests** (append to `lib/sharepoint.test.js`; it already defines `fakeGraphClient`)
 
 ```js
 test("fetchListDelta without a link starts a fresh delta with fields expanded", async () => {
@@ -777,12 +779,12 @@ test("fetchListDelta rethrows non-410 errors", async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run (from `webhook-server/`): `node --test lib/sharepoint.test.js`
 Expected: FAIL — `sp.fetchListDelta is not a function`
 
-- [ ] **Step 3: Implement** — inside `createSharepointClient`, after `updatePipelineItem`, add the function and export it in the returned object:
+- [x] **Step 3: Implement** — inside `createSharepointClient`, after `updatePipelineItem`, add the function and export it in the returned object:
 
 ```js
 // Delta query over the Client Pipeline list. Graph list-change
@@ -836,12 +838,12 @@ return {
 };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run (from `webhook-server/`): `node --test lib/sharepoint.test.js`
 Expected: PASS (12 tests — 7 existing + 5 new)
 
-- [ ] **Step 5: Run the whole suite, then commit**
+- [x] **Step 5: Run the whole suite, then commit**
 
 Run (from `webhook-server/`): `npm test` — expected: all pass.
 
@@ -869,7 +871,7 @@ git commit -m "feat(webhook-server): delta query support on the Client Pipeline 
   - `mailer.sendEmail({ to, subject, text })` (existing `lib/mailer.js` shape)
 - Produces: `createStageEngine({ sharepointClient, activityClient, itemLock, mailer, michaelEmail })` → `{ processNotifications(), processItem(item) }`, plus exported `buildEventKey(itemId, fields)`. `processNotifications()` returns an array of per-item outcome objects `{ action: "skip"|"unhandled"|"no-op-duplicate"|"processed"|"failed", itemId, ... }`. The engine holds the `deltaLink` in module state between calls (in-memory; a restart falls back to a full baseline sync, which is safe because the Stage/PreviousStage guard and EventKey check make reprocessing a no-op).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // webhook-server/lib/stage-engine.test.js
@@ -1089,12 +1091,12 @@ test("processNotifications restarts from a fresh baseline on delta reset", async
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run (from `webhook-server/`): `node --test lib/stage-engine.test.js`
 Expected: FAIL — `Cannot find module './stage-engine'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 ```js
 // webhook-server/lib/stage-engine.js
@@ -1245,12 +1247,12 @@ function createStageEngine({
 module.exports = { createStageEngine, buildEventKey };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run (from `webhook-server/`): `node --test lib/stage-engine.test.js`
 Expected: PASS (9 tests)
 
-- [ ] **Step 5: Run the whole suite, then commit**
+- [x] **Step 5: Run the whole suite, then commit**
 
 Run (from `webhook-server/`): `npm test` — expected: all pass.
 
@@ -1274,7 +1276,7 @@ git commit -m "feat(webhook-server): stage engine with Consult Held case and Eve
 - Consumes: `stageEngine.processNotifications()` (Task 5), `createSubscriptionsClient().ensureSubscription()` (Task 3), `createPipelineActivityClient` (Task 2), `createItemLock` (Task 1).
 - Produces: `POST /webhooks/graph-pipeline` (validation echo / 401 on bad clientState / 202 + background processing); `createApp` gains `{ stageEngine, graphClientState }` options; startup gains the subscription bootstrap + 12-hour renewal interval, active only when `GRAPH_NOTIFICATION_URL` and `GRAPH_SUBSCRIPTION_CLIENT_STATE` are both set.
 
-- [ ] **Step 1: Write the failing tests** (append to `server.test.js`; `withServer` already forwards `appOptions` into `createApp`)
+- [x] **Step 1: Write the failing tests** (append to `server.test.js`; `withServer` already forwards `appOptions` into `createApp`)
 
 ```js
 function fakeStageEngine({ throws = false } = {}) {
@@ -1403,12 +1405,12 @@ test("POST /webhooks/graph-pipeline still returns 202 when background processing
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run (from `webhook-server/`): `node --test server.test.js`
 Expected: FAIL — 404s (route doesn't exist) and unknown `createApp` options are ignored, so the new tests fail on status assertions.
 
-- [ ] **Step 3: Implement in `server.js`**
+- [x] **Step 3: Implement in `server.js`**
 
 3a. Add requires (after the existing `require` lines):
 
@@ -1557,12 +1559,12 @@ if (GRAPH_NOTIFICATION_URL && GRAPH_CLIENT_STATE) {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run (from `webhook-server/`): `npm test`
 Expected: PASS — all existing tests plus the 6 new ones. (Existing tests must keep passing: `withServer` doesn't pass `stageEngine`, so `createApp` must not build the default engine eagerly at module load — the `stageEngine || buildDefaultStageEngine(mailer)` call happens per-createApp with the injected fake mailer, which never sends real mail; `createGraphClient()` construction reads env vars but performs no network I/O until called, so constructing it in tests is safe.)
 
-- [ ] **Step 5: Update `webhook-server/README.md`**
+- [x] **Step 5: Update `webhook-server/README.md`**
 
 Add under the Endpoints section:
 
@@ -1606,7 +1608,7 @@ Activity` Success row, and `PreviousStage`/`StageChangedAt` set on the
    item — and no repeat when the item is touched again.
 ```
 
-- [ ] **Step 6: Run the whole suite, then commit**
+- [x] **Step 6: Run the whole suite, then commit**
 
 Run (from `webhook-server/`): `npm test` — expected: all pass.
 
@@ -1628,7 +1630,7 @@ git commit -m "feat(webhook-server): graph-pipeline webhook endpoint and subscri
 - Consumes: `webhook-server/package-lock.json` (exists), `npm test` script (exists — `node --test lib/*.test.js server.test.js`). Tests require no env vars or network (all Graph deps are faked).
 - Produces: a `webhook-server` job that fails the PR check when any webhook-server test fails.
 
-- [ ] **Step 1: Add the job** (aligned with the existing job's pinned action SHAs):
+- [x] **Step 1: Add the job** (aligned with the existing job's pinned action SHAs):
 
 ```yaml
 webhook-server:
@@ -1655,12 +1657,12 @@ webhook-server:
       run: npm test
 ```
 
-- [ ] **Step 2: Validate the workflow locally**
+- [x] **Step 2: Validate the workflow locally**
 
 Run (from repo root): `npx --yes yaml-lint .github/workflows/ci.yml` — or, if that tool isn't available, `node -e "require('node:fs').readFileSync('.github/workflows/ci.yml','utf8')" && npx --yes js-yaml .github/workflows/ci.yml >/dev/null && echo OK`
 Expected: no parse errors. Also verify locally that `npm ci && npm test` succeeds inside `webhook-server/`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add .github/workflows/ci.yml
