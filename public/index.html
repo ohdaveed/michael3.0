@@ -132,20 +132,17 @@
     <main id="main">
       <!-- HERO -->
       <section class="hero">
-        <div class="hero-deco" aria-hidden="true"></div>
-        <div class="container">
+        <div class="container hero-grid">
           <header class="hero-content">
-            <div class="hero-label">Estate Planning · San Francisco</div>
             <h1>
               Estate Planning in San Francisco,
               <em>Done by Michael Himself</em>
             </h1>
             <p class="hero-body">
-              If your estate plan is missing or outdated, probate can drain tens
-              of thousands from your family before anyone receives an
-              inheritance. Michael helps San Francisco families put funded
-              trusts and essential documents in place before court fees, delays,
-              and uncertainty take over.
+              Michael drafts your living trust and essential documents, then
+              prepares the deeds and walks you through retitling the rest, so
+              the trust actually holds your assets and they stay out of probate.
+              Flat fee, starting at {{TRUST_PACKAGE_PRICE}}.
             </p>
             <div class="hero-btns">
               <a
@@ -163,10 +160,34 @@
                 >Send a message</a
               >
             </div>
-            <a href="results.html" class="hero-text-link"
-              >See probate savings examples</a
-            >
+            <p class="hero-phone-line">
+              Or call Michael at
+              <a href="tel:+14158001795">(415) 800-1795</a>
+            </p>
           </header>
+          <figure class="hero-portrait">
+            <div class="hero-portrait-frame">
+              <img
+                src="images/michael-lehr.webp"
+                srcset="
+                  images/michael-lehr-600.webp   600w,
+                  images/michael-lehr-720.webp   720w,
+                  images/michael-lehr-900.webp   900w,
+                  images/michael-lehr-1200.webp 1200w
+                "
+                sizes="(max-width: 768px) min(320px, 100vw - 38px), (max-width: 1100px) 36vw, 420px"
+                width="1200"
+                height="1600"
+                fetchpriority="high"
+                decoding="async"
+                alt="Michael Lehr, Attorney at Law"
+                class="hero-photo"
+              />
+            </div>
+            <figcaption class="hero-portrait-caption">
+              Michael Lehr · State Bar of California #235888
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -218,7 +239,7 @@
                 <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
-              Remote Meetings Available
+              Phone, Teams, or In Person
             </div>
             <div class="trust-divider" aria-hidden="true"></div>
             <div class="trust-item">
@@ -236,6 +257,50 @@
               Evenings &amp; Weekends
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- FUNDED, NOT JUST DRAFTED -->
+      <section class="funded" id="funded" aria-labelledby="funded-heading">
+        <div class="container funded-grid">
+          <div class="funded-intro">
+            <h2 class="section-title animate" id="funded-heading">
+              A Trust Only Works If It's <em>Funded</em>
+            </h2>
+            <p class="animate delay-1">
+              Signing your trust is step one. Retitling assets into it is what
+              actually keeps them out of probate, and it is the step many plans
+              never finish. Michael prepares the deeds and coaches you through
+              the rest, account by account.
+            </p>
+            <a
+              href="services.html#funding-checklist"
+              class="btn-text animate delay-2"
+              >See the trust funding checklist →</a
+            >
+          </div>
+          <ul class="funded-list animate delay-2">
+            <li>
+              <strong>Your home and other real estate</strong>
+              <span
+                >Michael prepares the deeds that move them into the trust.</span
+              >
+            </li>
+            <li>
+              <strong>Bank and brokerage accounts</strong>
+              <span>Retitled in the trust's name, or made payable to it.</span>
+            </li>
+            <li>
+              <strong>Business interests</strong>
+              <span>LLC or partnership interests assigned to the trust.</span>
+            </li>
+            <li>
+              <strong>Retirement accounts and life insurance</strong>
+              <span
+                >Beneficiary designations reviewed so they fit the plan.</span
+              >
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -300,79 +365,56 @@
 
       <!-- ABOUT -->
       <section class="about" id="about">
-        <div class="container">
-          <div class="about-grid">
-            <div class="about-image animate">
-              <div class="about-image-frame">
-                <img
-                  src="images/michael-lehr.webp"
-                  srcset="
-                    images/michael-lehr-600.webp   600w,
-                    images/michael-lehr-720.webp   720w,
-                    images/michael-lehr-900.webp   900w,
-                    images/michael-lehr-1200.webp 1200w
-                  "
-                  sizes="(max-width: 768px) min(400px, 100vw - 38px), (max-width: 1024px) 40vw, 528px"
-                  width="1200"
-                  height="1600"
-                  loading="lazy"
-                  decoding="async"
-                  alt="Michael Lehr, Attorney at Law"
-                  class="about-photo"
-                />
-              </div>
-              <div class="about-image-accent" aria-hidden="true"></div>
+        <div class="container about-grid">
+          <div class="about-text">
+            <div class="section-label animate">About the Firm</div>
+            <h2 class="section-title animate delay-1">
+              Counsel for<br /><em>Life's Biggest</em> Decisions
+            </h2>
+            <div class="animate delay-2">
+              <p>
+                Michael Lehr helps individuals and families build estate plans
+                that last. His Financial District practice pairs strong legal
+                judgment with a calm, personal approach.
+              </p>
+              <p>
+                From Living Trusts and powers of attorney to trust
+                administration, you work directly with Michael, including
+                evening and weekend meetings by phone, Microsoft Teams, or in
+                person at no extra charge.
+              </p>
             </div>
-            <div class="about-text">
-              <div class="section-label animate">About the Firm</div>
-              <h2 class="section-title animate delay-1">
-                Counsel for<br /><em>Life's Biggest</em> Decisions
-              </h2>
-              <div class="animate delay-2">
-                <p>
-                  Michael Lehr helps individuals and families build estate plans
-                  that last. His Financial District practice pairs strong legal
-                  judgment with a calm, personal approach.
-                </p>
-                <p>
-                  From Living Trusts and powers of attorney to trust
-                  administration, you work directly with Michael, including
-                  evening and weekend meetings by phone, Microsoft Teams, or in
-                  person at no extra charge.
-                </p>
-
-                <div class="credentials">
-                  <h3>Professional Credentials</h3>
-                  <ul>
-                    <li>
-                      <strong>State Bar of California</strong> — Admitted to
-                      practice; license #235888; member in good standing
-                    </li>
-                    <li>
-                      <strong>Law degree</strong> — J.D., New College of
-                      California School of Law
-                    </li>
-                  </ul>
-                </div>
+          </div>
+          <div class="about-detail animate delay-2">
+            <dl class="about-points">
+              <div>
+                <dt>Personal attention</dt>
+                <dd>
+                  You work with Michael, not a rotating associate, for every
+                  major decision.
+                </dd>
               </div>
-              <dl class="about-stats animate delay-3">
-                <div>
-                  <dt class="stat-number">FiDi</dt>
-                  <dd class="stat-label">Financial District, SF</dd>
-                </div>
-                <div>
-                  <dt class="stat-number">$0</dt>
-                  <dd class="stat-label">Consultation Fee</dd>
-                </div>
-                <div>
-                  <dt class="stat-number">6</dt>
-                  <dd class="stat-label">Days a Week</dd>
-                </div>
-                <div>
-                  <dt class="stat-number">20+</dt>
-                  <dd class="stat-label">Years Experience</dd>
-                </div>
-              </dl>
+              <div>
+                <dt>Clear communication</dt>
+                <dd>
+                  Plain-language walkthroughs so you know what each document
+                  does and why it is there.
+                </dd>
+              </div>
+            </dl>
+            <div class="credentials">
+              <h3>Professional Credentials</h3>
+              <ul>
+                <li>
+                  <strong>State Bar of California</strong> — Admitted to
+                  practice; license #235888; member in good standing
+                </li>
+                <li>
+                  <strong>Law degree</strong> — J.D., New College of California
+                  School of Law
+                </li>
+                <li><strong>Experience</strong> — 20+ years</li>
+              </ul>
             </div>
           </div>
         </div>
@@ -439,52 +481,6 @@
             <a href="results.html" class="btn-secondary"
               >View All Case Studies →</a
             >
-          </div>
-        </div>
-      </section>
-
-      <!-- WHY CHOOSE -->
-      <section class="why">
-        <div class="container">
-          <div class="why-header">
-            <div class="section-label animate">Why Work With Michael</div>
-            <h2 class="section-title animate delay-1">
-              A Practice Built on <em>Trust</em>
-            </h2>
-          </div>
-          <div class="why-grid">
-            <div class="why-card animate delay-1">
-              <div class="why-number">01</div>
-              <h3>Personal Attention</h3>
-              <p>
-                You work with Michael—not a rotating associate—for every major
-                decision.
-              </p>
-            </div>
-            <div class="why-card animate delay-2">
-              <div class="why-number">02</div>
-              <h3>Clear Communication</h3>
-              <p>
-                Plain-language walkthroughs so you know what each document does
-                and why it is there.
-              </p>
-            </div>
-            <div class="why-card animate delay-3">
-              <div class="why-number">03</div>
-              <h3>Phone, Teams, or In Person</h3>
-              <p>
-                Evenings and weekends available by phone, Microsoft Teams, or in
-                person, at the same fee.
-              </p>
-            </div>
-            <div class="why-card animate delay-4">
-              <div class="why-number">04</div>
-              <h3>Free Consultations</h3>
-              <p>
-                First meeting is free: get your questions answered with zero
-                obligation.
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -766,6 +762,31 @@
                 href="contact.html?service=TRUST_PACKAGE#contact"
                 class="calc-soft-cta"
                 >Prefer to write first? Send Michael these numbers →</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLANNING WITH A PARENT -->
+      <section class="parent-note" aria-labelledby="parent-note-heading">
+        <div class="container parent-note-inner">
+          <h2 class="parent-note-title animate" id="parent-note-heading">
+            Planning with a <em>parent?</em>
+          </h2>
+          <div class="parent-note-body animate delay-1">
+            <p>
+              Adult children often start this conversation. Michael's elder law
+              work covers long-term care, public benefits where appropriate,
+              conservatorship, and abuse prevention. You can send a message on
+              your parent's behalf to set up a first meeting.
+            </p>
+            <div class="parent-note-links">
+              <a href="services.html#elder-law" class="btn-text"
+                >Elder law services →</a
+              >
+              <a href="contact.html#contact" class="btn-text"
+                >Send a message →</a
               >
             </div>
           </div>

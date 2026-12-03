@@ -1,7 +1,20 @@
 /* === RESPONSIVE: NEW SECTIONS === */
 @media (max-width: 1024px) {
+  /* One swipeable row instead of three stacked cards: the next card peeks
+     in at the edge so the row reads as scrollable. Every card holds a link,
+     so keyboard users reach each one by tabbing. */
   .results-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(82%, 420px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    padding-bottom: 0.75rem;
+    scrollbar-color: var(--gold-a40) transparent;
+  }
+  .results-grid > .result-card {
+    scroll-snap-align: start;
   }
   .case-body {
     grid-template-columns: 1fr;
@@ -83,17 +96,10 @@
   .case-studies {
     padding: 4rem 0 4.5rem;
   }
-  .why-header,
   .documents-header,
   .practices-intro,
   .results-highlights-header {
     margin-bottom: 2.5rem;
-  }
-  .why-grid {
-    gap: 1rem;
-  }
-  .why-card {
-    padding: 1rem 0.5rem;
   }
   .results-disclaimer p {
     text-align: left;

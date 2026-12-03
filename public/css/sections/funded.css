@@ -1,0 +1,64 @@
+/* === FUNDED, NOT JUST DRAFTED (home) === */
+/* The practice's differentiator: the plan is carried through to the deeds
+   and account retitling, not handed over as a binder of documents. */
+.funded {
+  padding: 7rem 0;
+  background: var(--white);
+}
+.funded-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 5rem;
+  align-items: center;
+}
+.funded-intro p {
+  font-size: 1.05rem;
+  line-height: 1.85;
+  color: var(--text-body);
+  font-weight: 300;
+  margin: 1.5rem 0 1.75rem;
+  max-width: 32em;
+  text-wrap: pretty;
+}
+.funded-intro .btn-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.funded-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--gold-a30);
+}
+.funded-list li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.4rem 0 1.4rem 2.25rem;
+  border-bottom: 1px solid var(--gold-a30);
+  position: relative;
+}
+/* Check mark drawn in CSS so the list needs no icon markup. */
+.funded-list li::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 1.65rem;
+  width: 0.7rem;
+  height: 0.38rem;
+  border-left: 2px solid var(--gold-text);
+  border-bottom: 2px solid var(--gold-text);
+  transform: rotate(-45deg);
+}
+.funded-list strong {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--text-dark);
+}
+.funded-list span {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--text-body);
+  font-weight: 300;
+}

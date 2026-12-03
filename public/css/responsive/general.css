@@ -1,13 +1,17 @@
 /* === RESPONSIVE === */
-/* Three-zone nav: logo | 5 page links | phone + CTA.
+/* Three-zone nav: logo | 6 page links | phone + CTA.
    Page links collapse to hamburger at 1024px;
    action area (phone + CTA) hides below 768px. */
 @media (max-width: 1024px) {
   .practices-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .why-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .hero-grid {
+    gap: 3rem;
+  }
+  .funded-grid,
+  .about-grid {
+    gap: 3rem;
   }
   .video-grid {
     grid-template-columns: 1fr;
@@ -59,19 +63,36 @@
     color: var(--navy);
   }
   .hero {
-    --hero-fade: 96px;
+    padding: 7.5rem 0 4rem;
   }
-  .about-grid {
+  /* Text first, then Michael: the promise and both doors stay above the
+     fold on a phone, and the portrait follows at a moderate size. */
+  .hero-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
   }
-  .about-image {
-    order: -1;
-    max-width: 400px;
+  .hero-portrait {
+    justify-self: start;
+    max-width: 240px;
   }
-  .about-stats {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+  .hero-portrait::before {
+    top: -12px;
+    right: -12px;
+    width: 96px;
+    height: 96px;
+  }
+  .funded,
+  .about {
+    padding: 5rem 0;
+  }
+  .funded-grid,
+  .about-grid,
+  .parent-note-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .parent-note {
+    padding: 4rem 0;
   }
   .practices-grid {
     grid-template-columns: 1fr;
@@ -85,12 +106,6 @@
   .contact-grid {
     grid-template-columns: 1fr;
     gap: 3rem;
-  }
-  .why-grid {
-    grid-template-columns: 1fr;
-  }
-  .hero-deco {
-    display: none;
   }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
@@ -157,10 +172,6 @@
   }
   .pricing-value {
     margin-left: auto;
-  }
-  .about-image-accent {
-    top: -0.75rem;
-    right: -0.75rem;
   }
   .hero h1 {
     font-size: clamp(2rem, 9vw, 2.6rem);

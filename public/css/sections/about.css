@@ -1,48 +1,15 @@
 /* === ABOUT === */
+/* Michael's portrait now opens the page in the hero; About carries the
+   working style and credentials beside the story. */
 .about {
   padding: 7rem 0;
   background: var(--cream-light);
 }
 .about-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 5rem;
-  align-items: center;
-}
-.about-image {
-  position: relative;
-}
-.about-image-frame {
-  background: var(--navy);
-  aspect-ratio: 3/4;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.about-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-}
-.about-image-frame::after {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 1px solid var(--gold-a12);
-}
-.about-image-accent {
-  position: absolute;
-  top: -20px;
-  right: -20px;
-  width: 140px;
-  height: 140px;
-  border: 1px solid var(--gold);
-  opacity: 0.3;
-  z-index: -1;
+  align-items: start;
 }
 .about-text p {
   font-size: 1rem;
@@ -50,34 +17,28 @@
   color: var(--text-body);
   margin-bottom: 1.25rem;
   font-weight: 300;
+  max-width: 34em;
 }
-.about-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem 2rem;
-  margin-top: 2.5rem;
-  padding-top: 2.5rem;
-  border-top: 1px solid var(--gold-a20);
+.about-points {
+  display: grid;
+  gap: 1.75rem;
+  margin: 0 0 2.5rem;
+  padding-top: 0.5rem;
 }
-.about-stats > div {
-  padding: 0.75rem 1.25rem;
-  border-left: 2px solid var(--gold-a40);
-  background: var(--gold-a05);
-}
-.stat-number {
+.about-points dt {
   font-family: var(--serif);
-  font-size: 2.5rem;
-  font-weight: 400;
-  color: var(--navy);
-  line-height: 1;
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: var(--text-dark);
+  margin-bottom: 0.4rem;
 }
-.stat-label {
-  /* Reset the <dd> user-agent margin-inline-start now that .about-stats
-     uses <dl>/<dt>/<dd> for semantics. */
-  margin-left: 0;
-  font-size: 0.75rem;
-  color: var(--stone);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-top: 0.35rem;
+.about-points dd {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--text-body);
+  font-weight: 300;
+}
+.about-detail .credentials {
+  margin-top: 0;
 }
