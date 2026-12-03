@@ -25,7 +25,8 @@ This serves the site at `http://localhost:5173`.
 - `npm run build` — compile the site into `dist/` (also generates `sitemap.xml` and `robots.txt`)
 - `npm run check` — Prettier formatting check (site, docs and `.github/` workflows) + ESLint + htmlhint on all pages (run in CI and by the pre-push hook)
 - `npm run format` — apply Prettier formatting
-- `npm run links:check` / `a11y:check` / `lighthouse` / `browser:check` — quality audits; each needs `npm run dev` running in another terminal first
+- `npm run audit` — builds the site, serves the production build with `vite preview` on `:4173`, runs the link check, pa11y and Lighthouse (writing `lighthouse-report.html`), then stops the server. It runs all three even if one fails and exits non-zero if any did. `npm run links:check` / `a11y:check` / `lighthouse` run one of them the same way.
+- `npm run browser:check` — `agent-browser` snapshot of the dev server; needs `npm run dev` running in another terminal first
 
 ## Required setup steps
 

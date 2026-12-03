@@ -1,6 +1,6 @@
 ---
 name: a11y-audit
-description: Runs pa11y against the local dev server and turns raw accessibility violations into a prioritized fix list for this site's HTML/CSS. Use when the user asks to check accessibility, run an a11y audit, fix contrast/alt-text/label issues, or before shipping changes to public/*.html.
+description: Runs pa11y against the production build (vite preview) and turns raw accessibility violations into a prioritized fix list for this site's HTML/CSS. Use when the user asks to check accessibility, run an a11y audit, fix contrast/alt-text/label issues, or before shipping changes to public/*.html.
 ---
 
 # Accessibility Audit
@@ -11,17 +11,19 @@ turns that into an actionable, page-by-page fix list.
 
 ## Steps
 
-1. **Ensure the dev server is running.** `a11y:check` hits
-   `http://localhost:5173`, not the filesystem. If nothing responds on that
-   port, tell the user to run `npm run dev` in another terminal (or start it
-   yourself in the background) before proceeding — do not silently skip the
-   audit.
+1. **Audit the production build, not the dev server.** `npm run a11y:check`
+   builds the site, serves `dist/` with `vite preview` on `:4173`, runs pa11y
+   and shuts the server down — nothing to start by hand. For the per-page runs
+   below, run `npm run build`, start `npm run preview` in the background, and
+   stop it when done. Run pa11y from the repo root so it picks up
+   `pa11y.json` (`--no-sandbox`, and `--force-prefers-reduced-motion` so
+   `scroll-reveal.js` does not leave `.animate` content at `opacity: 0`).
 
 2. **Run the audit per page**, not just the homepage — `pa11y` by default
    only checks the URL you give it. List the pages under `public/` (`index`,
    `services`, `process`, `faq`, `results`, `contact`,
    `privacy-policy`, `disclaimer`, `attorney-advertising`, `thank-you`) and
-   run pa11y against each: `npx pa11y http://localhost:5173/<page>.html`.
+   run pa11y against each: `npx pa11y http://localhost:4173/<page>.html`.
    `npm run a11y:check` alone only covers `/`.
 
 3. **Triage findings** into:
