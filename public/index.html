@@ -8,7 +8,7 @@
     </title>
     <meta
       name="description"
-      content="Michael Lehr, Attorney at Law — Living Trusts, Wills, Probate, and Estate Planning for individuals and families in San Francisco, CA."
+      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and elder law. Free consultation, evenings and weekends."
     />
     <link rel="canonical" href="https://www.lehr-law.com/" />
     <meta name="robots" content="index, follow" />
@@ -21,11 +21,17 @@
     />
     <meta
       property="og:description"
-      content="Michael Lehr, Attorney at Law — Living Trusts, Wills, Probate, and Estate Planning for individuals and families in San Francisco, CA."
+      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and elder law. Free consultation, evenings and weekends."
     />
     <meta
       property="og:image"
-      content="https://www.lehr-law.com/images/michael-lehr.webp"
+      content="https://www.lehr-law.com/images/og-card.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Michael Lehr, Attorney at Law, estate planning in San Francisco"
     />
     <meta property="og:site_name" content="Michael Lehr, Attorney at Law" />
     <meta property="og:locale" content="en_US" />
@@ -36,11 +42,11 @@
     />
     <meta
       name="twitter:description"
-      content="Michael Lehr, Attorney at Law — Living Trusts, Wills, Probate, and Estate Planning for individuals and families in San Francisco, CA."
+      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and elder law. Free consultation, evenings and weekends."
     />
     <meta
       name="twitter:image"
-      content="https://www.lehr-law.com/images/michael-lehr.webp"
+      content="https://www.lehr-law.com/images/og-card.jpg"
     />
     <link
       rel="preload"
@@ -68,16 +74,20 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="css/styles.css" />
     <!--#include:partials/head-analytics.html-->
-    <!-- Schema Markup for LocalBusiness and Attorney -->
+    <!-- Schema Markup: the firm (LegalService) and Michael (Person).
+         schema.org deprecated "Attorney" in favor of LegalService. Offer
+         prices must match the pricing section below; the package price is
+         the TRUST_PACKAGE_PRICE_VALUE token from js/pricing.js. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Attorney",
+        "@type": "LegalService",
+        "@id": "https://www.lehr-law.com/#firm",
         "name": "Michael Lehr, Attorney at Law",
+        "description": "Estate planning law practice in San Francisco: living trusts, wills, powers of attorney, probate and trust administration, and elder law.",
         "image": "https://www.lehr-law.com/images/michael-lehr.webp",
         "logo": "https://www.lehr-law.com/images/logo-mark-square.png",
-        "@id": "https://www.lehr-law.com",
-        "url": "https://www.lehr-law.com",
+        "url": "https://www.lehr-law.com/",
         "telephone": "+1-415-800-1795",
         "email": "michael@lehr-law.com",
         "address": {
@@ -111,12 +121,135 @@
           "@type": "City",
           "name": "San Francisco"
         },
-        "founder": {
-          "@type": "Person",
-          "name": "Michael Lehr",
-          "jobTitle": "Attorney at Law",
-          "alumniOf": "New College of California School of Law"
+        "knowsAbout": [
+          "Estate planning",
+          "Revocable living trusts",
+          "Trust funding",
+          "Wills",
+          "Powers of attorney",
+          "Advance health care directives",
+          "Probate administration",
+          "Trust administration",
+          "Elder law"
+        ],
+        "founder": { "@id": "https://www.lehr-law.com/#michael-lehr" },
+        "employee": { "@id": "https://www.lehr-law.com/#michael-lehr" },
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Estate planning services",
+          "itemListElement": [
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Complete Living Trust Package",
+                "description": "Revocable living trust, pour-over will, general durable power of attorney, advance health care directive, and HIPAA authorizations."
+              },
+              "priceSpecification": {
+                "@type": "PriceSpecification",
+                "minPrice": "{{TRUST_PACKAGE_PRICE_VALUE}}",
+                "priceCurrency": "USD"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": { "@type": "Service", "name": "Will" },
+              "priceSpecification": {
+                "@type": "PriceSpecification",
+                "minPrice": 750,
+                "priceCurrency": "USD"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Power of Attorney"
+              },
+              "priceSpecification": {
+                "@type": "PriceSpecification",
+                "minPrice": 350,
+                "priceCurrency": "USD"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Advance Health Care Directive"
+              },
+              "priceSpecification": {
+                "@type": "PriceSpecification",
+                "minPrice": 250,
+                "priceCurrency": "USD"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": { "@type": "Service", "name": "Trust Amendment" },
+              "priceSpecification": {
+                "@type": "PriceSpecification",
+                "minPrice": 500,
+                "priceCurrency": "USD"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Probate Administration"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Trust Administration"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": { "@type": "Service", "name": "Elder Law" }
+            }
+          ]
         }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "@id": "https://www.lehr-law.com/#michael-lehr",
+        "name": "Michael Lehr",
+        "jobTitle": "Attorney at Law",
+        "url": "https://www.lehr-law.com/",
+        "image": "https://www.lehr-law.com/images/michael-lehr.webp",
+        "worksFor": { "@id": "https://www.lehr-law.com/#firm" },
+        "alumniOf": {
+          "@type": "CollegeOrUniversity",
+          "name": "New College of California School of Law"
+        },
+        "hasCredential": {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "license",
+          "name": "Attorney license, State Bar of California",
+          "identifier": "235888",
+          "recognizedBy": {
+            "@type": "Organization",
+            "name": "State Bar of California",
+            "url": "https://www.calbar.ca.gov/"
+          }
+        },
+        "sameAs": [
+          "https://apps.calbar.ca.gov/attorney/Licensee/Detail/235888"
+        ],
+        "knowsAbout": [
+          "Estate planning",
+          "Revocable living trusts",
+          "Probate",
+          "Trust administration",
+          "Elder law"
+        ]
       }
     </script>
   </head>
