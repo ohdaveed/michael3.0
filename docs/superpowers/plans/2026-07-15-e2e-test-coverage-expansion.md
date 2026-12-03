@@ -1,5 +1,7 @@
 # E2E Test Coverage Expansion Implementation Plan
 
+> **Status:** Implemented and verified 2026-12-02 — all 9 spec files present; full Playwright suite passes (34 tests).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Automate the interactive surface of lehr-law.com (README's manual pre-launch checklist plus every JS-driven widget) as Playwright E2E specs, closing the gap where only the contact-form flow has coverage today.
@@ -29,7 +31,7 @@
 
 - Produces: `test` and `expect`, re-exported from `@playwright/test` with an auto-applying fixture that blocks `googletagmanager.com` and `fonts.(googleapis|gstatic).com` requests on every `page` before each test runs. Tasks 2–9 import both from this file: `import { test, expect } from "./fixtures.js";`
 
-- [ ] **Step 1: Create the fixture file**
+- [x] **Step 1: Create the fixture file**
 
 ```js
 // tests/e2e/fixtures.js
@@ -56,7 +58,7 @@ export const test = base.extend({
 export { expect };
 ```
 
-- [ ] **Step 2: Create a smoke test for the fixture**
+- [x] **Step 2: Create a smoke test for the fixture**
 
 ```js
 // tests/e2e/fixtures.spec.js
@@ -93,12 +95,12 @@ test.describe("Shared third-party-blocking fixture", () => {
 });
 ```
 
-- [ ] **Step 3: Run the test and verify it passes**
+- [x] **Step 3: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/fixtures.spec.js`
 Expected: `2 passed`
 
-- [ ] **Step 4: Mutation check — confirm the test actually detects a broken fixture**
+- [x] **Step 4: Mutation check — confirm the test actually detects a broken fixture**
 
 Temporarily replace the `page.route(...)` call body in `tests/e2e/fixtures.js` with a no-op (comment out the `await page.route(...)` line entirely), then run:
 
@@ -107,12 +109,12 @@ Expected: the first test (`aborts googletagmanager.com...`) FAILS — `failedHos
 
 Revert the comment-out so `tests/e2e/fixtures.js` matches Step 1 exactly again.
 
-- [ ] **Step 5: Re-run to confirm both tests pass again**
+- [x] **Step 5: Re-run to confirm both tests pass again**
 
 Run: `npx playwright test tests/e2e/fixtures.spec.js`
 Expected: `2 passed`
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/e2e/fixtures.js tests/e2e/fixtures.spec.js
@@ -137,7 +139,7 @@ git commit -m "test: add shared third-party-blocking fixture for E2E specs"
 - `public/partials/nav.html` — `<button class="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-menu">`; `nav.js` overwrites `aria-label` to `"Open menu"` on init and toggles it to `"Close menu"` when open.
 - `.mobile-toggle` only becomes visible below `max-width: 1150px` (`public/css/responsive/general.css`), so these tests need a narrow viewport.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/navigation.spec.js
@@ -209,12 +211,12 @@ test.describe("Active nav link", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/navigation.spec.js`
 Expected: `4 passed` (2 pages × open/close test + Tab trap test + active-link test)
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/nav.js`, temporarily change the Escape handler condition so it never fires:
 
@@ -228,12 +230,12 @@ Expected: both `opens and closes with Escape on ...` tests FAIL (menu never clos
 
 Revert `public/js/nav.js` to its original condition (`if (e.key === "Escape" && ...)`).
 
-- [ ] **Step 4: Re-run to confirm all tests pass again**
+- [x] **Step 4: Re-run to confirm all tests pass again**
 
 Run: `npx playwright test tests/e2e/navigation.spec.js`
 Expected: `4 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/navigation.spec.js
@@ -257,7 +259,7 @@ git commit -m "test: add E2E coverage for mobile nav, focus trap, and active lin
 - `public/js/faq.js` (accordion via `useAccordion` in `public/js/hooks.js` — exclusive, one open at a time; search via Fuse.js, no debounce). Fuse.js searches both `question` (weight 0.7) and `answer` (weight 0.3) with `threshold: 0.35`, and only hides non-matches via inline `style.display = "none"` — they stay in the DOM, so `.locator(".faq-item")` always counts all 10 regardless of the search; use the `:visible` pseudo-class to count only the currently-shown items. A short query like `"probate take"` fuzzy-matches 4 of the 10 items (verified by running the installed `fuse.js` against the actual FAQ content: `probate` appears loosely across several answers) — the full literal question text is the only query confirmed (same verification) to match exactly 1 item.
 - `public/faq.html` — 10 `.faq-item` elements; the second one's question is "How long does probate take in California?" (unique among the 10 questions).
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/faq.spec.js
@@ -353,12 +355,12 @@ test.describe("FAQ search", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/faq.spec.js`
 Expected: `4 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/faq.js`, temporarily comment out the search wiring:
 
@@ -371,12 +373,12 @@ Expected: all 3 tests in the "FAQ search" describe block FAIL (typing never filt
 
 Revert the comment-out in `public/js/faq.js`.
 
-- [ ] **Step 4: Re-run to confirm all tests pass again**
+- [x] **Step 4: Re-run to confirm all tests pass again**
 
 Run: `npx playwright test tests/e2e/faq.spec.js`
 Expected: `4 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/faq.spec.js
@@ -400,7 +402,7 @@ git commit -m "test: add E2E coverage for FAQ accordion and search"
 - `public/js/quiz.js` — 5 questions; answering "No" on the first question sets `firstGap` to `{ gapAnchor: "services.html#living-trusts", gapLabel: "Explore Living Trusts" }`; answering "No" all 5 times yields `noCount=5`, `score="0/5"`, message `"Your estate has 5 significant gaps."`, class `quiz-result--urgent`.
 - `public/index.html` — `#quizStartBtn`, `#quizProgress` (`role="progressbar"`, `aria-valuenow`/`aria-valuemax` set per-question by `quiz.js`), `#quizProgressLabel`.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/quiz.spec.js
@@ -451,12 +453,12 @@ test.describe("Estate readiness quiz", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/quiz.spec.js`
 Expected: `1 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/quiz.js`, temporarily break the gap counter:
 
@@ -472,12 +474,12 @@ Expected: FAILS — `.quiz-result-score` reads `"5/5"` instead of `"0/5"` and th
 
 Revert the comment-out (`noCount++;`) in `public/js/quiz.js`.
 
-- [ ] **Step 4: Re-run to confirm the test passes again**
+- [x] **Step 4: Re-run to confirm the test passes again**
 
 Run: `npx playwright test tests/e2e/quiz.spec.js`
 Expected: `1 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/quiz.spec.js
@@ -501,7 +503,7 @@ git commit -m "test: add E2E coverage for the estate readiness quiz"
 - `public/js/probate-calculator.js` — `calcStatutoryFee(800000)` = `7000 + 600000*0.02 = 19000`, doubled (attorney + executor) = `38000` → `"$38,000 minimum"`. Savings = `38000 - 2495 = 35505` → `"$35,505 minimum"`. Slider `input` event always recalculates (`{ silent: true }`) and syncs `#estateValueInput` + `#calcSliderValue`.
 - `public/index.html` — `#estateValueInput` (`type="number"`), `#calcGoBtn`, `#estateValueSlider` (`type="range"`, `min="50000"`, `max="5000000"`), `#calcSliderValue`, `#calcOutput` (`hidden` by default), `#calcProbateCost`, `#calcSavings`, `#calcCta`. The error message element (`.calc-error`) is created and appended by the script itself, not present in the static HTML.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/probate-calculator.spec.js
@@ -554,12 +556,12 @@ test.describe("Probate cost calculator", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/probate-calculator.spec.js`
 Expected: `3 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/probate-calculator.js`, temporarily drop the attorney+executor doubling:
 
@@ -572,12 +574,12 @@ Expected: FAILS — `#calcProbateCost` reads `"$19,000 minimum"` instead of `"$3
 
 Revert to `return fee * 2;` in `public/js/probate-calculator.js`.
 
-- [ ] **Step 4: Re-run to confirm all tests pass again**
+- [x] **Step 4: Re-run to confirm all tests pass again**
 
 Run: `npx playwright test tests/e2e/probate-calculator.spec.js`
 Expected: `3 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/probate-calculator.spec.js
@@ -601,7 +603,7 @@ git commit -m "test: add E2E coverage for the probate cost calculator"
 - `public/js/funding-checklist.js` — persists checkbox state to `localStorage` keyed by `data-funding-id`; `updateProgress()` sets `#fundingProgressLabel` text to `"{checked} of {total} assets retitled"` and `#fundingProgress`'s `aria-valuenow` to `Math.round((checked/total)*100)`.
 - `public/services.html` — 6 checkboxes with `data-funding-id`: `home`, `bank`, `brokerage`, `realestate`, `business`, `beneficiary`. `#fundingProgress` starts at `aria-valuenow="0"`, label starts `"0 of 6 assets retitled"`.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/funding-checklist.spec.js
@@ -653,12 +655,12 @@ test.describe("Trust funding checklist", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/funding-checklist.spec.js`
 Expected: `2 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/funding-checklist.js`, temporarily comment out the persistence call:
 
@@ -676,12 +678,12 @@ Expected: `"updates progress as items are checked"` still PASSES; `"persists che
 
 Revert the comment-out (`saveState(current);`) in `public/js/funding-checklist.js`.
 
-- [ ] **Step 4: Re-run to confirm all tests pass again**
+- [x] **Step 4: Re-run to confirm all tests pass again**
 
 Run: `npx playwright test tests/e2e/funding-checklist.spec.js`
 Expected: `2 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/funding-checklist.spec.js
@@ -706,7 +708,7 @@ git commit -m "test: add E2E coverage for the trust funding checklist"
 - `driver.js@1.6.0` (installed) renders `.driver-popover`, `.driver-popover-title`, `.driver-popover-next-btn`, `.driver-popover-close-btn` (verified against `node_modules/driver.js/dist/driver.js.mjs`).
 - `public/process.html` — `#start-tour-btn`.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/onboarding-tour.spec.js
@@ -730,12 +732,12 @@ test.describe("Guided process tour", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/onboarding-tour.spec.js`
 Expected: `1 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/onboarding-tour.js`, temporarily disable the click handler:
 
@@ -751,12 +753,12 @@ Expected: FAILS — `.driver-popover-title` never appears, test times out waitin
 
 Revert the `return;` line removal in `public/js/onboarding-tour.js`.
 
-- [ ] **Step 4: Re-run to confirm the test passes again**
+- [x] **Step 4: Re-run to confirm the test passes again**
 
 Run: `npx playwright test tests/e2e/onboarding-tour.spec.js`
 Expected: `1 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/onboarding-tour.spec.js
@@ -779,7 +781,7 @@ git commit -m "test: add E2E coverage for the process page onboarding tour"
 
 - `public/js/sticky-cta.js` — toggles the `visible` class on `#stickyCta` based on `useScroll` (from `public/js/hooks.js`) crossing `window.innerHeight * 0.8`.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/sticky-cta.spec.js
@@ -803,12 +805,12 @@ test.describe("Sticky consultation CTA", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/sticky-cta.spec.js`
 Expected: `1 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/sticky-cta.js`, temporarily raise the threshold so it's unreachable:
 
@@ -821,12 +823,12 @@ Expected: FAILS — the CTA never gets the `visible` class even after scrolling 
 
 Revert to `() => window.innerHeight * 0.8,` in `public/js/sticky-cta.js`.
 
-- [ ] **Step 4: Re-run to confirm the test passes again**
+- [x] **Step 4: Re-run to confirm the test passes again**
 
 Run: `npx playwright test tests/e2e/sticky-cta.spec.js`
 Expected: `1 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/sticky-cta.spec.js
@@ -851,7 +853,7 @@ git commit -m "test: add E2E coverage for the sticky consultation CTA"
 - `public/partials/head-analytics.html` defines `gtag()` locally (pushes straight to `window.dataLayer`) independent of whether the (blocked) external `googletagmanager.com` script loads — this is the same mechanism `send-a-message.spec.js`'s `generate_lead` assertion already relies on.
 - The CTA links use `target="_blank"` to Calendly — block `calendly.com` navigation via context-level routing so the popup never actually loads the real external site.
 
-- [ ] **Step 1: Write the spec file**
+- [x] **Step 1: Write the spec file**
 
 ```js
 // tests/e2e/analytics.spec.js
@@ -919,12 +921,12 @@ test.describe("book_consult_click GA4 event", () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and verify it passes**
+- [x] **Step 2: Run the test and verify it passes**
 
 Run: `npx playwright test tests/e2e/analytics.spec.js`
 Expected: `3 passed`
 
-- [ ] **Step 3: Mutation check**
+- [x] **Step 3: Mutation check**
 
 In `public/js/analytics.js`, temporarily rename the fired event:
 
@@ -937,12 +939,12 @@ Expected: all 3 tests FAIL (`expect.poll` never observes `"book_consult_click"` 
 
 Revert to `window.gtag("event", "book_consult_click", {` in `public/js/analytics.js`.
 
-- [ ] **Step 4: Re-run to confirm all tests pass again**
+- [x] **Step 4: Re-run to confirm all tests pass again**
 
 Run: `npx playwright test tests/e2e/analytics.spec.js`
 Expected: `3 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/e2e/analytics.spec.js
@@ -961,7 +963,7 @@ git commit -m "test: add E2E coverage for the book_consult_click GA4 event"
 
 - Consumes: all spec files from Tasks 1–9 (this task runs the complete suite).
 
-- [ ] **Step 1: Bump the CI worker count**
+- [x] **Step 1: Bump the CI worker count**
 
 In `playwright.config.js`, change:
 
@@ -975,24 +977,24 @@ to:
   workers: process.env.CI ? 2 : undefined,
 ```
 
-- [ ] **Step 2: Run the complete E2E suite locally**
+- [x] **Step 2: Run the complete E2E suite locally**
 
 Run: `npm run test:e2e`
 Expected: all specs pass — `tests/e2e/fixtures.spec.js`, `navigation.spec.js`, `faq.spec.js`, `quiz.spec.js`, `probate-calculator.spec.js`, `funding-checklist.spec.js`, `onboarding-tour.spec.js`, `sticky-cta.spec.js`, `analytics.spec.js`, and the pre-existing `send-a-message.spec.js`. Total: `19 passed`.
 
-- [ ] **Step 3: Run the full CI-equivalent check**
+- [x] **Step 3: Run the full CI-equivalent check**
 
 Run: `npm run check`
 Expected: `format:check` and `html:check` both pass with no changes needed (all new files already match Prettier/htmlhint rules from the pre-commit hook run in earlier tasks).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add playwright.config.js
 git commit -m "ci: bump Playwright worker pool to 2 for the larger E2E suite"
 ```
 
-- [ ] **Step 5: Push and confirm CI passes**
+- [x] **Step 5: Push and confirm CI passes**
 
 ```bash
 git push
