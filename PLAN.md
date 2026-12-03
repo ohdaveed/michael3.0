@@ -24,7 +24,7 @@ Branch: `fix/ui-should-fix`, stacked on `fix/ui-must-fix` (PR #69) because both 
 - [x] **Nav underlines:** `.nav-tel` and `.nav-cta` show no text underline at 1440px.
 - [x] **Mobile drawer actions:** at ≤768px the open drawer offers "Book a Free Consultation" and the phone number; neither is duplicated at 769–1024px, where the bar already shows them. analytics still reports `link_location: "nav"`.
 - [x] **Trust bar:** the four items never wrap 3 + 1 at 1024–1920px, and no divider dangles at a row end.
-- [ ] **FAQ "Still have questions?" card:** its copy and its button describe the same action; gold fill is used only if that action is booking.
-- [ ] **Stacked CTAs:** an inner page's closing blocks no longer repeat the same actions; each block has one job.
+- [x] **FAQ "Still have questions?" card:** its copy and its button describe the same action; gold fill is used only if that action is booking.
+- [x] **Stacked CTAs:** an inner page's closing blocks no longer repeat the same actions; each block has one job.
 - [x] **`.btn-booking`:** uppercase like the other CTAs, and on one line at 375px.
 - [ ] **Verify:** `npm run check`, full e2e and `npm run build` pass; screenshots at 375/768/1440 show each fix.
