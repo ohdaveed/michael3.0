@@ -33,7 +33,7 @@
           popover: {
             title: "Welcome to the Guided Tour!",
             description:
-              "Let's walk through the six simple steps we use to build your custom estate plan and secure your peace of mind.",
+              "This tour walks through the six steps Michael uses to build your estate plan, from first call to funded trust.",
             side: "bottom",
             align: "center",
           },
@@ -43,7 +43,7 @@
           popover: {
             title: "Step 1: Free Consultation",
             description:
-              "We meet for 45-60 minutes (in office, at your home, or remotely) to review your assets, goals, and quote an upfront flat fee.",
+              "You meet with Michael for 45 to 60 minutes (at the office, at your home, or remotely). He reviews your assets and goals and quotes a flat fee up front.",
             side: "top",
             align: "start",
           },
@@ -53,7 +53,7 @@
           popover: {
             title: "Step 2: Designing Your Plan",
             description:
-              "You complete a secure questionnaire. We then design the custom blueprint for your wills, trusts, and healthcare directives.",
+              "You complete a secure questionnaire, and Michael uses your answers to design your will, trust, and health care directives.",
             side: "top",
             align: "start",
           },
@@ -63,7 +63,7 @@
           popover: {
             title: "Step 3: Drafting & Revisions",
             description:
-              "We draft your documents and provide unlimited reviews. We make revisions until you understand and approve every clause.",
+              "Michael drafts your documents and revises them as many times as you need, until you understand and approve every clause.",
             side: "top",
             align: "start",
           },
@@ -73,7 +73,7 @@
           popover: {
             title: "Step 4: The Signing Ceremony",
             description:
-              "We gather in person with witnesses and a notary to properly execute your documents, ensuring they are fully legally binding.",
+              "You sign in person with witnesses and a notary, so the documents are properly executed.",
             side: "top",
             align: "start",
           },
@@ -83,7 +83,7 @@
           popover: {
             title: "Step 5: Funding Your Trust",
             description:
-              "Important: We prepare new real estate deeds and coach you step-by-step on retitling bank and brokerage accounts into your trust.",
+              "Michael prepares the new deeds for your real estate and coaches you, account by account, through retitling your bank and brokerage accounts into the trust.",
             side: "top",
             align: "start",
           },
@@ -93,7 +93,7 @@
           popover: {
             title: "Step 6: Ongoing Support",
             description:
-              "As your life evolves (births, marriages, moves, or major purchases), we update your plan to ensure it always protects your legacy.",
+              "When your life changes (a birth, a marriage, a move, or a major purchase), Michael updates your plan to match.",
             side: "top",
             align: "start",
           },
