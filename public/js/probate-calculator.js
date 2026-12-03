@@ -14,7 +14,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
   if (!input || !calcBtn || !output) return;
 
   function calcStatutoryFee(value) {
-    // California Probate Code §10810 - attorney fee (executor fee is equal)
+    // California Probate Code §§10800 (executor) and 10810 (attorney) — equal tiered schedules
     var fee;
     if (value <= 100000) {
       fee = value * 0.04;

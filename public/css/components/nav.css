@@ -121,7 +121,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.3s;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
 }
 #nav .nav-cta:hover {
   background: var(--gold);
@@ -173,11 +176,12 @@
   top: 100%;
   left: 0;
   right: 0;
-  background: rgba(11, 29, 51, 0.98);
+  min-height: calc(100dvh - 100%);
+  max-height: calc(100dvh - 100%);
+  overflow-y: auto;
+  background: var(--navy);
   padding: 2rem;
   gap: 0.5rem;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 .nav-links.open a {
   padding: 0.75rem 0.5rem;

@@ -47,6 +47,37 @@ test.describe("Trust package price is consistent everywhere", () => {
     });
   }
 
+  test("/services.html matches /index.html standalone prices and preserves deep-link anchors", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const indexPrices = await page
+      .locator("#pricing .pricing-value")
+      .allTextContents();
+    const standalone = indexPrices
+      .map((p) => p.trim())
+      .filter((p) => p.startsWith("$"));
+    expect(standalone).toEqual(["$750+", "$350+", "$250+", "$500+"]);
+
+    await page.goto("/services.html");
+    const main = page.locator("main");
+    for (const price of standalone) {
+      await expect(main).toContainText(price);
+    }
+
+    for (const id of [
+      "living-trusts",
+      "estate-planning",
+      "probate-administration",
+      "trust-administration",
+      "wills-powers-of-attorney",
+      "elder-law",
+      "funding-checklist",
+    ]) {
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+  });
+
   test("FAQ answer and its FAQPage schema quote the same price", async ({
     page,
   }) => {

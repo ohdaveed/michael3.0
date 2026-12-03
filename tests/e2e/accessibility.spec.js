@@ -55,6 +55,35 @@ test("home hero does not animate under reduced motion", async ({ page }) => {
   expect(hero).toEqual({ contentAnimation: "none", contentOpacity: "1" });
 });
 
+test("hero primary booking CTA shows an immediate visible white focus ring on Tab", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/index.html");
+
+  await page.locator(".nav-actions .nav-cta").focus();
+  await page.keyboard.press("Tab");
+
+  const bookingBtn = page.locator('.hero [data-cta="book-consult"]');
+  await expect(bookingBtn).toBeFocused();
+
+  const focusStyle = await bookingBtn.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      outlineColor: cs.outlineColor,
+      outlineStyle: cs.outlineStyle,
+      outlineWidth: cs.outlineWidth,
+      outlineOffset: cs.outlineOffset,
+    };
+  });
+  expect(focusStyle).toEqual({
+    outlineColor: "rgb(255, 255, 255)",
+    outlineStyle: "solid",
+    outlineWidth: "2px",
+    outlineOffset: "3px",
+  });
+});
+
 // Every built page. The four beyond the primary seven were the ones carrying
 // the worst violations — the legal trio's entire nav failed, unscanned.
 const PAGES = [

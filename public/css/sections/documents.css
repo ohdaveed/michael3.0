@@ -76,6 +76,24 @@
   color: var(--stone);
   font-style: italic;
 }
+.doc-card .doc-note--decision {
+  border-top: none;
+  border-left: 3px solid var(--gold);
+  background: var(--gold-a05);
+  padding: 0.85rem 1rem;
+  color: var(--text-body);
+  font-style: normal;
+  line-height: 1.6;
+}
+.doc-note-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+  margin-bottom: 0.25rem;
+}
 /* Full-width last card when odd count */
 .doc-card.doc-card--wide {
   grid-column: 1 / -1;

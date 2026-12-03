@@ -1,15 +1,11 @@
 /* === CONTACT === */
-.contact-booking {
-  padding: 7rem 0 0;
-  background: var(--cream-light);
-}
 .contact {
-  padding: 7rem 0;
+  padding: 5rem 0;
   background: var(--cream-light);
 }
 .form-intro-heading {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 500;
   color: var(--text-dark);
   margin-bottom: 1.25rem;
@@ -23,7 +19,47 @@
 .contact-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5rem;
+  gap: 4rem;
+  align-items: start;
+}
+.contact-book-card {
+  background: var(--white);
+  border: 1px solid var(--gold-a20);
+  box-shadow: 0 2px 8px var(--black-a05);
+  padding: 2rem;
+}
+.contact-card-title {
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  color: var(--text-dark);
+  margin-bottom: 0.75rem;
+}
+.contact-book-card p {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-body);
+  font-weight: 300;
+  margin-bottom: 1.5rem;
+}
+.contact-book-card .btn-booking {
+  display: block;
+  text-align: center;
+  padding: 1rem 1.5rem;
+}
+.contact-book-card .booking-trust {
+  justify-content: flex-start;
+  gap: 0.4rem 1.25rem;
+}
+.contact-info {
+  margin-top: 2.5rem;
+}
+.contact-info-heading {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--text-dark);
+  margin-bottom: 1.25rem;
 }
 .contact-info h3 {
   font-family: var(--serif);
@@ -84,8 +120,9 @@
   overflow-wrap: anywhere;
 }
 .tally-frame {
-  min-height: 640px;
   display: block;
+  width: 100%;
+  border: 0;
 }
 .form-note--fallback {
   margin-top: 1rem;
@@ -93,7 +130,8 @@
 .form-note + .form-note {
   margin-top: 0.75rem;
 }
-.contact-info a.link-gold {
+.contact-info a.link-gold,
+.form-note a.link-gold {
   color: var(--gold-text);
   text-decoration: underline;
   text-underline-offset: 0.2em;

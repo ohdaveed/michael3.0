@@ -21,6 +21,15 @@ test.describe("Mobile navigation menu", () => {
       await page.getByRole("button", { name: /open menu/i }).click();
 
       await expect(navLinks).toHaveClass(/open/);
+      const drawerMetrics = await navLinks.evaluate((el) => ({
+        bottom: Math.round(el.getBoundingClientRect().bottom),
+        viewportHeight: window.innerHeight,
+        backgroundColor: getComputedStyle(el).backgroundColor,
+      }));
+      expect(drawerMetrics.bottom).toBeGreaterThanOrEqual(
+        drawerMetrics.viewportHeight - 1,
+      );
+      expect(drawerMetrics.backgroundColor).toBe("rgb(11, 29, 51)");
       await expect(navLinks).toHaveAttribute("aria-hidden", "false");
       await expect(
         page.getByRole("button", { name: /close menu/i }),
@@ -133,4 +142,48 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
       "true",
     );
   });
+});
+
+test.describe("Header navigation fits without horizontal overflow", () => {
+  const VIEWPORTS = [769, 900, 1025, 1240, 1241, 1280, 1440];
+
+  for (const path of ["/contact.html", "/index.html"]) {
+    test(`${path} nav fits within viewport across desktop and tablet widths`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+
+      for (const width of VIEWPORTS) {
+        await page.setViewportSize({ width, height: 900 });
+
+        const metrics = await page.evaluate(() => {
+          const container = document.querySelector("#nav .container");
+          const cta = document.querySelector("#nav .nav-cta");
+          return {
+            innerWidth: window.innerWidth,
+            scrollWidth: container.scrollWidth,
+            clientWidth: container.clientWidth,
+            ctaRight: cta.getBoundingClientRect().right,
+          };
+        });
+
+        expect(
+          metrics.scrollWidth,
+          `${path} at ${width}px: #nav .container overflows`,
+        ).toBeLessThanOrEqual(metrics.clientWidth + 1);
+        expect(
+          metrics.ctaRight,
+          `${path} at ${width}px: .nav-cta clips right edge`,
+        ).toBeLessThanOrEqual(metrics.innerWidth);
+
+        const isCollapsed = width <= 1240;
+        await expect(page.locator(".mobile-toggle")).toBeVisible({
+          visible: isCollapsed,
+        });
+        await expect(page.locator(".nav-links")).toBeVisible({
+          visible: !isCollapsed,
+        });
+      }
+    });
+  }
 });

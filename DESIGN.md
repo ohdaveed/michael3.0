@@ -6,19 +6,19 @@ Source of truth: [tokens.css](public/css/base/tokens.css), [styles.css](public/c
 
 ### Backgrounds & Surfaces
 
-| Role                  | Token           | Value                       | Where it's used                                                                                                         |
-| --------------------- | --------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Dark canvas (deep)    | `--navy-deep`   | `#061221`                   | Home hero, `.page-hero`, `.thank-you-hero`, Practice Areas, Results Highlights, `footer`                                |
-| Dark canvas (primary) | `--navy`        | `#0b1d33`                   | CTA Banner, Quiz section, dark callouts (`.doc-callout`, `.faq-cta`, `.process-cta`), savings row, frames               |
-| Dark accent / hover   | `--navy-mid`    | `#132b47`                   | Italic `<em>` in light section titles, legal/wte/credential/case headings, reduced-transparency scrolled nav            |
-| Light canvas (base)   | `--cream-light` | `#faf7f2`                   | Default `body`, Trust Bar, About, Pricing, Contact, Contact Booking, Funding Checklist, Legal/WTE pages; cards on white |
-| Light canvas (warm)   | `--cream`       | `#f5f0e8`                   | Alternating light bands (Why Choose, Process, Results Disclaimer, Next Steps), `.credentials` box                       |
-| Pure white surface    | `--white`       | `#ffffff`                   | Alternating white bands (Documents, Video, Case Studies, FAQ), cards on cream bands, `.booking-widget`, inputs          |
-| Dark card fill        | —               | `rgba(255, 255, 255, 0.03)` | `.practice-card`, `.result-card` (hover: `--white-a06` `rgba(255, 255, 255, 0.06)`)                                     |
-| Dark widget fill      | —               | `rgba(255, 255, 255, 0.04)` | `.quiz-question-area`, `.quiz-result-view`                                                                              |
-| Frosted nav           | —               | `rgba(6, 18, 33, 0.45)`     | `#nav` over dark heroes; `#nav.scrolled` and `#nav.nav-solid` use `rgba(11, 29, 51, 0.97)`; mobile drawer uses `0.98`   |
-| Frosted subnav        | —               | `rgba(250, 247, 242, 0.92)` | Sticky `.section-subnav` with `backdrop-filter: blur(8px)`                                                              |
-| Dark texture          | `--grain`       | Inline SVG noise `240×240`  | Layered via `::before` on dark sections (`.hero`, `.practices`, `.cta-banner`, `.quiz-section`, `.results-highlights`)  |
+| Role                  | Token           | Value                       | Where it's used                                                                                                        |
+| --------------------- | --------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Dark canvas (deep)    | `--navy-deep`   | `#061221`                   | Home hero, `.page-hero`, `.thank-you-hero`, Practice Areas, Results Highlights, `footer`                               |
+| Dark canvas (primary) | `--navy`        | `#0b1d33`                   | CTA Banner, Quiz section, dark callouts (`.doc-callout`, `.faq-cta`, `.process-cta`), savings row, frames              |
+| Dark accent / hover   | `--navy-mid`    | `#132b47`                   | Italic `<em>` in light section titles, legal/wte/credential/case headings, reduced-transparency scrolled nav           |
+| Light canvas (base)   | `--cream-light` | `#faf7f2`                   | Default `body`, Trust Bar, About, Pricing, Contact, Funding Checklist, Legal/WTE pages; cards on white                 |
+| Light canvas (warm)   | `--cream`       | `#f5f0e8`                   | Alternating light bands (Why Choose, Process, Results Disclaimer, Next Steps), `.credentials` box                      |
+| Pure white surface    | `--white`       | `#ffffff`                   | Alternating white bands (Documents, Video, Case Studies, FAQ), cards on cream bands, `.booking-widget`, inputs         |
+| Dark card fill        | —               | `rgba(255, 255, 255, 0.03)` | `.practice-card`, `.result-card` (hover: `--white-a06` `rgba(255, 255, 255, 0.06)`)                                    |
+| Dark widget fill      | —               | `rgba(255, 255, 255, 0.04)` | `.quiz-question-area`, `.quiz-result-view`                                                                             |
+| Frosted nav           | —               | `rgba(6, 18, 33, 0.45)`     | `#nav` over dark heroes; `#nav.scrolled` and `#nav.nav-solid` use `rgba(11, 29, 51, 0.97)`; mobile drawer uses `0.98`  |
+| Frosted subnav        | —               | `rgba(250, 247, 242, 0.92)` | Sticky `.section-subnav` with `backdrop-filter: blur(8px)`                                                             |
+| Dark texture          | `--grain`       | Inline SVG noise `240×240`  | Layered via `::before` on dark sections (`.hero`, `.practices`, `.cta-banner`, `.quiz-section`, `.results-highlights`) |
 
 ### Borders & Dividers
 
@@ -86,7 +86,7 @@ Self-hosted (`public/fonts/*.woff2`, declared in `css/base/fonts.css`, preloaded
 
 Base `1rem = 16px`. Common steps: `0.25rem` (4px), `0.5rem` (8px), `0.75rem` (12px), `1rem` (16px), `1.25rem` (20px), `1.5rem` (24px), `2rem` (32px), `2.5rem` (40px), `3rem` (48px), `4rem` (64px), `5rem` (80px), `6rem` (96px), `7rem` (112px), `10rem` (160px).
 
-- **Section vertical padding:** `7rem 0` for standard sections (`7rem 0 0` on `.contact-booking`); `6rem 0` for CTA Banner and Quiz; `5rem 0` for `.wte-content` and `.thank-you-booking`; `4rem 0` for Next Steps and Footer top; `3rem 0` for Trust Bar; `10rem 0 3rem–5rem` for `.page-hero` / `.legal-hero` (clears fixed `#nav`).
+- **Section vertical padding:** `7rem 0` for standard sections (`5rem 0` on `.contact`); `6rem 0` for CTA Banner and Quiz; `5rem 0` for `.wte-content` and `.thank-you-booking`; `4rem 0` for Next Steps and Footer top; `3rem 0` for Trust Bar; `10rem 0 3rem–5rem` for `.page-hero` / `.legal-hero` (clears fixed `#nav`).
 - **Card padding:** `2.5rem` to `3rem` on desktop (`2rem 1.25rem–1.75rem` on small screens).
 - **Grid gaps:** `1.5rem` (3-col dark grids), `2rem` (2-col and 4-col grids), `5rem` (2-col editorial splits: About, Video, Contact; drops to `3rem` on tablet/mobile).
 
@@ -123,7 +123,7 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
 - **Nav CTA (`.nav-cta`)** — Gold outline (`1px solid var(--gold)`), `--gold` text, `0.55rem 1.4rem`, `0.8rem` uppercase. Hover: `--gold` fill, `--navy` text.
 - **Quiet text link (`.btn-text`)** — Unbordered `0.95rem` `500` link (`--gold-text`, hover `--navy-mid`; on dark `.result-card` it is `--gold` at `0.85rem`, hover `--gold-light`); `.quiz-retake-btn` is muted translucent white on navy. Prose links inside `.page-hero p a` and `.breadcrumb-nav a` always carry an underline. No destructive button exists.
 - **Sticky floating CTA (`.sticky-cta`)** — Fixed bottom-right pill (`border-radius: 50px`, safe-area inset aware, `z-index: 999`), `--gold` fill, `--navy` text, hidden until `.visible` fades/slides it in.
-- **Booking widget & CTA (`.booking-widget`, `.btn-booking`, `.booking-trust`)** — Used on `contact.html` (`.contact-booking`) and `thank-you.html` (`.thank-you-booking`): white card (sharp `0px` corners, `1px solid var(--gold-a20)`, subtle shadow), large `--gold` `.btn-booking` (sharp `0px` corners, `1rem 2.5rem`, `0.95rem` uppercase with `0.08em` tracking; full-width at `0.85rem` on `<=480px`), and centered `.booking-trust` list (`0.78rem`, `--stone`).
+- **Booking widget & CTA (`.contact-book-card`, `.booking-widget`, `.btn-booking`, `.booking-trust`)** — Used on `contact.html` (`.contact-book-card`) and `thank-you.html` (`.thank-you-booking` / `.booking-widget`): white card (sharp `0px` corners, `1px solid var(--gold-a20)`, subtle shadow), large `--gold` `.btn-booking` (sharp `0px` corners, `1rem 2.5rem` on thank-you / `1rem 1.5rem` full-width in `.contact-book-card`, `0.95rem` uppercase with `0.08em` tracking; `0.85rem` on `<=480px`), and `.booking-trust` list (`0.75rem`, `--stone`).
 - **Interactive inputs & embeds** — Contact intake uses an embedded Tally iframe (`tally-embed.js`) under `.form-intro-heading` (`Fraunces` `1.5rem`) with `.form-note` noscript fallback. Active native inputs: `.faq-search-wrapper input` (`--cream-light`, sharp corners, left icon, right clear button; focus switches to `--white` + `0 0 0 3px var(--gold-muted)`); `.calc-input-wrapper` (`--cream-light` + `$` prefix, `:focus-within` gold border) paired with `.calc-slider` (`4px` track, `18px` `--gold` circular thumb) and `.calc-error` (`--error`).
 - **Cards (light sections)** — Sharp `1px` border (`--gold-a12`, `--gold-muted`, or `rgba(11, 29, 51, 0.1)`), `--cream-light` on white sections (`.doc-card`, `.case-card`, `.faq-item`) or `--white` on cream sections (`.pricing-card`, `.process-step`, `.funding-checklist-widget`). Hover brightens border to `--gold-a30`, adds subtle lift/shadow, and reveals a `3px` gold left accent on `.doc-card`.
 - **Cards (dark sections)** — `.practice-card` (clickable `<a>`) and `.result-card`: `rgba(255, 255, 255, 0.03)` fill, `1px solid var(--white-a06)`, `2.5rem 2rem` padding. Hover: `--white-a06` fill, `--gold-a20` border, `translateY(-4px)`, and `2px` `--gold` top bar grows `0 → 100%`.
