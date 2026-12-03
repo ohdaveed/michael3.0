@@ -21,6 +21,15 @@ test.describe("Mobile navigation menu", () => {
       await page.getByRole("button", { name: /open menu/i }).click();
 
       await expect(navLinks).toHaveClass(/open/);
+      const drawerMetrics = await navLinks.evaluate((el) => ({
+        bottom: Math.round(el.getBoundingClientRect().bottom),
+        viewportHeight: window.innerHeight,
+        backgroundColor: getComputedStyle(el).backgroundColor,
+      }));
+      expect(drawerMetrics.bottom).toBeGreaterThanOrEqual(
+        drawerMetrics.viewportHeight - 1,
+      );
+      expect(drawerMetrics.backgroundColor).toBe("rgb(11, 29, 51)");
       await expect(navLinks).toHaveAttribute("aria-hidden", "false");
       await expect(
         page.getByRole("button", { name: /close menu/i }),
