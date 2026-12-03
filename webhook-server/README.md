@@ -33,10 +33,8 @@ that sleeps when idle. Railway's Free plan lets idle apps sleep, so use the
 Hobby plan or higher ($5/month including $5 of usage, per Railway's pricing
 page in December 2026).
 
-`railway.json` in this directory sets the start command (`npm start`), the
-health check (`/`) and restart-on-failure. Node comes from `engines` in
-`package.json` (22.x, the version CI tests on); confirm the build log shows
-Node 22.
+Node comes from `engines` in `package.json` (22.x, the version CI tests on);
+confirm the build log shows Node 22.
 
 ### 1. Create a Railway project
 
@@ -57,8 +55,13 @@ Deploy from GitHub repo**, and point it at `ohdaveed/michael3.0`. Then, in the
 service's **Settings**:
 
 - **Root Directory:** `/webhook-server`
-- **Railway Config File:** `/webhook-server/railway.json` (the config-file path
-  does not follow the root directory, so it needs the full path)
+- **Start Command:** `npm start`
+- **Healthcheck Path:** `/`
+- **Restart Policy:** On Failure
+- **Replicas:** 1, with **Serverless / app sleeping** off
+
+Set these in the dashboard rather than a `railway.json`: Railway has
+deprecated config-as-code, and new services can no longer opt in to it.
 
 ### 2. Set environment variables in Railway
 
