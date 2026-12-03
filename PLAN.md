@@ -36,7 +36,7 @@ Branch: `fix/ui-should-fix`, stacked on `fix/ui-must-fix` (PR #69) because both 
 Branch: `fix/ui-nice-to-have`.
 
 - [x] **Reply time:** every visitor-facing "one business day" (contact, faq, index, process, thank-you, what-to-expect) and the lead acknowledgment email's "within 24 hours" (`webhook-server/lib/lead-ack.js`) now say "two business days". The Tally form text lives in Tally and is changed there, not here.
-- [ ] **Mobile section rhythm:** at ≤480px, section padding is reduced, and gaps between "Why work with Michael" items stay under ~120px at 375px.
+- [x] **Mobile section rhythm:** at ≤480px, section padding is reduced, and gaps between "Why work with Michael" items stay under ~120px at 375px.
 - [ ] **Case study 02 figure:** the big stat is a figure the Results page already states (three adult children), not the word "Clear", on home and on Results.
 - [ ] **FAQ search placeholder:** fully visible at 375px.
 - [ ] **Footer links:** each link's hit area is at least 44px tall on touch-width screens.

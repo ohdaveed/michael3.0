@@ -57,6 +57,44 @@
 }
 
 @media (max-width: 480px) {
+  /* Desktop section padding (6-7rem) leaves 200px+ of empty band between
+     blocks on a phone. Lives here, not in general.css, because quiz.css and
+     results-highlights.css are imported after general.css. */
+  .about,
+  .documents,
+  .funding-checklist,
+  .practices,
+  .why,
+  .contact,
+  .video-intro,
+  .pricing,
+  .process,
+  .faq,
+  .results-highlights {
+    padding: 4.5rem 0;
+  }
+  .quiz-section,
+  .cta-banner {
+    padding: 4rem 0;
+  }
+  .contact-booking {
+    padding: 4.5rem 0 0;
+  }
+  .case-studies {
+    padding: 4rem 0 4.5rem;
+  }
+  .why-header,
+  .documents-header,
+  .practices-intro,
+  .results-highlights-header {
+    margin-bottom: 2.5rem;
+  }
+  .why-grid {
+    gap: 1rem;
+  }
+  .why-card {
+    padding: 1rem 0.5rem;
+  }
   .results-disclaimer p {
     text-align: left;
     font-size: 0.85rem;
