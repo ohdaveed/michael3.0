@@ -45,7 +45,7 @@ test.describe("Estate readiness quiz", () => {
     await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
     await expect(actions.nth(1)).toHaveAttribute(
       "href",
-      "contact.html#contact",
+      "contact.html#message",
     );
 
     await page.locator("#quizRetakeBtn").click();

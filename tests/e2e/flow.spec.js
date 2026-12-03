@@ -1,0 +1,103 @@
+import { test, expect } from "./fixtures.js";
+
+// Flow fixes from audit #102. Calendly and Tally are never reached for real.
+test.beforeEach(async ({ page }) => {
+  await page
+    .context()
+    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+});
+
+test.describe("Nav booking links", () => {
+  test("on the homepage, the desktop nav CTA scrolls to the calendar", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html");
+    const cta = page.locator(".nav-actions .nav-cta");
+    await expect(cta).toHaveAttribute("href", "#book");
+    await expect(cta).not.toHaveAttribute("target", /.*/);
+    await expect(cta).not.toContainText("new tab");
+
+    let popup = false;
+    page.on("popup", () => (popup = true));
+    await cta.click();
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.id))
+      .toBe("book");
+    expect(popup).toBe(false);
+  });
+
+  test("on the homepage, the drawer CTA closes the menu and reaches #book", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html");
+    await page.locator(".mobile-toggle").click();
+    const cta = page.locator(".nav-drawer-cta");
+    await expect(cta).toHaveAttribute("href", "#book");
+    await cta.click();
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.id))
+      .toBe("book");
+    await expect(page.locator(".mobile-toggle")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  test("on a page without the calendar, nav CTAs still open Calendly in a new tab", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    for (const sel of [".nav-actions .nav-cta", ".nav-drawer-cta"]) {
+      const cta = page.locator(sel);
+      await expect(cta).toHaveAttribute("href", /^https:\/\/calendly\.com\//);
+      await expect(cta).toHaveAttribute("target", "_blank");
+    }
+  });
+});
+
+test.describe("Send a message", () => {
+  test("every message link targets the form; Contact nav links target the page", async ({
+    page,
+  }) => {
+    for (const path of [
+      "/index.html",
+      "/services.html",
+      "/faq.html",
+      "/process.html",
+      "/results.html",
+      "/what-to-expect.html",
+    ]) {
+      await page.goto(path);
+      await expect(
+        page.locator('main a[href="contact.html#contact"]'),
+        `${path} has message links to #contact`,
+      ).toHaveCount(0);
+      await expect(
+        page.locator('nav a[href="contact.html#contact"]'),
+      ).toHaveCount(1);
+    }
+  });
+
+  test("on a phone, the hero message link lands with the form on screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/index.html");
+    await Promise.all([
+      page.waitForURL(/contact\.html#message$/),
+      page.locator('.hero a[href="contact.html#message"]').click(),
+    ]);
+    const top = await page.evaluate(
+      () => document.querySelector("#message").getBoundingClientRect().top,
+    );
+    // Below the fixed nav, not hidden under it.
+    const navBottom = await page.evaluate(
+      () => document.querySelector("#nav").getBoundingClientRect().bottom,
+    );
+    expect(top).toBeGreaterThanOrEqual(navBottom);
+    expect(top).toBeLessThan(844 / 2);
+  });
+});

@@ -207,7 +207,7 @@ import { BOOKING_URL } from "./booking-url.js";
       '<a href="' +
       BOOKING_URL +
       '" target="_blank" rel="noopener" data-cta="book-consult" class="btn-primary">Book a Free Consultation<span class="sr-only"> (opens in a new tab)</span> →</a>' +
-      '<a href="contact.html#contact" class="btn-secondary">Send a message</a>' +
+      '<a href="contact.html#message" class="btn-secondary">Send a message</a>' +
       "</div>";
 
     resultView.className =
