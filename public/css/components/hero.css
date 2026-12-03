@@ -5,6 +5,10 @@
   display: flex;
   align-items: center;
   padding-top: 6.5rem;
+  /* Keep the centred content clear of the ::after cream fade, so the
+     secondary CTA and text link never sit on a light background. */
+  --hero-fade: 200px;
+  padding-bottom: var(--hero-fade);
   position: relative;
   overflow: hidden;
 }
@@ -33,7 +37,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 200px;
+  height: var(--hero-fade);
   background: linear-gradient(to top, var(--cream-light), transparent);
   z-index: 2;
 }

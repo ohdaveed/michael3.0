@@ -14,7 +14,7 @@
     gap: 3rem;
   }
   .pricing-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .process-step {
     grid-template-columns: 1fr;
@@ -34,8 +34,11 @@
   .nav-actions {
     display: none;
   }
+  .hero {
+    --hero-fade: 96px;
+  }
   .about-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
   }
   .about-image {
@@ -89,13 +92,29 @@
     grid-template-columns: 1fr;
   }
   .pricing-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 480px) {
   .container {
     padding: 0 1.15rem;
+  }
+  .pricing-card {
+    padding: 2.5rem 1.5rem 2rem;
+  }
+  /* Long values ("Consultation Required") drop under their label instead
+     of forcing the card wider than the viewport. */
+  .pricing-item {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .pricing-value {
+    margin-left: auto;
+  }
+  .about-image-accent {
+    top: -0.75rem;
+    right: -0.75rem;
   }
   .hero h1 {
     font-size: clamp(2rem, 9vw, 2.6rem);

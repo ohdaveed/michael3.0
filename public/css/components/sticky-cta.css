@@ -21,10 +21,14 @@
   transition: all 0.3s ease;
   opacity: 0;
   transform: translateY(20px);
+  /* Out of the tab order and unclickable while hidden. visibility animates
+     discretely, so the fade still plays in both directions. */
+  visibility: hidden;
 }
 .sticky-cta.visible {
   opacity: 1;
   transform: translateY(0);
+  visibility: visible;
 }
 .sticky-cta:hover {
   background: var(--gold-light);

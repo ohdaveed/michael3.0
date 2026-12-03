@@ -6,16 +6,22 @@ const CTA_LOCATIONS = [
     name: "nav",
     selector: '#nav [data-cta="book-consult"]',
     expectedLocation: "nav",
+    scrollTarget: ".hero",
   },
   {
     name: "sticky CTA",
     selector: "#stickyCta",
     expectedLocation: "sticky",
+    // The pill is hidden (visibility: hidden) until the reader is past the
+    // fold with no in-page booking button on screen; #about has none.
+    // click() waits for it to become visible.
+    scrollTarget: "#about",
   },
   {
     name: "hero",
     selector: '.hero [data-cta="book-consult"]',
     expectedLocation: "hero",
+    scrollTarget: ".hero",
   },
 ];
 
@@ -26,11 +32,17 @@ test.describe("book_consult_click GA4 event", () => {
     await page.context().route(/calendly\.com/, (route) => route.abort());
   });
 
-  for (const { name, selector, expectedLocation } of CTA_LOCATIONS) {
+  for (const {
+    name,
+    selector,
+    expectedLocation,
+    scrollTarget,
+  } of CTA_LOCATIONS) {
     test(`fires with link_location "${expectedLocation}" from the ${name} CTA`, async ({
       page,
     }) => {
       await page.goto("/index.html");
+      await page.locator(scrollTarget).evaluate((el) => el.scrollIntoView());
 
       const [popup] = await Promise.all([
         page.waitForEvent("popup"),
