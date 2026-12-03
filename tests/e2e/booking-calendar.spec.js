@@ -40,7 +40,9 @@ test.describe("On-page booking calendar", () => {
   });
 
   test("in-page booking links point at #book", async ({ page }) => {
-    const links = page.locator('main [data-cta="book-consult"]');
+    const links = page.locator(
+      'main [data-cta="book-consult"]:not(#bookingFallback)',
+    );
     expect(await links.count()).toBeGreaterThan(0);
     for (const link of await links.all()) {
       await expect(link).toHaveAttribute("href", "#book");
@@ -135,7 +137,7 @@ test.describe("Booking fallback when Calendly is blocked", () => {
 test("booking buttons keep a space before the arrow", async ({ page }) => {
   await page.goto("/index.html");
   for (const link of await page
-    .locator('main [data-cta="book-consult"]')
+    .locator('main [data-cta="book-consult"]:not(#bookingFallback)')
     .all()) {
     await expect(link).toHaveText(/\S →$/);
   }
