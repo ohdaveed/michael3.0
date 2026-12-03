@@ -40,4 +40,4 @@ Branch: `fix/ui-nice-to-have`.
 - [x] **Case study 02 figure:** the big stat is a figure the Results page already states (three adult children), not the word "Clear", on home and on Results.
 - [x] **FAQ search placeholder:** fully visible at 375px.
 - [x] **Footer links:** each link's hit area is at least 44px tall on touch-width screens.
-- [ ] **Verify:** `npm run check`, full e2e, webhook-server tests and `npm run build` pass; screenshots at 375/1440.
+- [x] **Verify:** `npm run check`, full e2e, webhook-server tests and `npm run build` pass; screenshots at 375/1440.
