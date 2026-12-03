@@ -2,6 +2,7 @@
 // read this" matters most. Contact/thank-you aren't included — scroll depth
 // isn't a meaningful signal on a short transactional page.
 const TRACKED_PAGES = [
+  "index.html",
   "services.html",
   "results.html",
   "faq.html",

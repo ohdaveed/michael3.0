@@ -30,7 +30,6 @@
   transition: all 0.3s ease;
 }
 .faq-search-wrapper input:focus {
-  outline: none;
   border-color: var(--gold);
   box-shadow: 0 0 0 3px var(--gold-muted);
   background: var(--white);
@@ -134,7 +133,7 @@
   padding: 3rem;
   color: var(--white);
 }
-.faq-cta h3 {
+.faq-cta h2 {
   font-family: var(--serif);
   font-size: 2rem;
   font-weight: 400;

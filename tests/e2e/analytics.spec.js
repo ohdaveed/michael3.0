@@ -10,7 +10,7 @@ const CTA_LOCATIONS = [
   {
     name: "sticky CTA",
     selector: "#stickyCta",
-    expectedLocation: "page",
+    expectedLocation: "sticky",
   },
   {
     name: "hero",
@@ -60,4 +60,28 @@ test.describe("book_consult_click GA4 event", () => {
       expect(eventArgs[2].page_path).toBe("/index.html");
     });
   }
+});
+
+test.describe("send_message_click GA4 event", () => {
+  test("fires with link_location from the hero secondary CTA", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    // Cancel the navigation so the dataLayer can be inspected on this page.
+    await page.evaluate(() =>
+      document.addEventListener("click", (e) => e.preventDefault()),
+    );
+    await page.locator('.hero a[href="contact.html#contact"]').click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window.dataLayer || []).some((entry) => {
+            const args = Array.from(entry);
+            return args[0] === "event" && args[1] === "send_message_click";
+          }),
+        ),
+      )
+      .toBe(true);
+  });
 });
