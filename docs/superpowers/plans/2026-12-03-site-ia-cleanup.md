@@ -22,7 +22,7 @@ Corrected after reading the pages, so this list is narrower than the first chat 
 
 ## Prerequisite
 
-- [ ] **PR #100 (`feat/services-ux`, another session) is merged or closed.** It rewrites `services.html`, edits `index.html` and adds price tokens to `vite.config.js`, which Tasks 1 and 2 also touch. Note: #100 branched before #98 and still contains the services-page "Next steps" section that #98 removed; that conflict is #100's to resolve. Start Task 1 from a `main` that includes #100's token pattern and `tests/e2e/pricing-consistency.spec.js`.
+- [x] **PR #100 (`feat/services-ux`, another session) is merged or closed.** It rewrites `services.html`, edits `index.html` and adds price tokens to `vite.config.js`, which Tasks 1 and 2 also touch. Note: #100 branched before #98 and still contains the services-page "Next steps" section that #98 removed; that conflict is #100's to resolve. Start Task 1 from a `main` that includes #100's token pattern and `tests/e2e/pricing-consistency.spec.js`.
 
 ## Global constraints
 
@@ -36,12 +36,12 @@ Corrected after reading the pages, so this list is narrower than the first chat 
 
 **Files:** `public/js/consultation.js` (new), `vite.config.js`, every page that states a fact below, `public/js/onboarding-tour.js`, `tests/e2e/site-facts-consistency.spec.js` (new).
 
-- [ ] Inventory every occurrence with `grep -rniE '45[ -]?(to|-)?[ -]?(60)?[ -]?min|minute consult|Microsoft Teams|evening|weekend|no extra charge' public` and record the list in the PR description.
-- [ ] Create `public/js/consultation.js` exporting `CONSULT_MINUTES = 45`. Register `{{CONSULT_MINUTES}}` in `GLOBAL_TOKENS` and replace each "45" in a consultation-length phrase. The tour lives in JS, so it imports the constant directly.
-- [ ] Meeting options read differently by sentence position ("Phone, Microsoft Teams, or in person" / "by phone, on Microsoft Teams, or in person"), so do not tokenise the phrase. Instead the spec asserts that stale variants are absent.
-- [ ] Add `tests/e2e/site-facts-consistency.spec.js`, modelled on `pricing-consistency.spec.js`: load every page in `LLMS_PAGE_ORDER` plus the tour text and assert none contains `45-60`, `45 to 60`, `Zoom`, `Google Meet`, `remotely`, or `your home, or remote`.
-- [ ] Prove the spec bites: temporarily reintroduce "45-60 minutes" in one page, watch the spec fail, revert.
-- [ ] Done when: CI green, spec present, `grep -rn '45-60\|Zoom\|Google Meet' public` returns nothing, live pages show the unchanged visible text.
+- [x] Inventory every occurrence with `grep -rniE '45[ -]?(to|-)?[ -]?(60)?[ -]?min|minute consult|Microsoft Teams|evening|weekend|no extra charge' public` and record the list in the PR description.
+- [x] Create `public/js/consultation.js` exporting `CONSULT_MINUTES = 45`. Register `{{CONSULT_MINUTES}}` in `GLOBAL_TOKENS` and replace each "45" in a consultation-length phrase. The tour lives in JS, so it imports the constant directly.
+- [x] Meeting options read differently by sentence position ("Phone, Microsoft Teams, or in person" / "by phone, on Microsoft Teams, or in person"), so do not tokenise the phrase. Instead the spec asserts that stale variants are absent.
+- [x] Add `tests/e2e/site-facts-consistency.spec.js`, modelled on `pricing-consistency.spec.js`: load every page in `LLMS_PAGE_ORDER` plus the tour text and assert none contains `45-60`, `45 to 60`, `Zoom`, `Google Meet`, `remotely`, or `your home, or remote`.
+- [x] Prove the spec bites: temporarily reintroduce "45-60 minutes" in one page, watch the spec fail, revert.
+- [x] Done when: CI green, spec present, `grep -rn '45-60\|Zoom\|Google Meet' public` returns nothing, live pages show the unchanged visible text.
 
 ## Task 2: Distinct heading for the home-page funding section
 
