@@ -57,7 +57,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 ## Site source conventions (`public/`)
 
 - **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time; all 11 pages include all four.
-- **`css/styles.css`** is a pure `@import` manifest (44 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
+- **`css/styles.css`** is a pure `@import` manifest (45 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
 - **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Two modules are deliberately not imported there:
   - `js/hooks.js` — shared `useScroll`, `useIntersectionObserver`, `useAccordion`, imported by the feature modules. Reuse these instead of adding fresh scroll/observer listeners.
   - `js/booking-url.js` — the single source of truth for the Calendly consultation URL, imported directly by `vite.config.js`. HTML references it as `{{BOOKING_URL}}`. **Never hardcode the booking URL in a page.**
