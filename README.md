@@ -23,7 +23,7 @@ This serves the site at `http://localhost:5173`.
 
 - `npm run dev` / `npm run serve` — run a local development server
 - `npm run build` — compile the site into `dist/` (also generates `sitemap.xml` and `robots.txt`)
-- `npm run check` — Prettier formatting check + htmlhint on all pages (run in CI and by the pre-push hook)
+- `npm run check` — Prettier formatting check (site, docs and `.github/` workflows) + ESLint + htmlhint on all pages (run in CI and by the pre-push hook)
 - `npm run format` — apply Prettier formatting
 - `npm run links:check` / `a11y:check` / `lighthouse` / `browser:check` — quality audits; each needs `npm run dev` running in another terminal first
 

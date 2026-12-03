@@ -1,5 +1,5 @@
 {
-  "name": "michael2.0",
+  "name": "michael3.0",
   "version": "1.0.0",
   "private": true,
   "description": "Static website for Michael Lehr Law",
@@ -7,8 +7,8 @@
     "dev": "vite",
     "serve": "vite",
     "build": "vite build",
-    "format": "prettier --write \"*.{html,css,js,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\"",
-    "format:check": "prettier --check \"*.{html,css,js,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\"",
+    "format": "prettier --write \"*.{html,css,js,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\" \".github/**/*.yml\"",
+    "format:check": "prettier --check \"*.{html,css,js,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\" \".github/**/*.yml\"",
     "html:check": "htmlhint \"public/*.html\" && npm run html:check:partials",
     "html:check:partials": "htmlhint --rules tagname-lowercase,attr-value-double-quotes,tag-pair,spec-char-escape,id-unique,src-not-empty,attr-no-duplication \"public/partials/*.html\"",
     "links:check": "linkinator http://localhost:5173 --recurse --skip \"mailto:*\"",
@@ -46,7 +46,7 @@
     "fuse.js": "^7.5.0"
   },
   "lint-staged": {
-    "**/*.{html,css,js,json,md}": "prettier --write",
+    "**/*.{html,css,js,json,md,yml}": "prettier --write",
     "public/*.html": "htmlhint",
     "public/partials/*.html": "htmlhint --rules tagname-lowercase,attr-value-double-quotes,tag-pair,spec-char-escape,id-unique,src-not-empty,attr-no-duplication",
     "{public/js,tests}/**/*.js": "eslint --max-warnings=0",
