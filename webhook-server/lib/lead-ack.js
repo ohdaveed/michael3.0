@@ -28,8 +28,7 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
     greeting,
     ``,
     `Thanks for reaching out. ${received} Michael reviews every message`,
-    `personally and replies within 24 hours — usually the same day on`,
-    `business days.`,
+    `personally and usually replies within two business days.`,
     ``,
     `What happens next: ${WHAT_TO_EXPECT_URL}`,
     ``,
@@ -50,7 +49,7 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
   <p>${escapeHtml(greeting)}</p>
   <p>
     Thanks for reaching out. Michael reviews every message personally and
-    replies within 24 hours &mdash; usually the same day on business days.
+    usually replies within two business days.
   </p>
   <p>
     In the meantime, here is
