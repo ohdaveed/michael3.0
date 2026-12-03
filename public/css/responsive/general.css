@@ -120,11 +120,19 @@
     flex-direction: column;
     text-align: center;
   }
-  .sticky-cta {
+  .sticky-dock {
     bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     right: calc(1rem + env(safe-area-inset-right, 0px));
+    gap: 0.5rem;
+  }
+  .sticky-cta {
     padding: 0.85rem 1.25rem;
     font-size: 0.85rem;
+  }
+  .sticky-msg {
+    width: 46px;
+    height: 46px;
+    padding: 0;
   }
   .video-grid {
     grid-template-columns: 1fr;
@@ -179,5 +187,10 @@
     padding: 0.75rem 1rem;
     font-size: 0.75rem;
     gap: 0.5rem;
+  }
+  .sticky-msg {
+    width: 44px;
+    height: 44px;
+    padding: 0;
   }
 }

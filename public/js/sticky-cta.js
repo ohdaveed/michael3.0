@@ -1,6 +1,8 @@
 import { useScroll, useIntersectionObserver } from "./hooks.js";
 
 const stickyCta = document.getElementById("stickyCta");
+// The round "send a message" button shares the pill's show/hide rule.
+const stickyMessage = document.getElementById("stickyMessage");
 
 if (stickyCta) {
   let pastFold = false;
@@ -10,7 +12,9 @@ if (stickyCta) {
   const onScreen = new Set();
 
   const update = () => {
-    stickyCta.classList.toggle("visible", pastFold && onScreen.size === 0);
+    const show = pastFold && onScreen.size === 0;
+    stickyCta.classList.toggle("visible", show);
+    if (stickyMessage) stickyMessage.classList.toggle("visible", show);
   };
 
   useIntersectionObserver(
