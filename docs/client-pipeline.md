@@ -138,7 +138,7 @@ SharePoint choice column, the booking-page custom question, and the
 intake flow's label-to-code mapping.
 
 **Website form contract (v2, Tally — implemented).** The contact page
-embeds the Tally form **tally.so/r/ob17lb** inline; the standalone intake
+embeds the Tally form **tally.so/r/4ax92A** inline; the standalone intake
 questionnaire is **tally.so/r/q4MKYO**. Submissions are delivered as
 structured JSON via a **Tally webhook or the native Relay.app Tally
 trigger** — no email parsing. Contact-form fields: `First name`,
@@ -305,7 +305,7 @@ lead row; send a rebooking link only if Michael approves that policy
 ### Flow D — Website message intake
 
 Trigger: **Tally webhook or the native Relay.app "new Tally submission"
-trigger** on form `ob17lb` (the embedded contact form). Structured JSON —
+trigger** on form `4ax92A` (the embedded contact form). Structured JSON —
 no email parsing.
 
 1. **Validate the payload:** `form_source = lehr-law-contact` and a known

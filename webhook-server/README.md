@@ -23,10 +23,18 @@ structured JSON to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 
 ---
 
-## Deploy to Railway (free tier)
+## Deploy to Railway
 
-Railway gives you a persistent Node.js server with a public HTTPS URL on the
-free tier — no credit card required for low-traffic use.
+The server must run continuously as a **single instance**. It renews the
+Microsoft Graph subscription on a 12-hour timer, and both that timer and the
+in-process lock in `lib/pipeline-item-lock.js` assume one process, so do not
+scale it past one replica or use a host
+that sleeps when idle. Railway's Free plan lets idle apps sleep, so use the
+Hobby plan or higher ($5/month including $5 of usage, per Railway's pricing
+page in December 2026).
+
+Node comes from `engines` in `package.json` (22.x, the version CI tests on);
+confirm the build log shows Node 22.
 
 ### 1. Create a Railway project
 
@@ -42,9 +50,18 @@ railway init          # creates a new project
 railway up            # deploys the server
 ```
 
-Alternatively, go to [railway.app](https://railway.app), click **New Project →
-Deploy from GitHub repo**, point it at `ohdaveed/michael3.0`, and set the
-**Root directory** to `webhook-server/`.
+Alternatively, go to [railway.com](https://railway.com), click **New Project →
+Deploy from GitHub repo**, and point it at `ohdaveed/michael3.0`. Then, in the
+service's **Settings**:
+
+- **Root Directory:** `/webhook-server`
+- **Start Command:** `npm start`
+- **Healthcheck Path:** `/`
+- **Restart Policy:** On Failure
+- **Replicas:** 1, with **Serverless / app sleeping** off
+
+Set these in the dashboard rather than a `railway.json`: Railway has
+deprecated config-as-code, and new services can no longer opt in to it.
 
 ### 2. Set environment variables in Railway
 
@@ -53,7 +70,7 @@ In the Railway dashboard → your project → **Variables**, add:
 ```
 MICHAEL_EMAIL         michael@lehr-law.com
 CALENDLY_WEBHOOK_SIGNING_KEY   <required for Calendly — see below>
-TALLY_FORM_ID         ob17lb
+TALLY_FORM_ID         4ax92A
 DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
 LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 BOOKING_URL           (optional — defaults to the Calendly consultation page)
@@ -94,8 +111,11 @@ Railway automatically sets `PORT`. Do not override it.
 
 ### 3. Get your public URL
 
-Railway assigns a URL like `https://lehr-law-webhook-server.up.railway.app`.
-Find it in the project dashboard under **Deployments → Domain**.
+In the service's **Settings → Networking**, click **Generate Domain**. Railway
+assigns a URL like `https://<name>.up.railway.app`. The old
+`michael30-production.up.railway.app` host no longer exists, so every
+integration that pointed at it (Calendly, Tally, `GRAPH_NOTIFICATION_URL`)
+must be moved to the new URL.
 
 Test it:
 
@@ -108,21 +128,50 @@ curl https://<your-railway-url>/
 
 ## Configure Calendly webhooks
 
-1. Log in to [calendly.com](https://calendly.com) and go to
-   **Integrations → Webhooks** (requires Calendly Standard or higher).
-2. Click **New Webhook**.
-3. Paste your Railway URL + `/webhooks/calendly`:
-   ```
-   https://<your-railway-url>/webhooks/calendly
-   ```
-4. Select events: **invitee.created** and **invitee.canceled**.
-5. Click **Create webhook**. Copy the **Signing key** shown after creation.
-6. In Railway, set `CALENDLY_WEBHOOK_SIGNING_KEY` to that value and redeploy.
-   The server rejects every Calendly delivery until this value is configured.
+Calendly has no settings page for webhooks; subscriptions are managed through
+its API. Since November 2026 that includes the Free plan. Use
+`scripts/calendly-webhook.js`, run from your own machine:
 
-> **Note:** Calendly webhooks require Standard plan ($10/mo) or above.
-> On the free plan, use Calendly's built-in email notifications to Michael's
-> Outlook instead and skip this integration.
+1. In Calendly, open the **Profile menu → Developer → Personal access
+   tokens** (on accounts not yet moved, it is on the Integrations page) and
+   create a token with the `webhooks:read` and `webhooks:write` scopes.
+   Calendly shows it once. Treat it like a password and delete it when you
+   are done.
+2. Generate a signing key and set it on the server first, so the first
+   delivery is already verified:
+
+   ```bash
+   openssl rand -hex 32   # copy the output
+   ```
+
+   In Railway, set `CALENDLY_WEBHOOK_SIGNING_KEY` to it and redeploy. The
+   server rejects every Calendly delivery until this value is configured.
+
+3. From `webhook-server/`, with the same key in your shell:
+
+   ```bash
+   export CALENDLY_TOKEN=<token>
+   export CALENDLY_WEBHOOK_SIGNING_KEY=<the key from step 2>
+
+   node scripts/calendly-webhook.js list      # look for the old railway.app hook
+   node scripts/calendly-webhook.js delete <uri of any stale subscription>
+   node scripts/calendly-webhook.js create https://<your-railway-url>/webhooks/calendly
+   ```
+
+   `create` subscribes to `invitee.created` and `invitee.canceled`. It uses
+   organization scope, which needs a Calendly owner or admin token; add
+   `--scope=user` otherwise. If `CALENDLY_WEBHOOK_SIGNING_KEY` is not set, it
+   generates a key and prints it once.
+
+4. Book a test consultation on the live booking page. Railway's logs should
+   show a `calendly` line with status 200, and Michael should get the "New
+   consultation booked" email. Cancel the test booking to check
+   `invitee.canceled` too.
+
+Calendly's own new-booking email goes to whichever address owns the
+Calendly account, independently of this server. Check in Calendly's
+notification settings that it goes to Michael, so a server outage does not
+silence booking alerts again.
 
 ---
 
@@ -265,7 +314,7 @@ registration).
 
 ## Configure Tally webhooks
 
-1. Log in to [tally.so](https://tally.so) and open form **ob17lb**
+1. Log in to [tally.so](https://tally.so) and open form **4ax92A**
    (the contact form).
 2. Go to **Integrations → Webhooks → Connect**.
 3. Paste your Railway URL + `/webhooks/tally`:
@@ -274,6 +323,11 @@ registration).
    ```
 4. Save and click **Test webhook**. You should see a `200 ok` response and
    an email arrive at Michael's inbox.
+
+The form's existing webhook still points at the old
+`michael30-production.up.railway.app` host, and Tally has switched it off
+after repeated 404s. Edit that webhook's URL (or delete it and add a new one)
+and make sure it is switched back on.
 
 Tally webhooks are available on the free plan.
 
@@ -290,7 +344,7 @@ Set `DOWNSTREAM_URL` to any HTTP endpoint that accepts POST with
 {
   "source": "tally",
   "submissionId": "abc123",
-  "formId": "ob17lb",
+  "formId": "4ax92A",
   "contractVersion": "2",
   "firstName": "Jane",
   "lastName": "Smith",
@@ -362,7 +416,7 @@ curl -X POST http://localhost:3000/webhooks/tally \
   -d '{
     "data": {
       "submissionId": "test-001",
-      "formId": "ob17lb",
+      "formId": "4ax92A",
       "fields": [
         {"label": "First name", "value": "Jane"},
         {"label": "Last name", "value": "Smith"},
