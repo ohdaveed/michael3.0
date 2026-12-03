@@ -27,4 +27,4 @@ Branch: `fix/ui-should-fix`, stacked on `fix/ui-must-fix` (PR #69) because both 
 - [x] **FAQ "Still have questions?" card:** its copy and its button describe the same action; gold fill is used only if that action is booking.
 - [x] **Stacked CTAs:** an inner page's closing blocks no longer repeat the same actions; each block has one job.
 - [x] **`.btn-booking`:** uppercase like the other CTAs, and on one line at 375px.
-- [ ] **Verify:** `npm run check`, full e2e and `npm run build` pass; screenshots at 375/768/1440 show each fix.
+- [x] **Verify:** `npm run check`, full e2e and `npm run build` pass; screenshots at 375/768/1440 show each fix.
