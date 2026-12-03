@@ -35,3 +35,35 @@
 .animate.visible.delay-4 {
   animation-delay: 0.6s;
 }
+
+/* Above-the-fold heroes fade in from CSS alone. Waiting for scroll-reveal.js
+   to add .visible held the h1 at opacity 0 until the JS bundle had loaded and
+   run, which put LCP at 3-6s on mobile. Same fadeUp and delays, so nothing
+   changes visually; .visible arriving later re-declares the same animation,
+   which does not restart it. The prefers-reduced-motion block in
+   accessibility.css still wins via !important. */
+.page-hero .animate,
+.legal-hero .animate,
+.thank-you-hero .animate {
+  animation: fadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.page-hero .animate.delay-1,
+.legal-hero .animate.delay-1,
+.thank-you-hero .animate.delay-1 {
+  animation-delay: 0.15s;
+}
+.page-hero .animate.delay-2,
+.legal-hero .animate.delay-2,
+.thank-you-hero .animate.delay-2 {
+  animation-delay: 0.3s;
+}
+.page-hero .animate.delay-3,
+.legal-hero .animate.delay-3,
+.thank-you-hero .animate.delay-3 {
+  animation-delay: 0.45s;
+}
+.page-hero .animate.delay-4,
+.legal-hero .animate.delay-4,
+.thank-you-hero .animate.delay-4 {
+  animation-delay: 0.6s;
+}

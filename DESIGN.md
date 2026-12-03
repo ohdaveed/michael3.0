@@ -61,7 +61,7 @@ Source of truth: [tokens.css](public/css/base/tokens.css), [styles.css](public/c
 
 ## Tokens — Typography
 
-Loaded from Google Fonts on every page: **Fraunces** (variable italic/opsz, `100..900`) and **Lexend** (`300;400;500;600;700`). Root size is `html { font-size: 16px; }`.
+Self-hosted (`public/fonts/*.woff2`, declared in `css/base/fonts.css`, preloaded from every page's `<head>`): **Fraunces** (variable roman + italic, `opsz` + `wght` `100..900`) and **Lexend** (variable `wght` `100..900`), latin subsets only. Root size is `html { font-size: 16px; }`.
 
 - **Display / Serif** — `--serif`: `"Fraunces", Georgia, serif` (35 uses). Use for headings (`h1`–`h3`), brand wordmark, big stats/prices, FAQ questions, and quiz prompts.
 - **Body / UI Sans** — `--sans`: `"Lexend", system-ui, -apple-system, Segoe UI, Roboto, sans-serif`. Use for `body`, navigation, buttons, labels, metadata, and forms.
