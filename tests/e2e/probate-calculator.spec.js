@@ -16,8 +16,21 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
     // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
-      "See how a funded trust could help → Book a Free Consultation (opens in a new tab)",
+      "Book a Free Consultation (opens in a new tab) →",
     );
+  });
+
+  test("uses the slider's value when the field is empty", async ({ page }) => {
+    await page.goto("/index.html");
+
+    await expect(page.locator("#calcSliderValue")).toHaveText("$800,000");
+    await page.locator("#calcGoBtn").click();
+
+    await expect(page.locator(".calc-error")).toBeHidden();
+    await expect(page.locator("#calcProbateCost")).toHaveText(
+      "$38,000 minimum",
+    );
+    await expect(page.locator("#estateValueInput")).toHaveValue("800000");
   });
 
   test("shows an error for a non-positive estate value", async ({ page }) => {
