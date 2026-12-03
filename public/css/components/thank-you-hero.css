@@ -85,8 +85,10 @@
   display: inline-block;
   padding: 1rem 2.5rem;
   font-family: var(--sans);
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--navy);
   background: var(--gold);
   border: 2px solid var(--gold);
@@ -99,6 +101,18 @@
   border-color: var(--gold-light);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px var(--gold-a30);
+}
+/* Kept here, not in responsive/general.css: this file is imported after
+   it, so the base rules above would win there. */
+@media (max-width: 480px) {
+  .booking-widget {
+    padding: 2.5rem 1.25rem;
+  }
+  .btn-booking {
+    display: block;
+    padding: 1rem 1.25rem;
+    font-size: 0.85rem;
+  }
 }
 .booking-trust {
   list-style: none;
