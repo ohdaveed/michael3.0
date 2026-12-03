@@ -43,11 +43,11 @@ another session's uncommitted change in `public/css/components/thank-you-hero.cs
 
 - [x] Draft the four-question email to Michael (Gmail draft, not sent — David sends it).
 - [x] Worktree `../wt-pricing` on `fix/pricing-copy`; this plan committed.
-- [ ] Package price has one source: `public/js/pricing.js` exports it; HTML uses `{{TRUST_PACKAGE_PRICE}}`
+- [x] Package price has one source: `public/js/pricing.js` exports it; HTML uses `{{TRUST_PACKAGE_PRICE}}`
       (substituted by `vite.config.js` like `{{BOOKING_URL}}`); `probate-calculator.js` imports it.
       Rendered pages are unchanged ($2,495).
-- [ ] E2E test asserts the card, calculator, contact, services and FAQ (visible + JSON-LD) all show the same price.
-- [ ] Pricing note says estate planning is flat-fee; probate and trust administration are quoted after a consultation.
+- [x] E2E test asserts the card, calculator, contact, services and FAQ (visible + JSON-LD) all show the same price.
+- [x] Pricing note says estate planning is flat-fee; probate and trust administration are quoted after a consultation.
 - [ ] `npm run check && npm run test:e2e && npm run build` green; PR open; CI green. Merge waits for David.
 
 ## Phase 0 — Decisions for Michael (blocking; one email)
