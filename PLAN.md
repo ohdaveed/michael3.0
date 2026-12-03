@@ -13,3 +13,18 @@ Branch: `fix/ui-must-fix`. Source: the `audit(ui): 2026-12-02` issue (#68) "Must
 - `npm run test:e2e` reuses whatever is listening on `localhost:5173`. On this machine that was another project's server, so the e2e runs above used a scratchpad Playwright config pointed at a second Vite server for this repo (`127.0.0.1:5199`): 46/46 passed. CI starts its own server and is unaffected.
 - The 320px overflow had the same root cause as 375px (`1fr` grid minimum), in `.about-grid`, so it was fixed in the same commit.
 - Not touched: the "Should fix" and "Nice to have" items in #68.
+
+---
+
+# PLAN — UI should-fix items (#68)
+
+Branch: `fix/ui-should-fix`, stacked on `fix/ui-must-fix` (PR #69) because both touch `responsive/general.css` and `index.html`.
+
+- [ ] **Inner H1 weight:** `.page-hero h1` (and any other inner-page H1) computes to `font-weight: 400`, per DESIGN.md "Inner Page H1".
+- [ ] **Nav underlines:** `.nav-tel` and `.nav-cta` show no text underline at 1440px.
+- [ ] **Mobile drawer actions:** at ≤768px the open drawer offers "Book a Free Consultation" and the phone number; neither is duplicated at 769–1024px, where the bar already shows them. analytics still reports `link_location: "nav"`.
+- [ ] **Trust bar:** the four items never wrap 3 + 1 at 1024–1920px, and no divider dangles at a row end.
+- [ ] **FAQ "Still have questions?" card:** its copy and its button describe the same action; gold fill is used only if that action is booking.
+- [ ] **Stacked CTAs:** an inner page's closing blocks no longer repeat the same actions; each block has one job.
+- [ ] **`.btn-booking`:** uppercase like the other CTAs, and on one line at 375px.
+- [ ] **Verify:** `npm run check`, full e2e and `npm run build` pass; screenshots at 375/768/1440 show each fix.
