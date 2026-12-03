@@ -5,13 +5,14 @@
   border-bottom: 1px solid var(--gold-muted);
 }
 .trust-items {
-  display: flex;
+  /* Credential-length labels (bar number, years, fees, appointment options)
+     are too long for one row in the 1136px container without squeezing onto
+     two lines, so they sit in a 2 x 2 grid at every width. */
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
   justify-content: center;
   align-items: center;
-  /* Four items plus dividers need ~1086px at this gap, which fits the
-     1136px container on one row. Narrower, they switch to a 2 x 2 grid
-     (below) rather than wrapping 3 + 1 or squeezing labels onto two lines. */
-  gap: 1.5rem;
+  gap: 1.25rem 3rem;
 }
 .trust-item {
   display: flex;
@@ -27,25 +28,12 @@
   flex-shrink: 0;
 }
 .trust-divider {
-  width: 1px;
-  height: 24px;
-  background: var(--gold-a30);
+  display: none;
 }
-/* 1180px viewport = 1116px container, the narrowest that holds one row. */
-@media (max-width: 1180px) {
+/* Two max-content columns need ~913px (a ~977px viewport). Narrower, one column
+   whose labels may wrap, so the longest never forces sideways scrolling. */
+@media (max-width: 1000px) {
   .trust-items {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-    justify-content: center;
-    gap: 1.25rem 3rem;
-  }
-  .trust-divider {
-    display: none;
-  }
-}
-/* Two max-content columns need a ~541px container (a 605px viewport). */
-@media (max-width: 620px) {
-  .trust-items {
-    grid-template-columns: max-content;
+    grid-template-columns: minmax(0, max-content);
   }
 }
