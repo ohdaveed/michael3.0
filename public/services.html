@@ -124,6 +124,22 @@
         </div>
       </section>
 
+      <nav
+        class="section-subnav"
+        id="sectionSubnav"
+        aria-label="Jump to section"
+      >
+        <div class="container">
+          <div class="section-subnav-links">
+            <a href="#documents">Core Documents</a>
+            <a href="#funding-checklist">Trust Funding</a>
+            <a href="#coordination">Complex Assets</a>
+            <a href="#elder-law">Elder Law</a>
+            <a href="#practices">Other Services &amp; Fees</a>
+          </div>
+        </div>
+      </nav>
+
       <!-- ESSENTIAL DOCUMENTS -->
       <section class="documents" id="documents">
         <div class="container">
@@ -149,7 +165,8 @@
                 lets successor trustees follow your instructions during
                 incapacity and after death, usually without a public court file.
               </p>
-              <div class="doc-note">
+              <div class="doc-note doc-note--decision">
+                <span class="doc-note-label">What you'll decide</span>
                 You will need to name two Successor Trustees.
               </div>
             </div>
@@ -161,7 +178,8 @@
                 Pairs with revocable trusts, names guardians for minors, and can
                 sweep overlooked assets into your trust after death.
               </p>
-              <div class="doc-note">
+              <div class="doc-note doc-note--decision">
+                <span class="doc-note-label">What you'll decide</span>
                 You will need to name Guardians for your children and two
                 Executors.
               </div>
@@ -174,7 +192,8 @@
                 Lets trusted agents pay bills and coordinate care using your
                 written directions, without a conservatorship hearing.
               </p>
-              <div class="doc-note">
+              <div class="doc-note doc-note--decision">
+                <span class="doc-note-label">What you'll decide</span>
                 You will need to name two alternate Agents.
               </div>
             </div>
@@ -186,7 +205,8 @@
                 States who decides care if you cannot speak for yourself and
                 records the treatments you want, including any you would refuse.
               </p>
-              <div class="doc-note">
+              <div class="doc-note doc-note--decision">
+                <span class="doc-note-label">What you'll decide</span>
                 You will need to name two alternate Agents for Health Care.
               </div>
             </div>
@@ -244,8 +264,18 @@
             >
               <div class="funding-progress-fill" id="fundingProgressFill"></div>
             </div>
-            <div class="funding-progress-label" id="fundingProgressLabel">
-              0 of 6 assets retitled
+            <div class="funding-progress-meta">
+              <div class="funding-progress-label" id="fundingProgressLabel">
+                0 of 6 assets retitled
+              </div>
+              <button
+                type="button"
+                class="funding-reset-btn"
+                id="fundingResetBtn"
+                hidden
+              >
+                Reset checklist
+              </button>
             </div>
 
             <ul class="funding-checklist-list" id="fundingChecklistList">
@@ -474,28 +504,18 @@
       <!-- PRACTICE AREAS -->
       <section class="practices" id="practices">
         <div class="container">
-          <div class="section-label animate">Practice Areas</div>
-          <h2 class="section-title animate delay-1">All <em>Services</em></h2>
+          <div class="section-label animate">Other Services &amp; Fees</div>
+          <h2 class="section-title animate delay-1">
+            Probate, Administration <em>&amp; Starting Fees</em>
+          </h2>
           <p class="practices-intro animate delay-2">
-            Pick the lane you need now; Michael can widen the plan as life or
-            assets change.
+            Not everyone needs a full trust package today. Here is what else
+            Michael handles and where flat fees start.
           </p>
 
           <div class="practices-grid">
             <a
               class="practice-card animate delay-1"
-              id="living-trusts"
-              href="contact.html?service=TRUST_PACKAGE#contact"
-            >
-              <h3>Living Trusts</h3>
-              <p>
-                Revocable and irrevocable trusts built to skip probate where
-                possible, protect assets, and carry out your instructions.
-              </p>
-            </a>
-
-            <a
-              class="practice-card animate delay-2"
               id="probate-administration"
               href="contact.html?service=PROBATE_ADMINISTRATION#contact"
             >
@@ -504,22 +524,11 @@
                 End-to-end probate help: petitions, inventories, creditor
                 issues, and orderly distributions.
               </p>
+              <div class="practice-fee">Consultation required</div>
             </a>
 
             <a
-              class="practice-card animate delay-3"
-              id="estate-planning"
-              href="contact.html#message"
-            >
-              <h3>Estate Planning</h3>
-              <p>
-                Plans that cover your assets, health care agents, and powers of
-                attorney, plus guardians when minors are involved.
-              </p>
-            </a>
-
-            <a
-              class="practice-card animate delay-1"
+              class="practice-card animate delay-2"
               id="trust-administration"
               href="contact.html?service=TRUST_ADMINISTRATION#contact"
             >
@@ -528,30 +537,101 @@
                 Trustee support: accounting, notices, tax coordination, and fair
                 payouts to beneficiaries.
               </p>
+              <div class="practice-fee">Consultation required</div>
             </a>
+          </div>
 
-            <a
-              class="practice-card animate delay-2"
-              href="contact.html?service=ELDER_LAW#contact"
-            >
-              <h3>Elder Law</h3>
-              <p>
-                Planning for long-term care, public benefits where appropriate,
-                conservatorship, and protection from elder abuse.
-              </p>
-            </a>
+          <div class="service-fee-guide animate delay-2">
+            <h3>Which service fits, and where fees start</h3>
+            <div class="service-fee-rows">
+              <div class="service-fee-row" id="living-trusts">
+                <div>
+                  <div class="service-fee-title">
+                    Complete Living Trust Package
+                  </div>
+                  <p class="service-fee-desc">
+                    Revocable living trust, pour-over will, power of attorney,
+                    health care directive, HIPAA releases, and one California
+                    deed transfer.
+                  </p>
+                </div>
+                <div class="service-fee-meta">
+                  <span class="service-fee-price"
+                    >Starts at {{TRUST_PACKAGE_PRICE}}</span
+                  >
+                  <a
+                    href="contact.html?service=TRUST_PACKAGE#contact"
+                    class="service-fee-link"
+                    >Ask about a trust →</a
+                  >
+                </div>
+              </div>
 
-            <a
-              class="practice-card animate delay-3"
-              id="wills-powers-of-attorney"
-              href="contact.html#message"
-            >
-              <h3>Wills &amp; Powers of Attorney</h3>
-              <p>
-                Wills, pour-over wills, powers of attorney, and directives, on
-                their own or bundled with a trust.
-              </p>
-            </a>
+              <div class="service-fee-row" id="estate-planning">
+                <div>
+                  <div class="service-fee-title">
+                    Trust Amendment or Plan Review
+                  </div>
+                  <p class="service-fee-desc">
+                    Updating an existing California trust or reviewing older
+                    documents after marriage, children, or property changes.
+                  </p>
+                </div>
+                <div class="service-fee-meta">
+                  <span class="service-fee-price"
+                    >{{TRUST_AMENDMENT_PRICE}}</span
+                  >
+                  <a href="contact.html#message" class="service-fee-link"
+                    >Request a review →</a
+                  >
+                </div>
+              </div>
+
+              <div class="service-fee-row" id="wills-powers-of-attorney">
+                <div>
+                  <div class="service-fee-title">
+                    Standalone Will &amp; Directives
+                  </div>
+                  <p class="service-fee-desc">
+                    Will only ({{WILL_ONLY_PRICE}}), Power of Attorney
+                    ({{POA_PRICE}}), or Advance Health Care Directive
+                    ({{AHCD_PRICE}}).
+                  </p>
+                </div>
+                <div class="service-fee-meta">
+                  <span class="service-fee-price">From {{AHCD_PRICE}}</span>
+                  <a href="contact.html#message" class="service-fee-link"
+                    >Ask about standalone documents →</a
+                  >
+                </div>
+              </div>
+
+              <div class="service-fee-row">
+                <div>
+                  <div class="service-fee-title">
+                    Elder Law &amp; Later-Life Planning
+                  </div>
+                  <p class="service-fee-desc">
+                    Long-term care planning, Medi-Cal eligibility review,
+                    conservatorship options, and financial abuse prevention.
+                  </p>
+                </div>
+                <div class="service-fee-meta">
+                  <span class="service-fee-price">Consultation required</span>
+                  <a
+                    href="contact.html?service=ELDER_LAW#contact"
+                    class="service-fee-link"
+                    >Ask about elder law →</a
+                  >
+                </div>
+              </div>
+            </div>
+            <p class="service-fee-note">
+              Estate planning is flat-fee: Michael provides a written fee
+              outline before work begins. Probate, trust administration, and
+              elder law depend on the estate and are quoted after a free
+              consultation.
+            </p>
           </div>
         </div>
       </section>

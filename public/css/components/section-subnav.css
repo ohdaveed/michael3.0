@@ -41,6 +41,10 @@
   color: var(--gold-text);
   border-bottom-color: var(--gold);
 }
+.section-subnav ~ section[id],
+.section-subnav ~ section [id] {
+  scroll-margin-top: 7.5rem;
+}
 @media (max-width: 768px) {
   .section-subnav-links {
     padding-right: 2.5rem;

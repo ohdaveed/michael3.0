@@ -10,3 +10,8 @@ export const TRUST_PACKAGE_PRICE = 2495;
 
 export const TRUST_PACKAGE_PRICE_DISPLAY =
   "$" + TRUST_PACKAGE_PRICE.toLocaleString("en-US");
+
+export const WILL_ONLY_PRICE_DISPLAY = "$750+";
+export const POA_PRICE_DISPLAY = "$350+";
+export const AHCD_PRICE_DISPLAY = "$250+";
+export const TRUST_AMENDMENT_PRICE_DISPLAY = "$500+";
