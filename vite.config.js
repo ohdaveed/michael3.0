@@ -104,6 +104,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Phone: +1-415-800-1795
 - Email: michael@lehr-law.com (usually replies within one business day)
 - Book a free consultation: ${BOOKING_URL}
+- Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: at the office or remote by phone, Zoom or Google Meet; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a written fee outline is provided before work begins):
   - Complete Living Trust Package: starting at $2,495 (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
