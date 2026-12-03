@@ -41,3 +41,7 @@
   color: var(--gold-text);
   border-bottom-color: var(--gold);
 }
+.section-subnav ~ section[id],
+.section-subnav ~ section [id] {
+  scroll-margin-top: 7.5rem;
+}

@@ -10,6 +10,7 @@
   var track = document.getElementById("fundingProgress");
   var fill = document.getElementById("fundingProgressFill");
   var label = document.getElementById("fundingProgressLabel");
+  var resetBtn = document.getElementById("fundingResetBtn");
   var checkboxes = Array.prototype.slice.call(
     list.querySelectorAll('input[type="checkbox"]'),
   );
@@ -31,6 +32,14 @@
     }
   }
 
+  function clearState() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // localStorage unavailable
+    }
+  }
+
   function updateProgress() {
     var checked = checkboxes.filter(function (cb) {
       return cb.checked;
@@ -39,6 +48,7 @@
     fill.style.width = pct + "%";
     if (track) track.setAttribute("aria-valuenow", String(pct));
     label.textContent = checked + " of " + total + " assets retitled";
+    if (resetBtn) resetBtn.hidden = checked === 0;
   }
 
   var state = loadState();
@@ -52,6 +62,17 @@
       updateProgress();
     });
   });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      checkboxes.forEach(function (cb) {
+        cb.checked = false;
+      });
+      clearState();
+      updateProgress();
+      if (checkboxes[0]) checkboxes[0].focus();
+    });
+  }
 
   updateProgress();
 })();

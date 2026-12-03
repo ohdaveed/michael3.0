@@ -43,4 +43,33 @@ test.describe("Trust funding checklist", () => {
       "2 of 6 assets retitled",
     );
   });
+
+  test("resets checked items and localStorage via the Reset checklist button", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+
+    const resetBtn = page.locator("#fundingResetBtn");
+    await expect(resetBtn).toBeHidden();
+
+    await page.locator('[data-funding-id="home"]').check();
+    await page.locator('[data-funding-id="bank"]').check();
+    await expect(resetBtn).toBeVisible();
+
+    await resetBtn.click();
+
+    await expect(page.locator('[data-funding-id="home"]')).not.toBeChecked();
+    await expect(page.locator('[data-funding-id="bank"]')).not.toBeChecked();
+    await expect(page.locator("#fundingProgressLabel")).toHaveText(
+      "0 of 6 assets retitled",
+    );
+    await expect(resetBtn).toBeHidden();
+
+    await page.reload();
+    await expect(page.locator('[data-funding-id="home"]')).not.toBeChecked();
+    await expect(page.locator('[data-funding-id="bank"]')).not.toBeChecked();
+    await expect(page.locator("#fundingProgressLabel")).toHaveText(
+      "0 of 6 assets retitled",
+    );
+  });
 });
