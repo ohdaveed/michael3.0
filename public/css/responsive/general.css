@@ -1,7 +1,18 @@
 /* === RESPONSIVE === */
 /* Three-zone nav: logo | 6 page links | phone + CTA.
-   Page links collapse to hamburger at 1024px;
-   action area (phone + CTA) hides below 768px. */
+   Page links collapse to hamburger at 1240px;
+   action area (phone + CTA) hides below 768px.
+   The full row needs about 1140px of viewport (see the gaps in
+   components/nav.css); keep the breakpoint in step with mobileNavQuery
+   in js/nav.js. */
+@media (max-width: 1240px) {
+  .nav-links {
+    display: none;
+  }
+  .mobile-toggle {
+    display: flex;
+  }
+}
 @media (max-width: 1024px) {
   .practices-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -26,12 +37,6 @@
   }
   .process-step-number {
     justify-content: flex-start;
-  }
-  .nav-links {
-    display: none;
-  }
-  .mobile-toggle {
-    display: flex;
   }
 }
 @media (max-width: 768px) {

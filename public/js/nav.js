@@ -55,7 +55,7 @@ setCurrentNavLink();
 // Matches the breakpoint in css/responsive/general.css where .nav-links flips
 // to display:none and .mobile-toggle appears. Above it the links are always
 // visible, so they must never be aria-hidden.
-const mobileNavQuery = window.matchMedia("(max-width: 1024px)");
+const mobileNavQuery = window.matchMedia("(max-width: 1240px)");
 
 // Only meaningful in the mobile layout. On desktop the links are visible and
 // focusable, and marking them aria-hidden hides real tab stops from assistive
@@ -138,7 +138,7 @@ if (mobileToggle && navLinks) {
   navLinks.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || !navLinks.classList.contains("open")) return;
     // Resolve the ends at keypress time: the drawer-only phone and booking
-    // links are display:none between 769px and 1024px, and a hidden element
+    // links are display:none between 769px and 1240px, and a hidden element
     // can't be the trap's first or last stop.
     const focusable = Array.from(navLinks.querySelectorAll("a, button")).filter(
       (el) => el.getClientRects().length > 0,
