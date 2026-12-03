@@ -74,3 +74,43 @@ test.describe("On-page booking calendar", () => {
     await expect(page.locator("#stickyCta")).not.toHaveClass(/visible/);
   });
 });
+
+test.describe("Booking frame height", () => {
+  const sendHeight = (page, origin, height) =>
+    page.evaluate(
+      ([o, h]) =>
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            origin: o,
+            data: { event: "calendly.page_height", payload: { height: h } },
+          }),
+        ),
+      [origin, height],
+    );
+  const frameHeight = (page) =>
+    page
+      .locator("#bookingFrame")
+      .evaluate((el) => el.getBoundingClientRect().height);
+
+  test.beforeEach(async ({ page }) => {
+    await page.context().route(/calendly\.com/, (route) => route.abort());
+    await page.goto("/index.html");
+  });
+
+  test("grows to the height Calendly reports", async ({ page }) => {
+    await sendHeight(page, "https://calendly.com", "1240px");
+    await expect.poll(() => frameHeight(page)).toBe(1240);
+  });
+
+  test("ignores heights from other origins and absurd values", async ({
+    page,
+  }) => {
+    const before = await frameHeight(page);
+    await sendHeight(page, "https://evil.example", "5000px");
+    await sendHeight(page, "https://calendly.com", "2px");
+    await sendHeight(page, "https://calendly.com", "99999px");
+    // A valid message afterwards proves the listener was live.
+    await sendHeight(page, "https://calendly.com", `${before + 10}px`);
+    await expect.poll(() => frameHeight(page)).toBe(before + 10);
+  });
+});
