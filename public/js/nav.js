@@ -135,21 +135,24 @@ document.addEventListener("keydown", (e) => {
 });
 
 if (mobileToggle && navLinks) {
-  const focusableElements = navLinks.querySelectorAll("a, button");
-  if (focusableElements.length > 0) {
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements[focusableElements.length - 1];
+  navLinks.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || !navLinks.classList.contains("open")) return;
+    // Resolve the ends at keypress time: the drawer-only phone and booking
+    // links are display:none between 769px and 1024px, and a hidden element
+    // can't be the trap's first or last stop.
+    const focusable = Array.from(navLinks.querySelectorAll("a, button")).filter(
+      (el) => el.getClientRects().length > 0,
+    );
+    if (focusable.length === 0) return;
+    const firstElement = focusable[0];
+    const lastElement = focusable[focusable.length - 1];
 
-    navLinks.addEventListener("keydown", (e) => {
-      if (e.key === "Tab" && navLinks.classList.contains("open")) {
-        if (e.shiftKey && document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement.focus();
-        } else if (!e.shiftKey && document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement.focus();
-        }
-      }
-    });
-  }
+    if (e.shiftKey && document.activeElement === firstElement) {
+      e.preventDefault();
+      lastElement.focus();
+    } else if (!e.shiftKey && document.activeElement === lastElement) {
+      e.preventDefault();
+      firstElement.focus();
+    }
+  });
 }

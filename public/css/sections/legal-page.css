@@ -13,6 +13,7 @@
 .legal-title {
   font-family: var(--serif);
   font-size: 3rem;
+  font-weight: 400;
   margin-bottom: 1rem;
   color: var(--text-dark);
 }

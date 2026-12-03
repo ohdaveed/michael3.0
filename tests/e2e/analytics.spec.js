@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures.js";
 const CTA_LOCATIONS = [
   {
     name: "nav",
-    selector: '#nav [data-cta="book-consult"]',
+    selector: '#nav .nav-actions [data-cta="book-consult"]',
     expectedLocation: "nav",
     scrollTarget: ".hero",
   },

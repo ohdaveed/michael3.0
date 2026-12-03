@@ -55,6 +55,40 @@ test.describe("Mobile navigation menu", () => {
   });
 });
 
+test.describe("Mobile drawer actions", () => {
+  test("offers the phone number and booking link in the drawer at 390px", async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.goto("/index.html");
+    await page.getByRole("button", { name: /open menu/i }).click();
+
+    const navLinks = page.locator(".nav-links");
+    await expect(navLinks.locator('a[href^="tel:"]')).toBeVisible();
+    await expect(navLinks.locator('[data-cta="book-consult"]')).toBeVisible();
+  });
+
+  test("keeps them out of the drawer at 900px, where the bar shows them", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto("/index.html");
+    await page.getByRole("button", { name: /open menu/i }).click();
+
+    const navLinks = page.locator(".nav-links");
+    await expect(navLinks.locator(".nav-drawer-only")).toHaveCount(2);
+    await expect(navLinks.locator(".nav-drawer-only").first()).toBeHidden();
+    await expect(navLinks.locator(".nav-drawer-only").last()).toBeHidden();
+    await expect(page.locator(".nav-actions .nav-cta")).toBeVisible();
+
+    // The trap must wrap from the last visible link, not a hidden one.
+    const faq = navLinks.locator('a[href="faq.html"]');
+    await faq.focus();
+    await page.keyboard.press("Tab");
+    await expect(navLinks.locator("a").first()).toBeFocused();
+  });
+});
+
 test.describe("Active nav link", () => {
   test("marks the current page's nav link with aria-current", async ({
     page,

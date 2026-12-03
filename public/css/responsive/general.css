@@ -34,6 +34,30 @@
   .nav-actions {
     display: none;
   }
+  /* The bar's phone and booking actions move into the open drawer. */
+  .nav-links.open .nav-drawer-only {
+    display: inline-flex;
+  }
+  .nav-links.open .nav-drawer-only::after {
+    display: none;
+  }
+  .nav-links.open .nav-drawer-tel {
+    margin-top: 0.75rem;
+    color: var(--white-a65);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+  .nav-links.open .nav-drawer-cta {
+    justify-content: center;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 0.75rem 1.4rem;
+    letter-spacing: 0.08em;
+  }
+  .nav-links.open .nav-drawer-cta:hover {
+    background: var(--gold);
+    color: var(--navy);
+  }
   .hero {
     --hero-fade: 96px;
   }
@@ -67,12 +91,6 @@
   }
   .hero-deco {
     display: none;
-  }
-  .trust-divider {
-    display: none;
-  }
-  .trust-items {
-    gap: 1.5rem;
   }
   .footer-top {
     flex-direction: column;
