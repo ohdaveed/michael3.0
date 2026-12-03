@@ -52,5 +52,8 @@
     "{public/js,tests}/**/*.js": "eslint --max-warnings=0",
     "{vite,playwright}.config.js": "eslint --max-warnings=0"
   },
-  "packageManager": "npm@12.0.1"
+  "engines": {
+    "node": "22.x"
+  },
+  "packageManager": "npm@10.9.9"
 }
