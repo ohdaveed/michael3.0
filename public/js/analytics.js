@@ -48,3 +48,16 @@ document.addEventListener("click", (event) => {
     });
   }
 });
+
+// A completed booking in the on-page Calendly frame (index.html #book).
+// Calendly posts the invitee's details with this message; only the fact of
+// the booking is sent, never event.data.payload.
+window.addEventListener("message", (event) => {
+  if (typeof window.gtag !== "function") return;
+  if (event.origin !== "https://calendly.com") return;
+  if (event.data?.event !== "calendly.event_scheduled") return;
+  window.gtag("event", "book_consult_scheduled", {
+    link_location: "home-inline",
+    page_path: window.location.pathname,
+  });
+});
