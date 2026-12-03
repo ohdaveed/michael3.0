@@ -114,3 +114,29 @@ test.describe("Booking frame height", () => {
     await expect.poll(() => frameHeight(page)).toBe(before + 10);
   });
 });
+
+test.describe("Booking fallback when Calendly is blocked", () => {
+  test("the new-tab link is on screen with the section heading at 390px", async ({
+    page,
+  }) => {
+    await page.context().route(/calendly\.com/, (route) => route.abort());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/index.html");
+    // Instant: the page scrolls smoothly, and a mid-scroll box is meaningless.
+    await page
+      .locator("#book")
+      .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    const box = await page.locator("#bookingFallback").boundingBox();
+    expect(box).not.toBeNull();
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  });
+});
+
+test("booking buttons keep a space before the arrow", async ({ page }) => {
+  await page.goto("/index.html");
+  for (const link of await page
+    .locator('main [data-cta="book-consult"]')
+    .all()) {
+    await expect(link).toHaveText(/\S →$/);
+  }
+});

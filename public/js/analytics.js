@@ -17,8 +17,8 @@ document.addEventListener("click", (event) => {
       link_location: linkLocation(bookLink),
       page_path: window.location.pathname,
     });
-    // Booking links open in a new tab, so there is no navigation race with
-    // the event being sent.
+    // Booking links either open a new tab or scroll to #book on the same
+    // page, so there is no navigation race with the event being sent.
     return;
   }
 
