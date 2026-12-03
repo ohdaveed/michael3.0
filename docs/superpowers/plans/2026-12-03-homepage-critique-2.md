@@ -20,7 +20,7 @@ Worktree `../wt-home2`, branch `feat/homepage-critique-2`.
 
 ## Checklist
 
-- [ ] **clarify + harden, quiz:** Q2 (review) and a new funding question appear only after "Yes"
+- [x] **clarify + harden, quiz:** Q2 (review) and a new funding question appear only after "Yes"
       to Q1; beneficiaries question folded into the funding one; no score, calm heading, each gap
       says what Michael would do; Back button; progress reads "Question n of N" with N updating.
       `quiz.spec.js` updated.
