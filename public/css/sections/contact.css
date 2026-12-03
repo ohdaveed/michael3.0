@@ -43,6 +43,13 @@
   font-weight: 300;
   text-decoration: none;
 }
+.contact-info p + p {
+  margin-top: 0.75rem;
+}
+.contact-info .text-gold-strong {
+  color: var(--gold-text);
+  font-weight: 500;
+}
 .contact-info a:hover {
   color: var(--gold-text);
 }
@@ -82,6 +89,9 @@
 }
 .form-note--fallback {
   margin-top: 1rem;
+}
+.form-note + .form-note {
+  margin-top: 0.75rem;
 }
 .contact-info a.link-gold {
   color: var(--gold-text);
