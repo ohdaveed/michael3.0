@@ -40,6 +40,33 @@ test("reduced motion is actually emulated", async ({ page }) => {
   expect(state).toEqual({ matches: true, revealed: "1" });
 });
 
+// The home hero is not a `.animate` element: .hero-content fades in and the
+// accent line grows from their own rules in css/components/hero.css, so the
+// `.animate` override does not reach them. Check they actually stand still,
+// and that the line rests at the same width the animation ends on.
+test("home hero does not animate under reduced motion", async ({ page }) => {
+  await page.goto("/index.html");
+  const hero = await page.evaluate(() => {
+    const content = getComputedStyle(document.querySelector(".hero-content"));
+    const line = getComputedStyle(
+      document.querySelector(".hero-label"),
+      "::before",
+    );
+    return {
+      contentAnimation: content.animationName,
+      contentOpacity: content.opacity,
+      lineAnimation: line.animationName,
+      lineWidth: line.width,
+    };
+  });
+  expect(hero).toEqual({
+    contentAnimation: "none",
+    contentOpacity: "1",
+    lineAnimation: "none",
+    lineWidth: "60px",
+  });
+});
+
 // Every built page. The four beyond the primary seven were the ones carrying
 // the worst violations — the legal trio's entire nav failed, unscanned.
 const PAGES = [
