@@ -19,7 +19,8 @@ See `package.json` for the full script list. The non-obvious ones:
 
 - **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check`. This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
 - **`npm run test:e2e`** starts its own dev server — `playwright.config.js` has a `webServer` block (`reuseExistingServer: !process.env.CI`), so you do _not_ need `npm run dev` running first.
-- **`links:check`, `a11y:check`, `lighthouse`, `browser:check`** _do_ require `npm run dev` in another terminal — they hit `http://localhost:5173`, not the filesystem.
+- **`npm run audit`** builds, serves `dist/` with `vite preview` on `:4173` (wrapped by `start-server-and-test`, which stops it afterwards), and runs `scripts/audit.mjs`: linkinator, pa11y, then Lighthouse, continuing past a failure and exiting non-zero if any failed. `links:check`, `a11y:check` and `lighthouse` do the same for one audit; the bare tools are the `*:run` scripts, which expect `npm run preview` to be up already. Audits target the production build because the dev server serves unbundled modules. pa11y reads `pa11y.json` (`--no-sandbox`, plus `--force-prefers-reduced-motion` for the same `scroll-reveal.js` reason as the axe spec below).
+- **`browser:check`** still requires `npm run dev` in another terminal — it hits `http://localhost:5173`.
 - **`webhook-server/` tests** run from that directory: `cd webhook-server && npm ci && npm test` (`node --test lib/*.test.js server.test.js`). The root `npm test` does not cover them.
 
 Git hooks (husky, installed via the `prepare` script):
@@ -128,8 +129,8 @@ Six repo skills in `.claude/skills/`, each with a `SKILL.md`. **`.gitignore` ign
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `lehr-law-copy-qa`        | Proofreading or writing visible copy on any page (see above).                                                                         |
 | `seo-schema-check`        | After adding/renaming a page or changing the hostname — verifies canonical/OG/JSON-LD consistency against `sitemap.xml`/`robots.txt`. |
-| `a11y-audit`              | Running pa11y against the dev server and turning violations into a fix list.                                                          |
-| `lighthouse-perf-audit`   | Performance/SEO/Best-Practices auditing via Lighthouse against the dev server.                                                        |
+| `a11y-audit`              | Running pa11y against the production build and turning violations into a fix list.                                                    |
+| `lighthouse-perf-audit`   | Performance/SEO/Best-Practices auditing via Lighthouse against the production build.                                                  |
 | `image-asset-optimize`    | Before committing a new or changed file under `public/images/`.                                                                       |
 | `ftp-deploy-troubleshoot` | A deploy failed, or changes aren't live on lehr-law.com.                                                                              |
 
