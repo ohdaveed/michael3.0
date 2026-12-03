@@ -46,3 +46,45 @@
 .contact-info a:hover {
   color: var(--gold-text);
 }
+.contact-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+.contact-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--gold);
+  background: var(--white, #fff);
+  min-height: 44px;
+  transition: border-color 0.2s ease;
+}
+.contact-action:hover {
+  border-color: var(--gold-text);
+}
+.contact-action-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+.contact-action-value {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  color: var(--text-dark);
+  overflow-wrap: anywhere;
+}
+.tally-frame {
+  min-height: 640px;
+  display: block;
+}
+.form-note--fallback {
+  margin-top: 1rem;
+}
+.contact-info a.link-gold {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

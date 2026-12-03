@@ -31,6 +31,19 @@ Branch: `fix/ui-should-fix`, stacked on `fix/ui-must-fix` (PR #69) because both 
 
 ---
 
+# PLAN — UI nice-to-have items + reply time (#68)
+
+Branch: `fix/ui-nice-to-have`.
+
+- [x] **Reply time:** every visitor-facing "one business day" (contact, faq, index, process, thank-you, what-to-expect) and the lead acknowledgment email's "within 24 hours" (`webhook-server/lib/lead-ack.js`) now say "two business days". The Tally form text lives in Tally and is changed there, not here.
+- [x] **Mobile section rhythm:** at ≤480px, section padding is reduced, and gaps between "Why work with Michael" items stay under ~120px at 375px.
+- [x] **Case study 02 figure:** the big stat is a figure the Results page already states (three adult children), not the word "Clear", on home and on Results.
+- [x] **FAQ search placeholder:** fully visible at 375px.
+- [x] **Footer links:** each link's hit area is at least 44px tall on touch-width screens.
+- [x] **Verify:** `npm run check`, full e2e, webhook-server tests and `npm run build` pass; screenshots at 375/1440.
+
+---
+
 # PLAN — Update site pricing to Michael's audit comments
 
 Source: Michael's email "Website Audit Report - Comments Michael - FINAL" (pricing section)

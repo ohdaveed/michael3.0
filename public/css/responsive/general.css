@@ -92,8 +92,28 @@
   .hero-deco {
     display: none;
   }
+  /* Brand and Contact full width; Services and Quick Links side by side,
+     which offsets the height the 44px tap rows below add. */
   .footer-top {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem 1.5rem;
+  }
+  .footer-top > :first-child,
+  .footer-top > :last-child {
+    grid-column: 1 / -1;
+  }
+  /* 44px tap rows on touch-width screens (were 17px links 10px apart). */
+  .footer-links-group a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  .footer-legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   .doc-callout {
     padding: 2rem;
