@@ -43,7 +43,7 @@
           popover: {
             title: "Step 1: Free Consultation",
             description:
-              "You meet with Michael for 45 to 60 minutes (at the office, at your home, or remotely). He reviews your assets and goals and quotes a flat fee up front.",
+              "You meet with Michael for 45 to 60 minutes (by phone, on Microsoft Teams, or in person). He reviews your assets and goals and quotes a flat fee up front.",
             side: "top",
             align: "start",
           },
