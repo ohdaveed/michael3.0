@@ -305,6 +305,17 @@
               <div class="about-image-frame">
                 <img
                   src="images/michael-lehr.webp"
+                  srcset="
+                    images/michael-lehr-600.webp   600w,
+                    images/michael-lehr-720.webp   720w,
+                    images/michael-lehr-900.webp   900w,
+                    images/michael-lehr-1200.webp 1200w
+                  "
+                  sizes="(max-width: 768px) min(400px, 100vw - 38px), (max-width: 1024px) 40vw, 528px"
+                  width="1200"
+                  height="1600"
+                  loading="lazy"
+                  decoding="async"
                   alt="Michael Lehr, Attorney at Law"
                   class="about-photo"
                 />
