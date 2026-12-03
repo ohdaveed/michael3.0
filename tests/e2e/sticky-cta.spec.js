@@ -67,6 +67,20 @@ test.describe("Sticky consultation CTA", () => {
     await expect(stickyCta).not.toHaveClass(/visible/);
   });
 
+  test("hides at the page end so it doesn't cover the footer's legal links", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/faq.html");
+    const stickyCta = page.locator("#stickyCta");
+
+    await scrollToSection(page, ".faq-grid");
+    await expect(stickyCta).toHaveClass(/visible/);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(stickyCta).not.toHaveClass(/visible/);
+  });
+
   for (const path of ["/contact.html", "/thank-you.html"]) {
     test(`is not rendered on ${path}, where booking is the page's main content`, async ({
       page,
