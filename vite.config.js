@@ -9,6 +9,7 @@ import {
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 import { BOOKING_URL } from "./public/js/booking-url.js";
+import { REPLY_TIME } from "./public/js/reply-time.js";
 
 // Base URL of the live site. Must match the canonical/og:url tags in every
 // public/*.html page — see CLAUDE.md if the hostname ever changes.
@@ -23,7 +24,7 @@ const INCLUDE_PATTERN = /<!--\s*#include:([^\s?]+)(?:\?([^\s]*))?\s*-->/g;
 // Tokens substituted in every partial and page, without needing an include
 // query param. Must be applied to partials BEFORE the unmatched-token
 // cleanup below, or `{{BOOKING_URL}}` would be silently stripped to "".
-const GLOBAL_TOKENS = { BOOKING_URL };
+const GLOBAL_TOKENS = { BOOKING_URL, REPLY_TIME };
 
 function substituteGlobalTokens(html) {
   let out = html;
