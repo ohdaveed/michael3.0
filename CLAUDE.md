@@ -131,7 +131,7 @@ Six skills in `.claude/skills/`, each with a `SKILL.md`:
 
 ### Issue tracker
 
-GitHub Issues (`ohdaveed/michael3.0`). See `docs/agents/issue-tracker.md` for the conventions — note it is written against the `gh` CLI, which is **not available in Claude Code on the web**; use the GitHub MCP tools (`mcp__github__*`) there instead, applying the same conventions.
+GitHub Issues (`ohdaveed/michael3.0`). **Every audit ends with an `audit`-labelled issue** — procedure in `docs/agents/issue-tracker.md` → Audits, also pointed to from `AGENTS.md` for non-Claude agents. See `docs/agents/issue-tracker.md` for the conventions — note it is written against the `gh` CLI, which is **not available in Claude Code on the web**; use the GitHub MCP tools (`mcp__github__*`) there instead, applying the same conventions.
 
 ### Triage labels
 
