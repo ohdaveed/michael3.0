@@ -121,7 +121,7 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
     await expect(page.locator(".nav-links")).toHaveClass(/open/);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
 
-    // Cross the 1152px breakpoint in css/responsive/general.css. The menu is
+    // Cross the 1240px breakpoint in css/responsive/general.css. The menu is
     // no longer reachable — the toggle is display:none above it — so if the
     // open state is not torn down, `inert` on main/footer and the locked body
     // scroll strand the desktop page with no way to recover.
@@ -145,7 +145,7 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
 });
 
 test.describe("Header navigation fits without horizontal overflow", () => {
-  const VIEWPORTS = [769, 900, 1025, 1152, 1153, 1200, 1280, 1440];
+  const VIEWPORTS = [769, 900, 1025, 1240, 1241, 1280, 1440];
 
   for (const path of ["/contact.html", "/index.html"]) {
     test(`${path} nav fits within viewport across desktop and tablet widths`, async ({
@@ -176,7 +176,7 @@ test.describe("Header navigation fits without horizontal overflow", () => {
           `${path} at ${width}px: .nav-cta clips right edge`,
         ).toBeLessThanOrEqual(metrics.innerWidth);
 
-        const isCollapsed = width <= 1152;
+        const isCollapsed = width <= 1240;
         await expect(page.locator(".mobile-toggle")).toBeVisible({
           visible: isCollapsed,
         });

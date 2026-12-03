@@ -1,13 +1,12 @@
 /* === PROCESS (WHAT TO EXPECT) === */
 .process {
-  padding: 7rem 0;
+  padding: 4rem 0 6rem;
   background: var(--cream);
 }
 .process-steps {
   display: flex;
   flex-direction: column;
   gap: 2rem;
-  margin-bottom: 4rem;
   /* Reset default <ol> numbering/indent — the step order is conveyed by
      the .process-step-number badge instead. */
   list-style: none;

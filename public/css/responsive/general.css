@@ -1,8 +1,11 @@
 /* === RESPONSIVE === */
 /* Three-zone nav: logo | 6 page links | phone + CTA.
-   Page links collapse to hamburger at 1152px;
-   action area (phone + CTA) hides below 768px. */
-@media (max-width: 1152px) {
+   Page links collapse to hamburger at 1240px;
+   action area (phone + CTA) hides below 768px.
+   The full row needs about 1140px of viewport (see the gaps in
+   components/nav.css); keep the breakpoint in step with mobileNavQuery
+   in js/nav.js. */
+@media (max-width: 1240px) {
   .nav-links {
     display: none;
   }

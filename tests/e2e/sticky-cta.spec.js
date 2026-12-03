@@ -46,8 +46,8 @@ test.describe("Sticky consultation CTA", () => {
     await scrollToSection(page, "#about");
     await expect(stickyCta).toHaveClass(/visible/);
 
-    // The closing CTA banner has its own "Book a free consultation" button.
-    await scrollToSection(page, "#get-started");
+    // The on-page calendar (#book) is itself the booking surface.
+    await scrollToSection(page, "#book");
     await expect(stickyCta).not.toHaveClass(/visible/);
   });
 
