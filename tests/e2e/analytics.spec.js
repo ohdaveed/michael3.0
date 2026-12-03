@@ -17,12 +17,6 @@ const CTA_LOCATIONS = [
     // click() waits for it to become visible.
     scrollTarget: "#about",
   },
-  {
-    name: "hero",
-    selector: '.hero [data-cta="book-consult"]',
-    expectedLocation: "hero",
-    scrollTarget: ".hero",
-  },
 ];
 
 test.describe("book_consult_click GA4 event", () => {
@@ -74,6 +68,34 @@ test.describe("book_consult_click GA4 event", () => {
   }
 });
 
+test.describe("book_consult_click from the hero", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.context().route(/calendly\.com/, (route) => route.abort());
+  });
+
+  // The hero button scrolls to the on-page calendar (#book), so no popup.
+  test('fires with link_location "hero" without leaving the page', async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator('.hero [data-cta="book-consult"]').click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window.dataLayer || [])
+              .map((entry) => Array.from(entry))
+              .find(
+                (args) =>
+                  args[0] === "event" && args[1] === "book_consult_click",
+              )?.[2],
+        ),
+      )
+      .toEqual({ link_location: "hero", page_path: "/index.html" });
+  });
+});
+
 test.describe("send_message_click GA4 event", () => {
   test("fires with link_location from the hero secondary CTA", async ({
     page,
@@ -95,5 +117,69 @@ test.describe("send_message_click GA4 event", () => {
         ),
       )
       .toBe(true);
+  });
+});
+
+test.describe("book_consult_scheduled GA4 event", () => {
+  const scheduledEvents = (page) =>
+    page.evaluate(() =>
+      (window.dataLayer || [])
+        .map((entry) => Array.from(entry))
+        .filter(
+          (args) => args[0] === "event" && args[1] === "book_consult_scheduled",
+        )
+        .map((args) => args[2]),
+    );
+
+  const sendMessage = (page, origin, data) =>
+    page.evaluate(
+      ([o, d]) =>
+        window.dispatchEvent(
+          new MessageEvent("message", { origin: o, data: d }),
+        ),
+      [origin, data],
+    );
+
+  test.beforeEach(async ({ page }) => {
+    await page.context().route(/calendly\.com/, (route) => route.abort());
+    await page.goto("/index.html");
+  });
+
+  test("fires once for a Calendly booking, without the payload", async ({
+    page,
+  }) => {
+    await sendMessage(page, "https://calendly.com", {
+      event: "calendly.event_scheduled",
+      payload: { invitee: { uri: "https://api.calendly.com/x" } },
+    });
+    await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
+    const [params] = await scheduledEvents(page);
+    expect(Object.keys(params).sort()).toEqual(["link_location", "page_path"]);
+    expect(params).toEqual({
+      link_location: "home-inline",
+      page_path: "/index.html",
+    });
+  });
+
+  test("ignores other origins", async ({ page }) => {
+    await sendMessage(page, "https://evil.example", {
+      event: "calendly.event_scheduled",
+    });
+    // A real booking afterwards proves the listener was live for the first.
+    await sendMessage(page, "https://calendly.com", {
+      event: "calendly.event_scheduled",
+    });
+    await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
+  });
+
+  test("ignores other Calendly events", async ({ page }) => {
+    await sendMessage(page, "https://calendly.com", {
+      event: "calendly.page_height",
+    });
+    // A real booking afterwards proves the listener was live for the first.
+    await sendMessage(page, "https://calendly.com", {
+      event: "calendly.event_scheduled",
+    });
+    await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
   });
 });

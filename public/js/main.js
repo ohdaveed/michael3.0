@@ -9,6 +9,7 @@ import "./decorative-icons.js";
 import "./smooth-scroll.js";
 import "./faq.js";
 import "./tally-embed.js";
+import "./booking-frame.js";
 import "./quiz.js";
 import "./stat-counters.js";
 import "./probate-calculator.js";

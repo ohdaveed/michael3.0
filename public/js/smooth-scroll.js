@@ -21,5 +21,10 @@ document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
       top: targetPosition,
       behavior: reduceMotion ? "auto" : "smooth",
     });
+    // preventDefault() also cancels the browser's focus move, so a keyboard
+    // user would stay on the link; targets that ask for it take focus.
+    if (target.hasAttribute("data-focus-on-jump")) {
+      target.focus({ preventScroll: true });
+    }
   });
 });

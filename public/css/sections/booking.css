@@ -1,0 +1,47 @@
+/* === ON-PAGE BOOKING CALENDAR (#book) ===
+   Shares the navy .cta-banner band; the Calendly frame sits on a cream card. */
+.booking:focus {
+  outline: none;
+}
+.booking:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -4px;
+}
+.booking-card {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  background: var(--cream-light);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.booking-frame {
+  display: block;
+  width: 100%;
+  height: 1000px;
+  border: 0;
+}
+.cta-banner p.booking-links {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto 1.75rem;
+  max-width: none;
+  font-size: 0.95rem;
+}
+.booking-links a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: inline-block;
+  padding: 0.6rem 0.25rem;
+}
+@media (max-width: 768px) {
+  .booking .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .booking-frame {
+    height: 1150px;
+  }
+}
