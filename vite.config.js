@@ -12,6 +12,10 @@ import { BOOKING_URL } from "./public/js/booking-url.js";
 import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
+  WILL_ONLY_PRICE_DISPLAY,
+  POA_PRICE_DISPLAY,
+  AHCD_PRICE_DISPLAY,
+  TRUST_AMENDMENT_PRICE_DISPLAY,
 } from "./public/js/pricing.js";
 import { REPLY_TIME } from "./public/js/reply-time.js";
 
@@ -34,6 +38,10 @@ const GLOBAL_TOKENS = {
   TRUST_PACKAGE_PRICE: TRUST_PACKAGE_PRICE_DISPLAY,
   // Bare number ("2495") for JSON-LD offer prices, which take a numeric value.
   TRUST_PACKAGE_PRICE_VALUE: String(TRUST_PACKAGE_PRICE),
+  WILL_ONLY_PRICE: WILL_ONLY_PRICE_DISPLAY,
+  POA_PRICE: POA_PRICE_DISPLAY,
+  AHCD_PRICE: AHCD_PRICE_DISPLAY,
+  TRUST_AMENDMENT_PRICE: TRUST_AMENDMENT_PRICE_DISPLAY,
 };
 
 function substituteGlobalTokens(html) {
@@ -136,7 +144,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Meetings: by phone, Microsoft Teams, or in person; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a written fee outline is provided before work begins):
   - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
-  - Will only: $750+; Power of Attorney: $350+; Advance Health Care Directive: $250+; Trust Amendment: $500+
+  - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}
   - Probate Administration and Trust Administration: consultation required
 `;
 

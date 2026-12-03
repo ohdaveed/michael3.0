@@ -4,6 +4,8 @@
   .doc-callout-text p,
   .practices-intro,
   .practice-card p,
+  .service-fee-desc,
+  .service-fee-note,
   .cta-banner p,
   .cta-links a,
   .footer-tagline,
@@ -32,6 +34,9 @@
   }
   .btn-secondary,
   .practice-card,
+  .practice-fee,
+  .service-fee-guide,
+  .service-fee-row,
   .footer-top,
   .quiz-option-btn[data-answer="no"],
   .quiz-result-view.quiz-result--urgent,
