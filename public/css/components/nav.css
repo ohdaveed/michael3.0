@@ -70,6 +70,16 @@
   gap: 1.5rem;
   flex-shrink: 0;
 }
+/* .nav-actions sits outside .nav-links, so it needs its own reset. */
+.nav-actions a {
+  text-decoration: none;
+}
+/* Must outrank `.nav-links.open a { display: inline-flex }` below; the
+   <=768px rule in responsive/general.css re-shows them with the same weight. */
+.nav-links .nav-drawer-only,
+.nav-links.open .nav-drawer-only {
+  display: none;
+}
 .nav-links a {
   color: rgba(255, 255, 255, 0.8);
   text-decoration: none;
