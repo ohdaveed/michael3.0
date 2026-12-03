@@ -34,6 +34,7 @@ footer {
   font-weight: 300;
   max-width: 280px;
   line-height: 1.6;
+  text-wrap: pretty;
 }
 .footer-links-group h3,
 .footer-links-group h4 {
