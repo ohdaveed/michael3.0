@@ -37,7 +37,7 @@ const CALENDLY_SIGNING_KEY = process.env.CALENDLY_WEBHOOK_SIGNING_KEY || "";
 // Optional: POST a structured JSON summary to a second destination
 // (Power Automate HTTP trigger, Relay.app, Zapier catch-hook, etc.)
 const DOWNSTREAM_URL = process.env.DOWNSTREAM_URL || "";
-const TALLY_FORM_ID = process.env.TALLY_FORM_ID || "ob17lb";
+const TALLY_FORM_ID = process.env.TALLY_FORM_ID || "4ax92A";
 // Client-facing acknowledgment email (client-pipeline.md Flow D step 5).
 // Off by default: the template copy needs Michael's approval [D17] before
 // it goes in front of leads — set LEAD_ACK_ENABLED=true in Railway once

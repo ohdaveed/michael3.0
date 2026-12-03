@@ -81,11 +81,11 @@ The contact page embeds a [Tally](https://tally.so) form to capture client inqui
 
 ### Form Implementation
 
-The frontend embeds Tally form **`ob17lb`** as an iframe in [public/contact.html](../public/contact.html), loaded by [public/js/tally-embed.js](../public/js/tally-embed.js). The standalone intake questionnaire is Tally form **`q4MKYO`**. The canonical field contract (field names, hidden fields, and the service-label-to-product-code mapping) lives in [docs/client-pipeline.md §3](./client-pipeline.md) and [public/js/product-contract.json](../public/js/product-contract.json) — read it before changing form fields or building consumers.
+The frontend embeds Tally form **`4ax92A`** as an iframe in [public/contact.html](../public/contact.html), loaded by [public/js/tally-embed.js](../public/js/tally-embed.js). The standalone intake questionnaire is Tally form **`q4MKYO`**. The canonical field contract (field names, hidden fields, and the service-label-to-product-code mapping) lives in [docs/client-pipeline.md §3](./client-pipeline.md) and [public/js/product-contract.json](../public/js/product-contract.json) — read it before changing form fields or building consumers.
 
 ### Configuring Tally Webhooks
 
-1. Log in to the [Tally dashboard](https://tally.so/) and open the form (`ob17lb` for the contact form, `q4MKYO` for the questionnaire).
+1. Log in to the [Tally dashboard](https://tally.so/) and open the form (`4ax92A` for the contact form, `q4MKYO` for the questionnaire).
 2. Go to **Integrations → Webhooks** and click **Connect**.
 3. Paste the destination URL (a Relay.app webhook trigger, Power Automate endpoint, or Zapier catch hook) and save.
 4. Submit a test entry; the endpoint receives a JSON payload with a `data.fields` array (one entry per question, keyed by label) plus `submissionId` — use `submissionId` for idempotency, and validate the hidden `form_source` field before processing.
@@ -95,7 +95,7 @@ The frontend embeds Tally form **`ob17lb`** as an iframe in [public/contact.html
 Relay.app has a **native Tally trigger**, so no webhook plumbing is needed:
 
 1. In Relay.app, create a workflow with the trigger **Tally → New form submission** and connect the Tally account.
-2. Select the form (`ob17lb`), then map fields per the intake flow spec (Flow D) in [docs/client-pipeline.md](./client-pipeline.md): validate `form_source`, map `Service needed` → `product_code` via the contract table, and create/update the SharePoint pipeline row.
+2. Select the form (`4ax92A`), then map fields per the intake flow spec (Flow D) in [docs/client-pipeline.md](./client-pipeline.md): validate `form_source`, map `Service needed` → `product_code` via the contract table, and create/update the SharePoint pipeline row.
 
 ### Integrating with Zapier
 

@@ -103,7 +103,7 @@ Things that break silently if only one side is changed:
 - **Product taxonomy** — `public/js/product-contract.json` and `webhook-server/product-contract.json` are byte-identical and must stay so. The codes are stable keys that must never change meaning; the labels must match the Tally forms and the SharePoint choice column exactly. Any change requires bumping `contract_version` and updating `docs/client-pipeline.md` §3.
 - **Canonical hostname** — canonical URLs, Open Graph tags, and JSON-LD in every page's `<head>` assume `https://www.lehr-law.com/`. If the deployed hostname changes, search-and-replace across every `public/*.html` **and** update `SITE_URL` in `vite.config.js` (which stamps `sitemap.xml`/`robots.txt`/`llms.txt`) — they must stay consistent with each other.
 - **Booking URL** — `public/js/booking-url.js` only; surfaced in HTML via `{{BOOKING_URL}}`. `webhook-server` has its own optional `BOOKING_URL` env var for the acknowledgment email; keep it in sync if set.
-- **Contact form** — `contact.html` embeds a Tally form (`tally.so/r/ob17lb`) inline via `js/tally-embed.js`, which fires the GA4 `generate_lead` event and redirects to `thank-you.html` (`noindex`, excluded from the sitemap) on submission. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string.
+- **Contact form** — `contact.html` embeds a Tally form (`tally.so/r/4ax92A`) inline via `js/tally-embed.js`, which fires the GA4 `generate_lead` event and redirects to `thank-you.html` (`noindex`, excluded from the sitemap) on submission. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string.
 
 ## Docs map
 
