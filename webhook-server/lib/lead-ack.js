@@ -10,6 +10,10 @@
 
 const WHAT_TO_EXPECT_URL = "https://www.lehr-law.com/what-to-expect.html";
 
+// Mirrors public/js/reply-time.js, which this service cannot import (Railway
+// builds only webhook-server/). lead-ack.test.js fails if they disagree.
+const REPLY_TIME = "two business days";
+
 // Field values come from the form submission, so everything interpolated into
 // the HTML body is escaped. Shared with the Michael-facing notification
 // emails in server.js, which render the same untrusted form content.
@@ -28,7 +32,7 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
     greeting,
     ``,
     `Thanks for reaching out. ${received} Michael reviews every message`,
-    `personally and usually replies within two business days.`,
+    `personally and usually replies within ${REPLY_TIME}.`,
     ``,
     `What happens next: ${WHAT_TO_EXPECT_URL}`,
     ``,
@@ -49,7 +53,7 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
   <p>${escapeHtml(greeting)}</p>
   <p>
     Thanks for reaching out. Michael reviews every message personally and
-    usually replies within two business days.
+    usually replies within ${REPLY_TIME}.
   </p>
   <p>
     In the meantime, here is
@@ -74,4 +78,4 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
   return { subject, text, html };
 }
 
-module.exports = { buildLeadAckEmail };
+module.exports = { buildLeadAckEmail, REPLY_TIME };
