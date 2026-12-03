@@ -50,7 +50,7 @@ Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLi
 
 Two files, `public/<name>.html` and `vite.config.js`. Both required steps are:
 
-1. Create `public/<name>.html` with the four includes (`head-analytics`, `nav.html?NAV_CLASS_ATTR=…`, `sticky-cta`, `footer`), a `<link rel="canonical">`, and OG tags on `SITE_URL`.
+1. Create `public/<name>.html` with the four includes (`head-analytics`, `nav.html?NAV_CLASS_ATTR=…`, `sticky-cta`, `footer`; drop `sticky-cta` on a page whose main content is booking or a form), a `<link rel="canonical">`, and OG tags on `SITE_URL`.
 2. Register it in `build.rollupOptions.input` in `vite.config.js`. **This is the one that fails quietly — a page not listed there is never built**, even though it works fine in dev.
 
 Then two further `vite.config.js` edits, neither of which is required and which apply in different cases:
@@ -60,7 +60,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 
 ## Site source conventions (`public/`)
 
-- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time; all 11 pages include all four.
+- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html` and `thank-you.html`, which leave out `sticky-cta` because booking is already their main content and the floating pill would cover the contact form.
 - **`css/styles.css`** is a pure `@import` manifest (45 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
 - **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Two modules are deliberately not imported there:
   - `js/hooks.js` — shared `useScroll`, `useIntersectionObserver`, `useAccordion`, imported by the feature modules. Reuse these instead of adding fresh scroll/observer listeners.
