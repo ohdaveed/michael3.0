@@ -1,6 +1,6 @@
 ---
 name: lighthouse-perf-audit
-description: Runs Lighthouse against the local dev server and translates the report's Performance/SEO/Best-Practices scores into concrete, prioritized fixes for this site. Use when the user asks to check performance, run Lighthouse, improve page speed, or audit Core Web Vitals.
+description: Runs Lighthouse against the production build (vite preview) and translates the report's Performance/SEO/Best-Practices scores into concrete, prioritized fixes for this site. Use when the user asks to check performance, run Lighthouse, improve page speed, or audit Core Web Vitals.
 ---
 
 # Lighthouse Performance Audit
@@ -13,12 +13,18 @@ new, real problem.
 
 ## Steps
 
-1. **Ensure the dev server is running** (`npm run dev`, port 5173) — same
-   requirement as `a11y:check`, Lighthouse needs a live URL.
+1. **Audit the production build, never the dev server.** `npm run lighthouse`
+   builds the site, serves `dist/` with `vite preview` on `:4173`, runs
+   Lighthouse and shuts the server down. The dev server on `:5173` serves
+   unbundled modules, so its performance numbers do not reflect production.
+   For the per-page runs below, run `npm run build`, start `npm run preview`
+   in the background, and stop it when done. `vite preview` sends no
+   compression or cache headers (Bluehost does, via `.htaccess`), so discount
+   "enable text compression" and cache-TTL findings.
 
 2. **Run Lighthouse per key page**, not just the homepage:
    `npm run lighthouse` only audits `/` by default. For other pages, run
-   directly: `npx lighthouse http://localhost:5173/<page>.html --output=html
+   directly: `npx lighthouse http://localhost:4173/<page>.html --output=html
 --output-path=./lighthouse-<page>.html --chrome-flags="--headless=new
 --no-sandbox"`. Prioritize `index.html` and `contact.html` (highest
    business value — the conversion page).
