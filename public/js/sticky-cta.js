@@ -4,15 +4,22 @@ const stickyCta = document.getElementById("stickyCta");
 // The round "send a message" button shares the pill's show/hide rule.
 const stickyMessage = document.getElementById("stickyMessage");
 
-// On a page with the on-page calendar (index.html #book), the pill scrolls
-// there like the page's other booking buttons. Elsewhere, and without
-// JavaScript, it keeps opening Calendly in a new tab. This runs before
-// smooth-scroll.js binds same-page links (main.js import order).
-if (stickyCta && document.getElementById("book")) {
-  stickyCta.setAttribute("href", "#book");
-  stickyCta.removeAttribute("target");
-  stickyCta.removeAttribute("rel");
-  stickyCta.setAttribute("aria-label", "Book a free consultation");
+// On a page with the on-page calendar (index.html #book), the pill and the
+// nav's booking links scroll there like the page's other booking buttons.
+// Elsewhere, and without JavaScript, they keep opening Calendly in a new
+// tab. This runs before smooth-scroll.js binds same-page links (main.js
+// import order).
+if (document.getElementById("book")) {
+  document
+    .querySelectorAll('#stickyCta, nav [data-cta="book-consult"]')
+    .forEach((link) => {
+      link.setAttribute("href", "#book");
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
+      // The "(opens in a new tab)" note no longer applies.
+      link.querySelectorAll(".sr-only").forEach((note) => note.remove());
+      link.setAttribute("aria-label", "Book a free consultation");
+    });
 }
 
 if (stickyCta) {

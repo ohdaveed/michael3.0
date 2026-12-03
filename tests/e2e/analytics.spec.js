@@ -6,7 +6,7 @@ const CTA_LOCATIONS = [
     name: "nav",
     selector: '#nav .nav-actions [data-cta="book-consult"]',
     expectedLocation: "nav",
-    scrollTarget: ".hero",
+    scrollTarget: "#nav",
   },
 ];
 
@@ -26,7 +26,9 @@ test.describe("book_consult_click GA4 event", () => {
     test(`fires with link_location "${expectedLocation}" from the ${name} CTA`, async ({
       page,
     }) => {
-      await page.goto("/index.html");
+      // On the homepage the nav CTA scrolls to #book (see flow.spec.js); a page
+      // without the calendar still opens Calendly in a new tab.
+      await page.goto("/services.html");
       await page.locator(scrollTarget).evaluate((el) => el.scrollIntoView());
 
       const [popup] = await Promise.all([
@@ -54,9 +56,30 @@ test.describe("book_consult_click GA4 event", () => {
           ),
       );
       expect(eventArgs[2].link_location).toBe(expectedLocation);
-      expect(eventArgs[2].page_path).toBe("/index.html");
+      expect(eventArgs[2].page_path).toBe("/services.html");
     });
   }
+
+  test("the homepage nav CTA is counted without leaving the page", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html");
+    await page.locator(".nav-actions .nav-cta").click();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window.dataLayer || [])
+            .map((entry) => Array.from(entry))
+            .some(
+              (args) =>
+                args[1] === "book_consult_click" &&
+                args[2].link_location === "nav",
+            ),
+        ),
+      )
+      .toBe(true);
+  });
 });
 
 test.describe("book_consult_click from the hero", () => {
@@ -158,7 +181,7 @@ test.describe("send_message_click GA4 event", () => {
     await page.evaluate(() =>
       document.addEventListener("click", (e) => e.preventDefault()),
     );
-    await page.locator('.hero a[href="contact.html#contact"]').click();
+    await page.locator('.hero a[href="contact.html#message"]').click();
 
     await expect
       .poll(() =>
