@@ -44,6 +44,9 @@
   margin-right: auto;
   line-height: 1.7;
 }
+.cta-banner p:last-child {
+  margin-bottom: 0;
+}
 .cta-actions {
   display: flex;
   gap: 1rem;

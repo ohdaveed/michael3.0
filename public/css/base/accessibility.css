@@ -36,6 +36,17 @@ textarea:focus-visible {
   box-shadow: 0 0 0 2px rgba(11, 29, 51, 0.65);
 }
 
+.hero .btn-primary:focus-visible,
+.cta-banner .btn-primary:focus-visible,
+.quiz-section .btn-primary:focus-visible,
+.practices .btn-primary:focus-visible,
+.results-highlights .btn-primary:focus-visible,
+.thank-you-hero .btn-primary:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
