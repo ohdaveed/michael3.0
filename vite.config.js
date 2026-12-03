@@ -9,7 +9,10 @@ import {
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 import { BOOKING_URL } from "./public/js/booking-url.js";
-import { TRUST_PACKAGE_PRICE_DISPLAY } from "./public/js/pricing.js";
+import {
+  TRUST_PACKAGE_PRICE,
+  TRUST_PACKAGE_PRICE_DISPLAY,
+} from "./public/js/pricing.js";
 import { REPLY_TIME } from "./public/js/reply-time.js";
 
 // Base URL of the live site. Must match the canonical/og:url tags in every
@@ -29,6 +32,8 @@ const GLOBAL_TOKENS = {
   BOOKING_URL,
   REPLY_TIME,
   TRUST_PACKAGE_PRICE: TRUST_PACKAGE_PRICE_DISPLAY,
+  // Bare number ("2495") for JSON-LD offer prices, which take a numeric value.
+  TRUST_PACKAGE_PRICE_VALUE: String(TRUST_PACKAGE_PRICE),
 };
 
 function substituteGlobalTokens(html) {
@@ -74,6 +79,8 @@ const STATIC_IMAGES = [
   "logo-mark.svg",
   "logo-mark-square.png",
   "michael-lehr.webp",
+  // 1200×630 social share card used by every page's og:image/twitter:image.
+  "og-card.jpg",
 ];
 
 function staticImagesPlugin() {
