@@ -29,6 +29,20 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 
 Create a GitHub issue.
 
+## Audits
+
+**Every audit of this repo ends with a GitHub issue**, whichever agent ran it and whatever kind of audit it was: security, accessibility (`a11y-audit`, axe), performance (`lighthouse-perf-audit`), SEO/schema (`seo-schema-check`), dependencies (`npm audit`, in either `package.json`), docs-vs-code, or code quality. The issue is the shared record every agent reads; a finding left only in a chat transcript is lost. File the issue without asking first. A PR review is not an audit; its findings go on the PR.
+
+1. **Dedupe.** `gh issue list --label audit --state open --search "<area>"`. If an open issue already covers the area, run `gh issue comment` with the new results instead of creating a second issue. In the comment, list new findings and note which earlier boxes are now fixed, and tick those boxes in the body.
+2. **Create one tracking issue per audit.** Run `gh issue create --label audit --title "audit(<area>): <YYYY-MM-DD>"`, with the body in a heredoc. The body states:
+   - the commit SHA audited (`git rev-parse --short HEAD`), the scope (site, `webhook-server/`, or both) and the command or skill that ran
+   - each finding as a `- [ ]` task with a severity (`high` / `medium` / `low`) and a `file:line`, worded so a later reader can tell when it is done
+3. **Use sub-issues only for big findings.** A finding gets its own child issue only when it is large enough to be a PR of its own. Link it as a sub-issue, or put it in the task list with `Part of #<n>` at the top of the child.
+4. **Keep sensitive detail out.** Never put an exploitable vulnerability, a secret, or client personal data in an issue; issues here are world-readable. An exploitable finding goes into a private security advisory, and the tracking issue gets one line naming its class. An exposed secret means stop and flag rotation instead of filing anything. Never include data from real Tally or Calendly submissions, even in examples.
+5. **Close the loop.** A fixing PR says `Fixes #<n>` for a sub-issue, or `Part of #<n>` and ticks the box for a tracking-issue task. Close the tracking issue once every box is ticked or explicitly deferred, with a one-line reason for each deferral.
+
+End the audit by reporting the issue URL.
+
 ## When a skill says "fetch the relevant ticket"
 
 Run `gh issue view <number> --comments`.
