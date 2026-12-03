@@ -33,6 +33,7 @@
 ### Task 1: `#book` section and in-page booking links
 
 **Files:**
+
 - Modify: `public/index.html` (hero CTA ~L281, pricing CTA ~L795, calculator CTA ~L937; replace the `cta-banner` section `#get-started` ~L955-984)
 - Create: `public/css/sections/booking.css`; Modify: `public/css/styles.css` (append import at the end of the sections group)
 - Modify: `public/js/smooth-scroll.js` (focus targets marked `data-focus-on-jump`)
@@ -40,6 +41,7 @@
 - Create: `tests/e2e/booking-calendar.spec.js`
 
 **Interfaces:**
+
 - Produces: section `<section class="booking" id="book" data-hides-sticky-cta data-focus-on-jump tabindex="-1">`; iframe `#bookingFrame`; links `#bookingFallback` (new tab to `{{BOOKING_URL}}`) and `#bookingMessage` (`contact.html#contact`). Task 2 relies on `#bookingFrame` existing.
 
 - [ ] **Step 1: Check nothing else depends on the banner.** Run `grep -rn "get-started\|cta-banner" tests/e2e public/js`. Any hit on `index.html` behavior gets updated in this task.
@@ -73,10 +75,12 @@
 ### Task 2: `book_consult_scheduled` GA4 event
 
 **Files:**
+
 - Modify: `public/js/analytics.js`
 - Modify: `tests/e2e/analytics.spec.js` (new `describe`)
 
 **Interfaces:**
+
 - Consumes: `#bookingFrame` from Task 1 (only to locate the page; the listener is window-level).
 - Produces: `gtag("event", "book_consult_scheduled", { link_location: "home-inline", page_path })`.
 

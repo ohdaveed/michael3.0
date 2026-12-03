@@ -17,12 +17,6 @@ const CTA_LOCATIONS = [
     // click() waits for it to become visible.
     scrollTarget: "#about",
   },
-  {
-    name: "hero",
-    selector: '.hero [data-cta="book-consult"]',
-    expectedLocation: "hero",
-    scrollTarget: ".hero",
-  },
 ];
 
 test.describe("book_consult_click GA4 event", () => {
@@ -72,6 +66,34 @@ test.describe("book_consult_click GA4 event", () => {
       expect(eventArgs[2].page_path).toBe("/index.html");
     });
   }
+});
+
+test.describe("book_consult_click from the hero", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.context().route(/calendly\.com/, (route) => route.abort());
+  });
+
+  // The hero button scrolls to the on-page calendar (#book), so no popup.
+  test('fires with link_location "hero" without leaving the page', async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator('.hero [data-cta="book-consult"]').click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window.dataLayer || [])
+              .map((entry) => Array.from(entry))
+              .find(
+                (args) =>
+                  args[0] === "event" && args[1] === "book_consult_click",
+              )?.[2],
+        ),
+      )
+      .toEqual({ link_location: "hero", page_path: "/index.html" });
+  });
 });
 
 test.describe("send_message_click GA4 event", () => {
