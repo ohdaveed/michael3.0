@@ -14,7 +14,12 @@
   text-decoration: none;
   border: none;
   cursor: pointer;
-  transition: all 0.35s ease;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
 }
 .btn-primary:hover {
   background: var(--gold-light);
@@ -40,7 +45,12 @@
   text-decoration: none;
   border: 1px solid var(--white-a50);
   cursor: pointer;
-  transition: all 0.35s ease;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
 }
 .btn-secondary:hover {
   border-color: var(--gold);
@@ -64,7 +74,12 @@
   text-decoration: none;
   border: 1px solid var(--navy);
   cursor: pointer;
-  transition: all 0.35s ease;
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
 }
 .btn-secondary-dark:hover {
   background: var(--navy);
