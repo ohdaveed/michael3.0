@@ -27,14 +27,21 @@ Worktree `../wt-home2`, branch `feat/homepage-critique-2`.
 - [x] **harden, calculator:** empty field uses the slider's value; soft link reads "Prefer to write
       first? Send Michael a message →"; CTA label is "Book a Free Consultation" in both branches.
       `probate-calculator.spec.js` updated.
-- [ ] **distill:** eyebrow labels dropped where the h2 says it (Quiz, About, Case Studies, Pricing);
+- [x] **distill:** eyebrow labels dropped where the h2 says it (Quiz, About, Case Studies, Pricing);
       About retitled; parent note moved above pricing; trust bar drops the h1 duplicate.
-- [ ] **bolder:** Pricing h2 and the CTA banner h2 (index, faq, process) rewritten around the
+- [x] **bolder:** Pricing h2 and the CTA banner h2 (index, faq, process) rewritten around the
       funded plan.
-- [ ] **clarify, pricing + booking:** package card leads with the deed transfer; Pour-Over Will and
+- [x] **clarify, pricing + booking:** package card leads with the deed transfer; Pour-Over Will and
       HIPAA explained inline; "Get Started"/"Discuss Your Needs" become the two standard labels;
       one line under the hero buttons with the consultation facts and the new-tab note.
-- [ ] **polish:** hero phone link ≥44px tap height; swipe hint on the case-study row ≤1024px;
+- [x] **polish:** hero phone link ≥44px tap height; swipe hint on the case-study row ≤1024px;
       "Retake" more visible; "AND" → "and"; detector re-run.
-- [ ] **verify:** `npm run check`, full e2e, `npm run build`, screenshots 390/1440.
+- [x] **verify:** `npm run check`, full e2e, `npm run build`, screenshots 390/1440.
 - [ ] **ship:** PR, CI green, **ask before merging** (deploys), verify live.
+
+## Outcome
+
+Distill, bolder, clarify and polish landed as one commit, because they edit the same lines of
+`index.html`. Detector at 1440: 10 findings down to 6 (kicker labels 5 → 1, the remaining one is
+the pricing badge); italic serif and cream are DESIGN.md choices. Mobile page 9,638px (was 9,586).
+check, build and 59/59 e2e pass locally.

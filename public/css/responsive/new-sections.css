@@ -16,6 +16,9 @@
   .results-grid > .result-card {
     scroll-snap-align: start;
   }
+  .results-swipe-hint {
+    display: block;
+  }
   .case-body {
     grid-template-columns: 1fr;
   }

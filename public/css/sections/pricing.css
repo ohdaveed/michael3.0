@@ -84,6 +84,22 @@
   line-height: 1.6;
   color: var(--text-body);
 }
+/* Plain-English gloss under a legal term. */
+.pricing-feature small {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--stone);
+}
+/* The deed transfer is why the package differs from a document-only
+   trust, so it leads the list and is set apart from the rest. */
+.pricing-feature--lead {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--gold-a30);
+}
+.pricing-feature--lead span {
+  font-weight: 500;
+  color: var(--text-dark);
+}
 .pricing-list {
   display: flex;
   flex-direction: column;
