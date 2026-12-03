@@ -50,3 +50,28 @@
   justify-content: center;
   flex-wrap: wrap;
 }
+/* Secondary "keep reading" links under the booking buttons. They replace
+   the separate .next-steps section on pages that also end in this banner,
+   so the page closes with one call to action instead of two. */
+.cta-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.75rem;
+  margin-top: 2rem;
+  font-size: 0.9rem;
+}
+.cta-links a {
+  color: var(--white-a70);
+  text-decoration: underline;
+  text-decoration-color: var(--gold-a40);
+  text-underline-offset: 0.25em;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+.cta-links a:hover,
+.cta-links a:focus-visible {
+  color: var(--gold-light);
+  text-decoration-color: var(--gold-light);
+}
