@@ -28,13 +28,13 @@ stored here, only variable names.
 Names as set on the service. See `webhook-server/README.md` for what each one
 does.
 
-| Group | Variables |
-| --- | --- |
-| Calendly | `CALENDLY_WEBHOOK_SIGNING_KEY` |
+| Group           | Variables                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`                                                                                           |
 | Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE` |
-| SharePoint | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID` |
-| Email (SMTP) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` |
-| Other | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`, `TALLY_FORM_ID`, `PORT` |
+| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                |
+| Email (SMTP)    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`                                                          |
+| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`, `TALLY_FORM_ID`, `PORT`                                                             |
 
 Railway also injects its own `RAILWAY_*` variables; another host will not need
 them.
