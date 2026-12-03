@@ -58,7 +58,7 @@ async function withServer(pipelineSync, fn, appOptions = {}) {
 const TALLY_BODY = {
   data: {
     submissionId: "test-001",
-    formId: "ob17lb",
+    formId: "4ax92A",
     fields: [
       { label: "First name", value: "Jane" },
       { label: "Last name", value: "Doe" },
@@ -134,7 +134,7 @@ test("POST /webhooks/tally rejects an unknown formId before calling pipelineSync
 const TALLY_BODY_DROPDOWN_SHAPE = {
   data: {
     submissionId: "test-002",
-    formId: "ob17lb",
+    formId: "4ax92A",
     fields: [
       { label: "First name", value: "Jane" },
       { label: "Last name", value: "Doe" },
@@ -568,7 +568,7 @@ test("POST /webhooks/tally rejects a body over the size limit", async () => {
     // Comfortably past the 100kb cap. The point is that this is refused up
     // front rather than buffered — the previous hand-rolled parser had no cap.
     const oversized = JSON.stringify({
-      data: { formId: "ob17lb", fields: [], pad: "x".repeat(200_000) },
+      data: { formId: "4ax92A", fields: [], pad: "x".repeat(200_000) },
     });
     const res = await fetch(`${base}/webhooks/tally`, {
       method: "POST",

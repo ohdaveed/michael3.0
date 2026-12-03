@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import productContract from "../../public/js/product-contract.json" with { type: "json" };
 
-// The contact form is a third-party Tally iframe (tally.so/r/ob17lb). These
+// The contact form is a third-party Tally iframe (tally.so/r/4ax92A). These
 // tests never hit the real Tally service — submitting there would create
 // real leads against Michael Lehr's live intake webhook on every test run.
 // Instead we intercept the tally.so requests our own code makes (the widget
@@ -81,7 +81,7 @@ test.describe("Contact page — send a message", () => {
     await page.goto("/contact.html");
     const html = await page.content();
     expect(html).toContain(
-      "https://tally.so/r/ob17lb?form_source=lehr-law-contact&contract_version=2&page=contact-noscript",
+      "https://tally.so/r/4ax92A?form_source=lehr-law-contact&contract_version=2&page=contact-noscript",
     );
   });
 
