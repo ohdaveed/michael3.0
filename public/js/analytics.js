@@ -22,7 +22,11 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const messageLink = event.target.closest('a[href*="contact.html#contact"]');
+  // Message links go to the form (#message); nav and footer "Contact" go to
+  // the top of the page (#contact). Both count as a step towards a message.
+  const messageLink = event.target.closest(
+    'a[href*="contact.html#message"], a[href*="contact.html#contact"]',
+  );
   if (messageLink) {
     window.gtag("event", "send_message_click", {
       link_location: linkLocation(messageLink),

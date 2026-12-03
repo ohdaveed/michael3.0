@@ -36,7 +36,7 @@ test.describe("On-page booking calendar", () => {
 
     const message = page.locator("#bookingMessage");
     await expect(message).toBeVisible();
-    await expect(message).toHaveAttribute("href", "contact.html#contact");
+    await expect(message).toHaveAttribute("href", "contact.html#message");
   });
 
   test("in-page booking links point at #book", async ({ page }) => {

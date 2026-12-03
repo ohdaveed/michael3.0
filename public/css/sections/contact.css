@@ -136,3 +136,10 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* "Send a message" links from other pages land on contact.html#message with
+   the browser's own anchor scroll, which ignores the fixed nav (84px tall at
+   390px). Leave room for it so the form's heading stays visible. */
+#message {
+  scroll-margin-top: 90px;
+}
