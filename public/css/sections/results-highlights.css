@@ -102,6 +102,16 @@
 .result-card .btn-text:hover {
   color: var(--gold-light);
 }
+/* Shown only where the cards become a sideways row (≤1024px), where an
+   overlay scrollbar may be the only other clue that the row scrolls. */
+.results-swipe-hint {
+  display: none;
+  position: relative;
+  z-index: 1;
+  margin: -1.5rem 0 2rem;
+  font-size: 0.85rem;
+  color: var(--white-a70);
+}
 .results-highlights-cta {
   position: relative;
   z-index: 1;

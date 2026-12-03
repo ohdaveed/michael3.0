@@ -23,7 +23,10 @@ don't regress it while debugging.
   → `npm ci` → `npm run build` → `SamKirkland/FTP-Deploy-Action` (pinned SHA)
   uploads `./dist/` via FTPS using an FTP-diff state file kept server-side.
   `server-dir` defaults to `./` (FTP account home = doc root) unless the
-  `FTP_SERVER_DIR` repo variable overrides it.
+  `FTP_SERVER_DIR` repo variable overrides it. It is unset, and the FTP
+  account's home is `/home2/jdpgyomy/public_html/website_83f2067c/`; that is
+  where `.ftp-deploy-sync-state.json`, the built pages and `.htaccess` live.
+  `public_html/` itself is not the site.
 - Requires repo secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`.
   Optional `DEPLOY_WEBHOOK_URL` secret triggers success/failure notifications
   (steps are skipped entirely if unset — this is normal, not a bug).

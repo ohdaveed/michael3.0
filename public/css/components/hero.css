@@ -69,8 +69,15 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
+.hero-consult-note {
+  margin-top: 1.25rem;
+  max-width: 34em;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--white-a70);
+}
 .hero-phone-line {
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
   font-size: 1rem;
   color: var(--white-a70);
 }
@@ -80,6 +87,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   white-space: nowrap;
+  /* 44px tap height without moving the line: padding grows the hit area,
+     the negative margin gives the space back. */
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0;
 }
 .hero-phone-line a:hover {
   color: var(--white);

@@ -69,7 +69,8 @@ Then two further `vite.config.js` edits, neither of which is required and which 
   - `js/reply-time.js` — the same pattern for the reply-time promise ("two business days"), referenced in HTML as `{{REPLY_TIME}}`.
 - **`js/analytics.js`** — GA4 custom events. Its header states the rule: send codes and locations only, never names, email addresses, phone numbers, message content, or booking/matter IDs. Keep new events to that standard.
 - **GA4 measurement ID** lives only in `public/partials/head-analytics.html` (both the `gtag/js` src and the `gtag('config', ...)` call) — not read from env. One edit updates every page.
-- **`public/.htaccess`** holds the HTTPS + `www` 301 redirect, HSTS/nosniff/frame/referrer headers, and cache-control rules. Note that **Vite does not copy it into `dist/`**, so it is not part of what the FTPS deploy uploads — it has to be maintained on the Bluehost server directly. Editing it locally has no effect on the live site until it is placed there by hand.
+- **`public/.htaccess`** holds the HTTPS + `www` 301 redirect, HSTS/nosniff/frame/referrer headers, and cache-control rules. `htaccessPlugin` in `vite.config.js` copies it into `dist/`, so **every deploy uploads it** and editing it changes the live site on the next deploy. A broken directive returns 500 for the whole site, so check `curl -sI` against the live URL after any change. Until 2026-12-03 it was never shipped and the live site ran without any of these rules.
+- **Live document root:** `/home2/jdpgyomy/public_html/website_83f2067c/` on Bluehost (the deploy FTP account's home; `FTP_SERVER_DIR` is unset). `public_html/` itself only holds cPanel's PHP-handler `.htaccess` and leftovers, not the site.
 
 ## Testing
 

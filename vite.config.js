@@ -99,6 +99,21 @@ function staticImagesPlugin() {
   };
 }
 
+// Vite's public-dir copy is unused here (root is already public/), so the
+// Apache config would never reach dist/ and the live site ran without its
+// redirects and headers. Copy it so every deploy ships the current rules.
+function htaccessPlugin() {
+  return {
+    name: "htaccess",
+    writeBundle() {
+      copyFileSync(
+        resolve(__dirname, "public/.htaccess"),
+        resolve(__dirname, "dist/.htaccess"),
+      );
+    },
+  };
+}
+
 // llms.txt (see https://llmstxt.org) tells AI agents/LLM crawlers what the
 // site is and which pages matter, in the same spirit as sitemap.xml for
 // search engines. Per-page entries are pulled from each page's own <title>
@@ -258,6 +273,7 @@ export default defineConfig({
   plugins: [
     htmlIncludePlugin(),
     staticImagesPlugin(),
+    htaccessPlugin(),
     ViteImageOptimizer({
       png: {
         quality: 80,
