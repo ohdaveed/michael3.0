@@ -92,12 +92,6 @@
   .hero-deco {
     display: none;
   }
-  .trust-divider {
-    display: none;
-  }
-  .trust-items {
-    gap: 1.5rem;
-  }
   .footer-top {
     flex-direction: column;
   }
