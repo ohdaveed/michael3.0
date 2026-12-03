@@ -86,6 +86,37 @@
         ]
       }
     </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ContactPage",
+        "name": "Contact Michael Lehr, Attorney at Law",
+        "url": "https://www.lehr-law.com/contact.html",
+        "about": { "@id": "https://www.lehr-law.com" },
+        "mainEntity": {
+          "@type": "Attorney",
+          "@id": "https://www.lehr-law.com",
+          "name": "Michael Lehr, Attorney at Law",
+          "telephone": "+1-415-800-1795",
+          "email": "michael@lehr-law.com",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "One Sansome Street, Suite 1400",
+            "addressLocality": "San Francisco",
+            "addressRegion": "CA",
+            "postalCode": "94104",
+            "addressCountry": "US"
+          },
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "telephone": "+1-415-800-1795",
+            "email": "michael@lehr-law.com",
+            "availableLanguage": "English"
+          }
+        }
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
@@ -142,7 +173,6 @@
                 <li>Licensed in California · State Bar #235888</li>
                 <li>20+ years experience</li>
                 <li>Evenings &amp; weekends available</li>
-                <li>Usually replies within {{REPLY_TIME}}</li>
               </ul>
             </div>
           </div>
@@ -160,33 +190,51 @@
               </h2>
               <div class="animate delay-2">
                 <div class="contact-info">
+                  <div class="contact-actions">
+                    <a
+                      class="contact-action"
+                      href="tel:+14158001795"
+                      data-cta="call"
+                    >
+                      <span class="contact-action-label">Call</span>
+                      <span class="contact-action-value">(415) 800-1795</span>
+                    </a>
+                    <a
+                      class="contact-action"
+                      href="mailto:michael@lehr-law.com"
+                      data-cta="email"
+                    >
+                      <span class="contact-action-label">Email</span>
+                      <span class="contact-action-value"
+                        >michael@lehr-law.com</span
+                      >
+                    </a>
+                  </div>
                   <h3>Office</h3>
                   <p>
                     One Sansome Street, Suite 1400<br />San Francisco, CA 94104
-                  </p>
-                  <h3>Phone</h3>
-                  <p><a href="tel:+14158001795">(415) 800-1795</a></p>
-                  <h3>Email</h3>
-                  <p>
-                    <a href="mailto:michael@lehr-law.com"
-                      >michael@lehr-law.com</a
+                    <br /><a
+                      class="link-gold"
+                      href="https://www.google.com/maps/search/?api=1&amp;query=One+Sansome+Street+Suite+1400+San+Francisco+CA+94104"
+                      target="_blank"
+                      rel="noopener"
+                      >Get directions<span class="sr-only">
+                        (opens in a new tab)</span
+                      ></a
                     >
                   </p>
-                  <h3>Response Time</h3>
+                  <h3>Availability</h3>
+                  <p>
+                    Tuesday–Sunday, 10 AM–7 PM Pacific. Evenings, weekends, and
+                    remote meetings by Zoom or Google Meet at no extra charge.
+                  </p>
                   <p class="text-gold-strong">
                     Usually replies within {{REPLY_TIME}}—often the same day.
-                  </p>
-                  <h3>Hours</h3>
-                  <p>Tuesday–Sunday, 10 AM–7 PM Pacific</p>
-                  <h3>Appointments</h3>
-                  <p>
-                    Evenings, weekends, and remote meetings by Zoom or Google
-                    Meet—at no extra charge.
                   </p>
                 </div>
               </div>
             </div>
-            <div class="animate delay-2">
+            <div class="animate delay-2" id="message">
               <h3 class="form-intro-heading">Prefer to write first?</h3>
               <!--
                 INTAKE CONTRACT (contract_version 2) — the message form is a
@@ -208,6 +256,7 @@
               <iframe
                 data-tally-src="https://tally.so/embed/4ax92A?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1&form_source=lehr-law-contact&contract_version=2&page=contact"
                 loading="lazy"
+                class="tally-frame"
                 width="100%"
                 height="640"
                 frameborder="0"
@@ -215,6 +264,25 @@
                 marginwidth="0"
                 title="Send a Message — Michael Lehr, Attorney at Law"
               ></iframe>
+              <p class="form-note form-note--fallback">
+                Form not loading?
+                <a
+                  class="link-gold"
+                  href="https://tally.so/r/4ax92A?form_source=lehr-law-contact&amp;contract_version=2&amp;page=contact-link"
+                  target="_blank"
+                  rel="noopener"
+                  >Open it in a new page<span class="sr-only">
+                    (opens in a new tab)</span
+                  ></a
+                >
+                or email
+                <a class="link-gold" href="mailto:michael@lehr-law.com"
+                  >michael@lehr-law.com</a
+                >. See our
+                <a class="link-gold" href="privacy-policy.html"
+                  >privacy policy</a
+                >.
+              </p>
               <noscript>
                 <p class="form-note">
                   The message form needs JavaScript.
@@ -239,10 +307,8 @@
             <h2 class="animate">After You<br /><em>Reach Out</em></h2>
             <p class="animate delay-1">
               Book a consultation and you'll get a calendar confirmation right
-              away. Send a message and Michael reviews it personally and usually
-              replies within {{REPLY_TIME}}—often the same day. Evening and
-              weekend scheduling available by Zoom or Google Meet at no extra
-              charge.
+              away. Send a message and Michael reviews it personally before
+              replying.
             </p>
           </div>
         </div>
