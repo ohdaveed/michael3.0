@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for any coding agent working in this repo (Codex, Gemini/Antigravity, Cursor, Copilot, Claude).
+Instructions for any coding agent working in this repo (Copilot, Gemini/Antigravity, Claude).
 
 `CLAUDE.md` is the full guide to this repo: commands, build pipeline, conventions, CI/CD and the cross-file contracts that break silently. Read it before changing anything. It is written for Claude, but every rule in it applies to you too.
 

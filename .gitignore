@@ -37,12 +37,24 @@ coverage/
 .idea/
 .vscode/
 
-# Cursor local project artifacts
-.cursor/
-
-# Agent tooling (Desktop Commander / gstack / Claude skills)
+# Agent tooling. Only the repo's own Claude skills (and a shared
+# .claude/settings.json, if one is added) are committed. Everything else under
+# .claude/ stays local: settings.local.json, launch.json, worktrees/, and skills
+# installed with `npx skills add` (tracked in skills-lock.json). A new repo
+# skill needs its own `!.claude/skills/<name>/` line below or it is ignored.
+.claude/*
+!.claude/settings.json
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/a11y-audit/
+!.claude/skills/ftp-deploy-troubleshoot/
+!.claude/skills/image-asset-optimize/
+!.claude/skills/lehr-law-copy-qa/
+!.claude/skills/lighthouse-perf-audit/
+!.claude/skills/seo-schema-check/
 .agents/
-.claude/
+.codex/
+.cursor/
 .mcp.json
 bun.lock
 skills-lock.json
