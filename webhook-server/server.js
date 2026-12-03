@@ -48,6 +48,11 @@ const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
 const BOOKING_URL =
   process.env.BOOKING_URL ||
   "https://calendly.com/lehrlaw/estate-planning-consultation";
+// Client-facing intake questionnaire invitation, sent on "Consult Held".
+// Off by default: the email copy needs Michael's approval first. Both vars
+// are required; INTAKE_FORM_URL is the Jotform questionnaire link.
+const INTAKE_INVITE_ENABLED = process.env.INTAKE_INVITE_ENABLED === "true";
+const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
 // Flow E — Graph change notifications on the Client Pipeline list.
 // Both must be set for the subscription bootstrap to run; the webhook
 // route itself rejects everything (401) while the clientState is unset.
@@ -112,6 +117,7 @@ function buildDefaultStageEngine(mailer) {
     itemLock: createItemLock(),
     mailer,
     michaelEmail: MICHAEL_EMAIL,
+    intakeInvite: { enabled: INTAKE_INVITE_ENABLED, formUrl: INTAKE_FORM_URL },
   });
 }
 

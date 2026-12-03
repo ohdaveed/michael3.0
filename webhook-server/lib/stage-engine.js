@@ -10,6 +10,10 @@
 // per-stage handler. Phase 1 implements only the `Consult Held` case.
 
 const { logger } = require("./logger");
+const {
+  buildIntakeInviteUrl,
+  buildIntakeInviteEmail,
+} = require("./intake-invite");
 
 function buildEventKey(itemId, fields) {
   return `${itemId}|${fields.Stage}|${fields.TimelineVersion ?? 0}`;
@@ -21,36 +25,63 @@ function createStageEngine({
   itemLock,
   mailer,
   michaelEmail,
+  // Optional: { enabled, formUrl }. Off unless both are set, so the draft
+  // client copy never goes out until Michael approves it.
+  intakeInvite = {},
 }) {
+  const inviteActive = Boolean(intakeInvite.enabled && intakeInvite.formUrl);
+
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
   // reprocessing old items a no-op.
   let deltaLink = null;
 
-  // Consult Held (spec §4): the questionnaire send is stubbed as a manual
-  // task for Michael — the intake Microsoft Form (gap G2) and the
-  // where-to-file-responses question are unresolved, and the Matter Tasks
-  // list does not exist yet, so the "intake reminder task" is delivered as
-  // an email until those land.
+  // Consult Held (spec §4): Michael moving the item to this stage is the
+  // approval to ask for the questionnaire. When the invite is enabled the
+  // client is emailed a pre-filled link to the Jotform questionnaire;
+  // otherwise Michael gets a manual reminder (the original stub). The
+  // filing-destination question in the spec is unaffected: responses land
+  // in Jotform (and Clio), not the not-yet-created client folder.
   async function handleConsultHeld(item) {
     const f = item.fields;
     const name =
       `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
       f.Title ||
       `item ${item.id}`;
+    const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
+    const sendInvite = inviteActive && Boolean(clientEmail);
+
     await mailer.sendEmail({
       to: michaelEmail,
-      subject: `[Pipeline] Consult held — send intake questionnaire to ${name}`,
+      subject: sendInvite
+        ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
+        : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
       text: [
         `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
         ``,
-        `Action needed (automated questionnaire send not built yet — G2 pending):`,
-        `  1. Send the intake questionnaire.`,
-        `  2. Note it on the pipeline item once sent.`,
+        sendInvite
+          ? `The intake questionnaire link was emailed to the client automatically.`
+          : inviteActive
+            ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually.`
+            : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Note it on the pipeline item once sent.`,
         ``,
         `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
       ].join("\n"),
     });
+
+    if (sendInvite) {
+      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, {
+        firstName: f.FirstName,
+        lastName: f.LastName,
+        email: clientEmail,
+        phone: f.Phone,
+      });
+      const { subject, text, html } = buildIntakeInviteEmail({
+        firstName: f.FirstName,
+        intakeUrl,
+      });
+      await mailer.sendEmail({ to: clientEmail, subject, text, html });
+    }
   }
 
   // Later phases add cases here (Fee Agreement Sent, Engaged (Accepted),

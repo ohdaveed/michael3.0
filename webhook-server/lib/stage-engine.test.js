@@ -67,7 +67,13 @@ function fakeMailer({ throws = false, log = null } = {}) {
   };
 }
 
-function makeEngine({ sharepoint, activity, mailer, log = null } = {}) {
+function makeEngine({
+  sharepoint,
+  activity,
+  mailer,
+  log = null,
+  intakeInvite,
+} = {}) {
   const sp = sharepoint || fakeSharepoint({ log });
   const act = activity || fakeActivity({ log });
   const mail = mailer || fakeMailer({ log });
@@ -77,6 +83,7 @@ function makeEngine({ sharepoint, activity, mailer, log = null } = {}) {
     itemLock: createItemLock(),
     mailer: mail,
     michaelEmail: "michael@example.com",
+    intakeInvite,
   });
   return { engine, sp, act, mail };
 }
@@ -336,4 +343,74 @@ test("processNotifications restarts from a fresh baseline on delta reset", async
   assert.equal(outcomes.length, 1);
   assert.equal(outcomes[0].action, "processed");
   assert.equal(mail.calls.length, 1);
+});
+
+const INVITE_ON = { enabled: true, formUrl: "https://form.jotform.com/123" };
+
+test("Consult Held with the invite enabled emails the client a pre-filled link and tells Michael", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  const result = await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, Phone: "415-555-0100" },
+  });
+
+  assert.equal(result.action, "processed");
+  assert.equal(mail.calls.length, 2);
+  assert.equal(mail.calls[0].to, "michael@example.com");
+  assert.match(mail.calls[0].subject, /sent to Jane Doe/);
+  assert.equal(mail.calls[1].to, "jane@example.com");
+  const link = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/)[0];
+  const url = new URL(link);
+  assert.equal(url.searchParams.get("fullName[first]"), "Jane");
+  assert.equal(url.searchParams.get("email"), "jane@example.com");
+  assert.equal(url.searchParams.get("phone[full]"), "415-555-0100");
+});
+
+test("Consult Held with the invite disabled sends only Michael's manual reminder", async () => {
+  for (const intakeInvite of [
+    undefined,
+    { enabled: false, formUrl: INVITE_ON.formUrl },
+    { enabled: true, formUrl: "" },
+  ]) {
+    const { engine, mail } = makeEngine({ intakeInvite });
+    await engine.processItem(CONSULT_HELD_ITEM);
+    assert.equal(mail.calls.length, 1);
+    assert.equal(mail.calls[0].to, "michael@example.com");
+    assert.match(mail.calls[0].subject, /send intake questionnaire to/);
+  }
+});
+
+test("Consult Held with the invite enabled but no client email falls back to a manual task", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, Email: "" },
+  });
+
+  assert.equal(mail.calls.length, 1);
+  assert.match(mail.calls[0].text, /no email address/);
+});
+
+test("a failed client invite send records Failed and does not advance PreviousStage", async () => {
+  let n = 0;
+  const calls = [];
+  const mail = {
+    calls,
+    sendEmail: async (input) => {
+      calls.push(input);
+      if (++n === 2) throw new Error("mail send failed");
+    },
+  };
+  const { engine, act, sp } = makeEngine({
+    intakeInvite: INVITE_ON,
+    mailer: mail,
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(result.action, "failed");
+  assert.equal(act.calls.records[0].outcome, "Failed");
+  assert.equal(sp.calls.updates.length, 0);
 });
