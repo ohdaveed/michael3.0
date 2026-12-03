@@ -24,7 +24,7 @@ Worktree `../wt-home2`, branch `feat/homepage-critique-2`.
       to Q1; beneficiaries question folded into the funding one; no score, calm heading, each gap
       says what Michael would do; Back button; progress reads "Question n of N" with N updating.
       `quiz.spec.js` updated.
-- [ ] **harden, calculator:** empty field uses the slider's value; soft link reads "Prefer to write
+- [x] **harden, calculator:** empty field uses the slider's value; soft link reads "Prefer to write
       first? Send Michael a message →"; CTA label is "Book a Free Consultation" in both branches.
       `probate-calculator.spec.js` updated.
 - [ ] **distill:** eyebrow labels dropped where the h2 says it (Quiz, About, Case Studies, Pricing);

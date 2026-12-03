@@ -42,6 +42,9 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
   function calculate(opts) {
     opts = opts || {};
+    // An empty field with the slider showing a value means "use that value";
+    // erroring while $800,000 is on screen just below would be a trap.
+    if (input.value === "" && slider) input.value = slider.value;
     var raw = input.valueAsNumber;
     if (!Number.isFinite(raw) || raw <= 0) {
       if (opts.silent) return;
@@ -79,11 +82,10 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
         : "None (the package's starting price exceeds these fees)";
 
     if (calcCta) {
-      // Static strings only; the sr-only span keeps the new-tab notice.
+      // One label for booking everywhere on the page; the sr-only span keeps
+      // the new-tab notice. Static strings only.
       calcCta.innerHTML =
-        savings > 500
-          ? 'See how a funded trust could help → Book a Free Consultation<span class="sr-only"> (opens in a new tab)</span>'
-          : 'Protect Your Estate Before Probate Costs Start<span class="sr-only"> (opens in a new tab)</span> →';
+        'Book a Free Consultation<span class="sr-only"> (opens in a new tab)</span> →';
     }
 
     output.hidden = false;
