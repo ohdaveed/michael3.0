@@ -336,6 +336,104 @@ test("POST /webhooks/calendly (invitee.canceled) calls syncCalendlyCancellation 
   });
 });
 
+// Calendly's current (v2) webhook shape, per developer.calendly.com: for
+// invitee.* events `payload` is the Invitee itself (name/email at the top
+// level), `payload.event` is the scheduled-event URI string, and the event
+// details live in `payload.scheduled_event`. The fixtures above model an
+// older, enriched shape; a live booking on 2026-12-03 arrived in this one
+// and logged startTime "(unknown)".
+const CALENDLY_V2_CREATED_BODY = {
+  event: "invitee.created",
+  payload: {
+    uri: "https://api.calendly.com/scheduled_events/v2evt/invitees/v2inv",
+    name: "Pat Example",
+    first_name: null,
+    last_name: null,
+    email: "pat@example.com",
+    event: "https://api.calendly.com/scheduled_events/v2evt",
+    scheduled_event: {
+      uri: "https://api.calendly.com/scheduled_events/v2evt",
+      name: "Estate Planning Consultation",
+      start_time: "2026-08-01T18:00:00.000000Z",
+      end_time: "2026-08-01T18:30:00.000000Z",
+    },
+    cancel_url: "https://calendly.com/cancellations/v2inv",
+    reschedule_url: "https://calendly.com/reschedulings/v2inv",
+    questions_and_answers: [],
+  },
+};
+
+test("POST /webhooks/calendly reads name, email and start time from a v2 invitee.created payload", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(CALENDLY_V2_CREATED_BODY),
+        body: JSON.stringify(CALENDLY_V2_CREATED_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+
+      const booking = sync.calls.booking[0];
+      assert.equal(booking.name, "Pat Example");
+      assert.equal(booking.email, "pat@example.com");
+      assert.equal(booking.startTime, "2026-08-01T18:00:00.000000Z");
+      assert.equal(booking.endTime, "2026-08-01T18:30:00.000000Z");
+
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.includes("Pat Example"), mail.subject);
+      assert.ok(!mail.subject.includes("(unknown)"), mail.subject);
+      assert.ok(mail.subject.includes("August 1, 2026"), mail.subject);
+      assert.ok(mail.text.includes("pat@example.com"));
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly reads the cancellation reason from a v2 invitee.canceled payload", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.canceled",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      status: "canceled",
+      cancellation: {
+        canceled_by: "Pat Example",
+        reason: "scheduling conflict",
+        canceler_type: "invitee",
+      },
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+
+      await until(() => sync.calls.cancellation.length >= 1);
+      assert.equal(
+        sync.calls.cancellation[0].eventUri,
+        CALENDLY_V2_CREATED_BODY.payload.uri,
+      );
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.includes("Pat Example"), mail.subject);
+      assert.ok(mail.text.includes("pat@example.com"));
+      assert.ok(mail.text.includes("August 1, 2026"), mail.text);
+      assert.ok(mail.text.includes("scheduling conflict"), mail.text);
+    },
+    { mailer },
+  );
+});
+
 function fakeStageEngine({ throws = false } = {}) {
   const calls = [];
   return {
