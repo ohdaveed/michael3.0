@@ -9,6 +9,8 @@ Two independently deployed pieces live in this repo:
 1. **The marketing site** — a static site for Michael Lehr Estate Planning (San Francisco). Plain HTML/CSS/JS compiled with Vite, no JS framework. Source lives under `public/`; `npm run build` compiles to `dist/`, which is uploaded to Bluehost over FTPS by GitHub Actions.
 2. **`webhook-server/`** — a small Express service (its own `package.json`, `node >=20` — pino 10 pulls `thread-stream` 4, which requires it) that receives Tally contact-form submissions, Calendly booking events, and Microsoft Graph change notifications for the SharePoint "Client Pipeline" list. It is **not** part of the Vite build and does not ship with the site; it is deployed separately to Railway. See `webhook-server/README.md` for endpoints, env vars, and deploy steps.
 
+**There is no TypeScript in this repo — write plain JavaScript.** Site modules under `public/js/` are ESM; `webhook-server/` is CommonJS (`require` / `module.exports`). Match the file you are editing.
+
 They share a product taxonomy, but **not** a file: `public/js/product-contract.json` and `webhook-server/product-contract.json` are two byte-identical copies that must be edited together. The duplication is deliberate — Railway's root directory is `webhook-server/`, so the service cannot read anything above it. See [Cross-file contracts](#cross-file-contracts).
 
 ## Commands
@@ -24,6 +26,8 @@ Git hooks (husky, installed via the `prepare` script):
 
 - `.husky/pre-commit` → `npx lint-staged` (Prettier on all staged files, htmlhint on staged `public/*.html` and `public/partials/*.html`).
 - `.husky/pre-push` → `npm run check && npm run build`.
+
+Commits follow conventional commits, using the full set of types the history uses (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `style`, `refactor`, `perf`) rather than defaulting to `feat`. Explain _why_ in the body when it is not self-evident.
 
 Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, and the two root config files, and ignores `webhook-server/`. `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
 
@@ -82,7 +86,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 ## webhook-server conventions
 
 - **Validation** — inbound Tally / Calendly / Graph payloads are parsed by the zod schemas in `lib/schemas.js`, which return `{ ok, data }` or `{ ok, error }` rather than throwing. Add fields there, not as inline checks in the handler. The schemas stay permissive about keys the handlers do not read: Tally and Calendly add fields on their own schedule, and rejecting an unrecognised one would break the integration.
-- **Logging** — `lib/logger.js` exports a pino instance; handlers use `logger.child({ scope })` in place of the old `[tally]`-style prefixes. Its `redact` list is a privacy control, not formatting: client names, emails, phones, and message bodies must be logged under one of those key names so they are censored.
+- **Logging** — `lib/logger.js` exports a pino instance; handlers use `logger.child({ scope })` in place of the old `[tally]`-style prefixes. Its `redact` list is a privacy control, not formatting: client names, emails, phones, message bodies, and email subjects (which are built from the lead's name) must be logged under one of those key names so they are censored. Do not add `console.*` to the service; the one exception is `scripts/send-lead-ack.js`, an operator-facing CLI.
 
   **Never interpolate contact details into a log message string.** The redactor only sees structured keys, so anything embedded in the text sails straight through. This is why `syncPipelineSafely` takes the lead's email as a separate argument from its context label — the label is logged, the email is redacted, and the alert email to Michael still names the client.
 
@@ -114,11 +118,11 @@ Read `DESIGN.md` before changing any UI, CSS, or layout. It documents the site's
 
 ## Content/copy QA
 
-For any content or copy edits to the marketing/legal pages, the `lehr-law-copy-qa` skill (`.claude/skills/lehr-law-copy-qa/SKILL.md`, mirrored at `.cursor/skills/lehr-law-copy-qa/SKILL.md`) defines this site's voice/tone rules, attorney-advertising constraints, and a review checklist (placeholders, link validity, cross-page consistency of phone/address/price/hours, HTML entity escaping). Read it before editing visible copy — it documents things like: don't add testimonials or `aggregateRating` schema without substantiation, keep results-page case studies anonymized, and get lawyer approval before substantive edits to the privacy/disclaimer/attorney-advertising trio.
+For any content or copy edits to the marketing/legal pages, the `lehr-law-copy-qa` skill (`.claude/skills/lehr-law-copy-qa/SKILL.md`) defines this site's voice/tone rules, attorney-advertising constraints, and a review checklist (placeholders, link validity, cross-page consistency of phone/address/price/hours, HTML entity escaping). Read it before editing visible copy — it documents things like: don't add testimonials or `aggregateRating` schema without substantiation, keep results-page case studies anonymized, and get lawyer approval before substantive edits to the privacy/disclaimer/attorney-advertising trio.
 
 ## Agent skills
 
-Six skills in `.claude/skills/`, each with a `SKILL.md`:
+Six repo skills in `.claude/skills/`, each with a `SKILL.md`. **`.gitignore` ignores the rest of `.claude/` and whitelists these six by name**, so local files (`settings.local.json`, `launch.json`, `worktrees/`) and skills installed with `npx skills add` stay out of git. Adding a repo skill therefore takes a matching `!.claude/skills/<name>/` line in `.gitignore`, or it will never be committed.
 
 | Skill                     | Use when                                                                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
