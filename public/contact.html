@@ -146,103 +146,89 @@
         </div>
       </section>
 
-      <!-- BOOK A CONSULTATION -->
-      <section class="contact-booking" id="book">
-        <div class="container">
-          <div class="booking-section">
-            <div class="booking-header">
-              <h2>Book a free consultation</h2>
-              <p>
-                Pick a time directly in Michael's calendar. Evenings, weekends,
-                and remote meetings are available at no extra charge. The
-                consultation is free; the complete Living Trust package starts
-                at {{TRUST_PACKAGE_PRICE}}, with a written fee outline before
-                work begins.
-              </p>
-            </div>
-            <div class="booking-widget">
-              <a
-                href="{{BOOKING_URL}}"
-                target="_blank"
-                rel="noopener"
-                data-cta="book-consult"
-                class="btn-booking"
-                >Book a Free Consultation<span class="sr-only">
-                  (opens in a new tab)</span
-                >
-                →</a
-              >
-              <ul
-                class="booking-trust"
-                aria-label="Credentials and availability"
-              >
-                <li>Licensed in California · State Bar #235888</li>
-                <li>20+ years experience</li>
-                <li>Evenings &amp; weekends available</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <!-- CONTACT -->
       <section class="contact" id="contact">
         <div class="container">
           <div class="contact-grid">
-            <div>
-              <div class="section-label animate">Contact Information</div>
-              <h2 class="section-title animate delay-1">
-                Let's Discuss<br /><em>Your Estate Plan</em>
-              </h2>
-              <div class="animate delay-2">
-                <div class="contact-info">
-                  <div class="contact-actions">
-                    <a
-                      class="contact-action"
-                      href="tel:+14158001795"
-                      data-cta="call"
+            <div class="contact-details-column">
+              <div class="contact-book-card animate" id="book">
+                <h2 class="contact-card-title">Book a free consultation</h2>
+                <p>
+                  Pick a time directly in Michael's calendar. Evenings,
+                  weekends, and remote meetings are available at no extra
+                  charge. The consultation is free; the complete Living Trust
+                  package starts at {{TRUST_PACKAGE_PRICE}}, with a written fee
+                  outline before work begins.
+                </p>
+                <a
+                  href="{{BOOKING_URL}}"
+                  target="_blank"
+                  rel="noopener"
+                  data-cta="book-consult"
+                  data-cta-location="book"
+                  class="btn-booking"
+                  >Book a Free Consultation<span class="sr-only">
+                    (opens in a new tab)</span
+                  >
+                  →</a
+                >
+                <ul
+                  class="booking-trust"
+                  aria-label="Credentials and availability"
+                >
+                  <li>Licensed in California · State Bar #235888</li>
+                  <li>20+ years experience</li>
+                  <li>Evenings &amp; weekends available</li>
+                </ul>
+              </div>
+              <div class="contact-info animate delay-1">
+                <h2 class="contact-info-heading">Direct Contact</h2>
+                <div class="contact-actions">
+                  <a
+                    class="contact-action"
+                    href="tel:+14158001795"
+                    data-cta="call"
+                  >
+                    <span class="contact-action-label">Call</span>
+                    <span class="contact-action-value">(415) 800-1795</span>
+                  </a>
+                  <a
+                    class="contact-action"
+                    href="mailto:michael@lehr-law.com"
+                    data-cta="email"
+                  >
+                    <span class="contact-action-label">Email</span>
+                    <span class="contact-action-value"
+                      >michael@lehr-law.com</span
                     >
-                      <span class="contact-action-label">Call</span>
-                      <span class="contact-action-value">(415) 800-1795</span>
-                    </a>
-                    <a
-                      class="contact-action"
-                      href="mailto:michael@lehr-law.com"
-                      data-cta="email"
-                    >
-                      <span class="contact-action-label">Email</span>
-                      <span class="contact-action-value"
-                        >michael@lehr-law.com</span
-                      >
-                    </a>
-                  </div>
-                  <h3>Office</h3>
-                  <p>
-                    One Sansome Street, Suite 1400<br />San Francisco, CA 94104
-                    <br /><a
-                      class="link-gold"
-                      href="https://www.google.com/maps/search/?api=1&amp;query=One+Sansome+Street+Suite+1400+San+Francisco+CA+94104"
-                      target="_blank"
-                      rel="noopener"
-                      >Get directions<span class="sr-only">
-                        (opens in a new tab)</span
-                      ></a
-                    >
-                  </p>
-                  <h3>Availability</h3>
-                  <p>
-                    Tuesday to Sunday, 10 AM to 7 PM Pacific. Evenings and
-                    weekends by appointment. Meet by phone, Microsoft Teams, or
-                    in person at no extra charge.
-                  </p>
-                  <p class="text-gold-strong">
-                    Usually replies within {{REPLY_TIME}}, often sooner.
-                  </p>
+                  </a>
                 </div>
+                <h3>Office</h3>
+                <p>
+                  One Sansome Street, Suite 1400<br />San Francisco, CA 94104
+                  <br /><a
+                    class="link-gold"
+                    href="https://www.google.com/maps/search/?api=1&amp;query=One+Sansome+Street+Suite+1400+San+Francisco+CA+94104"
+                    target="_blank"
+                    rel="noopener"
+                    >Get directions<span class="sr-only">
+                      (opens in a new tab)</span
+                    ></a
+                  >
+                </p>
+                <h3>Availability</h3>
+                <p>
+                  Tuesday to Sunday, 10 AM to 7 PM Pacific. Evenings and
+                  weekends by appointment. Meet by phone, Microsoft Teams, or in
+                  person at no extra charge.
+                </p>
+                <p class="text-gold-strong">
+                  Usually replies within {{REPLY_TIME}}, often sooner.
+                </p>
               </div>
             </div>
-            <div class="animate delay-2" id="message">
-              <h3 class="form-intro-heading">Prefer to write first?</h3>
+            <div class="contact-form-column animate delay-1" id="message">
+              <h2 class="form-intro-heading">Prefer to write first?</h2>
               <!--
                 INTAKE CONTRACT (contract_version 2) — the message form is a
                 Tally form (tally.so/r/4ax92A) embedded inline. Submissions
@@ -265,7 +251,7 @@
                 loading="lazy"
                 class="tally-frame"
                 width="100%"
-                height="640"
+                height="500"
                 frameborder="0"
                 marginheight="0"
                 marginwidth="0"
@@ -285,16 +271,19 @@
                 or email
                 <a class="link-gold" href="mailto:michael@lehr-law.com"
                   >michael@lehr-law.com</a
-                >. See our
-                <a class="link-gold" href="privacy-policy.html"
-                  >privacy policy</a
                 >.
               </p>
               <p class="form-note">
-                Please don't include confidential or time-sensitive details.
-                Sending a message doesn't create an attorney-client
-                relationship. See our
-                <a class="link-gold" href="disclaimer.html">disclaimer</a>.
+                Please don't include confidential details. Messaging doesn't
+                create an attorney-client relationship (<a
+                  class="link-gold"
+                  href="disclaimer.html"
+                  >disclaimer</a
+                >
+                &middot;
+                <a class="link-gold" href="privacy-policy.html"
+                  >privacy policy</a
+                >).
               </p>
               <noscript>
                 <p class="form-note">

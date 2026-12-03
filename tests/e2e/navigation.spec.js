@@ -112,7 +112,7 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
     await expect(page.locator(".nav-links")).toHaveClass(/open/);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
 
-    // Cross the 1024px breakpoint in css/responsive/general.css. The menu is
+    // Cross the 1152px breakpoint in css/responsive/general.css. The menu is
     // no longer reachable — the toggle is display:none above it — so if the
     // open state is not torn down, `inert` on main/footer and the locked body
     // scroll strand the desktop page with no way to recover.
@@ -133,4 +133,48 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
       "true",
     );
   });
+});
+
+test.describe("Header navigation fits without horizontal overflow", () => {
+  const VIEWPORTS = [769, 900, 1025, 1152, 1153, 1200, 1280, 1440];
+
+  for (const path of ["/contact.html", "/index.html"]) {
+    test(`${path} nav fits within viewport across desktop and tablet widths`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+
+      for (const width of VIEWPORTS) {
+        await page.setViewportSize({ width, height: 900 });
+
+        const metrics = await page.evaluate(() => {
+          const container = document.querySelector("#nav .container");
+          const cta = document.querySelector("#nav .nav-cta");
+          return {
+            innerWidth: window.innerWidth,
+            scrollWidth: container.scrollWidth,
+            clientWidth: container.clientWidth,
+            ctaRight: cta.getBoundingClientRect().right,
+          };
+        });
+
+        expect(
+          metrics.scrollWidth,
+          `${path} at ${width}px: #nav .container overflows`,
+        ).toBeLessThanOrEqual(metrics.clientWidth + 1);
+        expect(
+          metrics.ctaRight,
+          `${path} at ${width}px: .nav-cta clips right edge`,
+        ).toBeLessThanOrEqual(metrics.innerWidth);
+
+        const isCollapsed = width <= 1152;
+        await expect(page.locator(".mobile-toggle")).toBeVisible({
+          visible: isCollapsed,
+        });
+        await expect(page.locator(".nav-links")).toBeVisible({
+          visible: !isCollapsed,
+        });
+      }
+    });
+  }
 });

@@ -37,7 +37,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 3rem;
+  gap: 1.5rem;
 }
 .nav-logo {
   display: flex;
@@ -59,7 +59,7 @@
 }
 .nav-links {
   display: flex;
-  gap: 2.25rem;
+  gap: 1.5rem;
   align-items: center;
   flex: 1;
   justify-content: center;
@@ -67,7 +67,7 @@
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
   flex-shrink: 0;
 }
 /* .nav-actions sits outside .nav-links, so it needs its own reset. */
@@ -113,11 +113,12 @@
   background: transparent;
   border: 1px solid var(--gold);
   color: var(--gold);
-  padding: 0.55rem 1.4rem;
+  padding: 0.55rem 1rem;
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.3s;
 }
