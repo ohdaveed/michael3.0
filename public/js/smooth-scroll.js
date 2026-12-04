@@ -13,7 +13,14 @@ document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     const navHeight = nav ? nav.offsetHeight : 0;
     const subnav = document.getElementById("sectionSubnav");
     const subnavHeight = subnav ? subnav.offsetHeight : 0;
-    const targetPosition = target.offsetTop - navHeight - subnavHeight - 20;
+    // Measured from the document, not offsetTop, which is relative to the
+    // nearest positioned ancestor (e.g. a heading inside .cta-banner).
+    const targetPosition =
+      target.getBoundingClientRect().top +
+      window.scrollY -
+      navHeight -
+      subnavHeight -
+      20;
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;

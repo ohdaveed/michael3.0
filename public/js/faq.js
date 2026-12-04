@@ -3,6 +3,19 @@ import { useAccordion } from "./hooks.js";
 // FAQ Accordion
 useAccordion(".faq-item", ".faq-question", ".faq-answer", "active");
 
+// Each .faq-item has a stable id, so faq.html#medi-cal opens that answer.
+function openFromHash() {
+  const id = decodeURIComponent(window.location.hash.slice(1));
+  const item = id && document.getElementById(id);
+  if (!item || !item.classList.contains("faq-item")) return;
+  if (!item.classList.contains("active")) {
+    item.querySelector(".faq-question")?.click();
+  }
+  item.scrollIntoView({ block: "start" });
+}
+openFromHash();
+window.addEventListener("hashchange", openFromHash);
+
 // FAQ Search with Fuse.js — imported dynamically so the library is only
 // fetched on the page that actually has the search box (faq.html), instead
 // of riding along in the shared bundle on every page.
