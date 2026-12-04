@@ -1,0 +1,79 @@
+import { test, expect } from "./fixtures.js";
+
+// Homepage polish: slider hit area, keyboard focus on the booking calendar,
+// tablet hero layout, phone hero buttons, calculator card padding.
+test.beforeEach(async ({ page }) => {
+  await page
+    .context()
+    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+});
+
+const box = (page, selector) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+
+test("the probate slider is a 44px touch target on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const slider = await box(page, "#estateValueSlider");
+  expect(slider.height).toBeGreaterThanOrEqual(44);
+});
+
+test("tabbing into the booking calendar rings its card; clicking does not", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const card = page.locator(".booking-card");
+
+  await page.locator("#bookingFrame").scrollIntoViewIfNeeded();
+  const framed = await box(page, "#bookingFrame");
+  await page.mouse.click(framed.x + framed.width / 2, framed.y + 300);
+  await expect(card).not.toHaveClass(/is-keyboard-focus/);
+
+  await page.locator("#bookingFallback").focus();
+  await page.keyboard.press("Tab");
+  await expect(card).toHaveClass(/is-keyboard-focus/);
+
+  await page.locator("#bookingFallback").focus();
+  await expect(card).not.toHaveClass(/is-keyboard-focus/);
+});
+
+test("at 768px the portrait sits beside the hero text", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/index.html");
+  const text = await box(page, ".hero-content");
+  const portrait = await box(page, ".hero-portrait");
+  expect(portrait.x).toBeGreaterThan(text.x + text.width - 1);
+  expect(portrait.y).toBeLessThan(text.y + 100);
+});
+
+test("on a phone both hero buttons are full width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const content = await box(page, ".hero-content");
+  const widths = await page
+    .locator(".hero-btns > a")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  expect(widths).toHaveLength(2);
+  for (const w of widths) expect(Math.round(w)).toBe(Math.round(content.width));
+});
+
+test("on a phone the calculator card has the pricing cards' padding", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const pad = (sel) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => getComputedStyle(el).padding);
+  expect(await pad(".pricing-calculator")).toBe(await pad(".pricing-card"));
+});

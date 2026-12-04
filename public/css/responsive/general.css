@@ -169,12 +169,39 @@
   }
 }
 
+/* Tablet portrait: keep Michael beside the text rather than alone under
+   it with most of the band empty; the one-column phone layout starts at
+   480px. */
+@media (min-width: 481px) and (max-width: 768px) {
+  /* Wraps, rather than squeezing the text, once both no longer fit
+     (under about 612px): the portrait then drops below as on a phone. */
+  .hero-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: flex-start;
+  }
+  .hero-content {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+  .hero-portrait {
+    flex: 0 0 220px;
+    max-width: 220px;
+  }
+}
 @media (max-width: 480px) {
   .container {
     padding: 0 1.15rem;
   }
   .pricing-card {
     padding: 2.5rem 1.5rem 2rem;
+  }
+  /* Both hero doors full width, like the other stacked button pairs. */
+  .hero-btns > a {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
   }
   /* Long values ("Consultation Required") drop under their label instead
      of forcing the card wider than the viewport. */
