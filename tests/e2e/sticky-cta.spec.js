@@ -81,7 +81,11 @@ test.describe("Sticky consultation CTA", () => {
     await expect(stickyCta).not.toHaveClass(/visible/);
   });
 
-  for (const path of ["/contact.html", "/thank-you.html"]) {
+  for (const path of [
+    "/contact.html",
+    "/thank-you.html",
+    "/booking-confirmed.html",
+  ]) {
     test(`is not rendered on ${path}, where booking is the page's main content`, async ({
       page,
     }) => {

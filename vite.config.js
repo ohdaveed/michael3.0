@@ -219,6 +219,9 @@ function llmsPageEntry(file, outDir) {
 // paths (no rewrites), so extension-less sitemap entries 404 and
 // contradict each page's canonical tag. URLs here must stay in the same
 // form as the <link rel="canonical"> tags.
+// noindex pages a visitor only reaches after a form or booking.
+const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html"];
+
 function seoFilesPlugin() {
   return {
     name: "seo-files",
@@ -226,7 +229,7 @@ function seoFilesPlugin() {
       const outDir = outputOptions.dir ?? resolve(__dirname, "dist");
       const htmlFiles = readdirSync(outDir)
         .filter((f) => f.endsWith(".html"))
-        .filter((f) => f !== "thank-you.html") // noindex — keep out of the sitemap/llms.txt
+        .filter((f) => !NOINDEX_PAGES.includes(f)) // keep out of the sitemap/llms.txt
         .sort();
       const pages = htmlFiles.map((f) =>
         f === "index.html" ? SITE_URL : `${SITE_URL}${f}`,
@@ -315,6 +318,7 @@ export default defineConfig({
         process: resolve(__dirname, "public/process.html"),
         results: resolve(__dirname, "public/results.html"),
         thankYou: resolve(__dirname, "public/thank-you.html"),
+        bookingConfirmed: resolve(__dirname, "public/booking-confirmed.html"),
         whatToExpect: resolve(__dirname, "public/what-to-expect.html"),
         privacyPolicy: resolve(__dirname, "public/privacy-policy.html"),
         disclaimer: resolve(__dirname, "public/disclaimer.html"),
