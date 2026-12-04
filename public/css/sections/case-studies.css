@@ -151,3 +151,18 @@
 .case-detail-result h4 {
   color: var(--gold-text);
 }
+/* Links each case to the service it used, under the three detail columns. */
+.case-service-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: color 0.3s;
+}
+.case-service-link:hover {
+  color: var(--navy-mid);
+}

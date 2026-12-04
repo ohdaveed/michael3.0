@@ -224,3 +224,40 @@ test.describe("What to Expect", () => {
     ).toHaveCount(1);
   });
 });
+
+test.describe("Results", () => {
+  const SERVICE = {
+    "case-01": "services.html#living-trusts",
+    "case-02": "services.html#coordination",
+    "case-03": "services.html#trust-administration",
+  };
+
+  test("one disclaimer, no 'how to read' block", async ({ page }) => {
+    await page.goto("/results.html");
+    await expect(page.locator("main")).not.toContainText(
+      "How to read these examples",
+    );
+    await expect(page.locator(".results-disclaimer")).toContainText(
+      "anonymized",
+    );
+    await expect(page.locator(".cta-banner p").first()).not.toContainText(
+      /illustrative/i,
+    );
+  });
+
+  test("each case links to the service it used, and the target exists", async ({
+    page,
+  }) => {
+    await page.goto("/results.html");
+    for (const [id, href] of Object.entries(SERVICE)) {
+      await expect(page.locator(`#${id} a.case-service-link`)).toHaveAttribute(
+        "href",
+        href,
+      );
+    }
+    await page.goto("/services.html");
+    for (const href of Object.values(SERVICE)) {
+      await expect(page.locator(`#${href.split("#")[1]}`)).toHaveCount(1);
+    }
+  });
+});
