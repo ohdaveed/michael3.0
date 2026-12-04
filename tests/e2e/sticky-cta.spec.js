@@ -101,7 +101,12 @@ test.describe("Sticky consultation CTA", () => {
     await scrollByY(page, -50);
     await expect(stickyCta).toHaveClass(/visible/);
 
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await scrollToSection(page, ".footer-bottom");
+    // Scrolling down alone hides the dock on phones, so scroll back up a
+    // little with the footer's legal links still on screen: only the
+    // footer rule can keep it hidden here.
+    await scrollByY(page, -20);
+    await expect(page.locator(".footer-bottom")).toBeInViewport();
     await expect(stickyCta).not.toHaveClass(/visible/);
   });
 
