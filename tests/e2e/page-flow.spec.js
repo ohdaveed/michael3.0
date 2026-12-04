@@ -193,3 +193,21 @@ test.describe("Thank-you", () => {
     expect(box.y + box.height).toBeLessThanOrEqual(812);
   });
 });
+
+test.describe("Booking confirmed", () => {
+  test("the questionnaire is the primary action, above the prep list", async ({
+    page,
+  }) => {
+    await page.goto("/booking-confirmed.html");
+    const link = page.locator("#prepQuestionnaire a");
+    await expect(link).toHaveClass(/\bbtn-primary\b/);
+    const linkY = (await link.boundingBox()).y;
+    const prepY = (
+      await page
+        .locator(".wte-body h2", { hasText: "How to prepare" })
+        .boundingBox()
+    ).y;
+    expect(linkY).toBeLessThan(prepY);
+    await expect(page.locator(".next-steps a.btn-primary")).toHaveCount(0);
+  });
+});
