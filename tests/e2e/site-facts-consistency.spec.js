@@ -30,6 +30,8 @@ const STALE = [
   /Google Meet/i,
   /\bremotely\b/i,
   /your home, or remote/i,
+  // Probate duration: the FAQ's "9 to 18 months or more" is the one range.
+  /12\s*(?:-|–|to)\s*18\s*months/i,
 ];
 
 // A page that names Microsoft Teams as a way to meet must name them all.
