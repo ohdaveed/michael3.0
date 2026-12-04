@@ -1,0 +1,67 @@
+import { test, expect } from "./fixtures.js";
+
+// Page flow fixes from the 2026-12-04 page-by-page audit (#102): each page
+// tells its story in order and visitors reach what they came for in as few
+// clicks as possible. Plan: docs/superpowers/plans/2026-12-04-page-flow-fixes.md
+
+test.describe("Services", () => {
+  test("the service chooser comes right after the sub-nav", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    expect(
+      await page
+        .locator("#sectionSubnav")
+        .evaluate((n) => n.nextElementSibling.id),
+    ).toBe("which-service");
+    await expect(page.locator("#sectionSubnav a").first()).toHaveAttribute(
+      "href",
+      "#which-service",
+    );
+    await expect(page.locator("#sectionSubnav a").last()).toHaveText(
+      "Probate & Administration",
+    );
+  });
+
+  test("the chooser lists probate and trust administration", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    const chooser = page.locator("#which-service");
+    await expect(
+      chooser.locator('a[href="#probate-administration"]'),
+    ).toHaveCount(1);
+    await expect(
+      chooser.locator('a[href="#trust-administration"]'),
+    ).toHaveCount(1);
+  });
+
+  test("on a phone the chooser starts within two screens", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/services.html");
+    const top = await page
+      .locator("#which-service")
+      .evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    expect(top).toBeLessThan(812 * 2);
+  });
+
+  test("footer fee anchors land below the sticky sub-nav", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const id of [
+      "living-trusts",
+      "estate-planning",
+      "wills-powers-of-attorney",
+    ]) {
+      await page.goto(`/services.html#${id}`);
+      await expect(async () => {
+        const navBottom = await page
+          .locator("#sectionSubnav")
+          .evaluate((el) => el.getBoundingClientRect().bottom);
+        const top = await page
+          .locator(`#${id}`)
+          .evaluate((el) => el.getBoundingClientRect().top);
+        expect(top).toBeGreaterThanOrEqual(navBottom - 1);
+      }).toPass();
+    }
+  });
+});
