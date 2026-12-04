@@ -17,6 +17,7 @@ const PAGES = [
   "/what-to-expect.html",
   "/contact.html",
   "/thank-you.html",
+  "/booking-confirmed.html",
   "/privacy-policy.html",
   "/disclaimer.html",
   "/attorney-advertising.html",
@@ -51,6 +52,7 @@ test.describe("Shared site facts stay consistent", () => {
       "/index.html": `${CONSULT_MINUTES}-Minute Consultation`,
       "/process.html": `${CONSULT_MINUTES} minutes`,
       "/what-to-expect.html": `takes ${CONSULT_MINUTES} minutes`,
+      "/booking-confirmed.html": `${CONSULT_MINUTES}-minute`,
     };
     for (const [path, phrase] of Object.entries(expected)) {
       await page.goto(path);

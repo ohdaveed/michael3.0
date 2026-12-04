@@ -10,6 +10,7 @@ import "./smooth-scroll.js";
 import "./faq.js";
 import "./tally-embed.js";
 import "./booking-frame.js";
+import "./prep-questionnaire.js";
 import "./quiz.js";
 import "./stat-counters.js";
 import "./probate-calculator.js";
