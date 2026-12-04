@@ -118,3 +118,11 @@
   margin-bottom: 2rem;
   text-wrap: pretty;
 }
+
+/* "for an individual · $3,795 for a couple" under the package price. */
+.price-couple {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--stone);
+}

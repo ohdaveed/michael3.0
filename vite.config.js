@@ -12,6 +12,7 @@ import { BOOKING_URL } from "./public/js/booking-url.js";
 import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
+  TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
   WILL_ONLY_PRICE_DISPLAY,
   POA_PRICE_DISPLAY,
   AHCD_PRICE_DISPLAY,
@@ -41,6 +42,7 @@ const GLOBAL_TOKENS = {
   TRUST_PACKAGE_PRICE: TRUST_PACKAGE_PRICE_DISPLAY,
   // Bare number ("2495") for JSON-LD offer prices, which take a numeric value.
   TRUST_PACKAGE_PRICE_VALUE: String(TRUST_PACKAGE_PRICE),
+  TRUST_PACKAGE_COUPLE_PRICE: TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
   WILL_ONLY_PRICE: WILL_ONLY_PRICE_DISPLAY,
   POA_PRICE: POA_PRICE_DISPLAY,
   AHCD_PRICE: AHCD_PRICE_DISPLAY,
@@ -146,8 +148,8 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: by ${MEETING_OPTIONS}; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a written fee outline is provided before work begins):
-  - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
-  - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}
+  - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} for an individual and ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for a couple (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
+  - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}; Trust Restatement: upon consultation; fees vary depending on the scope and complexity of the legal services required
   - Probate Administration and Trust Administration: consultation required
 `;
 
