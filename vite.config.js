@@ -18,7 +18,7 @@ import {
   TRUST_AMENDMENT_PRICE_DISPLAY,
 } from "./public/js/pricing.js";
 import { REPLY_TIME } from "./public/js/reply-time.js";
-import { CONSULT_MINUTES } from "./public/js/consultation.js";
+import { CONSULT_MINUTES, MEETING_OPTIONS } from "./public/js/consultation.js";
 
 // Base URL of the live site. Must match the canonical/og:url tags in every
 // public/*.html page — see CLAUDE.md if the hostname ever changes.
@@ -37,6 +37,7 @@ const GLOBAL_TOKENS = {
   BOOKING_URL,
   REPLY_TIME,
   CONSULT_MINUTES: String(CONSULT_MINUTES),
+  MEETING_OPTIONS,
   TRUST_PACKAGE_PRICE: TRUST_PACKAGE_PRICE_DISPLAY,
   // Bare number ("2495") for JSON-LD offer prices, which take a numeric value.
   TRUST_PACKAGE_PRICE_VALUE: String(TRUST_PACKAGE_PRICE),

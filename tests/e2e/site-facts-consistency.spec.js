@@ -1,14 +1,19 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
-import { CONSULT_MINUTES } from "../../public/js/consultation.js";
+import {
+  CONSULT_MINUTES,
+  MEETING_OPTIONS,
+} from "../../public/js/consultation.js";
 
 // Facts that used to be typed out on several pages and drifted apart: the
 // consultation length (#92 fixed "45-60 minutes" on three pages) and the
 // meeting options (#94 fixed "office, home, or remote" in three places).
 // Meeting options are phone, Microsoft Teams, Zoom, or in person (Calendly
 // offers phone, Teams and Zoom; in person is by arrangement with Michael).
-// The length now comes from public/js/consultation.js; the meeting options
-// are worded per sentence, so this spec guards against the old variants.
+// Both the length and the meeting options now come from
+// public/js/consultation.js ({{CONSULT_MINUTES}}, {{MEETING_OPTIONS}}); this
+// spec also guards against the old variants, and against offering in person
+// as if it were bookable online.
 
 const PAGES = [
   "/index.html",
@@ -89,8 +94,42 @@ test.describe("Shared site facts stay consistent", () => {
   test("the guided tour takes the length from the shared module", () => {
     const source = readFileSync("public/js/onboarding-tour.js", "utf8");
     expect(source).toContain('from "./consultation.js"');
+    expect(source).toContain("MEETING_OPTIONS");
     for (const pattern of STALE) {
       expect(source).not.toMatch(pattern);
+    }
+  });
+
+  test("in-person meetings are always described as arranged with Michael", async ({
+    page,
+  }) => {
+    for (const path of PAGES) {
+      await page.goto(path);
+      const text = (await page.locator("body").innerText()).replace(
+        /\s+/g,
+        " ",
+      );
+      const all = (text.match(/in person/gi) || []).length;
+      const arranged = (
+        text.match(/in person by arrangement|to meet in person/gi) || []
+      ).length;
+      expect(arranged, path).toBe(all);
+    }
+  });
+
+  test("pages take the meeting options from the shared value", async ({
+    page,
+  }) => {
+    for (const path of [
+      "/index.html",
+      "/process.html",
+      "/faq.html",
+      "/services.html",
+      "/contact.html",
+      "/booking-confirmed.html",
+    ]) {
+      await page.goto(path);
+      await expect(page.locator("main"), path).toContainText(MEETING_OPTIONS);
     }
   });
 });
