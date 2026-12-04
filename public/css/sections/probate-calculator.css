@@ -4,7 +4,7 @@
   border: 1px solid var(--gold-muted);
   padding: 3rem;
 }
-.pricing-calculator h3 {
+.pricing-calculator h2 {
   font-family: var(--serif);
   font-size: 1.8rem;
   font-weight: 500;
@@ -221,4 +221,8 @@
 }
 .calc-soft-cta:hover {
   color: var(--gold-text);
+}
+/* Pricing follows on the same background, so share its top padding only. */
+.probate-cost {
+  padding-bottom: 0;
 }
