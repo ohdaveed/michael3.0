@@ -160,3 +160,36 @@ test.describe("FAQ", () => {
     );
   });
 });
+
+test.describe("Thank-you", () => {
+  test("the first action books a consultation", async ({ page }) => {
+    await page.goto("/thank-you.html");
+    const first = page.locator(".thank-you-actions a").first();
+    await expect(first).toHaveAttribute("data-cta", "book-consult");
+    await expect(first).toHaveAttribute("data-cta-location", "post-lead");
+    await expect(first).toHaveClass(/\bbtn-primary\b/);
+    await expect(page.locator(".thank-you-booking")).toHaveCount(0);
+  });
+
+  test("prep basics are on the page, with the full guide one link away", async ({
+    page,
+  }) => {
+    await page.goto("/thank-you.html");
+    await expect(page.locator(".thank-you-prep li")).toHaveCount(3);
+    await expect(
+      page.locator('.thank-you-prep a[href="what-to-expect.html#prepare"]'),
+    ).toHaveCount(1);
+  });
+
+  test("on a phone the booking button is on the first screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/thank-you.html");
+    const box = await page
+      .locator(".thank-you-actions a")
+      .first()
+      .boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(812);
+  });
+});

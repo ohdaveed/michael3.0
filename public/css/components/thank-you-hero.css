@@ -42,45 +42,6 @@
 }
 
 /* === THANK YOU BOOKING === */
-.thank-you-booking {
-  padding: 5rem 0;
-  background: var(--cream-light);
-}
-.booking-section {
-  max-width: 900px;
-  margin: 0 auto;
-}
-.booking-header {
-  text-align: center;
-  margin-bottom: 3rem;
-}
-.booking-header h2 {
-  font-family: var(--serif);
-  font-size: 2rem;
-  font-weight: 500;
-  color: var(--text-dark);
-  margin-bottom: 1rem;
-}
-.booking-header p {
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--text-body);
-  max-width: 600px;
-  margin: 0 auto;
-}
-.booking-widget {
-  border: 1px solid var(--gold-a20);
-  overflow: hidden;
-  box-shadow: 0 2px 8px var(--black-a05);
-  padding: 3rem 2rem;
-  text-align: center;
-  background: var(--white);
-}
-.booking-widget iframe {
-  display: block;
-  width: 100%;
-  border: none;
-}
 .btn-booking {
   display: inline-block;
   padding: 1rem 2.5rem;
@@ -110,9 +71,6 @@
 /* Kept here, not in responsive/general.css: this file is imported after
    it, so the base rules above would win there. */
 @media (max-width: 480px) {
-  .booking-widget {
-    padding: 2.5rem 1.25rem;
-  }
   .btn-booking {
     display: block;
     padding: 1rem 1.25rem;
