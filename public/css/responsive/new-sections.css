@@ -62,9 +62,20 @@
   .case-card {
     padding: 2.25rem 1.75rem;
   }
+  .case-card {
+    display: block;
+  }
   .case-card-header {
+    display: grid;
     grid-template-columns: 1fr;
     gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .case-meta,
+  .case-outcome {
+    grid-column: auto;
+    grid-row: auto;
+    margin-bottom: 0;
   }
   .case-outcome {
     max-width: none;

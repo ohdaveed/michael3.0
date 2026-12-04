@@ -9,7 +9,7 @@ Source of truth: [tokens.css](public/css/base/tokens.css), [styles.css](public/c
 | Role                  | Token           | Value                       | Where it's used                                                                                                        |
 | --------------------- | --------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Dark canvas (deep)    | `--navy-deep`   | `#061221`                   | Home hero, `.page-hero`, `.thank-you-hero`, Practice Areas, Results Highlights, `footer`                               |
-| Dark canvas (primary) | `--navy`        | `#0b1d33`                   | CTA Banner, Quiz section, dark callouts (`.doc-callout`, `.faq-cta`, `.process-cta`), savings row, frames              |
+| Dark canvas (primary) | `--navy`        | `#0b1d33`                   | CTA Banner, Quiz section, dark callouts (`.doc-callout`, `.process-cta`), savings row, frames                          |
 | Dark accent / hover   | `--navy-mid`    | `#132b47`                   | Italic `<em>` in light section titles, legal/wte/credential/case headings, reduced-transparency scrolled nav           |
 | Light canvas (base)   | `--cream-light` | `#faf7f2`                   | Default `body`, Trust Bar, About, Pricing, Contact, Funding Checklist, Legal/WTE pages; cards on white                 |
 | Light canvas (warm)   | `--cream`       | `#f5f0e8`                   | Alternating light bands (Why Choose, Process, Results Disclaimer, Next Steps), `.credentials` box                      |

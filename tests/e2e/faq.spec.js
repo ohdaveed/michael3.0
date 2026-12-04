@@ -37,7 +37,7 @@ test.describe("FAQ search", () => {
   }) => {
     await page.goto("/faq.html");
 
-    await expect(page.locator(".faq-item")).toHaveCount(10);
+    await expect(page.locator(".faq-item")).toHaveCount(11);
 
     await expect(async () => {
       await page
@@ -97,7 +97,7 @@ test.describe("FAQ search", () => {
     await page.locator("#faqSearchClear").click();
 
     await expect(page.locator("#faqSearchInput")).toHaveValue("");
-    await expect(page.locator(".faq-item:visible")).toHaveCount(10);
+    await expect(page.locator(".faq-item:visible")).toHaveCount(11);
     await expect(page.locator("#faqSearchInput")).toBeFocused();
   });
 });
