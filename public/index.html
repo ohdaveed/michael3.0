@@ -967,6 +967,13 @@
               >
             </p>
             <div class="booking-card">
+              <!-- Sits behind the frame: a loaded calendar covers it, but when
+                   Calendly is blocked or slow the card says so instead of
+                   showing a blank box. Text only; the links are above. -->
+              <p class="booking-placeholder" aria-hidden="true">
+                The calendar didn't load? Use “Open it in a new tab” above, or
+                call (415) 800-1795.
+              </p>
               <iframe
                 id="bookingFrame"
                 class="booking-frame"
