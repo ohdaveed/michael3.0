@@ -261,3 +261,23 @@ test.describe("Results", () => {
     }
   });
 });
+
+test.describe("Repeated wording", () => {
+  test("the FAQ closes with its own heading", async ({ page }) => {
+    await page.goto("/faq.html");
+    await expect(page.locator(".cta-banner h2")).toHaveText(
+      /Still Have\s*a Question\?/,
+    );
+    await page.goto("/process.html");
+    await expect(page.locator(".cta-banner h2")).toHaveText(
+      /Drafted, Signed,\s*and Funded/,
+    );
+  });
+
+  test("contact states availability once", async ({ page }) => {
+    await page.goto("/contact.html");
+    const text = await page.locator("#contact").innerText();
+    expect(text.match(/evenings/gi)).toHaveLength(1);
+    expect(text.match(/Microsoft Teams/gi)).toHaveLength(1);
+  });
+});
