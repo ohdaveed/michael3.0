@@ -108,12 +108,17 @@
       <!-- PAGE HEADER -->
       <section class="page-hero">
         <div class="container">
+          <nav class="breadcrumb-nav animate" aria-label="Breadcrumb">
+            <a href="/">Home</a
+            ><span class="breadcrumb-sep" aria-hidden="true">›</span
+            ><span aria-current="page">What to Expect</span>
+          </nav>
           <div class="section-label animate">What to Expect</div>
           <h1 class="animate delay-1">You've Taken <em>the First Step</em></h1>
           <p class="animate delay-2">
-            Thanks for reaching out. This page covers what happens after you
-            send a message, what a free consultation involves, and how to
-            prepare. Have something urgent in the meantime? Email
+            Whether you've just sent a message or are about to book, here's what
+            happens next, what a free consultation involves, and how to prepare.
+            Have something urgent in the meantime? Email
             <a href="mailto:michael@lehr-law.com">michael@lehr-law.com</a>.
           </p>
         </div>
@@ -139,7 +144,7 @@
               in that email.
             </p>
 
-            <h2>How to prepare for your consultation</h2>
+            <h2 id="prepare">How to prepare for your consultation</h2>
             <p>
               No homework is required, but having any of these on hand makes the
               conversation more productive:
@@ -207,31 +212,37 @@
         </div>
       </section>
 
-      <!-- NEXT STEPS -->
-      <section class="next-steps" aria-labelledby="next-steps-heading">
+      <!-- CTA BANNER -->
+      <section class="cta-banner" aria-labelledby="next-steps-heading">
         <div class="container">
-          <h2 id="next-steps-heading" class="next-steps-title">
-            Ready when you are
-          </h2>
-          <p class="next-steps-intro">
-            Book a free consultation online, or send a message if you'd rather
-            write first.
-          </p>
-          <div class="next-steps-actions">
-            <a href="contact.html#message" class="btn-secondary-dark"
-              >Send a message</a
-            >
-            <a
-              href="{{BOOKING_URL}}"
-              target="_blank"
-              rel="noopener"
-              data-cta="book-consult"
-              class="btn-primary"
-              >Book a Free Consultation<span class="sr-only">
-                (opens in a new tab)</span
+          <div class="cta-content">
+            <h2 class="animate" id="next-steps-heading">
+              Ready When<br /><em>You Are</em>
+            </h2>
+            <p class="animate delay-1">
+              Book a free consultation online, or send a message if you'd rather
+              write first.
+            </p>
+            <div class="cta-actions animate delay-2">
+              <a
+                href="{{BOOKING_URL}}"
+                target="_blank"
+                rel="noopener"
+                data-cta="book-consult"
+                class="btn-primary"
+                >Book a Free Consultation<span class="sr-only">
+                  (opens in a new tab)</span
+                >
+                →</a
               >
-              →</a
-            >
+              <a href="contact.html#message" class="btn-secondary"
+                >Send a message</a
+              >
+            </div>
+            <div class="cta-links animate delay-3">
+              <a href="process.html">How the process works</a>
+              <a href="faq.html">Read the FAQ</a>
+            </div>
           </div>
         </div>
       </section>
