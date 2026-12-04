@@ -36,9 +36,10 @@
 
 ## Task 5: Encrypt before any real SSN
 
+- [ ] **Owner (Michael):** complete Jotform's authentication step. Jotform will not let the form ask for Social Security numbers until it is done. He should already have an email from Jotform asking him to verify; if he cannot find it, check spam, then resend it from the Jotform account.
 - [ ] **Owner:** delete the two test submissions in Jotform form `263358336012049`.
 - [ ] **Owner:** turn on Settings, Encrypt Form Data.
-- [ ] Do this before Task 2 enables `INTAKE_INVITE_ENABLED`. Until then the invite email must not say "private and encrypted".
+- [ ] Do all three before Task 2 enables `INTAKE_INVITE_ENABLED`. Until then the invite email must not say "private and encrypted".
 - [ ] Resolve the SSN wording: the invite says Michael collects SSNs in person, but the questionnaire asks for them (#70).
 
 ## Task 6: DMARC and housekeeping
