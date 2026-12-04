@@ -5,6 +5,8 @@ import { CONSULT_MINUTES } from "../../public/js/consultation.js";
 // Facts that used to be typed out on several pages and drifted apart: the
 // consultation length (#92 fixed "45-60 minutes" on three pages) and the
 // meeting options (#94 fixed "office, home, or remote" in three places).
+// Meeting options are phone, Microsoft Teams, Zoom, or in person (Calendly
+// offers phone, Teams and Zoom; in person is by arrangement with Michael).
 // The length now comes from public/js/consultation.js; the meeting options
 // are worded per sentence, so this spec guards against the old variants.
 
@@ -25,11 +27,20 @@ const PAGES = [
 
 const STALE = [
   /45\s*(?:-|–|to)\s*60\s*min/i,
-  /\bZoom\b/,
   /Google Meet/i,
   /\bremotely\b/i,
   /your home, or remote/i,
 ];
+
+// A page that names Microsoft Teams as a way to meet must name them all.
+function meetingOptionsProblem(bodyText, path) {
+  const text = bodyText.replace(/\s+/g, " ");
+  if (!/Microsoft Teams/i.test(text)) return null;
+  const missing = [/phone/i, /Zoom/i, /in person/i].filter(
+    (re) => !re.test(text),
+  );
+  return missing.length ? `${path} is missing ${missing.join(", ")}` : null;
+}
 
 test.describe("Shared site facts stay consistent", () => {
   for (const path of PAGES) {
@@ -58,6 +69,19 @@ test.describe("Shared site facts stay consistent", () => {
       await page.goto(path);
       await expect(page.locator("main"), path).toContainText(phrase);
     }
+  });
+
+  test("every page that lists meeting options lists all four", async ({
+    page,
+  }) => {
+    const problems = [];
+    for (const path of PAGES) {
+      await page.goto(path);
+      problems.push(
+        meetingOptionsProblem(await page.locator("body").innerText(), path),
+      );
+    }
+    expect(problems.filter(Boolean)).toEqual([]);
   });
 
   test("the guided tour takes the length from the shared module", () => {
