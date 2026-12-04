@@ -194,3 +194,36 @@ test("on a phone the booking heading keeps the consultation length on one line",
   });
   expect(lines).toBe(1);
 });
+
+// Gold italic accent kept for the opening and closing headings only.
+test("only the hero and booking headings carry the gold italic accent", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const accented = await page.locator("main h1, main h2").evaluateAll((hs) =>
+    hs
+      .filter((h) => h.querySelector("em"))
+      .map((h) => {
+        const sec = h.closest("section");
+        return sec.id || sec.classList[0];
+      }),
+  );
+  expect(accented).toEqual(["hero", "book"]);
+});
+
+test("every case card leads with a figure, and their links line up", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/index.html");
+  const stats = await page.locator(".result-stat").allTextContents();
+  for (const s of stats) expect(s.trim(), s).toMatch(/\d/);
+  await expect(page.locator(".result-stat").nth(1)).toHaveText("4 people");
+  const tops = await page
+    .locator(".result-card .btn-text")
+    .evaluateAll((as) =>
+      as.map((a) => Math.round(a.getBoundingClientRect().top)),
+    );
+  expect(new Set(tops).size).toBe(1);
+});
