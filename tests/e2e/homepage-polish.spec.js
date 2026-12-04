@@ -120,3 +120,77 @@ test("at 768px the trust bar lines up with the content edge", async ({
   });
   expect(offset).toBe(0);
 });
+
+// Unslop treatment, 2026-12-04: fewer generated tells on the homepage.
+
+test("labels and the trust bar read in sentence case, not spaced capitals", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  for (const sel of [
+    ".trust-item",
+    ".calc-input-group label",
+    ".calc-slider-label",
+  ]) {
+    const transform = await page
+      .locator(sel)
+      .first()
+      .evaluate((el) => getComputedStyle(el).textTransform);
+    expect(transform, sel).toBe("none");
+  }
+  await expect(page.locator(".trust-item").first()).toHaveText(
+    "Work directly with Michael",
+  );
+});
+
+test("case cards don't react to hover, since only their link is clickable", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const card = page.locator(".result-card").first();
+  await card.scrollIntoViewIfNeeded();
+  const look = () =>
+    card.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return [s.backgroundColor, s.borderColor];
+    });
+  // With transitions off, any hover style shows the moment the pointer lands.
+  await page.addStyleTag({ content: "* { transition: none !important; }" });
+  const before = await look();
+  await card.hover({ position: { x: 20, y: 20 } });
+  expect(await look()).toEqual(before);
+});
+
+test("the package card has no ribbon repeating its title", async ({ page }) => {
+  await page.goto("/index.html");
+  await expect(page.locator(".pricing-badge")).toHaveCount(0);
+});
+
+test("the calendar placeholder says it is loading, not that it failed", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const note = page.locator(".booking-placeholder");
+  await expect(note).toContainText("Loading Michael's calendar");
+  await expect(note).not.toContainText("didn't load");
+});
+
+test("on a phone the booking heading keeps the consultation length on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const lines = await page.locator("#book h2 em").evaluate((em) => {
+    const text =
+      em.firstChild.nodeType === 3
+        ? em.firstChild
+        : em.querySelector(".nowrap").firstChild;
+    const i = text.textContent.indexOf("-Minute");
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, i + "-Minute".length);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+      .size;
+  });
+  expect(lines).toBe(1);
+});

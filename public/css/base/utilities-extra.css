@@ -47,3 +47,7 @@
 .wte-body a:not([class]):hover {
   color: var(--navy-mid);
 }
+/* Keeps a short phrase such as "45-Minute" from breaking at its hyphen. */
+.nowrap {
+  white-space: nowrap;
+}
