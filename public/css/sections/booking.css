@@ -16,6 +16,25 @@
   border-radius: 4px;
   overflow: hidden;
 }
+/* Shown until Calendly reports it has rendered (booking-frame.js sets
+   data-ready on the card), so a blocked or slow frame is never a blank box.
+   The .cta-banner p rules outrank a bare class, hence the longer selector. */
+.cta-banner .booking-card p.booking-placeholder {
+  position: absolute;
+  top: 3rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  margin: 0;
+  max-width: none;
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-body);
+  pointer-events: none;
+}
+.booking-card[data-ready] p.booking-placeholder {
+  display: none;
+}
 .booking-frame {
   display: block;
   width: 100%;

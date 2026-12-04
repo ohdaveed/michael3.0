@@ -10,6 +10,11 @@ const frame = document.getElementById("bookingFrame");
 if (frame) {
   window.addEventListener("message", (event) => {
     if (event.origin !== "https://calendly.com") return;
+    // Any Calendly message means the calendar rendered; drop the placeholder
+    // that stands in for it when the frame is blocked or slow.
+    if (typeof event.data?.event === "string") {
+      frame.parentElement.dataset.ready = "";
+    }
     if (event.data?.event !== "calendly.page_height") return;
     const height = Number.parseInt(event.data.payload?.height, 10);
     if (!Number.isFinite(height)) return;

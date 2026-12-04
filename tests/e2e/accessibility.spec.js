@@ -95,6 +95,7 @@ const PAGES = [
   "/what-to-expect.html",
   "/contact.html",
   "/thank-you.html",
+  "/booking-confirmed.html",
   "/privacy-policy.html",
   "/disclaimer.html",
   "/attorney-advertising.html",

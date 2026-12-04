@@ -387,7 +387,8 @@
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
-              Evening &amp; Weekend Appointments (Phone, Teams, or In Person)
+              Evening &amp; Weekend Appointments (Phone, Teams, Zoom, or In
+              Person)
             </div>
           </div>
         </div>
@@ -510,8 +511,8 @@
               <p>
                 From Living Trusts and powers of attorney to trust
                 administration, you work directly with Michael, including
-                evening and weekend meetings by phone, Microsoft Teams, or in
-                person at no extra charge.
+                evening and weekend meetings by phone, Microsoft Teams, Zoom, or
+                in person at no extra charge.
               </p>
             </div>
           </div>
@@ -946,8 +947,8 @@
               Book Your Free <em>{{CONSULT_MINUTES}}-Minute Consultation</em>
             </h2>
             <p class="animate delay-1">
-              Pick a day and time below. Meet by phone, Microsoft Teams, or in
-              person, with evening and weekend times available.
+              Pick a day and time below. Meet by phone, Microsoft Teams, Zoom,
+              or in person, with evening and weekend times available.
             </p>
             <p class="booking-links">
               Prefer to write first?
@@ -966,6 +967,13 @@
               >
             </p>
             <div class="booking-card">
+              <!-- Sits behind the frame: a loaded calendar covers it, but when
+                   Calendly is blocked or slow the card says so instead of
+                   showing a blank box. Text only; the links are above. -->
+              <p class="booking-placeholder" aria-hidden="true">
+                The calendar didn't load? Use “Open it in a new tab” above, or
+                call (415) 800-1795.
+              </p>
               <iframe
                 id="bookingFrame"
                 class="booking-frame"

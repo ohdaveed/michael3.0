@@ -45,7 +45,7 @@ Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLi
 4. **`seoFilesPlugin`** — generates `sitemap.xml`, `robots.txt`, and `llms.txt` into the build output.
    - Sitemap URLs keep their `.html` extension because Bluehost serves the pages only at those paths (no rewrites) and each page's canonical tag uses them. This is why `vite-plugin-sitemap` was replaced — it strips the extension, producing 404s that contradict the canonical tags.
    - `robots.txt` is `Allow: /` for all user-agents, which already covers AI crawlers (GPTBot, ClaudeBot, PerplexityBot). `llms.txt` (per [llmstxt.org](https://llmstxt.org)) gives those agents a curated Markdown summary; per-page entries are pulled from each built page's own `<title>` and `<meta name="description">` so they can't drift. Ordering comes from `LLMS_PAGE_ORDER` / `LLMS_OPTIONAL_PAGES`; a page in neither array is still appended automatically rather than silently dropped.
-   - `thank-you.html` is excluded from both `sitemap.xml` and `llms.txt` (it is `noindex`).
+   - `thank-you.html` and `booking-confirmed.html` are excluded from both `sitemap.xml` and `llms.txt` (both are `noindex`; the list is `NOINDEX_PAGES` in `vite.config.js`).
 
 ### Adding a page
 
@@ -57,11 +57,11 @@ Two files, `public/<name>.html` and `vite.config.js`. Both required steps are:
 Then two further `vite.config.js` edits, neither of which is required and which apply in different cases:
 
 - **Optional:** add it to `LLMS_PAGE_ORDER` or `LLMS_OPTIONAL_PAGES` to place it in `llms.txt`. Skipping this only affects ordering — an unlisted page is still appended.
-- **Only if the page is `noindex`:** add it to the exclusion filter in `seoFilesPlugin` alongside `thank-you.html`.
+- **Only if the page is `noindex`:** add it to `NOINDEX_PAGES` in `vite.config.js` alongside `thank-you.html`.
 
 ## Site source conventions (`public/`)
 
-- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html` and `thank-you.html`, which leave out `sticky-cta` because booking is already their main content and the floating pill would cover the contact form.
+- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html`, `thank-you.html` and `booking-confirmed.html`, which leave out `sticky-cta` because booking is already their main content (or, on the last, already done) and the floating pill would cover the contact form.
 - **`css/styles.css`** is a pure `@import` manifest (46 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
 - **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Three modules are deliberately not imported there:
   - `js/hooks.js` — shared `useScroll`, `useIntersectionObserver`, `useAccordion`, imported by the feature modules. Reuse these instead of adding fresh scroll/observer listeners.
@@ -75,7 +75,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 ## Testing
 
 - **`tests/e2e/`** — 11 Playwright specs (accessibility, analytics, faq, fixtures, funding-checklist, navigation, onboarding-tour, probate-calculator, quiz, send-a-message, sticky-cta) plus `tests/e2e/fixtures.js` helpers and a `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
-  - `accessibility.spec.js` runs axe-core over all 11 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
+  - `accessibility.spec.js` runs axe-core over all 12 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
 - **`webhook-server/`** — Node's built-in test runner. Each module is colocated with its tests: `lib/<name>.js` + `lib/<name>.test.js` (calendly-webhooks, graph-client, html, intake-invite, lead-ack, logger, mailer, pipeline-activity, pipeline-item-lock, pipeline-sync, product-contract, schemas, sharepoint, stage-engine, subscriptions), plus `server.test.js`. Follow that colocation when adding a module.
 
 ## CI/CD (`.github/workflows/`)
@@ -106,6 +106,7 @@ Things that break silently if only one side is changed:
 - **Canonical hostname** — canonical URLs, Open Graph tags, and JSON-LD in every page's `<head>` assume `https://www.lehr-law.com/`. If the deployed hostname changes, search-and-replace across every `public/*.html` **and** update `SITE_URL` in `vite.config.js` (which stamps `sitemap.xml`/`robots.txt`/`llms.txt`) — they must stay consistent with each other.
 - **Booking URL** — `public/js/booking-url.js` only; surfaced in HTML via `{{BOOKING_URL}}`. `webhook-server` has its own optional `BOOKING_URL` env var for the acknowledgment email; keep it in sync if set.
 - **Reply time** — `public/js/reply-time.js` only; surfaced in HTML via `{{REPLY_TIME}}`. **Never write the reply time into a page.** `webhook-server/lib/lead-ack.js` keeps its own `REPLY_TIME` (Railway cannot read above `webhook-server/`), and `lead-ack.test.js` fails if the two differ. The Tally form's wording is edited in Tally, by hand.
+- **Post-booking page** — `booking-confirmed.html` (`noindex`) is where Calendly's "redirect after booking" for the event type should point; that setting lives in Calendly, by hand. With "Pass event details to your redirect page" on, Calendly appends `invitee_full_name`, `invitee_email` and `event_start_time`, which `js/prep-questionnaire.js` copies onto the optional Tally questionnaire link (`tally.so/r/xValXo`, whose hidden fields have those names) and then removes from the address bar. `partials/head-analytics.html` strips those keys from the URL GA sees, so invitee details never reach analytics; keep that if either file is touched.
 - **Contact form** — `contact.html` embeds a Tally form (`tally.so/r/4ax92A`) inline via `js/tally-embed.js`, which fires the GA4 `generate_lead` event and redirects to `thank-you.html` (`noindex`, excluded from the sitemap) on submission. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string.
 
 ## Docs map

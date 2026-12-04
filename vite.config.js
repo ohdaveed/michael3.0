@@ -143,7 +143,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Email: michael@lehr-law.com (usually replies within two business days)
 - Book a free consultation: ${BOOKING_URL}
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
-- Meetings: by phone, Microsoft Teams, or in person; evening and weekend appointments available at no extra charge
+- Meetings: by phone, Microsoft Teams, Zoom, or in person; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a written fee outline is provided before work begins):
   - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
   - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}
@@ -219,6 +219,9 @@ function llmsPageEntry(file, outDir) {
 // paths (no rewrites), so extension-less sitemap entries 404 and
 // contradict each page's canonical tag. URLs here must stay in the same
 // form as the <link rel="canonical"> tags.
+// noindex pages a visitor only reaches after a form or booking.
+const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html"];
+
 function seoFilesPlugin() {
   return {
     name: "seo-files",
@@ -226,7 +229,7 @@ function seoFilesPlugin() {
       const outDir = outputOptions.dir ?? resolve(__dirname, "dist");
       const htmlFiles = readdirSync(outDir)
         .filter((f) => f.endsWith(".html"))
-        .filter((f) => f !== "thank-you.html") // noindex — keep out of the sitemap/llms.txt
+        .filter((f) => !NOINDEX_PAGES.includes(f)) // keep out of the sitemap/llms.txt
         .sort();
       const pages = htmlFiles.map((f) =>
         f === "index.html" ? SITE_URL : `${SITE_URL}${f}`,
@@ -315,6 +318,7 @@ export default defineConfig({
         process: resolve(__dirname, "public/process.html"),
         results: resolve(__dirname, "public/results.html"),
         thankYou: resolve(__dirname, "public/thank-you.html"),
+        bookingConfirmed: resolve(__dirname, "public/booking-confirmed.html"),
         whatToExpect: resolve(__dirname, "public/what-to-expect.html"),
         privacyPolicy: resolve(__dirname, "public/privacy-policy.html"),
         disclaimer: resolve(__dirname, "public/disclaimer.html"),

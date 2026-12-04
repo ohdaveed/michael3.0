@@ -101,3 +101,45 @@ test.describe("Send a message", () => {
     expect(top).toBeLessThan(844 / 2);
   });
 });
+
+test.describe("Booking calendar fallback", () => {
+  test("a blocked calendar shows a message, not a blank box; Calendly's first message removes it", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const note = page.locator(".booking-placeholder");
+    await note.scrollIntoViewIfNeeded();
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("(415) 800-1795");
+    await expect(note).toHaveAttribute("aria-hidden", "true");
+
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: "https://calendly.com",
+          data: { event: "calendly.page_height", payload: { height: "900" } },
+        }),
+      ),
+    );
+    await expect(note).toBeHidden();
+  });
+
+  test("a message from any other origin does not remove it", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: "https://example.com",
+          data: { event: "calendly.page_height", payload: { height: "900" } },
+        }),
+      ),
+    );
+    await expect(page.locator(".booking-placeholder")).toBeAttached();
+    await expect(page.locator(".booking-card")).not.toHaveAttribute(
+      "data-ready",
+      /.*/,
+    );
+  });
+});

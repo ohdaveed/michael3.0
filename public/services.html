@@ -247,12 +247,14 @@
             <p class="funding-checklist-intro animate delay-2">
               Signing the trust is the first step; assets stay out of probate
               only once they're retitled into it. Check off each asset as it's
-              done. Your progress is saved on this device, so you can pick up
-              where you left off.
+              done.
             </p>
           </div>
 
-          <div class="funding-checklist-widget animate delay-3">
+          <div
+            class="funding-checklist-widget animate delay-3"
+            data-hides-sticky-cta
+          >
             <div
               class="funding-progress-track"
               role="progressbar"
@@ -277,6 +279,11 @@
                 Reset checklist
               </button>
             </div>
+
+            <p class="funding-progress-note">
+              Your progress is saved on this device, so you can pick up where
+              you left off.
+            </p>
 
             <ul class="funding-checklist-list" id="fundingChecklistList">
               <li class="funding-item">
@@ -494,7 +501,7 @@
                 message on your parent's behalf to set up a first meeting.
               </p>
             </div>
-            <a href="contact.html?service=ELDER_LAW#contact" class="btn-primary"
+            <a href="contact.html?service=ELDER_LAW#message" class="btn-primary"
               >Ask About Elder Law →</a
             >
           </div>
@@ -517,7 +524,7 @@
             <a
               class="practice-card animate delay-1"
               id="probate-administration"
-              href="contact.html?service=PROBATE_ADMINISTRATION#contact"
+              href="contact.html?service=PROBATE_ADMINISTRATION#message"
             >
               <h3>Probate Administration</h3>
               <p>
@@ -530,7 +537,7 @@
             <a
               class="practice-card animate delay-2"
               id="trust-administration"
-              href="contact.html?service=TRUST_ADMINISTRATION#contact"
+              href="contact.html?service=TRUST_ADMINISTRATION#message"
             >
               <h3>Trust Administration</h3>
               <p>
@@ -560,7 +567,7 @@
                     >Starts at {{TRUST_PACKAGE_PRICE}}</span
                   >
                   <a
-                    href="contact.html?service=TRUST_PACKAGE#contact"
+                    href="contact.html?service=TRUST_PACKAGE#message"
                     class="service-fee-link"
                     >Ask about a trust →</a
                   >
@@ -581,7 +588,9 @@
                   <span class="service-fee-price"
                     >{{TRUST_AMENDMENT_PRICE}}</span
                   >
-                  <a href="contact.html#message" class="service-fee-link"
+                  <a
+                    href="contact.html?service=TRUST_AMENDMENT#message"
+                    class="service-fee-link"
                     >Request a review →</a
                   >
                 </div>
@@ -619,7 +628,7 @@
                 <div class="service-fee-meta">
                   <span class="service-fee-price">Consultation required</span>
                   <a
-                    href="contact.html?service=ELDER_LAW#contact"
+                    href="contact.html?service=ELDER_LAW#message"
                     class="service-fee-link"
                     >Ask about elder law →</a
                   >
@@ -643,8 +652,8 @@
             <h2 class="animate">Ready to Start<br /><em>Your Plan?</em></h2>
             <p class="animate delay-1">
               In one free consultation, Michael maps out the documents you need.
-              Evenings and weekends are available, by phone, Microsoft Teams, or
-              in person.
+              Evenings and weekends are available, by phone, Microsoft Teams,
+              Zoom, or in person.
             </p>
             <div class="cta-actions animate delay-2">
               <a

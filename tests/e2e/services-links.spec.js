@@ -1,0 +1,60 @@
+import { test, expect } from "./fixtures.js";
+
+// services.html: coded message links land on the form, "Request a review"
+// carries its own topic, the funding checklist keeps the floating pill off
+// its rows, and its progress note sits next to the progress bar.
+test.beforeEach(async ({ page }) => {
+  await page
+    .context()
+    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+});
+
+test.describe("Services page", () => {
+  test("every message link that names a service lands on the form", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    const hrefs = await page
+      .locator('main a[href*="contact.html?service="]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    expect(hrefs.length).toBeGreaterThanOrEqual(6);
+    for (const href of hrefs) {
+      expect(href).toMatch(/^contact\.html\?service=[A-Z_]+#message$/);
+    }
+  });
+
+  test('"Request a review" pre-selects the trust amendment topic', async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    await expect(
+      page.getByRole("link", { name: /Request a review/ }),
+    ).toHaveAttribute("href", "contact.html?service=TRUST_AMENDMENT#message");
+  });
+
+  test("the floating booking pill stays off the checklist rows", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/services.html");
+    // Past the fold so the pill would normally be showing.
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 1.2));
+    await page.locator("#fundingChecklistList").scrollIntoViewIfNeeded();
+    await page
+      .locator('[data-funding-id="beneficiary"]')
+      .scrollIntoViewIfNeeded();
+    await expect(page.locator("#stickyCta")).not.toHaveClass(/visible/);
+  });
+
+  test("the progress note sits with the progress bar, not in the intro", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    await expect(
+      page.locator(".funding-checklist-widget .funding-progress-note"),
+    ).toContainText("saved on this device");
+    await expect(page.locator(".funding-checklist-intro")).not.toContainText(
+      "saved on this device",
+    );
+  });
+});
