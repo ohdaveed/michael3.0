@@ -50,6 +50,10 @@ function meetingOptionsProblem(bodyText, path) {
 }
 
 test.describe("Shared site facts stay consistent", () => {
+  // Several tests here visit all 12 pages in one test; under the full
+  // suite's parallel load on the dev server that can pass 30s.
+  test.describe.configure({ timeout: 60_000 });
+
   for (const path of PAGES) {
     test(`${path} has no stale meeting facts or unsubstituted tokens`, async ({
       page,
