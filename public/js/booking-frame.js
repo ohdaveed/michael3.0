@@ -8,6 +8,29 @@ const MAX_HEIGHT = 2500;
 const frame = document.getElementById("bookingFrame");
 
 if (frame) {
+  // Tab into the frame rings the card; a click into it does not.
+  let viaKeyboard = false;
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Tab") viaKeyboard = true;
+    },
+    true,
+  );
+  document.addEventListener("pointerdown", () => (viaKeyboard = false), true);
+  // Focus moving into a cross-origin frame fires no focus event on the
+  // iframe element, only blur on this window with the frame left active.
+  window.addEventListener("blur", () => {
+    const inFrame = document.activeElement === frame;
+    frame.parentElement.classList.toggle(
+      "is-keyboard-focus",
+      inFrame && viaKeyboard,
+    );
+  });
+  window.addEventListener("focus", () => {
+    frame.parentElement.classList.remove("is-keyboard-focus");
+  });
+
   window.addEventListener("message", (event) => {
     if (event.origin !== "https://calendly.com") return;
     // Any Calendly message means the calendar rendered; drop the placeholder
