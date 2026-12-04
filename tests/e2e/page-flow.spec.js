@@ -65,3 +65,24 @@ test.describe("Services", () => {
     }
   });
 });
+
+test.describe("Homepage", () => {
+  test("sections follow the story order", async ({ page }) => {
+    await page.goto("/");
+    const order = await page
+      .locator("main > section:not([hidden])")
+      .evaluateAll((s) => s.map((x) => x.id || x.classList[0]));
+    expect(order).toEqual([
+      "hero",
+      "trust-bar",
+      "about",
+      "probate-cost",
+      "pricing",
+      "funded",
+      "results-highlights",
+      "quiz",
+      "parent-note",
+      "book",
+    ]);
+  });
+});
