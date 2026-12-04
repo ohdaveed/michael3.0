@@ -48,6 +48,9 @@
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--white-a06);
   padding: 2.5rem 2rem;
+  /* Column, so each card's link sits at the bottom and the three line up. */
+  display: flex;
+  flex-direction: column;
 }
 .result-stat {
   font-family: var(--serif);
@@ -56,10 +59,6 @@
   color: var(--gold);
   line-height: 1;
   margin-bottom: 0.35rem;
-}
-.result-stat--text {
-  font-size: clamp(2.1rem, 3vw, 2.75rem);
-  line-height: 1.1;
 }
 .result-stat-label {
   font-size: 0.75rem;
@@ -76,6 +75,8 @@
   margin-bottom: 1.5rem;
 }
 .result-card .btn-text {
+  margin-top: auto;
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
