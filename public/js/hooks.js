@@ -55,7 +55,10 @@ export function useScroll(callback, threshold) {
  * @param {Function} callback - Receives "up" or "down" and the current scroll position.
  * @param {Object} [options]
  * @param {number} [options.tolerance=8] - Pixels of movement needed to count as a direction.
- * @return {Function} A cleanup function that removes the scroll listener.
+ * @return {Function} A cleanup function that removes the scroll listener. Its
+ *   `reset()` method forgets the current direction and re-anchors at the
+ *   current position, so the next movement past `tolerance` is reported even
+ *   if it continues the old direction.
  */
 export function useScrollDirection(callback, { tolerance = 8 } = {}) {
   let ticked = false;
@@ -92,9 +95,14 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
 
   window.addEventListener("scroll", handler, { passive: true });
 
-  return () => {
+  const cleanup = () => {
     window.removeEventListener("scroll", handler);
   };
+  cleanup.reset = () => {
+    direction = null;
+    lastY = position();
+  };
+  return cleanup;
 }
 
 /**

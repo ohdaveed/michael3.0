@@ -170,9 +170,15 @@ test.describe("Sticky consultation CTA", () => {
     test("stays hidden when scrolling up past the fold", async ({ page }) => {
       const stickyCta = page.locator("#stickyCta");
 
-      await revealDock(page);
-      await scrollByY(page, 200);
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // services.html has no booking button near its top (the homepage hero
+      // does, which would hide the dock by itself). Start from a showing
+      // dock, then keep scrolling up into the fold: only the fold rule can
+      // hide it there.
+      await page.goto("/services.html");
+      await scrollToSection(page, "#elder-law");
+      await scrollByY(page, -50);
+      await expect(stickyCta).toHaveClass(/visible/);
+      await scrollByY(page, 100 - (await page.evaluate(() => window.scrollY)));
       await expect(stickyCta).not.toHaveClass(/visible/);
     });
 
@@ -183,6 +189,42 @@ test.describe("Sticky consultation CTA", () => {
 
       await scrollToSection(page, "#book");
       await scrollByY(page, -50);
+      await expect(stickyCta).not.toHaveClass(/visible/);
+    });
+
+    test("narrowing to a phone after scrolling down on desktop keeps it shown", async ({
+      page,
+    }) => {
+      const stickyCta = page.locator("#stickyCta");
+
+      await page.setViewportSize({ width: 1024, height: 812 });
+      await scrollToSection(page, "#about");
+      await scrollByY(page, 200);
+      await expect(stickyCta).toHaveClass(/visible/);
+
+      // A desktop scroll down is not a phone scroll down.
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect(page.locator("#about")).toBeInViewport();
+      await expect(stickyCta).toHaveClass(/visible/);
+
+      // ...but a phone scroll down after that still hides it.
+      await scrollByY(page, 200);
+      await expect(stickyCta).not.toHaveClass(/visible/);
+    });
+
+    test("stays shown while one of its own links has keyboard focus", async ({
+      page,
+    }) => {
+      const stickyCta = page.locator("#stickyCta");
+
+      await revealDock(page);
+      await stickyCta.focus();
+      await scrollByY(page, 200);
+      await expect(stickyCta).toHaveClass(/visible/);
+      await expect(stickyCta).toBeFocused();
+
+      // Focus leaving the dock lets the scroll-down rule apply again.
+      await stickyCta.blur();
       await expect(stickyCta).not.toHaveClass(/visible/);
     });
 

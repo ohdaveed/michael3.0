@@ -37,10 +37,16 @@ if (stickyCta) {
   // scroll up. Desktop keeps it in place.
   const phone = window.matchMedia("(max-width: 767px)");
   let scrollingDown = false;
+  // A keyboard user on one of the dock's own links keeps it: hiding it would
+  // make the focused link visibility: hidden and drop their focus.
+  const dock = stickyCta.closest(".sticky-dock");
+  const dockFocused = () => Boolean(dock?.matches(":focus-within"));
 
   const update = () => {
     const show =
-      pastFold && onScreen.size === 0 && !(phone.matches && scrollingDown);
+      pastFold &&
+      onScreen.size === 0 &&
+      !(phone.matches && scrollingDown && !dockFocused());
     stickyCta.classList.toggle("visible", show);
     if (stickyMessage) stickyMessage.classList.toggle("visible", show);
   };
@@ -56,12 +62,20 @@ if (stickyCta) {
     },
   );
 
-  useScrollDirection((direction) => {
+  const scrollDirection = useScrollDirection((direction) => {
     scrollingDown = direction === "down";
     update();
   });
-  // Rotating or resizing across the breakpoint re-applies the rule.
-  phone.addEventListener("change", update);
+  // Rotating or resizing across the breakpoint re-applies the rule. A scroll
+  // made at desktop width doesn't count as a phone scroll down, so start the
+  // direction afresh.
+  phone.addEventListener("change", () => {
+    scrollingDown = false;
+    scrollDirection.reset();
+    update();
+  });
+  dock?.addEventListener("focusin", update);
+  dock?.addEventListener("focusout", update);
 
   useScroll(
     (isPassed) => {
