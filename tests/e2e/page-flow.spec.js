@@ -86,3 +86,77 @@ test.describe("Homepage", () => {
     ]);
   });
 });
+
+test.describe("FAQ", () => {
+  const GROUPS = {
+    "Trusts & Wills": [
+      "trust-vs-will",
+      "revocable-vs-irrevocable",
+      "online-forms",
+      "trustee-disagreements",
+    ],
+    "Cost, Timing & Updates": [
+      "living-trust-cost",
+      "funding-your-trust",
+      "when-to-update",
+    ],
+    Probate: ["probate-timeline", "probate-attorney"],
+    "Incapacity & Later Life": ["incapacity", "medi-cal"],
+  };
+  const LINKS = {
+    "living-trust-cost": "/#pricing",
+    "probate-timeline": "/#probate-cost",
+    "trust-vs-will": "services.html#documents",
+    "funding-your-trust": "services.html#funding-checklist",
+    "medi-cal": "services.html#elder-law",
+    "probate-attorney": "services.html#probate-administration",
+  };
+
+  test("questions are grouped under headings", async ({ page }) => {
+    await page.goto("/faq.html");
+    const groups = await page
+      .locator(".faq-group")
+      .evaluateAll((gs) =>
+        gs.map((g) => [
+          g.querySelector("h2").textContent.trim(),
+          [...g.querySelectorAll(".faq-item")].map((i) => i.id),
+        ]),
+      );
+    expect(Object.fromEntries(groups)).toEqual(GROUPS);
+  });
+
+  test("answers link to where the details live", async ({ page }) => {
+    await page.goto("/faq.html");
+    for (const [id, href] of Object.entries(LINKS)) {
+      await expect(
+        page.locator(`#${id} .faq-answer a[href="${href}"]`),
+        id,
+      ).toHaveCount(1);
+    }
+  });
+
+  test("search hides empty groups and clearing restores them", async ({
+    page,
+  }) => {
+    await page.goto("/faq.html");
+    await expect(async () => {
+      await page
+        .locator("#faqSearchInput")
+        .fill("How long does probate take in California");
+      await expect(page.locator(".faq-group:visible")).toHaveCount(1, {
+        timeout: 1000,
+      });
+    }).toPass();
+    await expect(page.locator(".faq-group:visible h2")).toHaveText("Probate");
+    await page.locator("#faqSearchClear").click();
+    await expect(page.locator(".faq-group:visible")).toHaveCount(4);
+  });
+
+  test("a hash link still opens its answer", async ({ page }) => {
+    await page.goto("/faq.html#medi-cal");
+    await expect(page.locator("#medi-cal .faq-question")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+});

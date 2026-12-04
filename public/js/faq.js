@@ -62,6 +62,16 @@ window.addEventListener("hashchange", openFromHash);
     ignoreLocation: true,
   });
 
+  // A group whose questions are all filtered out hides its heading too.
+  const faqGroups = Array.from(document.querySelectorAll(".faq-group"));
+  function syncGroups() {
+    faqGroups.forEach((group) => {
+      group.hidden = !Array.from(group.querySelectorAll(".faq-item")).some(
+        (item) => item.style.display !== "none",
+      );
+    });
+  }
+
   function performSearch() {
     const query = searchInput.value.trim();
 
@@ -76,6 +86,7 @@ window.addEventListener("hashchange", openFromHash);
       });
       if (noResults) noResults.style.display = "none";
       if (searchStatus) searchStatus.textContent = "";
+      syncGroups();
       return;
     }
 
@@ -99,6 +110,7 @@ window.addEventListener("hashchange", openFromHash);
     if (noResults) {
       noResults.style.display = results.length === 0 ? "block" : "none";
     }
+    syncGroups();
 
     if (searchStatus) {
       searchStatus.textContent = `${results.length} question${results.length === 1 ? "" : "s"} found matching "${query}".`;
