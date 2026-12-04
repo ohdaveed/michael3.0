@@ -153,18 +153,7 @@
             <div class="contact-details-column">
               <div class="contact-book-card animate" id="book">
                 <h2 class="contact-card-title">Book a free consultation</h2>
-                <p>
-                  Pick a time directly in Michael's calendar. Evenings and
-                  weekends are available, and you can meet by phone, Microsoft
-                  Teams, Zoom, or in person, all at no extra charge. The
-                  consultation is free; the complete Living Trust package starts
-                  at {{TRUST_PACKAGE_PRICE}}, with a written fee outline before
-                  work begins.
-                </p>
-                <p>
-                  Not sure what to bring?
-                  <a href="what-to-expect.html">See how to prepare</a>.
-                </p>
+                <p>Pick a time directly in Michael's calendar.</p>
                 <a
                   href="{{BOOKING_URL}}"
                   target="_blank"
@@ -177,6 +166,25 @@
                   >
                   →</a
                 >
+                <!-- One column only: the form is beside this card on wider
+                     screens, but ~1,900px below it on a phone. -->
+                <p class="contact-write-link">
+                  Prefer to write?
+                  <a href="contact.html#message" data-cta-location="book-card"
+                    >Send a message ↓</a
+                  >
+                </p>
+                <p class="contact-book-details">
+                  Evenings and weekends are available, and you can meet by
+                  phone, Microsoft Teams, Zoom, or in person, all at no extra
+                  charge. The consultation is free; the complete Living Trust
+                  package starts at {{TRUST_PACKAGE_PRICE}}, with a written fee
+                  outline before work begins.
+                </p>
+                <p>
+                  Not sure what to bring?
+                  <a href="what-to-expect.html">See how to prepare</a>.
+                </p>
                 <ul
                   class="booking-trust"
                   aria-label="Credentials and availability"

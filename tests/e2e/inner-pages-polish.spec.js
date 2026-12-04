@@ -209,3 +209,60 @@ test("Results case title sits beside the outcome box on desktop, under it on a p
   await page.setViewportSize({ width: 375, height: 812 });
   expect((await layout()).below).toBe(true);
 });
+
+// Contact review fixes.
+
+test("on a phone the booking button is on the first screen, with a link to the form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/contact.html");
+  const book = page.locator(".contact-book-card .btn-booking");
+  const bottom = await book.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(812);
+  const write = page.locator(".contact-write-link a");
+  await expect(write).toBeVisible();
+  await expect(write).toHaveAttribute("href", "contact.html#message");
+  await write.click();
+  await expect(async () => {
+    const top = await page
+      .locator(".form-intro-heading")
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThan(0);
+    expect(top).toBeLessThan(150);
+  }).toPass();
+});
+
+test("on desktop, where the form is beside the card, the jump link is hidden", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/contact.html");
+  await expect(page.locator(".contact-write-link")).toBeHidden();
+});
+
+test("the message frame is widened past Tally's 8px padding on each side", async ({
+  page,
+}) => {
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/contact.html");
+    const { left, right } = await page.evaluate(() => {
+      const col = document
+        .querySelector(".contact-form-column")
+        .getBoundingClientRect();
+      const frame = document
+        .querySelector(".tally-frame")
+        .getBoundingClientRect();
+      return {
+        left: Math.round(col.left - frame.left),
+        right: Math.round(frame.right - col.right),
+      };
+    });
+    expect(left).toBe(8);
+    expect(right).toBe(8);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+});
