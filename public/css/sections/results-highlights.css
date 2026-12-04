@@ -48,30 +48,6 @@
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--white-a06);
   padding: 2.5rem 2rem;
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    transform 0.4s ease;
-  position: relative;
-  overflow: hidden;
-}
-.result-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: var(--gold);
-  transition: width 0.5s ease;
-}
-.result-card:hover {
-  background: var(--white-a06);
-  border-color: var(--gold-a20);
-  transform: translateY(-4px);
-}
-.result-card:hover::before {
-  width: 100%;
 }
 .result-stat {
   font-family: var(--serif);
