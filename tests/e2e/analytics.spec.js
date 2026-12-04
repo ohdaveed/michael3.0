@@ -129,8 +129,10 @@ test.describe("book_consult_click from the sticky pill and the fallback", () => 
     page,
   }) => {
     await page.goto("/services.html");
-    // Past the fold, where the pill shows; the page has no #book.
-    await page.mouse.wheel(0, 2000);
+    // Past the funding checklist, which hides the pill while it is on
+    // screen, and clear of any booking button; the page has no #book.
+    await page.locator("#elder-law").evaluate((el) => el.scrollIntoView());
+    await expect(page.locator("#stickyCta")).toHaveClass(/visible/);
     const [popup] = await Promise.all([
       page.waitForEvent("popup"),
       page.locator("#stickyCta").click(),

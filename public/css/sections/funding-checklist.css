@@ -41,7 +41,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin: 0.75rem 0 2rem;
+  margin: 0.75rem 0 0.5rem;
+}
+/* Sits under the progress bar, where people look for reassurance that
+   ticking items is remembered. */
+.funding-progress-note {
+  font-size: 0.85rem;
+  color: var(--stone);
+  line-height: 1.6;
+  margin: 0 0 2rem;
 }
 .funding-progress-label {
   font-size: 0.75rem;
