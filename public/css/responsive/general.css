@@ -197,17 +197,6 @@
   .pricing-card {
     padding: 2.5rem 1.5rem 2rem;
   }
-  /* Desktop card padding (2.5rem a side) left about 255px for text at 375px. */
-  .doc-card,
-  .process-step {
-    padding: 2rem 1.5rem;
-  }
-  /* Banner buttons stack full width, like the hero doors below. */
-  .cta-actions > a {
-    flex: 1 1 100%;
-    justify-content: center;
-    text-align: center;
-  }
   /* Both hero doors full width, like the other stacked button pairs. */
   .hero-btns > a {
     flex: 1 1 100%;
