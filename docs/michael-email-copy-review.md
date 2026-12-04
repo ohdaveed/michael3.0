@@ -38,6 +38,6 @@ Two emails go to people who contact the firm. They are drafted but switched off,
 
 1. **Reply time.** The acknowledgment says "usually replies within two business days", matching the site. Is that the promise you want to make?
 2. **Encryption claim.** The invitation says the questionnaire is "private and encrypted". The questionnaire's encryption setting is not on yet. It will be turned on before this email is enabled. If it is not, this sentence has to come out.
-3. **Social Security numbers.** The invitation says you collect them in person, but the questionnaire itself asks for them. Which is right? If it is in person, the question should come out of the form. If it is online, the email should say so.
+3. **Social Security numbers.** The invitation says you collect them in person, but the questionnaire itself asks for them. Which is right? If it is in person, the question should come out of the form. If it is online, the email should say so. Either way, Jotform will not let a form ask for Social Security numbers until you complete its authentication step. You should already have an email from Jotform asking you to verify; please find it (check spam) and follow it, or tell me and I will help you resend it.
 4. **Timing.** The invitation goes out when you move a client to "Consult Held", so you approve each one by making that change. Is that the trigger you want?
 5. **Attorney-client note.** Does the "does not create an attorney-client relationship" sentence say what you want it to?
