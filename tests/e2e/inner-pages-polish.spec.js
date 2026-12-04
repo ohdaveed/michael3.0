@@ -268,3 +268,64 @@ test("the message frame is widened past Tally's 8px padding on each side", async
     ).toBe(width);
   }
 });
+
+// What to Expect review fixes.
+
+test("'how to prepare' links land on the preparation section, below the nav", async ({
+  page,
+}) => {
+  for (const path of ["/contact.html", "/process.html"]) {
+    await page.goto(path);
+    const links = page.locator('main a[href^="what-to-expect.html"]');
+    for (const href of await links.evaluateAll((as) =>
+      as.map((a) => a.getAttribute("href")),
+    )) {
+      expect(href, path).toBe("what-to-expect.html#prepare");
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/what-to-expect.html#prepare");
+  const navBottom = await page
+    .locator("#nav")
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  await expect(async () => {
+    const top = await page
+      .locator("#prepare")
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(navBottom);
+    expect(top).toBeLessThan(200);
+  }).toPass();
+});
+
+test("What to Expect closes with the CTA banner, booking first", async ({
+  page,
+}) => {
+  await page.goto("/what-to-expect.html");
+  await expect(page.locator(".next-steps")).toHaveCount(0);
+  const actions = page.locator(".cta-banner .cta-actions > a");
+  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+});
+
+test("What to Expect has a visible breadcrumb matching its schema", async ({
+  page,
+}) => {
+  await page.goto("/what-to-expect.html");
+  await expect(page.locator(".page-hero .breadcrumb-nav")).toBeVisible();
+  await expect(
+    page.locator('.breadcrumb-nav [aria-current="page"]'),
+  ).toHaveText("What to Expect");
+});
+
+test("wrapped What to Expect headings use a heading line height", async ({
+  page,
+}) => {
+  await page.goto("/what-to-expect.html");
+  const ratio = await page
+    .locator(".wte-body h2")
+    .first()
+    .evaluate((el) => {
+      const s = getComputedStyle(el);
+      return parseFloat(s.lineHeight) / parseFloat(s.fontSize);
+    });
+  expect(ratio).toBeLessThanOrEqual(1.3);
+});

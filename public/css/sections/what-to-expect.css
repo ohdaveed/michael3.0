@@ -16,8 +16,12 @@
   font-family: var(--serif);
   font-size: 1.8rem;
   font-weight: 500;
+  /* Not the body's 1.8: a wrapped heading read as two separate lines. */
+  line-height: 1.25;
   margin: 2.5rem 0 1rem;
   color: var(--navy-mid);
+  /* Clear the fixed nav when linked to, e.g. what-to-expect.html#prepare. */
+  scroll-margin-top: 90px;
 }
 .wte-body h2:first-child {
   margin-top: 0;
