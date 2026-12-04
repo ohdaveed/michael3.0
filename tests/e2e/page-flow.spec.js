@@ -211,3 +211,16 @@ test.describe("Booking confirmed", () => {
     await expect(page.locator(".next-steps a.btn-primary")).toHaveCount(0);
   });
 });
+
+test.describe("What to Expect", () => {
+  test("the heading fits visitors who haven't booked yet", async ({ page }) => {
+    await page.goto("/what-to-expect.html");
+    await expect(page.locator("h1")).toHaveText(
+      "What to Expect From Your Free Consultation",
+    );
+    await expect(page.locator("main")).not.toContainText("bottom of this page");
+    await expect(
+      page.locator('.wte-body a[data-cta="book-consult"]'),
+    ).toHaveCount(1);
+  });
+});
