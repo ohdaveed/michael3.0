@@ -16,10 +16,10 @@ const { escapeHtml } = require("./html");
 // These must match the unique names set on the questionnaire's first page.
 // Name and phone are Jotform's composite widgets, hence the bracket keys.
 const PREFILL_PARAMS = {
-  firstName: "fullName[first]",
-  lastName: "fullName[last]",
-  email: "email",
-  phone: "phone[full]",
+  firstName: "fulllegal[first]",
+  lastName: "fulllegal[last]",
+  email: "emailaddress",
+  phone: "cellphone[full]",
 };
 
 // The result carries the client's name, email and phone in its query

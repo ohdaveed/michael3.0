@@ -19,10 +19,10 @@ test("buildIntakeInviteUrl prefills name, email and phone", () => {
     }),
   );
   assert.equal(url.origin + url.pathname, FORM);
-  assert.equal(url.searchParams.get("fullName[first]"), "Jane");
-  assert.equal(url.searchParams.get("fullName[last]"), "Doe");
-  assert.equal(url.searchParams.get("email"), "jane+test@example.com");
-  assert.equal(url.searchParams.get("phone[full]"), "415-555-0100");
+  assert.equal(url.searchParams.get("fulllegal[first]"), "Jane");
+  assert.equal(url.searchParams.get("fulllegal[last]"), "Doe");
+  assert.equal(url.searchParams.get("emailaddress"), "jane+test@example.com");
+  assert.equal(url.searchParams.get("cellphone[full]"), "415-555-0100");
 });
 
 test("buildIntakeInviteUrl omits empty values and keeps an existing query", () => {
@@ -34,13 +34,13 @@ test("buildIntakeInviteUrl omits empty values and keeps an existing query", () =
     }),
   );
   assert.equal(url.searchParams.get("ref"), "site");
-  assert.equal(url.searchParams.get("email"), "jane@example.com");
-  assert.equal(url.searchParams.has("fullName[first]"), false);
-  assert.equal(url.searchParams.has("phone[full]"), false);
+  assert.equal(url.searchParams.get("emailaddress"), "jane@example.com");
+  assert.equal(url.searchParams.has("fulllegal[first]"), false);
+  assert.equal(url.searchParams.has("cellphone[full]"), false);
 });
 
 test("buildIntakeInviteEmail contains the link in both bodies and names the client", () => {
-  const intakeUrl = `${FORM}?email=jane%40example.com`;
+  const intakeUrl = `${FORM}?emailaddress=jane%40example.com`;
   const { subject, text, html } = buildIntakeInviteEmail({
     firstName: "Jane",
     intakeUrl,
