@@ -36,18 +36,27 @@
 }
 .faq-search-clear {
   position: absolute;
-  right: 1.25rem;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   color: var(--stone);
   cursor: pointer;
-  padding: 0.25rem;
+  /* 44x44 hit area around the 18px icon (WCAG 2.5.5); the icon sits where
+     it did before. */
+  width: 44px;
+  height: 44px;
+  right: 0.5rem;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: color 0.3s;
+}
+.faq-search-clear[hidden] {
+  /* display: flex above would otherwise override the hidden attribute and
+     show a dead button while the search box is empty. */
+  display: none;
 }
 .faq-search-clear:hover {
   color: var(--navy-mid);
