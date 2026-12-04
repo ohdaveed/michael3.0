@@ -1,4 +1,8 @@
-import { useScroll, useIntersectionObserver } from "./hooks.js";
+import {
+  useScroll,
+  useScrollDirection,
+  useIntersectionObserver,
+} from "./hooks.js";
 
 const stickyCta = document.getElementById("stickyCta");
 // The round "send a message" button shares the pill's show/hide rule.
@@ -28,9 +32,15 @@ if (stickyCta) {
   // as the quiz result) currently on screen. While any is visible the pill
   // would duplicate it or sit on top of it, so it stays hidden.
   const onScreen = new Set();
+  // On a phone the floating dock sat over body copy while people read, so
+  // below 768px it slides away while scrolling down and returns on any
+  // scroll up. Desktop keeps it in place.
+  const phone = window.matchMedia("(max-width: 767px)");
+  let scrollingDown = false;
 
   const update = () => {
-    const show = pastFold && onScreen.size === 0;
+    const show =
+      pastFold && onScreen.size === 0 && !(phone.matches && scrollingDown);
     stickyCta.classList.toggle("visible", show);
     if (stickyMessage) stickyMessage.classList.toggle("visible", show);
   };
@@ -45,6 +55,13 @@ if (stickyCta) {
       update();
     },
   );
+
+  useScrollDirection((direction) => {
+    scrollingDown = direction === "down";
+    update();
+  });
+  // Rotating or resizing across the breakpoint re-applies the rule.
+  phone.addEventListener("change", update);
 
   useScroll(
     (isPassed) => {
