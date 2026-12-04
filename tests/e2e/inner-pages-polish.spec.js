@@ -216,6 +216,8 @@ test("on a phone the booking button is on the first screen, with a link to the f
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  // The card fades up from 30px lower; measure where it settles.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/contact.html");
   const book = page.locator(".contact-book-card .btn-booking");
   const bottom = await book.evaluate((el) => el.getBoundingClientRect().bottom);
