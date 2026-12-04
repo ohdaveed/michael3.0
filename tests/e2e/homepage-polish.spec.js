@@ -77,3 +77,46 @@ test("on a phone the calculator card has the pricing cards' padding", async ({
       .evaluate((el) => getComputedStyle(el).padding);
   expect(await pad(".pricing-calculator")).toBe(await pad(".pricing-card"));
 });
+
+test("on a phone each price stays on its service's first line, flush right", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const rows = await page.locator(".pricing-item").evaluateAll((items) =>
+    items.map((item) => {
+      const [name, value] = item.children;
+      return {
+        topGap: Math.abs(
+          name.getBoundingClientRect().top - value.getBoundingClientRect().top,
+        ),
+        rightGap: Math.round(
+          item.getBoundingClientRect().right -
+            value.getBoundingClientRect().right,
+        ),
+      };
+    }),
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    expect(row.topGap).toBeLessThan(6);
+    expect(row.rightGap).toBe(0);
+  }
+});
+
+test("at 768px the trust bar lines up with the content edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/index.html");
+  const offset = await page.evaluate(() => {
+    const container = document.querySelector(".trust-bar .container");
+    const edge =
+      container.getBoundingClientRect().x +
+      parseFloat(getComputedStyle(container).paddingLeft);
+    return Math.round(
+      document.querySelector(".trust-item").getBoundingClientRect().x - edge,
+    );
+  });
+  expect(offset).toBe(0);
+});

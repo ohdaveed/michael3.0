@@ -203,14 +203,19 @@
     justify-content: center;
     text-align: center;
   }
-  /* Long values ("Consultation Required") drop under their label instead
-     of forcing the card wider than the viewport. */
+  /* The price stays on the first line, right-aligned, and a long service
+     name wraps beside it instead of pushing the price onto its own line. */
   .pricing-item {
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .pricing-item span:first-child {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .pricing-value {
-    margin-left: auto;
+    flex: 0 0 auto;
+    text-align: right;
   }
   .hero h1 {
     font-size: clamp(2rem, 9vw, 2.6rem);
