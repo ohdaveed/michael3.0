@@ -18,9 +18,17 @@ test.describe("Services", () => {
       "href",
       "#which-service",
     );
-    await expect(page.locator("#sectionSubnav a").last()).toHaveText(
-      "Probate & Administration",
-    );
+  });
+
+  test("on a phone the sub-nav shows probate without scrolling sideways", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/services.html");
+    const probate = page.locator('#sectionSubnav a[href="#practices"]');
+    await expect(probate).toHaveText("Probate");
+    const box = await probate.boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
   });
 
   test("the chooser lists probate and trust administration", async ({
@@ -228,7 +236,7 @@ test.describe("What to Expect", () => {
 test.describe("Results", () => {
   const SERVICE = {
     "case-01": "services.html#living-trusts",
-    "case-02": "services.html#coordination",
+    "case-02": "services.html#documents",
     "case-03": "services.html#trust-administration",
   };
 
@@ -255,6 +263,10 @@ test.describe("Results", () => {
         href,
       );
     }
+    // Case 02 used an irrevocable trust; nothing about property character.
+    await expect(
+      page.locator("#case-02 a.case-service-link"),
+    ).not.toContainText(/property/i);
     await page.goto("/services.html");
     for (const href of Object.values(SERVICE)) {
       await expect(page.locator(`#${href.split("#")[1]}`)).toHaveCount(1);

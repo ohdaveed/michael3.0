@@ -136,4 +136,11 @@ test.describe("Shared site facts stay consistent", () => {
       await expect(page.locator("main"), path).toContainText(MEETING_OPTIONS);
     }
   });
+
+  test("llms.txt takes the meeting options from the shared value", () => {
+    // llms.txt is generated only at build time, so check its template.
+    const config = readFileSync("vite.config.js", "utf8");
+    const line = config.split("\n").find((l) => l.startsWith("- Meetings:"));
+    expect(line).toContain("${MEETING_OPTIONS}");
+  });
 });
