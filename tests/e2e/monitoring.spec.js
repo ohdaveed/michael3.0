@@ -28,6 +28,25 @@ function runOurScript(page, code) {
   }, code);
 }
 
+// web-vitals starts its CLS and LCP observers only once it has seen first
+// contentful paint, and ignores a page that was hidden before then. The
+// production build reaches `load` fast enough that a test can hide the page
+// or click before that has happened, so wait for the paint entry and let
+// the observers' queued callbacks run first.
+async function waitForVitalsReady(page) {
+  await page.waitForFunction(
+    () => performance.getEntriesByName("first-contentful-paint").length > 0,
+  );
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(resolve, 0)),
+        ),
+      ),
+  );
+}
+
 // web-vitals reports CLS (and the final INP) when the page is hidden.
 async function hidePage(page) {
   await page.evaluate(() => {
@@ -44,6 +63,7 @@ test.describe("Core Web Vitals reach GA4", () => {
   test("LCP is reported once the visitor interacts", async ({ page }) => {
     await page.goto("/services.html");
     await page.waitForLoadState("load");
+    await waitForVitalsReady(page);
     // LCP is final at the first input; a click on plain text is enough.
     await page.locator("h1").click();
 
@@ -66,6 +86,7 @@ test.describe("Core Web Vitals reach GA4", () => {
   test("CLS is reported when the page is hidden", async ({ page }) => {
     await page.goto("/index.html");
     await page.waitForLoadState("load");
+    await waitForVitalsReady(page);
     await hidePage(page);
     await expect.poll(() => eventsNamed(page, "CLS")).toHaveLength(1);
     const [params] = await eventsNamed(page, "CLS");
