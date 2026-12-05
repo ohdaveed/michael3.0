@@ -1,7 +1,7 @@
 ---
 planned_url: probate.html
 seo_title: "San Francisco Probate Attorney | Michael Lehr"
-meta_description: "Steady California probate guidance in San Francisco. Learn court steps, 2026 small-estate limits, and statutory ordinary probate fees with Michael Lehr."
+meta_description: "San Francisco probate help. Learn court steps, small-estate limits for deaths on or after April 1, 2025, and statutory probate fees with Michael Lehr."
 primary_keyword: "San Francisco probate attorney"
 secondary_keywords:
   - "California probate administration"
@@ -21,7 +21,7 @@ internal_links_to:
 
 # San Francisco Probate Attorney
 
-Sorting out a family member's estate after a death involves legal deadlines at an overwhelming time. When someone dies owning assets in their sole name without a funded living trust or surviving joint owner or beneficiary designation, California law often requires a probate court proceeding before banks, title companies, or buyers can transfer title.
+Settling a family member's estate comes with legal deadlines. When someone dies owning assets in their sole name, with no funded living trust, surviving joint owner, or named beneficiary, California law often requires a probate court case before banks, title companies, or buyers can transfer title.
 
 Michael Lehr, Attorney at Law (State Bar of California #235888), guides executors, administrators, and families through California probate filings, court notices, asset appraisals, and final distribution. A free 45-minute consultation by phone, Zoom, or Microsoft Teams can clarify whether full probate is required or whether a simpler California transfer procedure applies.
 
@@ -57,7 +57,7 @@ When full probate is required in San Francisco Superior Court or another Califor
 
 ## California Statutory Ordinary Probate Fees
 
-Under **California Probate Code §§ 10800 and 10810**, **statutory ordinary probate fees** are calculated on the **gross appraised value** of probate assets, before subtracting mortgages or liens. The statutory percentage schedule applies **separately** to the attorney (§ 10810) and to the personal representative or executor (§ 10800):
+Under California Probate Code §§ 10800 and 10810, statutory ordinary probate fees are calculated on the gross appraised value of probate assets, before subtracting mortgages or liens. The statutory percentage schedule applies separately to the attorney (§ 10810) and to the personal representative or executor (§ 10800):
 
 - 4% on the first $100,000 ($4,000 each)
 - 3% on the next $100,000 ($3,000 each)
@@ -66,7 +66,7 @@ Under **California Probate Code §§ 10800 and 10810**, **statutory ordinary pro
 - 0.5% on the next $15,000,000 ($75,000 each)
 - Above $25,000,000, a reasonable fee determined by the court
 
-### Verified Statutory Ordinary Fee Examples
+### Statutory Ordinary Fee Examples
 
 | Gross Probate Estate Value | Attorney Fee (§ 10810) | Personal Representative Fee (§ 10800) | Combined Statutory Ordinary Fees |
 | -------------------------- | ---------------------- | ------------------------------------- | -------------------------------- |
@@ -99,7 +99,7 @@ There is no single overnight filing deadline, though securing vacant property, m
 
 ## Schedule a Consultation or Send a Message
 
-If a loved one has died and you need clear guidance on California probate or streamlined alternatives, schedule a free 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael is available Tuesday through Sunday from 10 AM to 7 PM.
+If a loved one has died and you need help with California probate or streamlined alternatives, schedule a free 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael is available Tuesday through Sunday from 10 AM to 7 PM.
 
 - [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)

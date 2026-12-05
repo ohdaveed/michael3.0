@@ -22,13 +22,13 @@ internal_links_to:
 
 # Virtual Bay Area Estate Planning From San Francisco
 
-Creating a California estate plan does not require commuting into downtown San Francisco or taking a full afternoon off work. Michael Lehr, Attorney at Law (State Bar of California #235888), maintains a San Francisco office at One Sansome Street, Suite 1400 while conducting estate planning consultations, design reviews, and draft walkthroughs remotely for Bay Area households.
+Creating a California estate plan does not require commuting into downtown San Francisco or taking a full afternoon off work. Michael Lehr, Attorney at Law (State Bar of California #235888), keeps a San Francisco office and holds estate planning consultations, design reviews, and draft walkthroughs by phone or video for Bay Area households.
 
-Clients across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties work directly with Michael by phone, Zoom, or Microsoft Teams from the first call through trust funding.
+Clients in the six counties below work directly with Michael by phone, Zoom, or Microsoft Teams from the first call through trust funding.
 
 ## Bay Area Counties Served
 
-Because California estate planning, living trust, and probate statutes apply statewide, Michael represents residents across six Bay Area counties:
+Michael works with residents of six Bay Area counties:
 
 - **San Francisco County:** Sunset, Richmond, Noe Valley, SoMa, Pacific Heights, and neighborhoods citywide.
 - **Alameda and Contra Costa Counties:** Oakland, Berkeley, Alameda, Fremont, Walnut Creek, Lafayette, Concord, and surrounding East Bay cities.
@@ -37,7 +37,7 @@ Because California estate planning, living trust, and probate statutes apply sta
 
 ## How Remote Estate Planning Works
 
-Every stage before wet-ink signing is handled remotely while keeping direct attorney oversight across the [planning process](process.html):
+Michael handles every stage of the [planning process](process.html) before wet-ink signing by phone or video call:
 
 1. **Free 45-minute consultation:** Choose a time Tuesday through Sunday between 10 AM and 7 PM and meet by phone, Zoom, or Microsoft Teams. Michael reviews your goals, recommends documents, and puts your flat fee in writing before you hire the firm. See [what to expect](what-to-expect.html) for how to prepare.
 2. **Questionnaire and design review:** After signing your fee agreement, you complete a planning questionnaire at your own pace. Michael reviews your answers with you remotely to finalize trustees, guardians, agents, and distribution terms before drafting.
@@ -50,7 +50,7 @@ Michael Lehr Estate Planning keeps an office at **One Sansome Street, Suite 1400
 
 ## Hospital and Bedside Travel Within 10 Miles of San Francisco
 
-When a client faces hospitalization or serious illness, standard remote logistics may not fit final execution. Under Michael's hospital and bedside travel policy:
+When a client is hospitalized or seriously ill, arranging a notary and witnesses can be hard. Under Michael's hospital and bedside travel policy:
 
 - Bedside requests start with a phone consultation to review capacity, urgency, and document scope.
 - For ill or hospitalized clients within **10 miles of San Francisco**, once a written fee agreement is signed, a **$500 flat fee** applies and Michael travels to the client's location.
@@ -60,7 +60,7 @@ When a client faces hospitalization or serious illness, standard remote logistic
 
 While planning calls and draft reviews take place online, California law still requires wet-ink signatures, witnesses, and in-person notarization for documents such as wills, living trusts, deeds, and powers of attorney.
 
-Once drafts are final, Michael provides clear written signing instructions covering witness eligibility and California notary acknowledgments so you can complete execution in your local Bay Area community.
+Once drafts are final, Michael provides clear written signing instructions covering witness eligibility and California notary acknowledgments so you can sign with a notary near you.
 
 ## Flat-Fee Pricing
 
@@ -71,17 +71,13 @@ Remote clients pay the same written flat fees as local San Francisco clients:
 
 ## Frequently Asked Questions
 
-### Do I need to visit the One Sansome Street office to start my plan?
+### Do I need to visit the San Francisco office to start my plan?
 
 No. Free 45-minute consultations happen by phone, Zoom, or Microsoft Teams, and design reviews, draft walkthroughs, and trust funding coaching are remote across all six Bay Area counties.
 
 ### Can Michael record a deed for property in Alameda, Contra Costa, Marin, San Mateo, or Santa Clara County?
 
 Yes. As a California-licensed attorney, Michael prepares and records California deeds for properties across San Francisco and surrounding Bay Area counties. One deed transfer is included in the Complete Living Trust Package.
-
-### How does the $500 bedside travel fee work for a hospitalized family member?
-
-Call [(415) 800-1795](tel:+14158001795) first for a phone consultation. If the client is within 10 miles of San Francisco and a written fee agreement is signed, Michael charges a $500 flat fee to travel to the client's hospital or bedside location.
 
 ## Schedule a Consultation or Send a Message
 

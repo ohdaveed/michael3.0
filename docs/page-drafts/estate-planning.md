@@ -28,7 +28,7 @@ Michael Lehr, Attorney at Law (State Bar of California #235888), works directly 
 
 ## Who Needs a California Estate Plan
 
-Estate planning in California is driven by property ownership, minor children, and medical privacy rules, regardless of age.
+At any age, you need a California estate plan if you own property, have minor children, or want people you choose to handle medical and financial decisions if you cannot.
 
 - Homeowners and property buyers often face probate court if real estate is titled only in an individual name or as tenants in common. A funded revocable living trust lets a successor trustee transfer or manage the home privately.
 - Parents of minor children use a California will to nominate primary and backup guardians, while a trust can hold inheritance funds until children reach ages you choose.
@@ -64,12 +64,12 @@ Federal privacy laws bar doctors from sharing medical updates with family. A HIP
 
 Incapacity planning is the part of an estate plan most likely to be needed while you are alive. Without a signed Durable Power of Attorney, Advance Health Care Directive, and funded trust, banks and hospitals cannot take instructions from a spouse, partner, or adult child. Relatives may have to ask a California Superior Court judge to appoint a court-supervised decision-maker, placing private financial and medical details into public court records. Naming agents ahead of time lets people you trust act under rules you wrote.
 
-## Transparent Flat-Fee Pricing
+## Flat-Fee Pricing
 
 Michael provides a written fee agreement before any legal work starts, so you know the exact cost up front.
 
 - Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
-- Standalone individual documents: Will starting at **$795+**, Durable Power of Attorney starting at **$395+**, Advance Health Care Directive starting at **$250+**, and Trust Amendment starting at **$595+**.
+- Standalone individual documents: Will **$795+**, Durable Power of Attorney **$395+**, Advance Health Care Directive **$250+**, and Trust Amendment **$595+**.
 
 Additional real estate deeds, business assignments, or custom trust provisions may carry separate quoted fees, which Michael confirms in writing during or after your initial consultation. See the [services and starting fees page](services.html) for more detail.
 
