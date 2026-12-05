@@ -1,0 +1,59 @@
+# Attorney Review Checklist: Six New SEO Page Drafts
+
+**Prepared for:** Michael Lehr, Attorney at Law (State Bar of California #235888)  
+**Scope:** Pre-publication legal, biographical, fee-wording, and compliance review for `docs/page-drafts/*.md` before HTML conversion.  
+**Confirmed baseline used in drafts:** Four practice areas only (Estate Planning, Living Trusts, Probate, Trust Administration), free 45-minute remote consultation (phone, Zoom, or Microsoft Teams), Tuesday to Sunday 10 AM to 7 PM, $500 flat bedside travel fee within 10 miles of San Francisco after a phone consult and signed fee agreement, 2026 California statutory figures, and SB 37 / CRPC Rules 7.1 to 7.5 disclosures.
+
+---
+
+## 1. Biographical & E-E-A-T Details Needed for `about.md`
+
+Only verified facts from `public/index.html`, `public/attorney-advertising.html`, and your confirmed firm brief appear in `docs/page-drafts/about.md`. Please supply the missing items marked with `[Editorial Note for Michael]` in `about.md`:
+
+- [ ] **Career background (2 to 3 sentences):** What led you into estate planning, living trusts, probate, and trust administration, and any prior practice background you want prospective clients to read.
+- [ ] **Personal planning philosophy (2 to 3 sentences):** Your own voice on how you approach client conversations, flat-fee predictability, or guiding families after a death.
+- [ ] **Law school wording choice:** `public/index.html` lists `J.D., New College of California School of Law`, whereas `public/attorney-advertising.html` adds `(final graduating class before the law school lost accreditation and closed)`. Confirm which wording you prefer on `about.md`.
+- [ ] **Current bar/professional memberships:** `public/attorney-advertising.html` lists `Member, California Lawyers Association`. Confirm whether that membership is current and whether to add specific CLA sections (such as Trusts and Estates) or local Bay Area bar memberships.
+- [ ] **Years in practice:** Confirm `over 20 years` (from `index.html` and `attorney-advertising.html`) remains accurate as of late 2026.
+
+---
+
+## 2. Legal, Practice-Scope & Fee Wording Confirmations
+
+### `probate.md`
+
+- [ ] **Superior Court county footprint:** Confirm whether you handle probate court matters across all six Bay Area counties (San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara) or primarily San Francisco Superior Court plus selected nearby counties.
+- [ ] **Probate fee explanation & cost advances:** Confirm the phrasing around `statutory ordinary probate fees` under Prob. Code §§ 10800 and 10810, extraordinary fees, and whether clients advance court filing fees ($435+ filing fees, publication, Probate Referee appraisal fees) or how retainer/cost advances are structured.
+- [ ] **Spousal Property Petitions & Heggstad petitions:** Confirm you want both streamlined alternatives highlighted as currently drafted.
+
+### `trust-administration.md`
+
+- [ ] **Preferred trust administration fee wording:** Drafts currently state `consultation required` and note generally that reasonable trustee counsel fees are often payable from trust funds when authorized by the trust and California law. Confirm whether you want hourly billing, flat-fee phases, or `quoted in writing after consultation` stated explicitly.
+- [ ] **Proposition 19 nuance review:** Review the short Proposition 19 paragraph (primary residence move-in within one year and value-cap limits for parent-child transfers on or after February 16, 2021) to confirm it matches how you explain property tax reassessment rules to successor trustees.
+- [ ] **Out-of-state trustee wording:** Confirm you want to invite out-of-area successor trustees administering California trusts or California real estate.
+
+### `bay-area-virtual.md`
+
+- [ ] **Remote client signing & notarization workflow:** Confirm how remote Bay Area clients typically complete wet-ink signing and California notarization once drafts are approved (for example: client-arranged local notary with your signing instructions, coordinated mobile notary at client cost, or optional post-engagement signing appointment at One Sansome Street).
+- [ ] **Bedside travel fee scope ($500 within 10 miles of San Francisco):** Confirm whether the $500 flat fee covers Michael's travel time only, or if third-party mobile notary / witness charges (when needed) are billed separately.
+- [ ] **In-person exception clarity:** Confirm that stating One Sansome Street is for local presence and State Bar compliance (with initial consults strictly remote by phone, Zoom, or Teams) reflects your current operational rule.
+
+### `living-trusts.md` & `estate-planning.md`
+
+- [ ] **Trust restatement vs. amendment pricing:** `Trust Amendment ($500+)` is confirmed on the live site; `living-trusts.md` explains trust restatement conceptually without quoting a fee. Confirm whether you want a starting fee listed for restatements or keep it quoted upon review.
+- [ ] **Additional deeds & business assignments:** Confirm whether you want a public starting figure for second/additional California deeds beyond the one included deed, or keep `quoted in writing during or after your consultation`.
+
+---
+
+## 3. SB 37, State Bar & Pre-HTML Alignment Notes
+
+- [ ] **SB 37 & CRPC Rules 7.1 to 7.5 compliance check:** Review the bottom disclaimer block on each page (`State Bar of California #235888`, `One Sansome Street, Suite 1400, San Francisco, CA 94104`, general California legal information only, no outcome predictions, links to `disclaimer.html` and `attorney-advertising.html`).
+- [ ] **2026 statutory numbers check:** Verify every draft matches the current baseline before HTML buildout:
+  - Personal property small-estate affidavit (`Prob. Code §§ 13100-13101`): `$208,850` (40-day wait, excludes real estate)
+  - Primary residence petition under AB 2016 (`Prob. Code §§ 13151-13154`): `$750,000` (40-day wait, primary California residence only, formal court petition/notice/hearing)
+  - Small-value real property affidavit (`Prob. Code § 13200`): `$69,625`
+  - Statutory ordinary probate fees (`Prob. Code §§ 10800 & 10810`): gross appraised value; separate attorney and personal representative tiers (`$250k` = `$8,000` each / `$16,000` combined; `$500k` = `$13,000` each / `$26,000` combined; `$1M` = `$23,000` each / `$46,000` combined; `$1.8M` = `$31,000` each / `$62,000` combined)
+  - Trust administration notice (`Prob. Code § 16061.7`): `60 days`
+- [ ] **Pre-HTML engineering alignment note (for dev phase, not edited in this branch):**
+  - When converting these 6 drafts into `public/*.html`, align `vite.config.js` (`GLOBAL_TOKENS`, `rollupOptions.input`, `LLMS_PAGE_ORDER`) and `tests/e2e/site-facts-consistency.spec.js` so the updated remote-first consult policy (`phone, Zoom, or Microsoft Teams` and removal of excluded legacy practice terms and legacy phrasing) is consistent across all pages and E2E checks.
+  - Replace hardcoded Calendly URLs and fee figures in HTML with `{{BOOKING_URL}}`, `{{TRUST_PACKAGE_PRICE}}`, `{{CONSULT_MINUTES}}`, `{{REPLY_TIME}}`, etc., per `CLAUDE.md`.
