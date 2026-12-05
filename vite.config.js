@@ -150,7 +150,8 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Fees (as stated on the site; a written fee outline is provided before work begins):
   - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} for an individual and ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for a couple (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
   - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}; Trust Restatement: upon consultation; fees vary depending on the scope and complexity of the legal services required
-  - Probate Administration and Trust Administration: consultation required
+  - Probate Administration: fees set by statute (California Probate Code sections 10800 and 10810: 4% of the first $100,000, 3% of the next $100,000, 2% of the next $800,000, 1% of the next $9,000,000, 0.5% of the next $15,000,000, for the attorney and the executor each, on the gross estate value)
+  - Trust Administration: consultation required
 `;
 
 // Curated reading order for the primary pages; anything else indexed

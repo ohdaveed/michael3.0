@@ -36,9 +36,9 @@ test.describe("Services", () => {
   }) => {
     await page.goto("/services.html");
     const chooser = page.locator("#which-service");
-    await expect(
-      chooser.locator('a[href="#probate-administration"]'),
-    ).toHaveCount(1);
+    // Probate links to its statutory fee breakdown, which sits in the same
+    // "After a Death" section as the #probate-administration card.
+    await expect(chooser.locator('a[href="#probate-fees"]')).toHaveCount(1);
     await expect(
       chooser.locator('a[href="#trust-administration"]'),
     ).toHaveCount(1);
