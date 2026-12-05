@@ -35,6 +35,15 @@
   font-weight: 300;
   margin-bottom: 4rem;
 }
+/* One line of links to the per-practice guide pages, under the cards. */
+.practice-guides {
+  margin-top: 2rem;
+  color: var(--white-a70);
+  line-height: 1.75;
+}
+.practice-guides a {
+  color: var(--gold-light);
+}
 .practices-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
