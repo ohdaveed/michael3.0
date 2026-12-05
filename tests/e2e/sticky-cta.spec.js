@@ -175,7 +175,7 @@ test.describe("Sticky consultation CTA", () => {
       // dock, then keep scrolling up into the fold: only the fold rule can
       // hide it there.
       await page.goto("/services.html");
-      await scrollToSection(page, "#elder-law");
+      await scrollToSection(page, "#practices");
       await scrollByY(page, -50);
       await expect(stickyCta).toHaveClass(/visible/);
       await scrollByY(page, 100 - (await page.evaluate(() => window.scrollY)));

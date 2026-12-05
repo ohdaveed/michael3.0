@@ -70,6 +70,10 @@ footer {
   color: var(--white-a70);
   font-weight: 300;
 }
+.footer-notice {
+  display: block;
+  margin-top: 0.35rem;
+}
 .footer-legal {
   display: flex;
   gap: 1.5rem;

@@ -69,6 +69,20 @@
       type="font/woff2"
       crossorigin
     />
+    <!-- The hero portrait is the LCP element; preload the same srcset/sizes
+         as its <img> so discovery doesn't wait for the parser to reach it. -->
+    <link
+      rel="preload"
+      as="image"
+      fetchpriority="high"
+      imagesrcset="
+        images/michael-lehr-600.webp   600w,
+        images/michael-lehr-720.webp   720w,
+        images/michael-lehr-900.webp   900w,
+        images/michael-lehr-1200.webp 1200w
+      "
+      imagesizes="(max-width: 768px) min(320px, 100vw - 38px), (max-width: 1100px) 36vw, 420px"
+    />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -76,8 +90,9 @@
     <!--#include:partials/head-analytics.html-->
     <!-- Schema Markup: the firm (LegalService) and Michael (Person).
          schema.org deprecated "Attorney" in favor of LegalService. Offer
-         prices must match the pricing section below; the package price is
-         the TRUST_PACKAGE_PRICE_VALUE token from js/pricing.js. -->
+         prices come from js/pricing.js through the *_PRICE_VALUE tokens,
+         emitted as JSON numbers (see substituteGlobalTokens in
+         vite.config.js). -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -156,7 +171,7 @@
               "itemOffered": { "@type": "Service", "name": "Will" },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 750,
+                "minPrice": "{{WILL_ONLY_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -168,7 +183,7 @@
               },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 350,
+                "minPrice": "{{POA_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -180,7 +195,7 @@
               },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 250,
+                "minPrice": "{{AHCD_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -189,7 +204,7 @@
               "itemOffered": { "@type": "Service", "name": "Trust Amendment" },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 500,
+                "minPrice": "{{TRUST_AMENDMENT_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -265,11 +280,11 @@
     <!-- NAVIGATION -->
     <!--#include:partials/nav.html?NAV_CLASS_ATTR=-->
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <!-- HERO -->
       <section class="hero">
         <div class="container hero-grid">
-          <header class="hero-content">
+          <div class="hero-content">
             <h1>
               San Francisco Estate Planning,
               <em>Without the Stress</em>
@@ -296,7 +311,7 @@
               Or call Michael at
               <a href="tel:+14158001795">(415) 800-1795</a>
             </p>
-          </header>
+          </div>
           <figure class="hero-portrait">
             <div class="hero-portrait-frame">
               <img
@@ -311,7 +326,6 @@
                 width="1200"
                 height="1600"
                 fetchpriority="high"
-                decoding="async"
                 alt="Michael Lehr, Attorney at Law"
                 class="hero-photo"
               />
@@ -473,7 +487,7 @@
                   >Estimated gross estate value</label
                 >
                 <div class="calc-input-wrapper">
-                  <span class="calc-prefix">$</span>
+                  <span class="calc-prefix" aria-hidden="true">$</span>
                   <input
                     type="number"
                     id="estateValueInput"
@@ -513,16 +527,29 @@
                 <span>$50K</span><span>$5M</span>
               </div>
             </div>
+            <p
+              class="sr-only"
+              id="calcStatus"
+              role="status"
+              aria-live="polite"
+            ></p>
             <div
               class="calc-output"
               id="calcOutput"
               hidden
               role="region"
-              aria-live="polite"
+              aria-label="Probate cost estimate"
             >
               <div class="calc-result-row">
                 <span class="calc-label"
-                  >Estimated minimum probate fees (attorney + executor)</span
+                  >Each role: attorney (§ 10810) and executor (§ 10800)</span
+                >
+                <span class="calc-cost" id="calcPerRoleCost">—</span>
+              </div>
+              <div class="calc-result-row">
+                <span class="calc-label"
+                  >Statutory ordinary probate fees, combined (attorney +
+                  executor)</span
                 >
                 <span class="calc-cost" id="calcProbateCost">—</span>
               </div>
@@ -542,13 +569,16 @@
                   >—</span
                 >
               </div>
+              <p class="calc-disclaimer" id="calcNote" hidden></p>
               <p class="calc-disclaimer">
-                Based on California Probate Code §§10800 and 10810 statutory
-                minimum rates (executor and attorney). Actual costs including
-                court fees, appraisals, and months of delay can be significantly
-                higher. A properly funded Living Trust can avoid probate for
-                many assets, but every estate is different. These figures are
-                estimates only and do not constitute legal advice.
+                Based on the statutory ordinary probate fees in California
+                Probate Code §§ 10800 (executor) and 10810 (attorney), each
+                calculated on the gross estate value. Court filing fees,
+                appraisal costs, extraordinary fees, and months of delay are
+                separate and can add significantly. A properly funded Living
+                Trust can avoid probate for many assets, but every estate is
+                different. These figures are estimates only and do not
+                constitute legal advice.
               </p>
               <a
                 href="#book"
@@ -811,15 +841,15 @@
               Three Cases, in Numbers
             </h2>
             <p class="results-highlights-intro animate delay-2">
-              Anonymized, illustrative case studies: what each family's plan
-              saved or settled.
+              Composite examples, not specific clients: what a funded plan can
+              save or settle.
             </p>
           </div>
           <div class="results-grid">
             <article class="result-card animate delay-1">
               <div class="result-stat">$62,000</div>
               <div class="result-stat-label">
-                estimated minimum probate fees avoided
+                statutory ordinary probate fees avoided (attorney + executor)
               </div>
               <p>
                 A San Francisco couple with a $1.8M home plus retirement
@@ -862,6 +892,11 @@
           </div>
           <p class="results-swipe-hint" aria-hidden="true">
             Swipe to see all three cases →
+          </p>
+          <p class="results-highlights-note">
+            <strong>Important note:</strong> These are composite examples drawn
+            from common situations, not the stories of specific clients. Prior
+            results do not guarantee a similar outcome.
           </p>
           <div class="results-highlights-cta animate delay-4">
             <a href="results.html" class="btn-secondary"
@@ -937,15 +972,15 @@
           </h2>
           <div class="parent-note-body animate delay-1">
             <p>
-              Adult children often start this conversation. Michael helps
-              parents put powers of attorney, a health care directive and a
-              funded trust in place, so the family can step in if needed without
-              going to court. You can send a message on your parent's behalf to
-              set up a first meeting.
+              Adult children often start this conversation. Michael helps aging
+              parents set up a funded living trust, a power of attorney and an
+              advance health care directive, so the family can step in if needed
+              without going to court. You can send a message on your parent's
+              behalf to set up a first meeting.
             </p>
             <div class="parent-note-links">
-              <a href="services.html#elder-law" class="btn-text"
-                >Planning for later life →</a
+              <a href="services.html#documents" class="btn-text"
+                >See the core documents →</a
               >
               <a href="contact.html#message" class="btn-text"
                 >Send a message →</a
@@ -961,7 +996,6 @@
         id="book"
         tabindex="-1"
         data-hides-sticky-cta
-        data-focus-on-jump
         aria-labelledby="bookHeading"
       >
         <div class="container">
@@ -992,6 +1026,11 @@
                 rel="noopener"
                 >Open it in a new tab</a
               >
+            </p>
+            <p class="no-relationship-note">
+              Booking a consultation doesn't create an attorney-client
+              relationship. Please don't share confidential details until
+              Michael has agreed to represent you.
             </p>
             <div class="booking-card">
               <!-- Sits behind the frame: a loaded calendar covers it, but when

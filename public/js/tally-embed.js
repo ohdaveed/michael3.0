@@ -29,6 +29,31 @@ if (embeds.length > 0) {
     });
   }
 
+  // An iframe never matches :focus-visible, and focus moving into a
+  // cross-origin frame fires no focus event on the iframe element, only blur
+  // on this window. Same approach as booking-frame.js: Tab into the frame
+  // rings it, a click into it does not.
+  let viaKeyboard = false;
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Tab") viaKeyboard = true;
+    },
+    true,
+  );
+  document.addEventListener("pointerdown", () => (viaKeyboard = false), true);
+  window.addEventListener("blur", () => {
+    embeds.forEach((iframe) => {
+      iframe.classList.toggle(
+        "is-keyboard-focus",
+        document.activeElement === iframe && viaKeyboard,
+      );
+    });
+  });
+  window.addEventListener("focus", () => {
+    embeds.forEach((iframe) => iframe.classList.remove("is-keyboard-focus"));
+  });
+
   const WIDGET_SRC = "https://tally.so/widgets/embed.js";
 
   const loadEmbeds = () => {

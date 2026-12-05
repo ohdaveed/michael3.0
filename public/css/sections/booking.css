@@ -57,6 +57,13 @@
   max-width: none;
   font-size: 0.95rem;
 }
+.cta-banner p.no-relationship-note {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto 1.75rem;
+  font-size: 0.85rem;
+  color: var(--white-a70);
+}
 .booking-links a {
   color: var(--gold-light);
   text-decoration: underline;

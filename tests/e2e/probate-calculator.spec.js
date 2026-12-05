@@ -10,13 +10,11 @@ test.describe("Probate cost calculator", () => {
     await page.locator("#calcGoBtn").click();
 
     await expect(page.locator("#calcOutput")).toBeVisible();
-    await expect(page.locator("#calcProbateCost")).toHaveText(
-      "$38,000 minimum",
-    );
+    await expect(page.locator("#calcProbateCost")).toHaveText("$38,000");
     await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
     // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
-      "Book a Complimentary Consultation (opens in a new tab) →",
+      "Book a Complimentary Consultation →",
     );
   });
 
@@ -27,9 +25,7 @@ test.describe("Probate cost calculator", () => {
     await page.locator("#calcGoBtn").click();
 
     await expect(page.locator(".calc-error")).toBeHidden();
-    await expect(page.locator("#calcProbateCost")).toHaveText(
-      "$38,000 minimum",
-    );
+    await expect(page.locator("#calcProbateCost")).toHaveText("$38,000");
     await expect(page.locator("#estateValueInput")).toHaveValue("800000");
   });
 
@@ -44,6 +40,41 @@ test.describe("Probate cost calculator", () => {
       "Please enter an estate value greater than $0 (e.g. 800000).",
     );
     await expect(page.locator("#calcOutput")).toBeHidden();
+
+    const field = page.locator("#estateValueInput");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAttribute("aria-describedby", /\bcalcError\b/);
+
+    // A valid value clears the error state again.
+    await field.fill("800000");
+    await page.locator("#calcGoBtn").click();
+    await expect(field).not.toHaveAttribute("aria-invalid", /.*/);
+    await expect(field).not.toHaveAttribute("aria-describedby", /calcError/);
+  });
+
+  test("announces one settled summary, not every slider step", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+
+    await expect(page.locator("#calcOutput")).not.toHaveAttribute(
+      "aria-live",
+      /.*/,
+    );
+    await expect(page.locator("#calcOutput")).toHaveAttribute(
+      "aria-label",
+      "Probate cost estimate",
+    );
+    await expect(page.locator(".calc-prefix")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
+    await page.locator("#estateValueInput").fill("800000");
+    await page.locator("#calcGoBtn").click();
+    await expect(page.locator("#calcStatus")).toHaveText(
+      "Estimated statutory probate fees: $38,000. Estimated difference after the package's starting price: $35,505.",
+    );
   });
 
   test("keeps the slider and number input in sync", async ({ page }) => {
@@ -57,6 +88,7 @@ test.describe("Probate cost calculator", () => {
 
     await expect(page.locator("#estateValueInput")).toHaveValue("1000000");
     await expect(page.locator("#calcSliderValue")).toHaveText("$1,000,000");
+    await expect(slider).toHaveAttribute("aria-valuetext", "$1,000,000");
   });
 
   test("rejects a value above the field's maximum", async ({ page }) => {
@@ -71,5 +103,61 @@ test.describe("Probate cost calculator", () => {
       "Please enter a value up to $50,000,000. For larger estates, talk with Michael directly.",
     );
     await expect(page.locator("#calcOutput")).toBeHidden();
+  });
+
+  // Cal. Prob. Code §§ 10800/10810: each role is paid on the gross estate.
+  const CHECKPOINTS = [
+    ["250000", "$8,000", "$16,000"],
+    ["500000", "$13,000", "$26,000"],
+    ["800000", "$19,000", "$38,000"],
+    ["1000000", "$23,000", "$46,000"],
+    ["1800000", "$31,000", "$62,000"],
+    ["5000000", "$63,000", "$126,000"],
+  ];
+  for (const [value, perRole, combined] of CHECKPOINTS) {
+    test(`$${value} shows ${perRole} per role and ${combined} combined`, async ({
+      page,
+    }) => {
+      await page.goto("/index.html");
+      await page.locator("#estateValueInput").fill(value);
+      await page.locator("#calcGoBtn").click();
+      await expect(page.locator("#calcPerRoleCost")).toHaveText(
+        `${perRole} each`,
+      );
+      await expect(page.locator("#calcProbateCost")).toHaveText(combined);
+      await expect(page.locator("#calcNote")).toBeHidden();
+    });
+  }
+
+  test("notes the small-estate affidavit at or below $208,850", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator("#estateValueInput").fill("208850");
+    await page.locator("#calcGoBtn").click();
+    await expect(page.locator("#calcNote")).toBeVisible();
+    await expect(page.locator("#calcNote")).toContainText(
+      "small-estate affidavit",
+    );
+
+    // The slider reaches down to $50,000, so the note follows it too.
+    await page.locator("#estateValueSlider").evaluate((el) => {
+      el.value = "300000";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await expect(page.locator("#calcNote")).toBeHidden();
+  });
+
+  test("above $25M, uses the schedule up to $25M and says the court sets the rest", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator("#estateValueInput").fill("30000000");
+    await page.locator("#calcGoBtn").click();
+    await expect(page.locator("#calcPerRoleCost")).toHaveText("$188,000 each");
+    await expect(page.locator("#calcProbateCost")).toHaveText("$376,000");
+    await expect(page.locator("#calcNote")).toContainText(
+      "the court sets a reasonable fee",
+    );
   });
 });

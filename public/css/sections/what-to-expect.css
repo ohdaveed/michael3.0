@@ -45,3 +45,6 @@
   margin-bottom: 0;
   font-size: 0.95rem;
 }
+.wte-body .btn-primary + .no-relationship-note {
+  margin-top: 1rem;
+}

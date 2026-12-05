@@ -102,7 +102,7 @@
     <!-- NAVIGATION -->
     <!--#include:partials/nav.html?NAV_CLASS_ATTR=%20class%3D%22scrolled%22-->
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <!-- PAGE HEADER -->
       <section class="page-hero">
         <div class="container">
@@ -136,7 +136,6 @@
             <a href="#documents">Core Documents</a>
             <a href="#funding-checklist">Trust Funding</a>
             <a href="#coordination">Complex Assets</a>
-            <a href="#elder-law">Later-Life Planning</a>
           </div>
         </div>
       </nav>
@@ -248,6 +247,26 @@
                   <span class="service-fee-price">Consultation required</span>
                   <a href="#trust-administration" class="service-fee-link"
                     >See trustee help →</a
+                  >
+                </div>
+              </div>
+
+              <div class="service-fee-row" id="hospital-travel">
+                <div>
+                  <div class="service-fee-title">
+                    Hospital &amp; Bedside Travel (Ill or Hospitalized Clients)
+                  </div>
+                  <p class="service-fee-desc">
+                    {{TRAVEL_FEE}} flat travel fee within 10 miles of San
+                    Francisco. Consultations begin by phone; once a fee
+                    agreement is signed and the travel fee is paid, Michael
+                    travels to the client's location.
+                  </p>
+                </div>
+                <div class="service-fee-meta">
+                  <span class="service-fee-price">{{TRAVEL_FEE}} flat</span>
+                  <a href="tel:+14158001795" class="service-fee-link"
+                    >Call (415) 800-1795 →</a
                   >
                 </div>
               </div>
@@ -535,75 +554,20 @@
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- LATER-LIFE PLANNING (id kept as elder-law for existing links) -->
-      <section
-        class="documents documents--cream"
-        id="elder-law"
-        aria-labelledby="elder-law-heading"
-      >
-        <div class="container">
-          <div class="documents-header">
-            <div class="section-label animate">Planning for Later Life</div>
-            <h2 class="section-title animate delay-1" id="elder-law-heading">
-              Incapacity and <em>Later-Life Planning</em>
-            </h2>
-            <p class="documents-intro animate delay-2">
-              An estate plan also covers the years before it is needed: if
-              illness or age means you can no longer manage your own affairs,
-              the right documents let the people you chose act for you, without
-              going to court.
-            </p>
-          </div>
-
-          <div class="documents-grid">
-            <div class="doc-card animate delay-1">
-              <div class="doc-card-number">Money</div>
-              <h3>Durable Power of Attorney</h3>
-              <p>
-                Names who can pay your bills, deal with your bank, and handle
-                your finances if you cannot, following your written directions.
-              </p>
-            </div>
-
-            <div class="doc-card animate delay-2">
-              <div class="doc-card-number">Health</div>
-              <h3>Advance Health Care Directive</h3>
-              <p>
-                Names who makes medical decisions for you and records the care
-                you want, with HIPAA releases so they can speak with your
-                doctors.
-              </p>
-            </div>
-
-            <div class="doc-card animate delay-1">
-              <div class="doc-card-number">Trust</div>
-              <h3>Successor Trustee</h3>
-              <p>
-                In a funded trust, the successor trustee you named can manage
-                the trust's assets if you become unable to, without a court
-                conservatorship.
-              </p>
-            </div>
-          </div>
-
-          <p class="later-life-scope animate delay-2">
-            Michael's practice does not include
-            <span class="nowrap">Medi-Cal</span> eligibility planning or elder
-            abuse cases.
-          </p>
 
           <div class="doc-callout animate delay-2">
             <div class="doc-callout-text">
               <h3>Planning with a <em>parent?</em></h3>
               <p>
-                Adult children often start this conversation. You can send a
-                message on your parent's behalf to set up a first meeting.
+                Adult children often start this conversation. Michael can help
+                your parent set up a living trust, a power of attorney and an
+                advance health care directive. You can send a message on their
+                behalf to set up a first meeting.
               </p>
             </div>
-            <a href="contact.html?service=ELDER_LAW#message" class="btn-primary"
+            <a
+              href="contact.html?service=TRUST_PACKAGE#message"
+              class="btn-primary"
               >Ask About Planning for a Parent →</a
             >
           </div>

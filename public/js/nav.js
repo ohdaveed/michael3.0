@@ -7,10 +7,6 @@ const main = document.querySelector("main");
 const footer = document.querySelector("footer");
 const mobileToggle = document.querySelector(".mobile-toggle");
 
-if (nav) {
-  nav.setAttribute("aria-label", "Primary");
-}
-
 function normalizePathname(pathname) {
   const last = pathname.split("/").filter(Boolean).pop();
   return last || "index.html";

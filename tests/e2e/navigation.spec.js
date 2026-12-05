@@ -187,3 +187,31 @@ test.describe("Header navigation fits without horizontal overflow", () => {
     });
   }
 });
+
+// smooth-scroll.js cancels the browser's own jump, so it has to move focus
+// itself or a keyboard user stays on the skip link (#148 A11Y-01).
+test.describe("Skip link", () => {
+  for (const path of ["/index.html", "/faq.html", "/privacy-policy.html"]) {
+    test(`moves keyboard focus into main on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".skip-link")).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#main")).toBeFocused();
+
+      await page.keyboard.press("Tab");
+      const insideMain = await page.evaluate(() =>
+        document.getElementById("main").contains(document.activeElement),
+      );
+      expect(insideMain).toBe(true);
+    });
+  }
+});
+
+test("the site nav sits in a header banner landmark", async ({ page }) => {
+  await page.goto("/index.html");
+  await expect(page.getByRole("banner")).toHaveCount(1);
+  await expect(
+    page.getByRole("banner").getByRole("navigation", { name: "Primary" }),
+  ).toHaveCount(1);
+});

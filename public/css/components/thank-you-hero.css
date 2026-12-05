@@ -34,6 +34,11 @@
   line-height: 1.7;
   color: var(--white-a65);
 }
+.thank-you-hero .no-relationship-note {
+  max-width: 640px;
+  margin: 2rem auto 0;
+  color: var(--white-a70);
+}
 .thank-you-actions {
   display: flex;
   gap: 1rem;

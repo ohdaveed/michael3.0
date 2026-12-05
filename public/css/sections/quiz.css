@@ -110,7 +110,8 @@
 }
 .quiz-option-btn[data-answer="no"],
 .quiz-option-btn[data-answer="na"] {
-  border-color: rgba(255, 255, 255, 0.15);
+  /* 0.4 keeps the boundary at 3.4:1 against the option surface (WCAG 1.4.11). */
+  border-color: rgba(255, 255, 255, 0.4);
   color: var(--white-a50);
 }
 .quiz-result-view {
