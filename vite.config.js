@@ -17,6 +17,7 @@ import {
   POA_PRICE_DISPLAY,
   AHCD_PRICE_DISPLAY,
   TRUST_AMENDMENT_PRICE_DISPLAY,
+  TRAVEL_FEE_DISPLAY,
 } from "./public/js/pricing.js";
 import { REPLY_TIME } from "./public/js/reply-time.js";
 import { CONSULT_MINUTES, MEETING_OPTIONS } from "./public/js/consultation.js";
@@ -47,6 +48,7 @@ const GLOBAL_TOKENS = {
   POA_PRICE: POA_PRICE_DISPLAY,
   AHCD_PRICE: AHCD_PRICE_DISPLAY,
   TRUST_AMENDMENT_PRICE: TRUST_AMENDMENT_PRICE_DISPLAY,
+  TRAVEL_FEE: TRAVEL_FEE_DISPLAY,
 };
 
 function substituteGlobalTokens(html) {
@@ -152,6 +154,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
   - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}; Trust Restatement: upon consultation; fees vary depending on the scope and complexity of the legal services required
   - Probate Administration: fees set by statute (California Probate Code sections 10800 and 10810: 4% of the first $100,000, 3% of the next $100,000, 2% of the next $800,000, 1% of the next $9,000,000, 0.5% of the next $15,000,000, for the attorney and the executor each, on the gross estate value)
   - Trust Administration: consultation required
+  - Hospital and bedside travel for ill or hospitalized clients within 10 miles of San Francisco: ${TRAVEL_FEE_DISPLAY} flat fee, once a fee agreement is signed; the consultation itself starts by phone
 `;
 
 // Curated reading order for the primary pages; anything else indexed

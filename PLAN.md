@@ -1,110 +1,33 @@
-# PLAN — UI must-fix items (#68, #67)
+# PLAN: site consistency and probate math (2026-12-04)
 
-Branch: `fix/ui-must-fix`. Source: the `audit(ui): 2026-12-02` issue (#68) "Must fix" section, plus the invisible button from #67.
+Branch `fix/site-consistency-and-probate-math`, stacked on PR #143
+(`copy/michael-answers-dec-04`, same pages). Do not push to or merge into
+`main`. Legal trio (`privacy-policy`, `disclaimer`, `attorney-advertising`)
+is read-only: report hits, don't edit.
 
-- [x] **Hero fade:** "Send a message" and "See probate savings examples" are legible over a dark background at 375×812, 390×844, 1366×768 and 1440×900 (`public/css/components/hero.css`).
-- [x] **Horizontal scroll:** the home page `scrollWidth` equals the viewport at 375px; the pricing rows wrap instead of overflowing (`public/css/responsive/general.css`, `public/css/sections/pricing.css`, `public/css/sections/about.css`).
-- [x] **Dark-on-dark buttons:** "View All Case Studies" (and any other `.btn-secondary-dark` sitting on a navy band) uses the dark-surface button style and passes 4.5:1.
-- [x] **Sticky CTA overlap:** the floating pill is not shown on `contact.html`/`thank-you.html` and does not cover the quiz result's actions.
-- [x] **Verify:** `npm run check`, `npm run test:e2e` and `npm run build` pass; screenshots at 375/768/1440 show each fix.
+Decisions (user, 2026-12-04): antislop mode **during**; "Planning with a
+parent?" blocks **rewritten** around Living Trust + POA + AHCD (option B);
+services `#elder-law` section **removed**; Case Study 01 **keeps $62k
+combined**, relabelled as statutory ordinary fees (attorney + executor).
 
-## Notes
+- [x] 1. Elder law gone: services `#elder-law` section, subnav link and its
+     CSS removed; footer link is Trust Administration; index and services
+     parent blocks rewritten with no elder-law links; FAQ link repointed;
+     tests updated. `ELDER_LAW` stays in `product-contract.json` (stable
+     cross-system key, reported only).
+- [x] 2. Consultation is remote-only: `MEETING_OPTIONS` reads "phone, Zoom,
+     or Microsoft Teams"; no "in person" for consultations on any page;
+     site-facts spec enforces it.
+- [x] 3. Hospital/bedside travel ($500 flat, within 10 miles of SF) on
+     services, what-to-expect, process, contact, FAQ (+ FAQPage JSON-LD),
+     fee taken from `pricing.js`.
+- [x] 4. Probate: FAQ copy + JSON-LD use the §§ 10800/10810 sentence;
+     "minimum" wording replaced by "statutory ordinary probate fees";
+     calculator shows per-role and combined, notes small-estate threshold
+     (≤ $208,850) and court-set fees above $25M; specs cover the six
+     checkpoints.
+- [x] 5. Verify: `npm run check`, `npm run test:e2e`, `npm run build`,
+     JSON-LD in `dist/` parses, residual-term grep reviewed.
 
-- `npm run test:e2e` reuses whatever is listening on `localhost:5173`. On this machine that was another project's server, so the e2e runs above used a scratchpad Playwright config pointed at a second Vite server for this repo (`127.0.0.1:5199`): 46/46 passed. CI starts its own server and is unaffected.
-- The 320px overflow had the same root cause as 375px (`1fr` grid minimum), in `.about-grid`, so it was fixed in the same commit.
-- Not touched: the "Should fix" and "Nice to have" items in #68.
-
----
-
-# PLAN — UI should-fix items (#68)
-
-Branch: `fix/ui-should-fix`, stacked on `fix/ui-must-fix` (PR #69) because both touch `responsive/general.css` and `index.html`.
-
-- [x] **Inner H1 weight:** `.page-hero h1` (and any other inner-page H1) computes to `font-weight: 400`, per DESIGN.md "Inner Page H1".
-- [x] **Nav underlines:** `.nav-tel` and `.nav-cta` show no text underline at 1440px.
-- [x] **Mobile drawer actions:** at ≤768px the open drawer offers "Book a Free Consultation" and the phone number; neither is duplicated at 769–1024px, where the bar already shows them. analytics still reports `link_location: "nav"`.
-- [x] **Trust bar:** the four items never wrap 3 + 1 at 1024–1920px, and no divider dangles at a row end.
-- [x] **FAQ "Still have questions?" card:** its copy and its button describe the same action; gold fill is used only if that action is booking.
-- [x] **Stacked CTAs:** an inner page's closing blocks no longer repeat the same actions; each block has one job.
-- [x] **`.btn-booking`:** uppercase like the other CTAs, and on one line at 375px.
-- [x] **Verify:** `npm run check`, full e2e and `npm run build` pass; screenshots at 375/768/1440 show each fix.
-
----
-
-# PLAN — UI nice-to-have items + reply time (#68)
-
-Branch: `fix/ui-nice-to-have`.
-
-- [x] **Reply time:** every visitor-facing "one business day" (contact, faq, index, process, thank-you, what-to-expect) and the lead acknowledgment email's "within 24 hours" (`webhook-server/lib/lead-ack.js`) now say "two business days". The Tally form text lives in Tally and is changed there, not here.
-- [x] **Mobile section rhythm:** at ≤480px, section padding is reduced, and gaps between "Why work with Michael" items stay under ~120px at 375px.
-- [x] **Case study 02 figure:** the big stat is a figure the Results page already states (three adult children), not the word "Clear", on home and on Results.
-- [x] **FAQ search placeholder:** fully visible at 375px.
-- [x] **Footer links:** each link's hit area is at least 44px tall on touch-width screens.
-- [x] **Verify:** `npm run check`, full e2e, webhook-server tests and `npm run build` pass; screenshots at 375/1440.
-
----
-
-# PLAN — Update site pricing to Michael's audit comments
-
-Source: Michael's email "Website Audit Report - Comments Michael - FINAL" (pricing section)
-and "Summary of Comments - Website Audit Report" (2026-04-19).
-Branch (when executed): `fix/pricing-copy`, in its own worktree off `origin/main`
-(`git worktree add ../wt-pricing -b fix/pricing-copy origin/main`) — the main worktree has
-another session's uncommitted change in `public/css/components/thank-you-hero.css`.
-
-## Tonight (2026-12-02) — no decisions needed
-
-- [x] Draft the four-question email to Michael (Gmail draft, not sent — David sends it).
-- [x] Worktree `../wt-pricing` on `fix/pricing-copy`; this plan committed.
-- [x] Package price has one source: `public/js/pricing.js` exports it; HTML uses `{{TRUST_PACKAGE_PRICE}}`
-      (substituted by `vite.config.js` like `{{BOOKING_URL}}`); `probate-calculator.js` imports it.
-      Rendered pages are unchanged ($2,495).
-- [x] E2E test asserts the card, calculator, contact, services and FAQ (visible + JSON-LD) all show the same price.
-- [x] Pricing note says estate planning is flat-fee; probate and trust administration are quoted after a consultation.
-- [ ] `npm run check && npm run test:e2e && npm run build` green; PR open; CI green. Merge waits for David.
-
-## Phase 0 — Decisions for Michael (blocking; one email)
-
-- [ ] **D1 Package price:** keep `$2,495` (his own figure, already live) or move to the draft's
-      Individual `$2,950` / Couple `$3,950`? Tiers mean a second pricing card, not a number swap.
-- [ ] **D2 Individual documents:** he wrote "$495–$795"; site lists Will `$750+`, POA `$350+`,
-      AHCD `$250+`, Trust Amendment `$500+`. Need a figure per line, and whether Trust Amendment stays.
-- [ ] **D3 Probate:** he wrote `$3,500+` but also says probate can't be flat-quoted (statutory fees).
-      Keep "Consultation Required" + a short statutory-fee explainer, or show `$3,500+`?
-- [ ] **D4 Rename** "Complete Living Trust Package" → "Comprehensive Estate Planning Package":
-      site copy only, or also the Tally dropdown and SharePoint choice? (Site-only leaves the
-      embedded Tally form on `contact.html` showing the old name.)
-- [ ] **D5 Positioning line:** "Estate Planning, Probate, and Trust Administration" — confirm wording
-      and that estate planning is the only flat-fee service.
-
-## Phase 1 — Copy edits (after Phase 0)
-
-- [ ] Read `.claude/skills/lehr-law-copy-qa/SKILL.md` before writing any copy.
-- [ ] `public/index.html` pricing section: package card (≈L511–514), individual list (≈L625–648),
-      pricing note (≈L650) stating estate planning is flat-fee and probate/trust admin are scoped.
-- [ ] `public/index.html` calculator label/figure (≈L728–730) and `public/js/probate-calculator.js:56`
-      (`trustPackage = 2495`) — same number as the card.
-- [ ] `public/contact.html:122`, `public/services.html:115` — price and package name.
-- [ ] `public/faq.html:276` **and** its JSON-LD at `:47` — edit together; schema text must match visible text.
-- [ ] If D3 = explainer: statutory fee example uses the calculator's math (Probate Code §10810:
-      $1M estate → $23,000 to attorney and $23,000 to personal representative), not the email's "$25,000".
-- [ ] Do NOT add the audit's "$15K–$50K / 12–18 months" probate claim (auditor's, unsourced).
-- [ ] Do NOT touch `public/disclaimer.html:206` without Michael's sign-off (lawyer-approval page).
-- [ ] Check each edited page's `<meta name="description">` / `og:description` for stale price/name.
-
-## Phase 2 — Product contract (only if D4 = rename everywhere)
-
-- [ ] Change the `TRUST_PACKAGE` label (code unchanged) in `public/js/product-contract.json` and
-      `webhook-server/product-contract.json`; bump `contract_version`; `cmp` the two files.
-- [ ] Update `docs/client-pipeline.md` §3 (L123).
-- [ ] Update `webhook-server/lib/product-contract.test.js` and `webhook-server/server.test.js` fixtures.
-- [ ] Manual, timed with deploy: rename the Tally option (form `ob17lb`) and the SharePoint choice.
-
-## Phase 3 — Verify & ship
-
-- [ ] `npm run check && npm run test:e2e && npm run build` (e2e via the second-port Playwright config
-      noted in the previous PLAN.md if :5173 is occupied).
-- [ ] If Phase 2 ran: `cd webhook-server && npm test`.
-- [ ] `grep -r` `dist/` for the old price(s) and old label → no hits.
-- [ ] Playwright screenshots of the pricing section at 375 / 768 / 1440; clean console.
-- [ ] PR → CI green → **ask before merge** (merge to `main` deploys to Bluehost) → verify live.
+Flagged, not changed: `process.html` Step 4 signing location "Michael's
+office or your home" vs the new travel policy.
