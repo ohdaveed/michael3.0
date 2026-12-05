@@ -1,5 +1,6 @@
 // === ESTATE READINESS QUIZ ===
 import { BOOKING_URL } from "./booking-url.js";
+import { sendEvent } from "./analytics.js";
 
 (function () {
   const startView = document.getElementById("quizStartView");
@@ -230,6 +231,13 @@ import { BOOKING_URL } from "./booking-url.js";
     // The answer buttons that held focus are gone; move it to the result so
     // keyboard and screen-reader users land on what changed.
     resultView.querySelector(".quiz-result-message").focus();
+
+    // Counts only: which questions a visitor answered "No" to describes
+    // their estate, so it never leaves the page.
+    sendEvent("quiz_complete", {
+      gap_count: gaps.length,
+      question_count: askable().length,
+    });
   }
 
   function resetQuiz() {
@@ -246,5 +254,6 @@ import { BOOKING_URL } from "./booking-url.js";
     questionsView.hidden = false;
     path = [questions[0]];
     showQuestion(questions[0]);
+    sendEvent("quiz_start");
   });
 })();
