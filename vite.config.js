@@ -133,7 +133,7 @@ function htaccessPlugin() {
 // warning describes for other generated artifacts.
 const LLMS_INTRO = `# Michael Lehr, Attorney at Law
 
-> Estate planning law practice in San Francisco's Financial District: Living Trusts, Wills, Powers of Attorney, Advance Health Care Directives, Probate Administration, Trust Administration and incapacity planning for individuals and families. Free initial consultations.
+> Estate planning law practice in San Francisco's Financial District: Living Trusts, Wills, Powers of Attorney, Advance Health Care Directives, Probate Administration, Trust Administration and incapacity planning for individuals and families. Complimentary initial consultations.
 
 Michael Lehr is a California attorney (State Bar of California #235888; J.D., New College of California School of Law; 20+ years' experience). Clients work with Michael directly, not a rotating associate. This is attorney advertising; site content is general information, not legal advice, and reading it does not create an attorney-client relationship.
 
@@ -142,7 +142,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Office: One Sansome Street, Suite 1400, San Francisco, CA 94104
 - Phone: +1-415-800-1795
 - Email: michael@lehr-law.com (usually replies within two business days)
-- Book a free consultation: ${BOOKING_URL}
+- Book a complimentary consultation: ${BOOKING_URL}
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: by ${MEETING_OPTIONS}; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a written fee outline is provided before work begins):

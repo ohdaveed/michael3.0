@@ -590,8 +590,10 @@ flow-owner accounts.
    removed, Trust Funding added, Azure Static Web Apps workflow) diverge
    from this production repo. Align or archive it so there is one source
    of truth.
-2. **[D2]** "Free" vs "Complimentary" consultation wording (site currently
-   says Free).
+2. **[D2]** "Free" vs "Complimentary" consultation wording. **Decided
+   (Michael, 2026-04-18 "Website Feedback & More"):** "Complimentary", with
+   "Free" used at most once. The site keeps it only on the homepage hero
+   button; `tests/e2e/consultation-wording.spec.js` enforces this.
 3. **[D3]** Final product inventory; is Trust Funding a selectable product
    or a supporting service?
 4. **[D4]** Does Elder Law remain a selectable option? (Currently kept.)
