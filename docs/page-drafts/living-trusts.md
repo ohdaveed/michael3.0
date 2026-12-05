@@ -93,9 +93,9 @@ Even when a primary residence is valued at $750,000 or less, heirs must wait 40 
 
 ## Schedule a Consultation or Send a Message
 
-Start with a free 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael meets with clients Tuesday through Sunday from 10 AM to 7 PM.
+Start with a complimentary 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael meets with clients Tuesday through Sunday from 10 AM to 7 PM.
 
-- [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
+- [Book a Complimentary 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)
 - Call [(415) 800-1795](tel:+14158001795) or email [michael@lehr-law.com](mailto:michael@lehr-law.com)
 

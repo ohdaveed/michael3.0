@@ -23,7 +23,7 @@ internal_links_to:
 
 Settling a family member's estate comes with legal deadlines. When someone dies owning assets in their sole name, with no funded living trust, surviving joint owner, or named beneficiary, California law often requires a probate court case before banks, title companies, or buyers can transfer title.
 
-Michael Lehr, Attorney at Law (State Bar of California #235888), guides executors, administrators, and families through California probate filings, court notices, asset appraisals, and final distribution. A free 45-minute consultation by phone, Zoom, or Microsoft Teams can clarify whether full probate is required or whether a simpler California transfer procedure applies.
+Michael Lehr, Attorney at Law (State Bar of California #235888), guides executors, administrators, and families through California probate filings, court notices, asset appraisals, and final distribution. A complimentary 45-minute consultation by phone, Zoom, or Microsoft Teams can clarify whether full probate is required or whether a simpler California transfer procedure applies.
 
 ## When Full Probate Is Required vs. Streamlined Alternatives
 
@@ -99,9 +99,9 @@ There is no single overnight filing deadline, though securing vacant property, m
 
 ## Schedule a Consultation or Send a Message
 
-If a loved one has died and you need help with California probate or streamlined alternatives, schedule a free 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael is available Tuesday through Sunday from 10 AM to 7 PM.
+If a loved one has died and you need help with California probate or streamlined alternatives, schedule a complimentary 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael is available Tuesday through Sunday from 10 AM to 7 PM.
 
-- [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
+- [Book a Complimentary 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)
 - Call [(415) 800-1795](tel:+14158001795) or email [michael@lehr-law.com](mailto:michael@lehr-law.com)
 

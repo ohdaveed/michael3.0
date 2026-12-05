@@ -1,7 +1,7 @@
 ---
 planned_url: estate-planning.html
 seo_title: "San Francisco Estate Planning Attorney | Michael Lehr"
-meta_description: "Flat-fee California estate planning in San Francisco with Michael Lehr. Living trusts from $2,495, wills, and powers of attorney. Free 45-minute consult."
+meta_description: "Flat-fee estate planning in San Francisco with Michael Lehr. Living trusts from $2,495, wills, and powers of attorney. Complimentary 45-minute consult."
 primary_keyword: "San Francisco estate planning attorney"
 secondary_keywords:
   - "California estate planning"
@@ -24,7 +24,7 @@ internal_links_to:
 
 An estate plan sets written rules for who manages your finances and medical care if you become incapacitated, and who receives your property after your death. Without signed documents under California law, state statutes decide who has authority, and relatives may need court orders to access accounts or transfer real estate.
 
-Michael Lehr, Attorney at Law (State Bar of California #235888), works directly with San Francisco and Bay Area clients to draft, sign, and fund estate plans for a flat fee. From his office at One Sansome Street, Suite 1400 in San Francisco, Michael represents clients remotely across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
+Michael Lehr, Attorney at Law (State Bar of California #235888), works directly with San Francisco and Bay Area clients to draft, sign, and fund estate plans for a flat fee. From his office at One Sansome Street, Suite 1400 in San Francisco, Michael represents clients by phone and video across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
 
 ## Who Needs a California Estate Plan
 
@@ -58,7 +58,7 @@ An Advance Health Care Directive names primary and backup health care agents and
 
 ### HIPAA Authorization
 
-Federal privacy laws bar doctors from sharing medical updates with family. A HIPAA authorization lets named people receive updates and coordinate with your health care agent.
+Federal privacy rules (HIPAA) can stop doctors from sharing medical updates with family. A HIPAA authorization lets named people receive updates and coordinate with your health care agent.
 
 ## Why Incapacity Planning Matters During Life
 
@@ -77,7 +77,7 @@ Additional real estate deeds, business assignments, or custom trust provisions m
 
 Signing documents is step one. As shown on the [process page](process.html), Michael handles your consultation, questionnaire review, drafting, execution guidance, and trust funding. Recording your home deed and retitling accounts is what places assets under trust control. You can preview the [trust funding checklist](services.html#funding-checklist) and read [what to expect](what-to-expect.html) before your first call.
 
-Most planning happens remotely across all six counties, as explained on our [Bay Area virtual planning page](bay-area-virtual.html). For ill or hospitalized clients within 10 miles of San Francisco, once a phone consultation is completed and a fee agreement is signed, Michael charges a $500 flat travel fee to visit the client's location. Call [(415) 800-1795](tel:+14158001795) for urgent medical situations.
+Most planning happens by phone or video across all six counties, as explained on our [Bay Area virtual planning page](bay-area-virtual.html). For ill or hospitalized clients within 10 miles of San Francisco, once a phone consultation is completed and a fee agreement is signed, Michael charges a $500 flat travel fee to visit the client's location. Call [(415) 800-1795](tel:+14158001795) for urgent medical situations.
 
 ## Frequently Asked Questions
 
@@ -85,7 +85,7 @@ Most planning happens remotely across all six counties, as explained on our [Bay
 
 If you own California real estate or non-retirement assets above California small-estate limits, a will alone does not avoid probate court. A funded revocable living trust keeps real estate and major accounts out of probate, while a standalone will fits simpler estates. Compare more options in our [frequently asked questions](faq.html).
 
-### Can I complete my estate plan remotely from anywhere in the Bay Area?
+### Can I complete my estate plan from anywhere in the Bay Area?
 
 Yes. Initial consultations are 45 minutes by phone, Zoom, or Microsoft Teams, and questionnaire reviews and draft walkthroughs are remote. Formal wet-ink signing and California notarization follow state execution rules, which Michael coordinates once drafts are approved.
 
@@ -99,9 +99,9 @@ No formal packet is required. A rough list of your real estate, bank and investm
 
 ## Schedule a Consultation or Send a Message
 
-Schedule a free 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael meets with clients Tuesday through Sunday from 10 AM to 7 PM.
+Schedule a complimentary 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael meets with clients Tuesday through Sunday from 10 AM to 7 PM.
 
-- [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
+- [Book a Complimentary 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)
 - Call [(415) 800-1795](tel:+14158001795) or email [michael@lehr-law.com](mailto:michael@lehr-law.com)
 

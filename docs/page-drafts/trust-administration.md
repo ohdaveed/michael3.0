@@ -35,9 +35,9 @@ Locate the signed trust agreement, any amendments, the pour-over will, and prope
 
 ### 2. Serve the 60-Day Statutory Notice (Probate Code § 16061.7)
 
-Under **California Probate Code § 16061.7**, a successor trustee generally must serve a formal written notification on all trust beneficiaries and legal heirs within **60 days** of the triggering event, such as the settlor's death or when a trust becomes irrevocable.
+Under **California Probate Code § 16061.7**, a successor trustee generally must serve a formal written notification on all trust beneficiaries and legal heirs within **60 days** after the settlor's death or other event that makes the trust irrevocable (or within 60 days of learning of that event).
 
-Serving a compliant § 16061.7 notice triggers statutory contest notice rules, which set a strict window (commonly 120 days from service of the notice, or 60 days after a requested copy of the trust is mailed, whichever is later) to challenge the trust. Missing this notice or leaving out required statutory wording leaves the trust open to challenges much longer.
+Serving a compliant § 16061.7 notice starts the contest deadline under **California Probate Code § 16061.8**, a strict window (120 days from service of the notice, or 60 days after a requested copy of the trust is mailed, whichever is later) to challenge the trust. Missing this notice or leaving out required statutory wording leaves the trust open to challenges much longer.
 
 ### 3. Inventory Assets, Obtain a Trust EIN, and Value Property
 
@@ -67,13 +67,13 @@ Michael helps you track statutory deadlines, draft formal § 16061.7 notices, re
 
 Trust administration depends on the estate's asset mix, real estate transfers, tax filings, and beneficiary dynamics, so it requires a consultation rather than a set flat fee. In many California trusts, reasonable attorney fees for advising the trustee are paid from trust funds when authorized by the trust agreement and California law.
 
-During your free 45-minute remote consultation, Michael reviews the trust document, flags immediate deadlines such as the 60-day Probate Code § 16061.7 notice, and puts fee terms in writing before work starts. See our [services overview](services.html) or our [Bay Area virtual planning page](bay-area-virtual.html) for how remote representation works across all six Bay Area counties.
+During your complimentary 45-minute consultation, Michael reviews the trust document, flags immediate deadlines such as the 60-day Probate Code § 16061.7 notice, and puts fee terms in writing before work starts. See our [services overview](services.html) or our [Bay Area virtual planning page](bay-area-virtual.html) for how remote representation works across all six Bay Area counties.
 
 ## Frequently Asked Questions
 
 ### How soon must the California § 16061.7 trustee notice be sent?
 
-In most cases, California Probate Code § 16061.7 requires the successor trustee to serve formal written notice on beneficiaries and heirs within 60 days after the settlor's death (or within 60 days of learning of the event that made the trust irrevocable). Prompt review helps keep that deadline on track.
+In most cases, California Probate Code § 16061.7 requires the successor trustee to serve formal written notice on beneficiaries and heirs within 60 days after the settlor's death or other event that makes the trust irrevocable (or within 60 days of learning of that event). Prompt review helps keep that deadline on track.
 
 ### Can a trustee distribute trust funds to beneficiaries immediately?
 
@@ -85,13 +85,13 @@ If an account or home stayed in the decedent's sole name, Michael checks whether
 
 ### Can Michael advise a successor trustee who lives outside San Francisco or California?
 
-Yes. When a trust is governed by California law or holds California real estate, Michael works remotely with out-of-area trustees by phone, Zoom, or Microsoft Teams on notices, California deeds, and administration steps.
+Yes. When a trust is governed by California law or holds California real estate, Michael works with out-of-area trustees by phone, Zoom, or Microsoft Teams on notices, California deeds, and administration steps.
 
 ## Schedule a Consultation or Send a Message
 
-If you are serving as successor trustee of a California trust, schedule a free 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael meets with clients Tuesday through Sunday from 10 AM to 7 PM.
+If you are serving as successor trustee of a California trust, schedule a complimentary 45-minute consultation by phone, Zoom, or Microsoft Teams. Michael meets with clients Tuesday through Sunday from 10 AM to 7 PM.
 
-- [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
+- [Book a Complimentary 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)
 - Call [(415) 800-1795](tel:+14158001795) or email [michael@lehr-law.com](mailto:michael@lehr-law.com)
 

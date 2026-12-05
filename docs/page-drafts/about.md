@@ -25,7 +25,7 @@ internal_links_to:
 
 Michael Lehr is a San Francisco estate planning attorney (State Bar of California #235888) with over 20 years of experience practicing estate planning and probate law. Clients work directly with Michael from the initial consultation through document drafting, signing guidance, and trust funding.
 
-Michael focuses his California practice on four areas: [estate planning](estate-planning.html), [living trusts](living-trusts.html), [probate](probate.html), and [trust administration](trust-administration.html). From his office at One Sansome Street, Suite 1400 in San Francisco's Financial District, Michael works with individuals, couples, and families remotely across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
+Michael focuses his California practice on four areas: [estate planning](estate-planning.html), [living trusts](living-trusts.html), [probate](probate.html), and [trust administration](trust-administration.html). From his office at One Sansome Street, Suite 1400 in San Francisco's Financial District, Michael works with individuals, couples, and families by phone and video across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
 
 ## Credentials and Education
 
@@ -53,15 +53,15 @@ Anonymized illustrative examples appear on our [results page](results.html).
 
 Michael holds consultations Tuesday through Sunday from 10 AM to 7 PM Pacific, including evening and weekend hours.
 
-Standard initial consultations last 45 minutes, carry no fee or obligation, and take place remotely by phone, Zoom, or Microsoft Teams. The San Francisco office is for local presence and State Bar compliance, and initial consultations are remote, not walk-in appointments. Remote planning is available across all six Bay Area counties as detailed on our [Bay Area virtual planning page](bay-area-virtual.html).
+Standard initial consultations last 45 minutes, carry no fee or obligation, and take place by phone, Zoom, or Microsoft Teams. The San Francisco office is for local presence and State Bar compliance, and initial consultations are remote, not walk-in appointments. Remote planning is available across all six Bay Area counties as detailed on our [Bay Area virtual planning page](bay-area-virtual.html).
 
 Bedside requests start with a phone consultation. For ill or hospitalized clients located within 10 miles of San Francisco, once a written fee agreement is signed, Michael charges a $500 flat travel fee and travels to the client's location. For urgent medical situations, call [(415) 800-1795](tel:+14158001795) directly.
 
 ## Schedule a Consultation or Send a Message
 
-If you want plain-English help creating a California estate plan, updating an existing trust, or handling probate or trust administration, schedule a free 45-minute remote consultation or write to Michael directly.
+If you want plain-English help creating a California estate plan, updating an existing trust, or handling probate or trust administration, schedule a complimentary 45-minute consultation or write to Michael directly.
 
-- [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
+- [Book a Complimentary 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)
 - Call [(415) 800-1795](tel:+14158001795) or email [michael@lehr-law.com](mailto:michael@lehr-law.com)
 

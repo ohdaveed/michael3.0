@@ -1,7 +1,7 @@
 ---
 planned_url: bay-area-virtual.html
 seo_title: "Virtual Bay Area Estate Planning | Michael Lehr Law"
-meta_description: "Remote estate planning across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties. Free 45-minute phone, Zoom, or Teams consult."
+meta_description: "Remote estate planning across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties. Complimentary 45-minute phone or video consult."
 primary_keyword: "virtual estate planning Bay Area"
 secondary_keywords:
   - "remote living trust attorney San Francisco"
@@ -39,8 +39,8 @@ Michael works with residents of six Bay Area counties:
 
 Michael handles every stage of the [planning process](process.html) before wet-ink signing by phone or video call:
 
-1. **Free 45-minute consultation:** Choose a time Tuesday through Sunday between 10 AM and 7 PM and meet by phone, Zoom, or Microsoft Teams. Michael reviews your goals, recommends documents, and puts your flat fee in writing before you hire the firm. See [what to expect](what-to-expect.html) for how to prepare.
-2. **Questionnaire and design review:** After signing your fee agreement, you complete a planning questionnaire at your own pace. Michael reviews your answers with you remotely to finalize trustees, guardians, agents, and distribution terms before drafting.
+1. **Complimentary 45-minute consultation:** Choose a time Tuesday through Sunday between 10 AM and 7 PM and meet by phone, Zoom, or Microsoft Teams. Michael reviews your goals, recommends documents, and puts your flat fee in writing before you hire the firm. See [what to expect](what-to-expect.html) for how to prepare.
+2. **Questionnaire and design review:** After signing your fee agreement, you complete a planning questionnaire at your own pace. Michael reviews your answers with you by phone or video to finalize trustees, guardians, agents, and distribution terms before drafting.
 3. **Draft review and unlimited revisions:** You receive plain-English drafts for [your estate plan](estate-planning.html) or [living trust](living-trusts.html) electronically and review each section with Michael over Zoom, Teams, or phone. Revisions during drafting are included.
 4. **Trust funding and deed recording:** Michael prepares and records your California trust transfer deed and provides a step-by-step [funding checklist](services.html#funding-checklist) for bank and brokerage accounts.
 
@@ -73,7 +73,7 @@ Remote clients pay the same written flat fees as local San Francisco clients:
 
 ### Do I need to visit the San Francisco office to start my plan?
 
-No. Free 45-minute consultations happen by phone, Zoom, or Microsoft Teams, and design reviews, draft walkthroughs, and trust funding coaching are remote across all six Bay Area counties.
+No. Complimentary 45-minute consultations happen by phone, Zoom, or Microsoft Teams, and design reviews, draft walkthroughs, and trust funding coaching are remote across all six Bay Area counties.
 
 ### Can Michael record a deed for property in Alameda, Contra Costa, Marin, San Mateo, or Santa Clara County?
 
@@ -81,9 +81,9 @@ Yes. As a California-licensed attorney, Michael prepares and records California 
 
 ## Schedule a Consultation or Send a Message
 
-Schedule a free 45-minute consultation by phone, Zoom, or Microsoft Teams from anywhere in the Bay Area, Tuesday through Sunday, 10 AM to 7 PM.
+Schedule a complimentary 45-minute consultation by phone, Zoom, or Microsoft Teams from anywhere in the Bay Area, Tuesday through Sunday, 10 AM to 7 PM.
 
-- [Book a Free 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
+- [Book a Complimentary 45-Minute Consultation](https://calendly.com/lehrlaw/estate-planning-consultation)
 - [Send a Message](contact.html#message) (please omit confidential account numbers or sensitive details in initial web messages)
 - Call [(415) 800-1795](tel:+14158001795) or email [michael@lehr-law.com](mailto:michael@lehr-law.com)
 
