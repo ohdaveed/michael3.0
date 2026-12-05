@@ -8,12 +8,11 @@ import {
 // Facts that used to be typed out on several pages and drifted apart: the
 // consultation length (#92 fixed "45-60 minutes" on three pages) and the
 // meeting options (#94 fixed "office, home, or remote" in three places).
-// Meeting options are phone, Microsoft Teams, Zoom, or in person (Calendly
-// offers phone, Teams and Zoom; in person is by arrangement with Michael).
+// Consultations are remote only: phone, Zoom, or Microsoft Teams (in person
+// by arrangement was dropped on 2026-12-04).
 // Both the length and the meeting options now come from
 // public/js/consultation.js ({{CONSULT_MINUTES}}, {{MEETING_OPTIONS}}); this
-// spec also guards against the old variants, and against offering in person
-// as if it were bookable online.
+// spec also guards against the old variants, including in-person meetings.
 
 const PAGES = [
   "/index.html",
@@ -37,15 +36,16 @@ const STALE = [
   /your home, or remote/i,
   // Probate duration: the FAQ's "9 to 18 months or more" is the one range.
   /12\s*(?:-|–|to)\s*18\s*months/i,
+  // Consultations are remote only.
+  /in person by arrangement/i,
+  /meet in person/i,
 ];
 
 // A page that names Microsoft Teams as a way to meet must name them all.
 function meetingOptionsProblem(bodyText, path) {
   const text = bodyText.replace(/\s+/g, " ");
   if (!/Microsoft Teams/i.test(text)) return null;
-  const missing = [/phone/i, /Zoom/i, /in person/i].filter(
-    (re) => !re.test(text),
-  );
+  const missing = [/phone/i, /Zoom/i].filter((re) => !re.test(text));
   return missing.length ? `${path} is missing ${missing.join(", ")}` : null;
 }
 
@@ -82,7 +82,7 @@ test.describe("Shared site facts stay consistent", () => {
     }
   });
 
-  test("every page that lists meeting options lists all four", async ({
+  test("every page that lists meeting options lists all three", async ({
     page,
   }) => {
     const problems = [];
@@ -101,23 +101,6 @@ test.describe("Shared site facts stay consistent", () => {
     expect(source).toContain("MEETING_OPTIONS");
     for (const pattern of STALE) {
       expect(source).not.toMatch(pattern);
-    }
-  });
-
-  test("in-person meetings are always described as arranged with Michael", async ({
-    page,
-  }) => {
-    for (const path of PAGES) {
-      await page.goto(path);
-      const text = (await page.locator("body").innerText()).replace(
-        /\s+/g,
-        " ",
-      );
-      const all = (text.match(/in person/gi) || []).length;
-      const arranged = (
-        text.match(/in person by arrangement|to meet in person/gi) || []
-      ).length;
-      expect(arranged, path).toBe(all);
     }
   });
 

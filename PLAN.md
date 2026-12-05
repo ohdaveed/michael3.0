@@ -15,7 +15,7 @@ combined**, relabelled as statutory ordinary fees (attorney + executor).
      parent blocks rewritten with no elder-law links; FAQ link repointed;
      tests updated. `ELDER_LAW` stays in `product-contract.json` (stable
      cross-system key, reported only).
-- [ ] 2. Consultation is remote-only: `MEETING_OPTIONS` reads "phone, Zoom,
+- [x] 2. Consultation is remote-only: `MEETING_OPTIONS` reads "phone, Zoom,
      or Microsoft Teams"; no "in person" for consultations on any page;
      site-facts spec enforces it.
 - [ ] 3. Hospital/bedside travel ($500 flat, within 10 miles of SF) on
