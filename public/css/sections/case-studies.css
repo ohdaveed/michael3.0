@@ -153,6 +153,9 @@
 }
 /* Links each case to the service it used, under the three detail columns. */
 .case-service-link {
+  /* Inline-block so margin-top still applies when .case-card stops being a
+     grid at 768px and below. */
+  display: inline-block;
   grid-column: 1 / -1;
   justify-self: start;
   margin-top: 1.5rem;
