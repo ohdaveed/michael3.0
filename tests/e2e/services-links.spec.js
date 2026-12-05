@@ -17,7 +17,8 @@ test.describe("Services page", () => {
     const hrefs = await page
       .locator('main a[href*="contact.html?service="]')
       .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-    expect(hrefs.length).toBeGreaterThanOrEqual(6);
+    // Five since the elder law fee row was removed (2026-12-04).
+    expect(hrefs.length).toBeGreaterThanOrEqual(5);
     for (const href of hrefs) {
       expect(href).toMatch(/^contact\.html\?service=[A-Z_]+#message$/);
     }
