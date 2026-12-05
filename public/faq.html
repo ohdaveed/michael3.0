@@ -168,6 +168,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
     <link rel="stylesheet" href="css/styles.css" />
     <!--#include:partials/head-analytics.html-->
     <script type="application/ld+json">
@@ -232,15 +233,19 @@
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2"
+                aria-hidden="true"
+                focusable="false"
               >
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
+              <label class="sr-only" for="faqSearchInput"
+                >Search frequently asked questions</label
+              >
               <input
-                type="text"
+                type="search"
                 id="faqSearchInput"
                 placeholder="Try “probate” or “wills”"
-                aria-label="Search frequently asked questions"
               />
               <button
                 type="button"
@@ -256,6 +261,8 @@
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2"
+                  aria-hidden="true"
+                  focusable="false"
                 >
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -281,20 +288,28 @@
             <div class="faq-group">
               <h2 class="faq-group-title">Trusts &amp; Wills</h2>
               <div class="faq-item animate delay-3" id="trust-vs-will">
-                <button class="faq-question" aria-expanded="false">
-                  <span>Do I need a Living Trust if I have a Will?</span>
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span>Do I need a Living Trust if I have a Will?</span>
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     A will still goes through probate if your gross estate
@@ -311,23 +326,31 @@
                 class="faq-item animate delay-4"
                 id="revocable-vs-irrevocable"
               >
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >What's the difference between a Revocable and Irrevocable
-                    Trust?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >What's the difference between a Revocable and Irrevocable
+                      Trust?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     You can amend or revoke a revocable trust while you are
@@ -340,22 +363,30 @@
               </div>
 
               <div class="faq-item animate delay-7" id="online-forms">
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >Can I create my own estate plan with online forms?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >Can I create my own estate plan with online forms?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     DIY kits are cheap but often miss California rules. Small
@@ -367,23 +398,31 @@
               </div>
 
               <div class="faq-item animate delay-9" id="trustee-disagreements">
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >What if my spouse and I can't agree on trustees or
-                    beneficiaries?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >What if my spouse and I can't agree on trustees or
+                      beneficiaries?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Common in blended homes. Michael helps you compare options
@@ -397,20 +436,28 @@
             <div class="faq-group">
               <h2 class="faq-group-title">Cost, Timing &amp; Updates</h2>
               <div class="faq-item animate delay-1" id="living-trust-cost">
-                <button class="faq-question" aria-expanded="false">
-                  <span>How much does a Living Trust cost?</span>
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span>How much does a Living Trust cost?</span>
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     The full package starts at {{TRUST_PACKAGE_PRICE}} for an
@@ -418,26 +465,34 @@
                     (trust, pour-over will, POAs, health care directive, HIPAA
                     releases). Businesses, multiple parcels, or custom clauses
                     can add cost, which Michael prices before work starts. See
-                    <a href="index.html#pricing">what the package includes</a>.
+                    <a href="/#pricing">what the package includes</a>.
                   </p>
                 </div>
               </div>
 
               <div class="faq-item animate delay-8" id="funding-your-trust">
-                <button class="faq-question" aria-expanded="false">
-                  <span>How do I transfer assets into my Living Trust?</span>
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span>How do I transfer assets into my Living Trust?</span>
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Deeds retitle homes into the trust; banks and brokers need
@@ -452,20 +507,28 @@
               </div>
 
               <div class="faq-item animate delay-5" id="when-to-update">
-                <button class="faq-question" aria-expanded="false">
-                  <span>When should I update my estate plan?</span>
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span>When should I update my estate plan?</span>
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Review documents every 3 to 5 years, or sooner after
@@ -480,20 +543,28 @@
             <div class="faq-group">
               <h2 class="faq-group-title">Probate</h2>
               <div class="faq-item animate delay-2" id="probate-timeline">
-                <button class="faq-question" aria-expanded="false">
-                  <span>How long does probate take in California?</span>
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span>How long does probate take in California?</span>
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Plan on 9 to 18 months or more in court. Under California
@@ -505,30 +576,37 @@
                     combined) at $1,000,000, before court filing fees, appraisal
                     costs, or extraordinary fees. A funded trust skips that
                     public process for many assets. Estimate it with the
-                    <a href="index.html#probate-cost">probate cost calculator</a
-                    >.
+                    <a href="/#probate-cost">probate cost calculator</a>.
                   </p>
                 </div>
               </div>
 
               <div class="faq-item animate delay-10" id="probate-attorney">
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >Do I need an attorney for probate or can the executor
-                    handle it alone?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >Do I need an attorney for probate or can the executor
+                      handle it alone?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Many California probate proceedings require counsel. An
@@ -546,23 +624,31 @@
             <div class="faq-group">
               <h2 class="faq-group-title">Incapacity &amp; Later Life</h2>
               <div class="faq-item animate delay-6" id="incapacity">
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >What happens if I become incapacitated without powers of
-                    attorney?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >What happens if I become incapacitated without powers of
+                      attorney?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Without powers of attorney, your family usually has to seek
@@ -574,23 +660,31 @@
               </div>
 
               <div class="faq-item animate delay-6" id="medi-cal">
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >Can my estate plan help with long-term care and
-                    Medi-Cal?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >Can my estate plan help with long-term care and
+                      Medi-Cal?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Your plan can name who manages your money and makes health
@@ -609,23 +703,31 @@
               </div>
 
               <div class="faq-item animate delay-6" id="hospital-travel">
-                <button class="faq-question" aria-expanded="false">
-                  <span
-                    >Can Michael travel to a hospital or home if a client is
-                    sick?</span
+                <h3 class="faq-heading">
+                  <button
+                    type="button"
+                    class="faq-question"
+                    aria-expanded="false"
                   >
-                  <svg
-                    class="faq-icon"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
+                    <span
+                      >Can Michael travel to a hospital or home if a client is
+                      sick?</span
+                    >
+                    <svg
+                      class="faq-icon"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </h3>
                 <div class="faq-answer">
                   <p>
                     Yes. The initial consultation happens by phone so Michael

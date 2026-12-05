@@ -20,7 +20,7 @@
   align-self: flex-start;
 }
 .text-gold-strong {
-  color: var(--gold);
+  color: var(--gold-text);
   font-weight: 500;
 }
 .hero-actions {

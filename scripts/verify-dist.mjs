@@ -15,9 +15,11 @@ import { fileURLToPath } from "node:url";
 
 const SITE_ORIGIN = "https://www.lehr-law.com";
 
-// Pages reached only after an action (form submit, booking). They must carry
-// noindex, stay out of the sitemap, and stay crawlable so the noindex is seen.
-const POST_ACTION_PAGES = ["thank-you.html", "booking-confirmed.html"];
+// Pages reached only after an action (form submit, booking), plus the 404 page
+// Apache serves for a miss. They must carry noindex, stay out of the sitemap,
+// and stay crawlable so the noindex is seen. Mirrors NOINDEX_PAGES in
+// vite.config.js.
+const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
 
 // Attorney-controlled legal pages: regression hits here are surfaced for
 // review (WARN) instead of blocking unrelated deploys (FAIL).
@@ -634,20 +636,20 @@ function robotsRuleMatches(rule, urlPath) {
   return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(urlPath);
 }
 
-function checkPostAction(report, pages, distDir) {
+function checkNoindexPages(report, pages, distDir) {
   const CHECK = "noindex";
   const sitemap = readOptional(distDir, "sitemap.xml");
   const robots = readOptional(distDir, "robots.txt");
   const listed = sitemap ? sitemapPaths(sitemap) : null;
   const disallows = robots ? robotsDisallows(robots) : null;
 
-  for (const pageRel of POST_ACTION_PAGES) {
+  for (const pageRel of NOINDEX_PAGES) {
     const page = pages.get(pageRel);
     if (!page) {
       report.warn(
         pageRel,
         CHECK,
-        "post-action page not found in the build; noindex checks skipped",
+        "noindex page not found in the build; noindex checks skipped",
       );
       continue;
     }
@@ -909,9 +911,9 @@ export function verifyDist(distDir) {
     );
   }
 
-  const postAction = new Set(POST_ACTION_PAGES);
+  const noindex = new Set(NOINDEX_PAGES);
   const indexable = htmlFiles.filter(
-    (rel) => !postAction.has(path.posix.basename(rel)),
+    (rel) => !noindex.has(path.posix.basename(rel)),
   );
 
   for (const [rel, page] of pages) {
@@ -921,7 +923,7 @@ export function verifyDist(distDir) {
     checkDisclosure(report, rel, page);
   }
   checkSeo(report, indexable, pages, distDir);
-  checkPostAction(report, pages, distDir);
+  checkNoindexPages(report, pages, distDir);
   return report;
 }
 

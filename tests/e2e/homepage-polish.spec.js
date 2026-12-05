@@ -227,3 +227,33 @@ test("every case card leads with a figure, and their links line up", async ({
     );
   expect(new Set(tops).size).toBe(1);
 });
+
+test("the hero note matches the CTA, which jumps to #book on this page", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  await expect(page.locator(".hero-btns .btn-primary")).toHaveAttribute(
+    "href",
+    "#book",
+  );
+  await expect(page.locator(".hero-consult-note")).not.toContainText("new tab");
+});
+
+test("the hero portrait's fallback src has the 3:4 shape it declares", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const img = page.locator(".hero-photo");
+  await expect(img).toHaveAttribute(
+    "src",
+    // Vite content-hashes it in the production build.
+    /michael-lehr-1200(-[\w-]+)?\.webp$/,
+  );
+  const ratio = await img.evaluate(async (el) => {
+    const probe = new Image();
+    probe.src = el.getAttribute("src");
+    await probe.decode();
+    return probe.naturalWidth / probe.naturalHeight;
+  });
+  expect(ratio).toBeCloseTo(1200 / 1600, 3);
+});

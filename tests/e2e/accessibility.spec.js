@@ -104,6 +104,7 @@ const PAGES = [
   "/privacy-policy.html",
   "/disclaimer.html",
   "/attorney-advertising.html",
+  "/404.html",
 ];
 
 for (const path of PAGES) {
@@ -134,3 +135,42 @@ for (const path of PAGES) {
     ).toEqual([]);
   });
 }
+
+// Decorative icons are hidden in the served markup itself, not by a script
+// after load, so they stay hidden when JS is slow, blocked or broken.
+test("every decorative SVG is hidden in the server HTML", async ({
+  request,
+}) => {
+  const unhidden = [];
+  for (const path of PAGES) {
+    const html = await (await request.get(path)).text();
+    const tags = [...html.matchAll(/<svg\b[^>]*>/g)].map(([tag]) => tag);
+    unhidden.push(
+      ...tags
+        .filter((tag) => !/role="img"/.test(tag))
+        .filter(
+          (tag) =>
+            !/aria-hidden="true"/.test(tag) || !/focusable="false"/.test(tag),
+        )
+        .map((tag) => `${path}: ${tag.replace(/\s+/g, " ").slice(0, 80)}`),
+    );
+  }
+  expect(unhidden).toEqual([]);
+});
+
+// scroll-reveal.js is what adds .visible, so with scripts off .animate must
+// not start hidden. Runs without the reduced-motion emulation above, which
+// would force opacity 1 on its own and hide a regression.
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("below-the-fold .animate content is visible", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/index.html");
+    const opacity = await page
+      .locator("#book .animate")
+      .first()
+      .evaluate((el) => getComputedStyle(el).opacity);
+    expect(opacity).toBe("1");
+  });
+});

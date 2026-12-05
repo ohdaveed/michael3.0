@@ -1,0 +1,15 @@
+{
+  "name": "Michael Lehr, Attorney at Law",
+  "short_name": "Michael Lehr",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0b1d33",
+  "theme_color": "#0b1d33",
+  "icons": [
+    {
+      "src": "/images/logo-mark-square.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

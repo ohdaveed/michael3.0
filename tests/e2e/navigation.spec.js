@@ -215,3 +215,75 @@ test("the site nav sits in a header banner landmark", async ({ page }) => {
     page.getByRole("banner").getByRole("navigation", { name: "Primary" }),
   ).toHaveCount(1);
 });
+
+test.describe("404 page", () => {
+  test("is noindex and offers working links back into the site", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/404.html");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    const main = page.locator("main");
+    for (const href of ["/", "/services.html", "/contact.html"]) {
+      await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
+      expect((await request.get(href)).status(), href).toBe(200);
+    }
+  });
+
+  test("uses only root-absolute links, so it works at any depth", async ({
+    request,
+  }) => {
+    const html = await (await request.get("/404.html")).text();
+    const relative = [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)]
+      .map((m) => m[1])
+      .filter((u) => !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(u));
+    expect(relative).toEqual([]);
+  });
+});
+
+test.describe("head hints", () => {
+  test("every page links the web manifest, and its icons resolve", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/index.html");
+    const href = await page
+      .locator('link[rel="manifest"]')
+      .getAttribute("href");
+    const manifest = await (
+      await request.get(new URL(href, page.url()).pathname)
+    ).json();
+    expect(manifest.name).toBe("Michael Lehr, Attorney at Law");
+    for (const icon of manifest.icons) {
+      expect((await request.get(icon.src)).status(), icon.src).toBe(200);
+    }
+  });
+
+  test("embed origins are preconnected where they are used", async ({
+    page,
+  }) => {
+    const hints = async (path) => {
+      await page.goto(path);
+      return page
+        .locator('link[rel="preconnect"]')
+        .evaluateAll((ls) => ls.map((l) => l.getAttribute("href")));
+    };
+    expect(await hints("/index.html")).toEqual(
+      expect.arrayContaining([
+        "https://www.googletagmanager.com",
+        "https://calendly.com",
+        "https://assets.calendly.com",
+      ]),
+    );
+    expect(await hints("/contact.html")).toEqual(
+      expect.arrayContaining([
+        "https://www.googletagmanager.com",
+        "https://tally.so",
+      ]),
+    );
+  });
+});

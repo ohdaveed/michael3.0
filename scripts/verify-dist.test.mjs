@@ -55,6 +55,10 @@ function makeSite(name, files) {
     "booking-confirmed.html": good("booking-confirmed.html", {
       robots: "noindex",
     }),
+    "404.html": good("404.html", {
+      robots: "noindex, follow",
+      canonical: null,
+    }),
     "sitemap.xml": `<urlset><url><loc>https://www.lehr-law.com/</loc></url></urlset>`,
     "robots.txt": "User-agent: *\nAllow: /\nDisallow:\n",
   };
@@ -175,7 +179,7 @@ test("SEO: duplicate title/description, missing/foreign/mismatched canonical", (
     /WARN \[seo\] canonical "https:\/\/www\.lehr-law\.com\/index\.html" points at a different page than c\.html/,
   );
   assert.match(out, /zzz\.html" points at a page that is not in the build/);
-  // post-action pages are skipped by the uniqueness check
+  // noindex pages are skipped by the uniqueness check
   assert.doesNotMatch(out, /thank-you\.html[^\n]*\n[^\n]*seo/);
 });
 
@@ -196,7 +200,24 @@ test("post-action: missing noindex, listed in sitemap, robots Disallow warns", (
     out,
     /WARN \[noindex\] robots\.txt "Disallow: \/thank-\*\.html\$" \(User-agent: Googlebot\)/,
   );
-  assert.match(out, /booking-confirmed\.html[\s\S]*post-action page not found/);
+  assert.match(out, /booking-confirmed\.html[\s\S]*noindex page not found/);
+});
+
+test("noindex: a 404 page without noindex fails; one with it passes", () => {
+  const bad = run(
+    makeSite("notfound-bad", {
+      "404.html": good("404.html", {
+        robots: "index, follow",
+        canonical: null,
+      }),
+    }),
+  );
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /404\.html[\s\S]*lacks noindex/);
+
+  const ok = run(makeSite("notfound-ok", {}));
+  assert.equal(ok.code, 0, ok.out);
+  assert.doesNotMatch(ok.out, /404\.html[^\n]*\n[^\n]*seo/);
 });
 
 test("regressions: legal page WARN only (exit 0); other pages FAIL; digit boundaries", () => {
