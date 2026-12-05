@@ -357,20 +357,27 @@ test.describe("Later-life planning stays within Michael's practice", () => {
     }
   });
 
-  test("the later-life section is about incapacity documents and says what is not covered", async ({
+  // The elder law section was removed (2026-12-04); help for a parent is
+  // framed around the living trust, POA and AHCD, with no elder-law link.
+  test("no elder-law section, and parent planning names the core documents", async ({
     page,
   }) => {
     await page.goto("/services.html");
-    const section = page.locator("#elder-law");
-    await expect(section.locator("h2")).toHaveText(
-      /Incapacity and Later-Life Planning/,
+    await expect(page.locator("#elder-law")).toHaveCount(0);
+    const callout = page.locator("#coordination .doc-callout");
+    await expect(callout).toContainText("living trust");
+    await expect(callout).toContainText("power of attorney");
+    await expect(callout).toContainText("advance health care directive");
+
+    await page.goto("/index.html");
+    await expect(page.locator(".parent-note")).toContainText(
+      "advance health care directive",
     );
-    await expect(section).toContainText("Power of Attorney");
-    await expect(section).toContainText("Health Care Directive");
-    await expect(section).toContainText("Successor Trustee");
-    await expect(section).toContainText(
-      "Michael's practice does not include Medi-Cal eligibility planning or elder abuse cases.",
-    );
+    for (const path of ["/index.html", "/services.html", "/faq.html"]) {
+      await page.goto(path);
+      await expect(page.locator('a[href*="elder-law"]'), path).toHaveCount(0);
+      await expect(page.locator('a[href*="ELDER_LAW"]'), path).toHaveCount(0);
+    }
   });
 
   test("the Medi-Cal FAQ says it is outside the practice", async ({ page }) => {
