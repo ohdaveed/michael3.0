@@ -1,4 +1,8 @@
 import { test, expect } from "./fixtures.js";
+import {
+  TRUST_PACKAGE_PRICE_DISPLAY,
+  TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
+} from "../../public/js/pricing.js";
 
 // The trust package price is quoted on several pages and in the probate
 // calculator. They all come from public/js/pricing.js; this guards against a
@@ -57,7 +61,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     const standalone = indexPrices
       .map((p) => p.trim())
       .filter((p) => p.startsWith("$"));
-    expect(standalone).toEqual(["$750+", "$350+", "$250+", "$500+"]);
+    expect(standalone).toEqual(["$795+", "$395+", "$250+", "$595+"]);
 
     await page.goto("/services.html");
     const main = page.locator("main");
@@ -85,7 +89,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     await page.goto("/faq.html");
 
     await expect(page.locator("main")).toContainText(
-      `Most families pay from ${price}`,
+      `The full package starts at ${price}`,
     );
 
     const schemas = await page
@@ -95,9 +99,11 @@ test.describe("Trust package price is consistent everywhere", () => {
       .map((s) => JSON.parse(s))
       .filter((s) => s["@type"] === "FAQPage")
       .flatMap((s) => s.mainEntity.map((q) => q.acceptedAnswer.text));
-    const quoted = answers.filter((a) => a.includes("Most families pay from"));
+    const quoted = answers.filter((a) =>
+      a.includes("The full package starts at"),
+    );
     expect(quoted).toHaveLength(1);
-    expect(quoted[0]).toContain(`Most families pay from ${price}`);
+    expect(quoted[0]).toContain(`The full package starts at ${price}`);
   });
 
   test("no page ships an unsubstituted price token", async ({ page }) => {
@@ -110,5 +116,121 @@ test.describe("Trust package price is consistent everywhere", () => {
       await page.goto(path);
       expect(await page.content(), path).not.toContain("{{");
     }
+  });
+});
+
+// Fee schedule from Michael's reply of 2026-12-04 ("Website pricing: 4 quick
+// decisions"): package $2,495 single / $3,795 couple, documents "starting at",
+// Trust Restatement upon consultation, and his scope sentence.
+test.describe("Michael's December 2026 fee schedule", () => {
+  test("the package card shows the individual and couple prices", async ({
+    page,
+  }) => {
+    expect(TRUST_PACKAGE_PRICE_DISPLAY).toBe("$2,495");
+    expect(TRUST_PACKAGE_COUPLE_PRICE_DISPLAY).toBe("$3,795");
+    await page.goto("/index.html");
+    const card = page.locator("#pricing .pricing-card").first();
+    await expect(card.locator(".price-number")).toHaveText("$2,495");
+    await expect(card).toContainText("$3,795 for a couple");
+  });
+
+  test("individual services list Trust Restatement upon consultation", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const item = page.locator("#pricing .pricing-item", {
+      hasText: "Trust Restatement",
+    });
+    await expect(item.locator(".pricing-value")).toHaveText(
+      "Upon consultation",
+    );
+  });
+
+  test("the pricing note carries Michael's scope sentence", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await expect(page.locator("#pricing .pricing-note")).toContainText(
+      "Fees vary depending on the scope and complexity of the legal services required.",
+    );
+  });
+
+  test("services and FAQ quote the couple price too", async ({ page }) => {
+    await page.goto("/services.html");
+    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+    await page.goto("/faq.html");
+    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+  });
+});
+
+// Probate fees from Michael's same reply: he answered with the statutory
+// schedule (Probate Code §§10800, 10810) rather than a price, and §10813
+// voids any agreement above it, so no page may quote a flat probate figure.
+test.describe("Probate fees are set by statute", () => {
+  test("the services fee row says so and links to the fee section", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    const row = page.locator(".service-fee-row", {
+      hasText: "Probate Administration",
+    });
+    await expect(row.locator(".service-fee-price")).toHaveText(
+      "Set by statute",
+    );
+    await expect(row).not.toContainText("$");
+    await expect(row.locator('a[href="#probate-fees"]')).toHaveCount(1);
+    await expect(
+      page.locator("#probate-administration .practice-fee"),
+    ).toHaveText("Fee set by statute");
+  });
+
+  test("the homepage pricing list says so", async ({ page }) => {
+    await page.goto("/index.html");
+    const item = page.locator("#pricing .pricing-item", {
+      hasText: "Probate Administration",
+    });
+    await expect(item.locator(".pricing-value")).toHaveText("Set by statute");
+  });
+
+  test("the cost section lists every statutory tier", async ({ page }) => {
+    await page.goto("/services.html");
+    const rates = page.locator("#probate-fees .probate-rates");
+    for (const tier of [
+      ["First $100,000", "4%"],
+      ["Next $100,000", "3%"],
+      ["Next $800,000", "2%"],
+      ["Next $9,000,000", "1%"],
+      ["Next $15,000,000", "0.5%"],
+      ["Above $25,000,000", "Set by the court"],
+    ]) {
+      await expect(
+        rates.locator("tr", { hasText: tier[0] }).locator("td"),
+      ).toHaveText(tier[1]);
+    }
+  });
+
+  test("the $1M example matches the homepage calculator", async ({ page }) => {
+    await page.goto("/index.html");
+    await page.locator("#estateValueInput").fill("1000000");
+    await page.locator("#calcGoBtn").click();
+    // The calculator reads "$46,000 minimum"; compare the figure itself.
+    const combined = (
+      await page.locator("#calcProbateCost").textContent()
+    ).match(PRICE_PATTERN)[0];
+    expect(combined).toBe("$46,000");
+
+    await page.goto("/services.html");
+    const example = page.locator("#probate-fees .probate-example");
+    await expect(
+      example
+        .locator("tr", { hasText: "Combined statutory fees" })
+        .locator("td"),
+    ).toHaveText(combined);
+    await expect(
+      example.locator("tr", { hasText: "attorney" }).locator("td"),
+    ).toHaveText("$23,000");
+    await expect(
+      example.locator("tr", { hasText: "executor" }).locator("td"),
+    ).toHaveText("$23,000");
   });
 });

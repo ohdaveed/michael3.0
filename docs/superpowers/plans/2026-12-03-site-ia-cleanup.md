@@ -47,9 +47,9 @@ Corrected after reading the pages, so this list is narrower than the first chat 
 
 **Files:** `public/index.html` (the `#funded-heading` h2 only).
 
-- [ ] Retitle the home h2 so it no longer repeats the services h2. It should state the action (moving assets into the trust) and keep the existing link to `services.html#funding-checklist`. Run the wording through `lehr-law-copy-qa`.
-- [ ] Check that `aria-labelledby="funded-heading"` and any analytics hooks still resolve (`grep -rn funded-heading public tests`).
-- [ ] Done when: `grep -c "A Trust Only Works If It" public/index.html` is 0, the services page still has it, and CI is green.
+- [x] Retitle the home h2 so it no longer repeats the services h2. It should state the action (moving assets into the trust) and keep the existing link to `services.html#funding-checklist`. Run the wording through `lehr-law-copy-qa`.
+- [x] Check that `aria-labelledby="funded-heading"` and any analytics hooks still resolve (`grep -rn funded-heading public tests`).
+- [x] Done when: `grep -c "A Trust Only Works If It" public/index.html` is 0, the services page still has it, and CI is green.
 
 ## Task 3: Link "How to prepare" where people book
 

@@ -1,5 +1,16 @@
 // GA4 custom events. Codes and locations only — never send names, email
 // addresses, phone numbers, message content, or booking/matter IDs.
+
+// For modules that report their own events (quiz.js). Same rule applies:
+// params are codes, counts and locations only.
+export function sendEvent(name, params) {
+  if (typeof window.gtag !== "function") return;
+  window.gtag("event", name, {
+    ...params,
+    page_path: window.location.pathname,
+  });
+}
+
 function linkLocation(link) {
   if (link.dataset.ctaLocation) return link.dataset.ctaLocation;
   const section = link.closest("section[class], nav, footer");

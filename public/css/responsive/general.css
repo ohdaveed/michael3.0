@@ -119,6 +119,10 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
+  .contact-book-card .contact-write-link {
+    display: block;
+    margin-top: -0.5rem;
+  }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
   .footer-top {
@@ -169,6 +173,27 @@
   }
 }
 
+/* Tablet portrait: keep Michael beside the text rather than alone under
+   it with most of the band empty; the one-column phone layout starts at
+   480px. */
+@media (min-width: 481px) and (max-width: 768px) {
+  /* Wraps, rather than squeezing the text, once both no longer fit
+     (under about 612px): the portrait then drops below as on a phone. */
+  .hero-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: flex-start;
+  }
+  .hero-content {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+  .hero-portrait {
+    flex: 0 0 220px;
+    max-width: 220px;
+  }
+}
 @media (max-width: 480px) {
   .container {
     padding: 0 1.15rem;
@@ -176,14 +201,36 @@
   .pricing-card {
     padding: 2.5rem 1.5rem 2rem;
   }
-  /* Long values ("Consultation Required") drop under their label instead
-     of forcing the card wider than the viewport. */
+  /* Desktop card padding (2.5rem a side) left about 255px for text at 375px. */
+  .doc-card,
+  .process-step {
+    padding: 2rem 1.5rem;
+  }
+  /* Banner buttons stack full width, like the hero doors below. */
+  .cta-actions > a {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+  /* Both hero doors full width, like the other stacked button pairs. */
+  .hero-btns > a {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+  /* The price stays on the first line, right-aligned, and a long service
+     name wraps beside it instead of pushing the price onto its own line. */
   .pricing-item {
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .pricing-item span:first-child {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .pricing-value {
-    margin-left: auto;
+    flex: 0 0 auto;
+    text-align: right;
   }
   .hero h1 {
     font-size: clamp(2rem, 9vw, 2.6rem);

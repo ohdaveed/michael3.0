@@ -1,5 +1,6 @@
 // === ESTATE READINESS QUIZ ===
 import { BOOKING_URL } from "./booking-url.js";
+import { sendEvent } from "./analytics.js";
 
 (function () {
   const startView = document.getElementById("quizStartView");
@@ -179,8 +180,8 @@ import { BOOKING_URL } from "./booking-url.js";
       ? "Here's what to look at next."
       : "Your plan covers the basics.";
     const detail = gaps.length
-      ? "A free consultation is the simplest way to confirm what's needed. There's no obligation to go further."
-      : "A free review with Michael can confirm nothing has changed since your documents were signed.";
+      ? "A complimentary consultation is the simplest way to confirm what's needed. There's no obligation to go further."
+      : "A complimentary review with Michael can confirm nothing has changed since your documents were signed.";
 
     const gapList = gaps.length
       ? '<ul class="quiz-gap-list">' +
@@ -206,7 +207,7 @@ import { BOOKING_URL } from "./booking-url.js";
       '<div class="quiz-result-actions">' +
       '<a href="' +
       BOOKING_URL +
-      '" target="_blank" rel="noopener" data-cta="book-consult" class="btn-primary">Book a Free Consultation<span class="sr-only"> (opens in a new tab)</span> →</a>' +
+      '" target="_blank" rel="noopener" data-cta="book-consult" class="btn-primary">Book a Complimentary Consultation<span class="sr-only"> (opens in a new tab)</span> →</a>' +
       '<a href="contact.html#message" class="btn-secondary">Send a message</a>' +
       "</div>";
 
@@ -230,6 +231,13 @@ import { BOOKING_URL } from "./booking-url.js";
     // The answer buttons that held focus are gone; move it to the result so
     // keyboard and screen-reader users land on what changed.
     resultView.querySelector(".quiz-result-message").focus();
+
+    // Counts only: which questions a visitor answered "No" to describes
+    // their estate, so it never leaves the page.
+    sendEvent("quiz_complete", {
+      gap_count: gaps.length,
+      question_count: askable().length,
+    });
   }
 
   function resetQuiz() {
@@ -246,5 +254,6 @@ import { BOOKING_URL } from "./booking-url.js";
     questionsView.hidden = false;
     path = [questions[0]];
     showQuestion(questions[0]);
+    sendEvent("quiz_start");
   });
 })();

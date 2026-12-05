@@ -108,12 +108,18 @@
       <!-- PAGE HEADER -->
       <section class="page-hero">
         <div class="container">
+          <nav class="breadcrumb-nav animate" aria-label="Breadcrumb">
+            <a href="/">Home</a
+            ><span class="breadcrumb-sep" aria-hidden="true">›</span
+            ><span aria-current="page">What to Expect</span>
+          </nav>
           <div class="section-label animate">What to Expect</div>
-          <h1 class="animate delay-1">You've Taken <em>the First Step</em></h1>
+          <h1 class="animate delay-1">
+            What to Expect From Your <em>Complimentary Consultation</em>
+          </h1>
           <p class="animate delay-2">
-            Whether you booked a consultation or sent a message, this page
-            covers what happens next and how to prepare for your free
-            consultation. Have something urgent in the meantime? Email
+            What happens after you book or send a message, what the consultation
+            covers, and how to prepare. Something urgent? Email
             <a href="mailto:michael@lehr-law.com">michael@lehr-law.com</a>.
           </p>
         </div>
@@ -123,21 +129,30 @@
       <section class="wte-content">
         <div class="container wte-container">
           <div class="wte-body">
-            <h2>What happens after you reach out</h2>
+            <h2>What happens after you send a message</h2>
             <p>
-              <strong>If you booked a consultation,</strong> the appointment is
-              on Michael's calendar and you'll receive an email confirmation
-              with the meeting details. Need a different time? Use the link in
-              that confirmation to reschedule.
+              Michael reviews your message personally and usually replies within
+              {{REPLY_TIME}}. The reply typically includes a link to book a time
+              that works for you. If you'd rather skip the wait, you can
+              <a
+                href="{{BOOKING_URL}}"
+                target="_blank"
+                rel="noopener"
+                data-cta="book-consult"
+                >book a complimentary consultation now<span class="sr-only">
+                  (opens in a new tab)</span
+                ></a
+              >.
             </p>
             <p>
-              <strong>If you sent a message,</strong> Michael reviews it
-              personally and usually replies within {{REPLY_TIME}}, often
-              sooner, and the reply typically includes a link to book a time
-              that works for you.
+              <strong>If you book a consultation,</strong> the appointment goes
+              on Michael's calendar and you'll receive an email confirmation
+              with the meeting details. Booking also takes you to a short page
+              on how to prepare. Need a different time? Use the reschedule link
+              in that email.
             </p>
 
-            <h2>How to prepare for your consultation</h2>
+            <h2 id="prepare">How to prepare for your consultation</h2>
             <p>
               No homework is required, but having any of these on hand makes the
               conversation more productive:
@@ -174,9 +189,13 @@
             <h2>Meeting logistics</h2>
             <ul class="wte-list">
               <li>
-                The consultation is free and takes {{CONSULT_MINUTES}} minutes
+                The consultation is complimentary and takes {{CONSULT_MINUTES}}
+                minutes
               </li>
-              <li>Meet by phone, Microsoft Teams, or in person</li>
+              <li>
+                Meet by phone, Microsoft Teams, or Zoom. To meet in person,
+                email Michael, call, or send a message and he'll arrange it
+              </li>
               <li>
                 Evening and weekend appointments are available at no extra
                 charge
@@ -202,31 +221,37 @@
         </div>
       </section>
 
-      <!-- NEXT STEPS -->
-      <section class="next-steps" aria-labelledby="next-steps-heading">
+      <!-- CTA BANNER -->
+      <section class="cta-banner" aria-labelledby="next-steps-heading">
         <div class="container">
-          <h2 id="next-steps-heading" class="next-steps-title">
-            Ready when you are
-          </h2>
-          <p class="next-steps-intro">
-            Book a free consultation online, or send a message if you'd rather
-            write first.
-          </p>
-          <div class="next-steps-actions">
-            <a href="contact.html#message" class="btn-secondary-dark"
-              >Send a message</a
-            >
-            <a
-              href="{{BOOKING_URL}}"
-              target="_blank"
-              rel="noopener"
-              data-cta="book-consult"
-              class="btn-primary"
-              >Book a Free Consultation<span class="sr-only">
-                (opens in a new tab)</span
+          <div class="cta-content">
+            <h2 class="animate" id="next-steps-heading">
+              Ready When<br /><em>You Are</em>
+            </h2>
+            <p class="animate delay-1">
+              Book a complimentary consultation online, or send a message if
+              you'd rather write first.
+            </p>
+            <div class="cta-actions animate delay-2">
+              <a
+                href="{{BOOKING_URL}}"
+                target="_blank"
+                rel="noopener"
+                data-cta="book-consult"
+                class="btn-primary"
+                >Book a Complimentary Consultation<span class="sr-only">
+                  (opens in a new tab)</span
+                >
+                →</a
               >
-              →</a
-            >
+              <a href="contact.html#message" class="btn-secondary"
+                >Send a message</a
+              >
+            </div>
+            <div class="cta-links animate delay-3">
+              <a href="process.html">How the process works</a>
+              <a href="faq.html">Read the FAQ</a>
+            </div>
           </div>
         </div>
       </section>

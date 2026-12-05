@@ -45,6 +45,67 @@ export function useScroll(callback, threshold) {
 }
 
 /**
+ * Reports the scroll direction each time it changes.
+ *
+ * Movement under `tolerance` pixels is ignored, and the anchor stays put, so
+ * jitter and iOS rubber-banding don't flip the direction while a slow, steady
+ * scroll still adds up. Positions are clamped to the scrollable range, so
+ * overscroll past either end doesn't register.
+ *
+ * @param {Function} callback - Receives "up" or "down" and the current scroll position.
+ * @param {Object} [options]
+ * @param {number} [options.tolerance=8] - Pixels of movement needed to count as a direction.
+ * @return {Function} A cleanup function that removes the scroll listener. Its
+ *   `reset()` method forgets the current direction and re-anchors at the
+ *   current position, so the next movement past `tolerance` is reported even
+ *   if it continues the old direction.
+ */
+export function useScrollDirection(callback, { tolerance = 8 } = {}) {
+  let ticked = false;
+  let direction = null;
+
+  const position = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    return Math.min(Math.max(window.scrollY, 0), Math.max(max, 0));
+  };
+
+  let lastY = position();
+
+  const checkScroll = () => {
+    const y = position();
+    if (Math.abs(y - lastY) < tolerance) return;
+
+    const next = y > lastY ? "down" : "up";
+    lastY = y;
+    if (next !== direction) {
+      direction = next;
+      callback(next, y);
+    }
+  };
+
+  const handler = () => {
+    if (!ticked) {
+      window.requestAnimationFrame(() => {
+        checkScroll();
+        ticked = false;
+      });
+      ticked = true;
+    }
+  };
+
+  window.addEventListener("scroll", handler, { passive: true });
+
+  const cleanup = () => {
+    window.removeEventListener("scroll", handler);
+  };
+  cleanup.reset = () => {
+    direction = null;
+    lastY = position();
+  };
+  return cleanup;
+}
+
+/**
  * Creates an IntersectionObserver wrapper for observing elements immediately or on demand.
  * Supports `(elementsOrSelector, callback, options)` and `(callback, options)` signatures.
  *

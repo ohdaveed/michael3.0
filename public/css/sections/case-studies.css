@@ -25,6 +25,13 @@
   transition: all 0.4s ease;
   position: relative;
   overflow: hidden;
+  /* The title sits under the tag row, beside the outcome box, instead of
+     below both with an empty band on the left. Above 768px only; the header
+     goes back to one stacked column in responsive/new-sections.css. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 2rem;
+  align-items: start;
 }
 .case-card::before {
   content: "";
@@ -39,13 +46,12 @@
   box-shadow: 0 4px 20px var(--black-a05);
 }
 .case-card-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2rem;
-  align-items: start;
-  margin-bottom: 1.5rem;
+  display: contents;
 }
 .case-meta {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 1rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -73,6 +79,9 @@
   background: var(--gold-a08);
 }
 .case-outcome {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin-bottom: 2rem;
   min-width: 180px;
   max-width: 260px;
   padding: 1rem 1.25rem;
@@ -98,6 +107,8 @@
   text-transform: uppercase;
 }
 .case-card > h3 {
+  grid-column: 1;
+  grid-row: 2;
   font-family: var(--serif);
   font-size: clamp(1.55rem, 3vw, 2rem);
   font-weight: 500;
@@ -106,6 +117,7 @@
   max-width: 760px;
 }
 .case-body {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--navy-a10);
@@ -138,4 +150,19 @@
 }
 .case-detail-result h4 {
   color: var(--gold-text);
+}
+/* Links each case to the service it used, under the three detail columns. */
+.case-service-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: color 0.3s;
+}
+.case-service-link:hover {
+  color: var(--navy-mid);
 }

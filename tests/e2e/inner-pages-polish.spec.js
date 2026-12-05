@@ -1,0 +1,391 @@
+// Regression checks for the inner-page UI review fixes.
+import { test, expect } from "./fixtures.js";
+
+// The Calendly and Tally frames are third-party and can hold the load event
+// open past the test timeout; nothing here depends on them.
+test.beforeEach(async ({ page }) => {
+  await page
+    .context()
+    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+});
+
+const DEFAULT_LINK_COLORS = ["rgb(0, 0, 238)", "rgb(85, 26, 139)"];
+
+for (const page of [
+  "contact",
+  "process",
+  "what-to-expect",
+  "booking-confirmed",
+]) {
+  test(`${page}: no link falls back to the browser's default blue`, async ({
+    page: p,
+  }) => {
+    await p.goto(`/${page}.html`);
+    const unstyled = await p
+      .locator("a")
+      .evaluateAll(
+        (links, defaults) =>
+          links
+            .filter((a) => defaults.includes(getComputedStyle(a).color))
+            .map((a) => a.textContent.trim()),
+        DEFAULT_LINK_COLORS,
+      );
+    expect(unstyled).toEqual([]);
+  });
+}
+
+test("FAQ clear button is hidden until there is a query, and 44px square", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/faq.html");
+  const clear = page.locator(".faq-search-clear");
+  const input = page.locator(".faq-search-wrapper input");
+  await expect(clear).toBeHidden();
+  // faq.js loads Fuse as a module, so retry until its input listener is live.
+  await expect(async () => {
+    await input.fill("");
+    await input.pressSequentially("probate");
+    await expect(clear).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const box = await clear.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await clear.click();
+  await expect(page.locator(".faq-search-wrapper input")).toHaveValue("");
+  await expect(clear).toBeHidden();
+});
+
+test("on a phone, document and process cards use the compact padding", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const pad = (sel) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => getComputedStyle(el).padding);
+  await page.goto("/services.html");
+  expect(await pad(".doc-card")).toBe("32px 24px");
+  await page.goto("/process.html");
+  expect(await pad(".process-step")).toBe("32px 24px");
+});
+
+test("Process hero tour button is secondary, not the gold booking style", async ({
+  page,
+}) => {
+  await page.goto("/process.html");
+  await expect(page.locator("#start-tour-btn")).toHaveClass(
+    /\bbtn-secondary\b/,
+  );
+  await expect(page.locator("#start-tour-btn")).not.toHaveClass(
+    /\bbtn-primary\b/,
+  );
+});
+
+test("on a phone the CTA banner buttons are full width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/services.html");
+  const widths = await page
+    .locator(".cta-banner .cta-actions")
+    .last()
+    .locator("> a")
+    .evaluateAll((as) =>
+      as.map((a) => Math.round(a.getBoundingClientRect().width)),
+    );
+  expect(widths.length).toBeGreaterThan(1);
+  expect(new Set(widths).size).toBe(1);
+});
+
+// Results and FAQ review fixes.
+
+test("FAQ keyboard focus ring is drawn inside the clipped card", async ({
+  page,
+}) => {
+  await page.goto("/faq.html");
+  const second = page.locator(".faq-question").nth(1);
+  await second.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(second).toBeFocused();
+  const ring = await second.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      style: s.outlineStyle,
+      offset: parseFloat(s.outlineOffset),
+      width: parseFloat(s.outlineWidth),
+    };
+  });
+  expect(ring.style).toBe("solid");
+  // Fully inside the button, so .faq-item's overflow: hidden cannot clip it.
+  expect(ring.offset + ring.width).toBeLessThanOrEqual(0);
+});
+
+test("FAQ closes with one call to action, not two", async ({ page }) => {
+  await page.goto("/faq.html");
+  await expect(page.locator(".faq-cta")).toHaveCount(0);
+  await expect(page.locator(".cta-banner")).toHaveCount(1);
+});
+
+test("FAQ answers Medi-Cal, in the page and in the FAQPage schema", async ({
+  page,
+}) => {
+  await page.goto("/faq.html");
+  const question = "Can my estate plan help with long-term care and Medi-Cal?";
+  await expect(
+    page.locator(".faq-question", { hasText: question }),
+  ).toHaveCount(1);
+  const names = await page.evaluate(() =>
+    [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((s) => JSON.parse(s.textContent))
+      .filter((s) => s["@type"] === "FAQPage")
+      .flatMap((s) => s.mainEntity.map((q) => q.name)),
+  );
+  expect(names).toContain(question);
+  expect(names).toHaveLength(await page.locator(".faq-item").count());
+});
+
+test("an FAQ #link opens that answer below the fixed nav", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/faq.html#medi-cal");
+  const button = page.locator("#medi-cal .faq-question");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const navBottom = await page
+    .locator("#nav")
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  const top = await page
+    .locator("#medi-cal")
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(navBottom);
+
+  await page.evaluate(() => {
+    window.location.hash = "probate-timeline";
+  });
+  await expect(page.locator("#probate-timeline .faq-question")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
+test("Results closes with the CTA banner, booking first", async ({ page }) => {
+  await page.goto("/results.html");
+  await expect(page.locator(".next-steps")).toHaveCount(0);
+  const actions = page.locator(".cta-banner .cta-actions > a");
+  await expect(actions.first()).toHaveClass(/\bbtn-primary\b/);
+  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+});
+
+test("Results sub-nav jumps land on their target", async ({ page }) => {
+  await page.goto("/results.html");
+  for (const id of ["case-02", "next-steps-heading"]) {
+    await page.locator(`.section-subnav a[href="#${id}"]`).click();
+    await expect(async () => {
+      const top = await page
+        .locator(`#${id}`)
+        .evaluate((el) => el.getBoundingClientRect().top);
+      expect(top).toBeGreaterThan(0);
+      expect(top).toBeLessThan(250);
+    }).toPass();
+  }
+});
+
+test("Results case title sits beside the outcome box on desktop, under it on a phone", async ({
+  page,
+}) => {
+  const layout = () =>
+    page.locator("#case-01").evaluate((card) => {
+      const box = (s) => card.querySelector(s).getBoundingClientRect();
+      const outcome = box(".case-outcome");
+      const title = box("h3");
+      return {
+        beside: title.right <= outcome.left && title.top < outcome.bottom,
+        below: title.top >= outcome.bottom,
+      };
+    });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/results.html");
+  expect((await layout()).beside).toBe(true);
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect((await layout()).below).toBe(true);
+});
+
+// Contact review fixes.
+
+test("on a phone the booking button is on the first screen, with a link to the form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // The card fades up from 30px lower; measure where it settles.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/contact.html");
+  const book = page.locator(".contact-book-card .btn-booking");
+  const bottom = await book.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(812);
+  const write = page.locator(".contact-write-link a");
+  await expect(write).toBeVisible();
+  await expect(write).toHaveAttribute("href", "contact.html#message");
+  await write.click();
+  await expect(async () => {
+    const top = await page
+      .locator(".form-intro-heading")
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThan(0);
+    expect(top).toBeLessThan(150);
+  }).toPass();
+});
+
+test("on desktop, where the form is beside the card, the jump link is hidden", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/contact.html");
+  await expect(page.locator(".contact-write-link")).toBeHidden();
+});
+
+test("the message frame is widened past Tally's 8px padding on each side", async ({
+  page,
+}) => {
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/contact.html");
+    const { left, right } = await page.evaluate(() => {
+      const col = document
+        .querySelector(".contact-form-column")
+        .getBoundingClientRect();
+      const frame = document
+        .querySelector(".tally-frame")
+        .getBoundingClientRect();
+      return {
+        left: Math.round(col.left - frame.left),
+        right: Math.round(frame.right - col.right),
+      };
+    });
+    expect(left).toBe(8);
+    expect(right).toBe(8);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+});
+
+// What to Expect review fixes.
+
+test("'how to prepare' links land on the preparation section, below the nav", async ({
+  page,
+}) => {
+  for (const path of ["/contact.html", "/process.html"]) {
+    await page.goto(path);
+    const links = page.locator('main a[href^="what-to-expect.html"]');
+    for (const href of await links.evaluateAll((as) =>
+      as.map((a) => a.getAttribute("href")),
+    )) {
+      expect(href, path).toBe("what-to-expect.html#prepare");
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/what-to-expect.html#prepare");
+  const navBottom = await page
+    .locator("#nav")
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  await expect(async () => {
+    const top = await page
+      .locator("#prepare")
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(navBottom);
+    expect(top).toBeLessThan(200);
+  }).toPass();
+});
+
+test("What to Expect closes with the CTA banner, booking first", async ({
+  page,
+}) => {
+  await page.goto("/what-to-expect.html");
+  await expect(page.locator(".next-steps")).toHaveCount(0);
+  const actions = page.locator(".cta-banner .cta-actions > a");
+  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+});
+
+test("What to Expect has a visible breadcrumb matching its schema", async ({
+  page,
+}) => {
+  await page.goto("/what-to-expect.html");
+  await expect(page.locator(".page-hero .breadcrumb-nav")).toBeVisible();
+  await expect(
+    page.locator('.breadcrumb-nav [aria-current="page"]'),
+  ).toHaveText("What to Expect");
+});
+
+test("wrapped What to Expect headings use a heading line height", async ({
+  page,
+}) => {
+  await page.goto("/what-to-expect.html");
+  const ratio = await page
+    .locator(".wte-body h2")
+    .first()
+    .evaluate((el) => {
+      const s = getComputedStyle(el);
+      return parseFloat(s.lineHeight) / parseFloat(s.fontSize);
+    });
+  expect(ratio).toBeLessThanOrEqual(1.3);
+});
+
+// Michael, "Website Feedback & More" (2026-04-18): "I have no expertise with
+// medi-care planning, elder abuse." The site must not advertise either, or
+// describe an elder law practice; incapacity planning is what he does.
+test.describe("Later-life planning stays within Michael's practice", () => {
+  const PAGES = [
+    "/index.html",
+    "/services.html",
+    "/faq.html",
+    "/process.html",
+    "/results.html",
+    "/contact.html",
+    "/what-to-expect.html",
+  ];
+
+  test("no page offers elder law, Medi-Cal planning or abuse work", async ({
+    page,
+  }) => {
+    for (const path of PAGES) {
+      await page.goto(path);
+      const html = await page.content();
+      expect(html, path).not.toMatch(/elder law/i);
+      expect(html, path).not.toMatch(/abuse prevention|financial abuse/i);
+      expect(html, path).not.toMatch(/public benefits/i);
+      expect(html, path).not.toMatch(/Medi-Cal eligibility review/i);
+    }
+  });
+
+  test("the later-life section is about incapacity documents and says what is not covered", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    const section = page.locator("#elder-law");
+    await expect(section.locator("h2")).toHaveText(
+      /Incapacity and Later-Life Planning/,
+    );
+    await expect(section).toContainText("Power of Attorney");
+    await expect(section).toContainText("Health Care Directive");
+    await expect(section).toContainText("Successor Trustee");
+    await expect(section).toContainText(
+      "Michael's practice does not include Medi-Cal eligibility planning or elder abuse cases.",
+    );
+  });
+
+  test("the Medi-Cal FAQ says it is outside the practice", async ({ page }) => {
+    await page.goto("/faq.html");
+    await expect(page.locator("#medi-cal .faq-answer")).toContainText(
+      "Michael's practice does not include",
+    );
+    const answers = await page.evaluate(() =>
+      [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map((s) => JSON.parse(s.textContent))
+        .filter((s) => s["@type"] === "FAQPage")
+        .flatMap((s) => s.mainEntity.map((q) => q.acceptedAnswer.text)),
+    );
+    expect(
+      answers.filter((a) => a.includes("Michael's practice does not include")),
+    ).toHaveLength(1);
+  });
+});

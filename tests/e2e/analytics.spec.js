@@ -129,8 +129,10 @@ test.describe("book_consult_click from the sticky pill and the fallback", () => 
     page,
   }) => {
     await page.goto("/services.html");
-    // Past the fold, where the pill shows; the page has no #book.
-    await page.mouse.wheel(0, 2000);
+    // Past the funding checklist, which hides the pill while it is on
+    // screen, and clear of any booking button; the page has no #book.
+    await page.locator("#elder-law").evaluate((el) => el.scrollIntoView());
+    await expect(page.locator("#stickyCta")).toHaveClass(/visible/);
     const [popup] = await Promise.all([
       page.waitForEvent("popup"),
       page.locator("#stickyCta").click(),
@@ -257,5 +259,91 @@ test.describe("book_consult_scheduled GA4 event", () => {
       event: "calendly.event_scheduled",
     });
     await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
+  });
+});
+
+// Quiz funnel: did anyone start the estate check, and did they finish it?
+// Counts only — never which answers a visitor gave.
+test.describe("estate quiz GA4 events", () => {
+  function eventsNamed(page, name) {
+    return page.evaluate(
+      (eventName) =>
+        (window.dataLayer || [])
+          .map((entry) => Array.from(entry))
+          .filter((args) => args[0] === "event" && args[1] === eventName)
+          .map((args) => args[2]),
+      name,
+    );
+  }
+
+  async function answerAll(page, answer) {
+    const result = page.locator("#quizResultView");
+    while (await result.isHidden()) {
+      await page
+        .locator(`#quizQuestionArea .quiz-option-btn[data-answer="${answer}"]`)
+        .click();
+    }
+  }
+
+  test("quiz_start fires once per start, with the page only", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator("#quizStartBtn").click();
+    await expect.poll(() => eventsNamed(page, "quiz_start")).toHaveLength(1);
+    const [params] = await eventsNamed(page, "quiz_start");
+    expect(params).toEqual({ page_path: "/index.html" });
+  });
+
+  test("quiz_complete sends the gap count and nothing about the answers", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator("#quizStartBtn").click();
+    // "No" to the first question skips the plan-review follow-ups.
+    await answerAll(page, "no");
+    const gapItems = await page.locator(".quiz-gap-list li").count();
+    expect(gapItems).toBeGreaterThan(0);
+
+    await expect.poll(() => eventsNamed(page, "quiz_complete")).toHaveLength(1);
+    const [params] = await eventsNamed(page, "quiz_complete");
+    expect(Object.keys(params).sort()).toEqual([
+      "gap_count",
+      "page_path",
+      "question_count",
+    ]);
+    expect(params.gap_count).toBe(gapItems);
+    expect(params.question_count).toBeGreaterThanOrEqual(gapItems);
+    expect(params.page_path).toBe("/index.html");
+  });
+
+  test("an all-yes run reports zero gaps", async ({ page }) => {
+    await page.goto("/index.html");
+    await page.locator("#quizStartBtn").click();
+    await answerAll(page, "yes");
+    await expect.poll(() => eventsNamed(page, "quiz_complete")).toHaveLength(1);
+    const [params] = await eventsNamed(page, "quiz_complete");
+    expect(params.gap_count).toBe(0);
+  });
+
+  test("booking from the quiz result is attributed to the quiz", async ({
+    page,
+  }) => {
+    await page.context().route(/calendly\.com/, (route) => route.abort());
+    await page.goto("/index.html");
+    await page.locator("#quizStartBtn").click();
+    await answerAll(page, "no");
+    const [popup] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.locator('#quizResultView [data-cta="book-consult"]').click(),
+    ]);
+    await popup.close();
+    await expect
+      .poll(async () =>
+        (await eventsNamed(page, "book_consult_click")).map(
+          (p) => p.link_location,
+        ),
+      )
+      .toEqual(["quiz"]);
   });
 });

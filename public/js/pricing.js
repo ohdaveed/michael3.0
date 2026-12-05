@@ -11,7 +11,14 @@ export const TRUST_PACKAGE_PRICE = 2495;
 export const TRUST_PACKAGE_PRICE_DISPLAY =
   "$" + TRUST_PACKAGE_PRICE.toLocaleString("en-US");
 
-export const WILL_ONLY_PRICE_DISPLAY = "$750+";
-export const POA_PRICE_DISPLAY = "$350+";
+// The same package for a couple. TRUST_PACKAGE_PRICE above is the
+// individual price and stays the "starting at" figure everywhere.
+export const TRUST_PACKAGE_COUPLE_PRICE = 3795;
+export const TRUST_PACKAGE_COUPLE_PRICE_DISPLAY =
+  "$" + TRUST_PACKAGE_COUPLE_PRICE.toLocaleString("en-US");
+
+// Individual documents are "starting at" prices (Michael, 2026-12-04).
+export const WILL_ONLY_PRICE_DISPLAY = "$795+";
+export const POA_PRICE_DISPLAY = "$395+";
 export const AHCD_PRICE_DISPLAY = "$250+";
-export const TRUST_AMENDMENT_PRICE_DISPLAY = "$500+";
+export const TRUST_AMENDMENT_PRICE_DISPLAY = "$595+";

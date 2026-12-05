@@ -6,7 +6,7 @@
     <title>Contact | Michael Lehr, Attorney at Law</title>
     <meta
       name="description"
-      content="Contact Michael Lehr for a free estate planning consultation. Use the online form or email michael@lehr-law.com. Evening and weekend appointments available."
+      content="Contact Michael Lehr for a complimentary estate planning consultation. Use the online form or email michael@lehr-law.com. Evening and weekend appointments available."
     />
     <link rel="canonical" href="https://www.lehr-law.com/contact.html" />
     <meta name="robots" content="index, follow" />
@@ -19,7 +19,7 @@
     />
     <meta
       property="og:description"
-      content="Contact Michael Lehr for a free estate planning consultation. Use the online form or email michael@lehr-law.com. Evening and weekend appointments available."
+      content="Contact Michael Lehr for a complimentary estate planning consultation. Use the online form or email michael@lehr-law.com. Evening and weekend appointments available."
     />
     <meta
       property="og:image"
@@ -40,7 +40,7 @@
     />
     <meta
       name="twitter:description"
-      content="Contact Michael Lehr for a free estate planning consultation. Use the online form or email michael@lehr-law.com. Evening and weekend appointments available."
+      content="Contact Michael Lehr for a complimentary estate planning consultation. Use the online form or email michael@lehr-law.com. Evening and weekend appointments available."
     />
     <meta
       name="twitter:image"
@@ -139,9 +139,9 @@
           <div class="section-label animate">Get in Touch</div>
           <h1 class="animate delay-1">Let's Plan <em>Your Next Step</em></h1>
           <p class="animate delay-2">
-            Book a free consultation online, or send a message telling Michael
-            what changed (a birth, a home purchase, an aging parent). You'll
-            usually hear back within {{REPLY_TIME}}.
+            Book a consultation online, or send a message telling Michael what
+            changed (a birth, a home purchase, an aging parent). You'll usually
+            hear back within {{REPLY_TIME}}.
           </p>
         </div>
       </section>
@@ -152,14 +152,10 @@
           <div class="contact-grid">
             <div class="contact-details-column">
               <div class="contact-book-card animate" id="book">
-                <h2 class="contact-card-title">Book a free consultation</h2>
+                <h2 class="contact-card-title">Book a consultation</h2>
                 <p>
-                  Pick a time directly in Michael's calendar. Evenings and
-                  weekends are available, and you can meet by phone, Microsoft
-                  Teams, or in person, all at no extra charge. The consultation
-                  is free; the complete Living Trust package starts at
-                  {{TRUST_PACKAGE_PRICE}}, with a written fee outline before
-                  work begins.
+                  Pick a time in Michael's calendar and get a confirmation right
+                  away.
                 </p>
                 <a
                   href="{{BOOKING_URL}}"
@@ -168,18 +164,34 @@
                   data-cta="book-consult"
                   data-cta-location="book"
                   class="btn-booking"
-                  >Book a Free Consultation<span class="sr-only">
+                  >Open Michael's Calendar<span class="sr-only">
                     (opens in a new tab)</span
                   >
                   →</a
                 >
+                <!-- One column only: the form is beside this card on wider
+                     screens, but ~1,900px below it on a phone. -->
+                <p class="contact-write-link">
+                  Prefer to write?
+                  <a href="contact.html#message" data-cta-location="book-card"
+                    >Send a message ↓</a
+                  >
+                </p>
+                <p class="contact-book-details">
+                  The consultation is complimentary; the complete Living Trust
+                  package starts at {{TRUST_PACKAGE_PRICE}}, with a written fee
+                  outline before work begins.
+                </p>
+                <p>
+                  Not sure what to bring?
+                  <a href="what-to-expect.html#prepare">See how to prepare</a>.
+                </p>
                 <ul
                   class="booking-trust"
                   aria-label="Credentials and availability"
                 >
                   <li>Licensed in California · State Bar #235888</li>
                   <li>20+ years experience</li>
-                  <li>Evenings &amp; weekends available</li>
                 </ul>
               </div>
               <div class="contact-info animate delay-1">
@@ -220,11 +232,11 @@
                 <h3>Availability</h3>
                 <p>
                   Tuesday to Sunday, 10 AM to 7 PM Pacific. Evenings and
-                  weekends by appointment. Meet by phone, Microsoft Teams, or in
-                  person at no extra charge.
+                  weekends by appointment. Meet by {{MEETING_OPTIONS}}, at no
+                  extra charge.
                 </p>
                 <p class="text-gold-strong">
-                  Usually replies within {{REPLY_TIME}}, often sooner.
+                  Usually replies within {{REPLY_TIME}}.
                 </p>
               </div>
             </div>
@@ -299,20 +311,6 @@
                 </p>
               </noscript>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- CTA BANNER -->
-      <section class="cta-banner">
-        <div class="container">
-          <div class="cta-content">
-            <h2 class="animate">After You<br /><em>Reach Out</em></h2>
-            <p class="animate delay-1">
-              Book a consultation and you'll get a calendar confirmation right
-              away. Send a message and Michael reviews it personally before
-              replying.
-            </p>
           </div>
         </div>
       </section>

@@ -134,3 +134,11 @@
 .documents--cream .doc-card {
   background: var(--white);
 }
+
+/* Services, later-life planning: what the practice does not cover. */
+.later-life-scope {
+  margin-top: 1.75rem;
+  max-width: 640px;
+  font-size: 0.95rem;
+  color: var(--stone);
+}

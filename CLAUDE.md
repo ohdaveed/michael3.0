@@ -45,7 +45,7 @@ Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLi
 4. **`seoFilesPlugin`** — generates `sitemap.xml`, `robots.txt`, and `llms.txt` into the build output.
    - Sitemap URLs keep their `.html` extension because Bluehost serves the pages only at those paths (no rewrites) and each page's canonical tag uses them. This is why `vite-plugin-sitemap` was replaced — it strips the extension, producing 404s that contradict the canonical tags.
    - `robots.txt` is `Allow: /` for all user-agents, which already covers AI crawlers (GPTBot, ClaudeBot, PerplexityBot). `llms.txt` (per [llmstxt.org](https://llmstxt.org)) gives those agents a curated Markdown summary; per-page entries are pulled from each built page's own `<title>` and `<meta name="description">` so they can't drift. Ordering comes from `LLMS_PAGE_ORDER` / `LLMS_OPTIONAL_PAGES`; a page in neither array is still appended automatically rather than silently dropped.
-   - `thank-you.html` is excluded from both `sitemap.xml` and `llms.txt` (it is `noindex`).
+   - `thank-you.html` and `booking-confirmed.html` are excluded from both `sitemap.xml` and `llms.txt` (both are `noindex`; the list is `NOINDEX_PAGES` in `vite.config.js`).
 
 ### Adding a page
 
@@ -57,25 +57,25 @@ Two files, `public/<name>.html` and `vite.config.js`. Both required steps are:
 Then two further `vite.config.js` edits, neither of which is required and which apply in different cases:
 
 - **Optional:** add it to `LLMS_PAGE_ORDER` or `LLMS_OPTIONAL_PAGES` to place it in `llms.txt`. Skipping this only affects ordering — an unlisted page is still appended.
-- **Only if the page is `noindex`:** add it to the exclusion filter in `seoFilesPlugin` alongside `thank-you.html`.
+- **Only if the page is `noindex`:** add it to `NOINDEX_PAGES` in `vite.config.js` alongside `thank-you.html`.
 
 ## Site source conventions (`public/`)
 
-- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html` and `thank-you.html`, which leave out `sticky-cta` because booking is already their main content and the floating pill would cover the contact form.
-- **`css/styles.css`** is a pure `@import` manifest (46 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
+- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html`, `thank-you.html` and `booking-confirmed.html`, which leave out `sticky-cta` because booking is already their main content (or, on the last, already done) and the floating pill would cover the contact form.
+- **`css/styles.css`** is a pure `@import` manifest (47 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
 - **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Three modules are deliberately not imported there:
   - `js/hooks.js` — shared `useScroll`, `useIntersectionObserver`, `useAccordion`, imported by the feature modules. Reuse these instead of adding fresh scroll/observer listeners.
   - `js/booking-url.js` — the single source of truth for the Calendly consultation URL, imported directly by `vite.config.js`. HTML references it as `{{BOOKING_URL}}`. **Never hardcode the booking URL in a page.**
   - `js/reply-time.js` — the same pattern for the reply-time promise ("two business days"), referenced in HTML as `{{REPLY_TIME}}`.
-- **`js/analytics.js`** — GA4 custom events. Its header states the rule: send codes and locations only, never names, email addresses, phone numbers, message content, or booking/matter IDs. Keep new events to that standard.
+- **`js/analytics.js`** — GA4 custom events. Its header states the rule: send codes and locations only, never names, email addresses, phone numbers, message content, or booking/matter IDs. Keep new events to that standard. Modules that send their own events use its exported `sendEvent()`: `quiz.js`, `web-vitals.js` (LCP/INP/CLS from real visitors) and `error-reporting.js` (`js_error`, imported first in `main.js` so it is listening before anything else runs; it scrubs email- and number-shaped text and drops cross-origin errors).
 - **GA4 measurement ID** lives only in `public/partials/head-analytics.html` (both the `gtag/js` src and the `gtag('config', ...)` call) — not read from env. One edit updates every page.
 - **`public/.htaccess`** holds the HTTPS + `www` 301 redirect, HSTS/nosniff/frame/referrer headers, and cache-control rules. `htaccessPlugin` in `vite.config.js` copies it into `dist/`, so **every deploy uploads it** and editing it changes the live site on the next deploy. A broken directive returns 500 for the whole site, so check `curl -sI` against the live URL after any change. Until 2026-12-03 it was never shipped and the live site ran without any of these rules.
 - **Live document root:** `/home2/jdpgyomy/public_html/website_83f2067c/` on Bluehost (the deploy FTP account's home; `FTP_SERVER_DIR` is unset). `public_html/` itself only holds cPanel's PHP-handler `.htaccess` and leftovers, not the site.
 
 ## Testing
 
-- **`tests/e2e/`** — 11 Playwright specs (accessibility, analytics, faq, fixtures, funding-checklist, navigation, onboarding-tour, probate-calculator, quiz, send-a-message, sticky-cta) plus `tests/e2e/fixtures.js` helpers and a `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
-  - `accessibility.spec.js` runs axe-core over all 11 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
+- **`tests/e2e/`** — 21 Playwright specs (accessibility, analytics, booking-calendar, faq, fixtures, flow, funding-checklist, homepage-polish, inner-pages-polish, monitoring, navigation, onboarding-tour, page-flow, prep-questionnaire, pricing-consistency, probate-calculator, quiz, send-a-message, services-links, site-facts-consistency, sticky-cta) plus `tests/e2e/fixtures.js` helpers and a `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
+  - `accessibility.spec.js` runs axe-core over all 12 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
 - **`webhook-server/`** — Node's built-in test runner. Each module is colocated with its tests: `lib/<name>.js` + `lib/<name>.test.js` (calendly-webhooks, graph-client, html, intake-invite, lead-ack, logger, mailer, pipeline-activity, pipeline-item-lock, pipeline-sync, product-contract, schemas, sharepoint, stage-engine, subscriptions), plus `server.test.js`. Follow that colocation when adding a module.
 
 ## CI/CD (`.github/workflows/`)
@@ -106,6 +106,7 @@ Things that break silently if only one side is changed:
 - **Canonical hostname** — canonical URLs, Open Graph tags, and JSON-LD in every page's `<head>` assume `https://www.lehr-law.com/`. If the deployed hostname changes, search-and-replace across every `public/*.html` **and** update `SITE_URL` in `vite.config.js` (which stamps `sitemap.xml`/`robots.txt`/`llms.txt`) — they must stay consistent with each other.
 - **Booking URL** — `public/js/booking-url.js` only; surfaced in HTML via `{{BOOKING_URL}}`. `webhook-server` has its own optional `BOOKING_URL` env var for the acknowledgment email; keep it in sync if set.
 - **Reply time** — `public/js/reply-time.js` only; surfaced in HTML via `{{REPLY_TIME}}`. **Never write the reply time into a page.** `webhook-server/lib/lead-ack.js` keeps its own `REPLY_TIME` (Railway cannot read above `webhook-server/`), and `lead-ack.test.js` fails if the two differ. The Tally form's wording is edited in Tally, by hand.
+- **Post-booking page** — `booking-confirmed.html` (`noindex`) is where Calendly's "redirect after booking" for the event type should point; that setting lives in Calendly, by hand. With "Pass event details to your redirect page" on, Calendly appends `invitee_full_name`, `invitee_email` and `event_start_time`, which `js/prep-questionnaire.js` copies onto the optional Tally questionnaire link (`tally.so/r/xValXo`, whose hidden fields have those names) and then removes from the address bar. `partials/head-analytics.html` strips those keys from the URL GA sees, so invitee details never reach analytics; keep that if either file is touched.
 - **Contact form** — `contact.html` embeds a Tally form (`tally.so/r/4ax92A`) inline via `js/tally-embed.js`, which fires the GA4 `generate_lead` event and redirects to `thank-you.html` (`noindex`, excluded from the sitemap) on submission. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string.
 
 ## Docs map
@@ -148,3 +149,22 @@ Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 `docs/agents/domain.md` describes a single-context setup with `CONTEXT.md` and `docs/adr/` at the repo root. **Neither currently exists**, which is expected — that doc says to proceed silently when they're absent rather than flagging or pre-creating them.
+
+<!-- antislop:start -->
+
+## antislop
+
+For UI, copy, people, mobile layout, code comments, or a pixel clone from a reference, read these installed skill files directly (use these paths even if a same-named global skill exists):
+
+- Core filter, UI, copy, or code comments: `antislop`: `.claude/skills/antislop/SKILL.md`
+- UI / visual: `antislop-ui`: `.claude/skills/antislop-ui/SKILL.md`
+- Copy & text: `antislop-copywriting`: `.claude/skills/antislop-copywriting/SKILL.md`
+- People: `antislop-human`: `.claude/skills/antislop-human/SKILL.md`
+- Mobile / responsive: `antislop-layoutmobile`: `.claude/skills/antislop-layoutmobile/SKILL.md`
+- Code comments: `antislop-code`: `.claude/skills/antislop-code/SKILL.md`
+- Pixel clone or measured design spec: `antislop-pixel`: `.claude/skills/antislop-pixel/SKILL.md`
+Before starting UI, web, copy, or code comment work, follow the core's "Two Usage Modes" section in strict order: explicit session instruction first, then global preference, then ask. A session instruction always wins. For a resolved mode, say `antislop active: <mode> (session override).` or `antislop active: <mode> (global preference).` once before presenting findings or making edits, using the actual mode and source. Acknowledging the user's request without naming the source does not replace this notice. For a task with no UI, copy, interface, or comment surface, do not load or apply antislop and do not ask the mode question.
+Only an explicit choice of antislop during or after selects a session mode. A request to review, audit, or avoid file edits does not select a mode; read the global preference in that case. Another skill's mode does not select antislop's mode.
+If the mode is unresolved, ask during/after and end the response; wait for the answer before any UI review, planning, or concept. For read-only tasks, put the active-mode notice only at the start of the final answer, never in progress messages. For editing tasks, announce before the first edit and omit it from the final answer.
+To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
+<!-- antislop:end -->

@@ -8,6 +8,20 @@
   function gtag() {
     dataLayer.push(arguments);
   }
+  // Calendly's confirmation redirect can append the invitee's name and email
+  // to the URL. GA reads the full URL as page_location, so drop those keys
+  // first (see the rule at the top of js/analytics.js).
+  function analyticsLocation() {
+    var url = new URL(window.location.href);
+    Array.from(url.searchParams.keys()).forEach(function (key) {
+      if (
+        /^(invitee_|event_|answer_|a\d+$|assigned_to|text_reminder)/.test(key)
+      ) {
+        url.searchParams.delete(key);
+      }
+    });
+    return url.href;
+  }
   gtag("js", new Date());
-  gtag("config", "G-9PV0J0XLVC");
+  gtag("config", "G-9PV0J0XLVC", { page_location: analyticsLocation() });
 </script>

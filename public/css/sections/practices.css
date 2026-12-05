@@ -102,7 +102,7 @@
   padding: 2.5rem;
   position: relative;
 }
-.service-fee-guide h3 {
+.service-fee-guide h2 {
   font-family: var(--serif);
   font-size: 1.45rem;
   font-weight: 500;
@@ -169,4 +169,8 @@
   line-height: 1.65;
   color: var(--white-a60);
   font-weight: 300;
+}
+/* The chooser opens its own section, so it needs no gap above it. */
+.service-chooser .service-fee-guide {
+  margin-top: 0;
 }

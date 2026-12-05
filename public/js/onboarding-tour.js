@@ -4,7 +4,7 @@
 // driver.js and its stylesheet are imported dynamically on first click so
 // the library never loads on pages without the tour (i.e. everything but
 // process.html) and costs nothing until the visitor starts the tour.
-import { CONSULT_MINUTES } from "./consultation.js";
+import { CONSULT_MINUTES, MEETING_OPTIONS } from "./consultation.js";
 
 (function () {
   const startBtn = document.getElementById("start-tour-btn");
@@ -43,8 +43,8 @@ import { CONSULT_MINUTES } from "./consultation.js";
         {
           element: "#step-consultation",
           popover: {
-            title: "Step 1: Free Consultation",
-            description: `You meet with Michael for ${CONSULT_MINUTES} minutes (by phone, on Microsoft Teams, or in person). He reviews your assets and goals and quotes a flat fee up front.`,
+            title: "Step 1: Complimentary Consultation",
+            description: `You meet with Michael for ${CONSULT_MINUTES} minutes (by ${MEETING_OPTIONS}). He reviews your assets and goals and quotes a flat fee up front.`,
             side: "top",
             align: "start",
           },
@@ -104,7 +104,7 @@ import { CONSULT_MINUTES } from "./consultation.js";
           popover: {
             title: "Begin Your Plan Today",
             description:
-              "Ready to take the first step? Book your free consultation with Michael.",
+              "Ready to take the first step? Book your complimentary consultation with Michael.",
             side: "top",
             align: "center",
           },

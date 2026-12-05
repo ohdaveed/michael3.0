@@ -362,9 +362,9 @@ test("Consult Held with the invite enabled emails the client a pre-filled link a
   assert.equal(mail.calls[1].to, "jane@example.com");
   const link = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/)[0];
   const url = new URL(link);
-  assert.equal(url.searchParams.get("fullName[first]"), "Jane");
-  assert.equal(url.searchParams.get("email"), "jane@example.com");
-  assert.equal(url.searchParams.get("phone[full]"), "415-555-0100");
+  assert.equal(url.searchParams.get("fulllegal[first]"), "Jane");
+  assert.equal(url.searchParams.get("emailaddress"), "jane@example.com");
+  assert.equal(url.searchParams.get("cellphone[full]"), "415-555-0100");
 });
 
 test("Consult Held with the invite disabled sends only Michael's manual reminder", async () => {

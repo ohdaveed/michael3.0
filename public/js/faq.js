@@ -3,6 +3,19 @@ import { useAccordion } from "./hooks.js";
 // FAQ Accordion
 useAccordion(".faq-item", ".faq-question", ".faq-answer", "active");
 
+// Each .faq-item has a stable id, so faq.html#medi-cal opens that answer.
+function openFromHash() {
+  const id = decodeURIComponent(window.location.hash.slice(1));
+  const item = id && document.getElementById(id);
+  if (!item || !item.classList.contains("faq-item")) return;
+  if (!item.classList.contains("active")) {
+    item.querySelector(".faq-question")?.click();
+  }
+  item.scrollIntoView({ block: "start" });
+}
+openFromHash();
+window.addEventListener("hashchange", openFromHash);
+
 // FAQ Search with Fuse.js — imported dynamically so the library is only
 // fetched on the page that actually has the search box (faq.html), instead
 // of riding along in the shared bundle on every page.
@@ -49,6 +62,16 @@ useAccordion(".faq-item", ".faq-question", ".faq-answer", "active");
     ignoreLocation: true,
   });
 
+  // A group whose questions are all filtered out hides its heading too.
+  const faqGroups = Array.from(document.querySelectorAll(".faq-group"));
+  function syncGroups() {
+    faqGroups.forEach((group) => {
+      group.hidden = !Array.from(group.querySelectorAll(".faq-item")).some(
+        (item) => item.style.display !== "none",
+      );
+    });
+  }
+
   function performSearch() {
     const query = searchInput.value.trim();
 
@@ -63,6 +86,7 @@ useAccordion(".faq-item", ".faq-question", ".faq-answer", "active");
       });
       if (noResults) noResults.style.display = "none";
       if (searchStatus) searchStatus.textContent = "";
+      syncGroups();
       return;
     }
 
@@ -86,6 +110,7 @@ useAccordion(".faq-item", ".faq-question", ".faq-answer", "active");
     if (noResults) {
       noResults.style.display = results.length === 0 ? "block" : "none";
     }
+    syncGroups();
 
     if (searchStatus) {
       searchStatus.textContent = `${results.length} question${results.length === 1 ? "" : "s"} found matching "${query}".`;

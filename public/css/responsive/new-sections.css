@@ -62,9 +62,20 @@
   .case-card {
     padding: 2.25rem 1.75rem;
   }
+  .case-card {
+    display: block;
+  }
   .case-card-header {
+    display: grid;
     grid-template-columns: 1fr;
     gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .case-meta,
+  .case-outcome {
+    grid-column: auto;
+    grid-row: auto;
+    margin-bottom: 0;
   }
   .case-outcome {
     max-width: none;
@@ -73,6 +84,10 @@
 }
 
 @media (max-width: 480px) {
+  /* Same small-screen padding as the pricing cards above it. */
+  .pricing-calculator {
+    padding: 2.5rem 1.5rem 2rem;
+  }
   /* Desktop section padding (6-7rem) leaves 200px+ of empty band between
      blocks on a phone. Lives here, not in general.css, because quiz.css and
      results-highlights.css are imported after general.css. */

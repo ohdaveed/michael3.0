@@ -18,11 +18,9 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 400;
-  letter-spacing: 0.04em;
   color: var(--stone);
-  text-transform: uppercase;
 }
 .trust-item svg {
   flex-shrink: 0;
@@ -33,7 +31,10 @@
 /* Two max-content columns need ~913px (a ~977px viewport). Narrower, one column
    whose labels may wrap, so the longest never forces sideways scrolling. */
 @media (max-width: 1000px) {
+  /* One column, aligned to the container's left edge like the sections
+     around it; centred, the block sat indented on a tablet. */
   .trust-items {
     grid-template-columns: minmax(0, max-content);
+    justify-content: start;
   }
 }
