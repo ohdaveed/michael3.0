@@ -18,7 +18,7 @@ combined**, relabelled as statutory ordinary fees (attorney + executor).
 - [x] 2. Consultation is remote-only: `MEETING_OPTIONS` reads "phone, Zoom,
      or Microsoft Teams"; no "in person" for consultations on any page;
      site-facts spec enforces it.
-- [ ] 3. Hospital/bedside travel ($500 flat, within 10 miles of SF) on
+- [x] 3. Hospital/bedside travel ($500 flat, within 10 miles of SF) on
      services, what-to-expect, process, contact, FAQ (+ FAQPage JSON-LD),
      fee taken from `pricing.js`.
 - [ ] 4. Probate: FAQ copy + JSON-LD use the §§ 10800/10810 sentence;

@@ -109,7 +109,7 @@ test.describe("FAQ", () => {
       "when-to-update",
     ],
     Probate: ["probate-timeline", "probate-attorney"],
-    "Incapacity & Later Life": ["incapacity", "medi-cal"],
+    "Incapacity & Later Life": ["incapacity", "medi-cal", "hospital-travel"],
   };
   const LINKS = {
     "living-trust-cost": "/#pricing",

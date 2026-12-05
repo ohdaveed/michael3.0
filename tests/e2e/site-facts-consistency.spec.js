@@ -4,6 +4,7 @@ import {
   CONSULT_MINUTES,
   MEETING_OPTIONS,
 } from "../../public/js/consultation.js";
+import { TRAVEL_FEE_DISPLAY } from "../../public/js/pricing.js";
 
 // Facts that used to be typed out on several pages and drifted apart: the
 // consultation length (#92 fixed "45-60 minutes" on three pages) and the
@@ -125,5 +126,43 @@ test.describe("Shared site facts stay consistent", () => {
     const config = readFileSync("vite.config.js", "utf8");
     const line = config.split("\n").find((l) => l.startsWith("- Meetings:"));
     expect(line).toContain("${MEETING_OPTIONS}");
+  });
+
+  test("the hospital travel fee is stated the same way wherever it appears", async ({
+    page,
+  }) => {
+    for (const path of [
+      "/services.html",
+      "/what-to-expect.html",
+      "/process.html",
+      "/contact.html",
+      "/faq.html",
+    ]) {
+      await page.goto(path);
+      const text = (await page.locator("main").textContent()).replace(
+        /\s+/g,
+        " ",
+      );
+      expect(text, path).toContain(`${TRAVEL_FEE_DISPLAY} flat`);
+      expect(text, path).toContain("10 miles of San Francisco");
+      expect(text, path).toContain("fee agreement is signed");
+    }
+
+    // The FAQPage schema carries the same answer as the visible FAQ.
+    const answers = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) =>
+        els
+          .map((el) => JSON.parse(el.textContent))
+          .filter((s) => s["@type"] === "FAQPage")
+          .flatMap((s) => s.mainEntity),
+      );
+    const travel = answers.find((q) => /travel to a hospital/.test(q.name));
+    expect(travel.acceptedAnswer.text).toContain(
+      `a ${TRAVEL_FEE_DISPLAY} flat fee is charged`,
+    );
+    await expect(page.locator("#hospital-travel .faq-answer")).toContainText(
+      `a ${TRAVEL_FEE_DISPLAY} flat fee is charged`,
+    );
   });
 });
