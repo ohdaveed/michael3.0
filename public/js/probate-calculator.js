@@ -85,7 +85,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       // One label for booking everywhere on the page; the sr-only span keeps
       // the new-tab notice. Static strings only.
       calcCta.innerHTML =
-        'Book a Free Consultation<span class="sr-only"> (opens in a new tab)</span> →';
+        'Book a Complimentary Consultation<span class="sr-only"> (opens in a new tab)</span> →';
     }
 
     output.hidden = false;

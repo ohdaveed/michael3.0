@@ -22,7 +22,7 @@ if (document.getElementById("book")) {
       link.removeAttribute("rel");
       // The "(opens in a new tab)" note no longer applies.
       link.querySelectorAll(".sr-only").forEach((note) => note.remove());
-      link.setAttribute("aria-label", "Book a free consultation");
+      link.setAttribute("aria-label", "Book a consultation");
     });
 }
 

@@ -10,7 +10,7 @@ test.describe("Guided process tour", () => {
     await expect(popoverTitle).toHaveText("Welcome to the Guided Tour!");
 
     await page.locator(".driver-popover-next-btn").click();
-    await expect(popoverTitle).toHaveText("Step 1: Free Consultation");
+    await expect(popoverTitle).toHaveText("Step 1: Complimentary Consultation");
 
     await page.locator(".driver-popover-close-btn").click();
     await expect(page.locator(".driver-popover")).toHaveCount(0);
