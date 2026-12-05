@@ -244,7 +244,11 @@ test("the hero portrait's fallback src has the 3:4 shape it declares", async ({
 }) => {
   await page.goto("/index.html");
   const img = page.locator(".hero-photo");
-  await expect(img).toHaveAttribute("src", /michael-lehr-1200\.webp$/);
+  await expect(img).toHaveAttribute(
+    "src",
+    // Vite content-hashes it in the production build.
+    /michael-lehr-1200(-[\w-]+)?\.webp$/,
+  );
   const ratio = await img.evaluate(async (el) => {
     const probe = new Image();
     probe.src = el.getAttribute("src");
