@@ -116,7 +116,7 @@ test.describe("FAQ", () => {
     "probate-timeline": "/#probate-cost",
     "trust-vs-will": "services.html#documents",
     "funding-your-trust": "services.html#funding-checklist",
-    "medi-cal": "services.html#elder-law",
+    "medi-cal": "services.html#documents",
     "probate-attorney": "services.html#probate-administration",
   };
 

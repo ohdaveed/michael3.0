@@ -10,7 +10,7 @@ parent?" blocks **rewritten** around Living Trust + POA + AHCD (option B);
 services `#elder-law` section **removed**; Case Study 01 **keeps $62k
 combined**, relabelled as statutory ordinary fees (attorney + executor).
 
-- [ ] 1. Elder law gone: services `#elder-law` section, subnav link and its
+- [x] 1. Elder law gone: services `#elder-law` section, subnav link and its
      CSS removed; footer link is Trust Administration; index and services
      parent blocks rewritten with no elder-law links; FAQ link repointed;
      tests updated. `ELDER_LAW` stays in `product-contract.json` (stable
