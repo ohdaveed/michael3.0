@@ -160,3 +160,75 @@ test.describe("Michael's December 2026 fee schedule", () => {
     await expect(page.locator("main")).toContainText("$3,795 for a couple");
   });
 });
+
+// Probate fees from Michael's same reply: he answered with the statutory
+// schedule (Probate Code §§10800, 10810) rather than a price, and §10813
+// voids any agreement above it, so no page may quote a flat probate figure.
+test.describe("Probate fees are set by statute", () => {
+  test("the services fee row says so and links to the fee section", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    const row = page.locator(".service-fee-row", {
+      hasText: "Probate Administration",
+    });
+    await expect(row.locator(".service-fee-price")).toHaveText(
+      "Set by statute",
+    );
+    await expect(row).not.toContainText("$");
+    await expect(row.locator('a[href="#probate-fees"]')).toHaveCount(1);
+    await expect(
+      page.locator("#probate-administration .practice-fee"),
+    ).toHaveText("Fee set by statute");
+  });
+
+  test("the homepage pricing list says so", async ({ page }) => {
+    await page.goto("/index.html");
+    const item = page.locator("#pricing .pricing-item", {
+      hasText: "Probate Administration",
+    });
+    await expect(item.locator(".pricing-value")).toHaveText("Set by statute");
+  });
+
+  test("the cost section lists every statutory tier", async ({ page }) => {
+    await page.goto("/services.html");
+    const rates = page.locator("#probate-fees .probate-rates");
+    for (const tier of [
+      ["First $100,000", "4%"],
+      ["Next $100,000", "3%"],
+      ["Next $800,000", "2%"],
+      ["Next $9,000,000", "1%"],
+      ["Next $15,000,000", "0.5%"],
+      ["Above $25,000,000", "Set by the court"],
+    ]) {
+      await expect(
+        rates.locator("tr", { hasText: tier[0] }).locator("td"),
+      ).toHaveText(tier[1]);
+    }
+  });
+
+  test("the $1M example matches the homepage calculator", async ({ page }) => {
+    await page.goto("/index.html");
+    await page.locator("#estateValueInput").fill("1000000");
+    await page.locator("#calcGoBtn").click();
+    // The calculator reads "$46,000 minimum"; compare the figure itself.
+    const combined = (
+      await page.locator("#calcProbateCost").textContent()
+    ).match(PRICE_PATTERN)[0];
+    expect(combined).toBe("$46,000");
+
+    await page.goto("/services.html");
+    const example = page.locator("#probate-fees .probate-example");
+    await expect(
+      example
+        .locator("tr", { hasText: "Combined statutory fees" })
+        .locator("td"),
+    ).toHaveText(combined);
+    await expect(
+      example.locator("tr", { hasText: "attorney" }).locator("td"),
+    ).toHaveText("$23,000");
+    await expect(
+      example.locator("tr", { hasText: "executor" }).locator("td"),
+    ).toHaveText("$23,000");
+  });
+});

@@ -1,0 +1,99 @@
+/* === PROBATE FEES (services.html, inside .practices) ===
+   Michael's statutory-fee write-up: two tables on the navy-deep band,
+   framed like .service-fee-guide so the fee story reads as one system. */
+.probate-fees {
+  margin-top: 2.5rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--white-a06);
+  padding: 2.5rem;
+  position: relative;
+}
+.probate-fees h3 {
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--white);
+  margin-bottom: 1rem;
+}
+.probate-fees p {
+  max-width: 720px;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--white-a65);
+  font-weight: 300;
+}
+.probate-fees p + p {
+  margin-top: 1rem;
+}
+.probate-fees p a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.probate-fees p a:hover {
+  color: var(--white);
+}
+.probate-fees-tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 2rem 0;
+}
+.probate-fees table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.probate-fees caption {
+  text-align: left;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+  padding-bottom: 0.75rem;
+}
+.probate-fees thead th {
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--white-a55);
+  text-align: left;
+  padding: 0 0 0.6rem;
+}
+.probate-fees thead th:last-child,
+.probate-fees td {
+  text-align: right;
+}
+.probate-fees tbody th,
+.probate-fees td {
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--white-a06);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.probate-fees tbody th {
+  text-align: left;
+  font-weight: 300;
+  color: var(--white-a70);
+  padding-right: 1rem;
+}
+.probate-fees td {
+  font-family: var(--serif);
+  color: var(--white);
+  white-space: nowrap;
+}
+.probate-fees .probate-example-total th,
+.probate-fees .probate-example-total td {
+  border-top-color: var(--gold-a40);
+  color: var(--gold-light);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .probate-fees {
+    padding: 1.75rem 1.5rem;
+  }
+  .probate-fees-tables {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
