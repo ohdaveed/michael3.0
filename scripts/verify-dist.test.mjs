@@ -1,0 +1,309 @@
+// Fixture tests for verify-dist.mjs: each case writes a tiny fake build into a
+// temp directory and runs the validator on it as a subprocess, asserting on the
+// report and the exit code. Run with: node --test scripts/verify-dist.test.mjs
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT = fileURLToPath(new URL("./verify-dist.mjs", import.meta.url));
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "verify-dist-"));
+after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
+
+const LD = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage"}</script>`;
+const FOOTER = `<footer>Michael Lehr, One Sansome St, San Francisco. <a href="disclaimer.html">Disclaimer</a></footer>`;
+
+function page({
+  title,
+  desc,
+  canonical,
+  robots = "index, follow",
+  body = "",
+  head = "",
+  ld = LD,
+  footer = FOOTER,
+}) {
+  return `<!doctype html><html><head>
+<title>${title}</title>
+<meta content="${desc}" name="description" />
+<meta name="robots" content="${robots}" />
+${canonical === null ? "" : `<link\n  href="${canonical}"\n  rel="canonical"\n/>`}
+${ld}${head}</head><body id="top"><main id="main">${body}</main>${footer}</body></html>`;
+}
+
+function good(name, extra = {}) {
+  return page({
+    title: `Title ${name}`,
+    desc: `Description ${name}`,
+    canonical:
+      name === "index.html"
+        ? "https://www.lehr-law.com/"
+        : `https://www.lehr-law.com/${name}`,
+    ...extra,
+  });
+}
+
+function makeSite(name, files) {
+  const dir = path.join(ROOT, name);
+  const base = {
+    "index.html": good("index.html"),
+    "disclaimer.html": good("disclaimer.html"),
+    "thank-you.html": good("thank-you.html", { robots: "noindex, follow" }),
+    "booking-confirmed.html": good("booking-confirmed.html", {
+      robots: "noindex",
+    }),
+    "sitemap.xml": `<urlset><url><loc>https://www.lehr-law.com/</loc></url></urlset>`,
+    "robots.txt": "User-agent: *\nAllow: /\nDisallow:\n",
+  };
+  for (const [rel, content] of Object.entries({ ...base, ...files })) {
+    if (content === undefined) continue;
+    const f = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, content);
+  }
+  return dir;
+}
+
+function run(dir) {
+  const r = spawnSync(process.execPath, [SCRIPT, "--dir", dir], {
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+
+test("clean fixture passes with exit 0", () => {
+  const { code, out } = run(
+    makeSite("clean", {
+      "img.png": "x",
+      "index.html": good("index.html", {
+        body: `<img src="img.png"><a href="disclaimer.html#top">d</a><a href="/#main">h</a><a href="?x=1#main">q</a>`,
+      }),
+    }),
+  );
+  assert.equal(code, 0, out);
+  assert.match(out, /0 FAIL/);
+});
+
+test("missing and empty build dirs exit 1", () => {
+  assert.equal(run(path.join(ROOT, "nope")).code, 1);
+  const empty = path.join(ROOT, "empty");
+  fs.mkdirSync(empty);
+  const r = run(empty);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /no \.html files/);
+});
+
+test("broken link, fragment, asset and srcset fail", () => {
+  const { code, out } = run(
+    makeSite("links", {
+      "index.html": good("index.html", {
+        body: `<a href="missing.html">x</a><a href="disclaimer.html#nope">y</a><a href="#ghost">z</a>
+<img src="/assets/gone.webp" srcset="/assets/a.webp 600w, /assets/b.webp 900w"><script src="/assets/x.js"></script>
+<link rel="stylesheet" href="/assets/s.css"><a href="../../etc/passwd">t</a><a href="tel:+1">p</a><a href="https://x.com">e</a>`,
+      }),
+    }),
+  );
+  assert.equal(code, 1);
+  for (const s of [
+    '"missing.html"',
+    'no id="nope" on disclaimer.html',
+    'no id="ghost"',
+    "assets/gone.webp",
+    "assets/a.webp",
+    "assets/b.webp",
+    "assets/x.js",
+    "assets/s.css",
+    "outside the build",
+  ]) {
+    assert.ok(out.includes(s), `expected ${s} in:\n${out}`);
+  }
+  assert.doesNotMatch(out, /tel:|x\.com/);
+});
+
+test("JSON-LD invalid, missing @context/@type fail; @graph accepted", () => {
+  const { out } = run(
+    makeSite("ld", {
+      "index.html": good("index.html", {
+        ld: `<script type="application/ld+json">{bad</script><script type="application/ld+json">{"@type":"X"}</script><script type="application/ld+json">{"@context":"c"}</script><script type="application/ld+json">{"@context":"c","@graph":[{"@type":"A"},{"name":"n"}]}</script><script type="application/ld+json">{"@context":"c","@graph":[{"@type":"A"}]}</script>`,
+      }),
+    }),
+  );
+  assert.match(out, /block 1\/5: invalid JSON/);
+  assert.match(out, /block 2\/5: root missing @context/);
+  assert.match(out, /block 3\/5: root missing @type/);
+  assert.match(out, /block 4\/5: @graph\[1\] missing @type/);
+  assert.doesNotMatch(out, /FAIL \[json-ld\] block 5\/5/);
+});
+
+test("SEO: duplicate title/description, missing/foreign/mismatched canonical", () => {
+  const { code, out } = run(
+    makeSite("seo", {
+      "a.html": page({ title: "Same", desc: "Dup", canonical: null }),
+      "b.html": page({
+        title: "same",
+        desc: "Dup",
+        canonical: "https://lehr-law.com/b.html",
+      }),
+      "c.html": page({
+        title: "",
+        desc: "",
+        canonical: "https://www.lehr-law.com/index.html",
+      }),
+      "d.html": page({
+        title: "D",
+        desc: "D",
+        canonical: "https://www.lehr-law.com/zzz.html",
+      }),
+    }),
+  );
+  assert.equal(code, 1);
+  assert.match(out, /a\.html[\s\S]*canonical"> is missing/);
+  assert.match(out, /<title> duplicated on b\.html/);
+  assert.match(out, /meta description duplicated on a\.html/);
+  assert.match(
+    out,
+    /"https:\/\/lehr-law\.com\/b\.html" is not on https:\/\/www\.lehr-law\.com/,
+  );
+  assert.match(out, /<title> is missing or empty/);
+  assert.match(out, /description"> is empty/);
+  assert.match(
+    out,
+    /WARN \[seo\] canonical "https:\/\/www\.lehr-law\.com\/index\.html" points at a different page than c\.html/,
+  );
+  assert.match(out, /zzz\.html" points at a page that is not in the build/);
+  // post-action pages are skipped by the uniqueness check
+  assert.doesNotMatch(out, /thank-you\.html[^\n]*\n[^\n]*seo/);
+});
+
+test("post-action: missing noindex, listed in sitemap, robots Disallow warns", () => {
+  const { code, out } = run(
+    makeSite("noindex", {
+      "thank-you.html": good("thank-you.html", { robots: "index, follow" }),
+      "booking-confirmed.html": undefined,
+      "sitemap.xml": `<urlset><url><loc>https://www.lehr-law.com/thank-you.html</loc></url></urlset>`,
+      "robots.txt":
+        "User-agent: Googlebot\nDisallow: /thank-*.html$\n\nUser-agent: *\nDisallow: /private/\n",
+    }),
+  );
+  assert.equal(code, 1);
+  assert.match(out, /lacks noindex/);
+  assert.match(out, /listed in sitemap\.xml despite noindex/);
+  assert.match(
+    out,
+    /WARN \[noindex\] robots\.txt "Disallow: \/thank-\*\.html\$" \(User-agent: Googlebot\)/,
+  );
+  assert.match(out, /booking-confirmed\.html[\s\S]*post-action page not found/);
+});
+
+test("regressions: legal page WARN only (exit 0); other pages FAIL; digit boundaries", () => {
+  const legal = run(
+    makeSite("legal", {
+      "disclaimer.html": good("disclaimer.html", {
+        body: "We do not offer Elder\n   Law or <b>Google</b> Meet.",
+      }),
+      "index.html": good("index.html", {
+        body: "Fees of $15,980 and 145-600 and 160 minutes are fine.",
+      }),
+    }),
+  );
+  assert.equal(legal.code, 0, legal.out);
+  assert.match(
+    legal.out,
+    /WARN \[regression\] "elder law"[\s\S]*needs attorney review/,
+  );
+  assert.match(legal.out, /WARN \[regression\] "google meet"/);
+  assert.doesNotMatch(legal.out, /5,980|45-60|60 minutes/);
+
+  const other = run(
+    makeSite("other", {
+      "index.html": good("index.html", {
+        body: "Takes 45&ndash;60 minutes. $5,980 fee floor; statutory minimum. Long-term care, public benefits, abuse prevention, conservatorships.",
+        head: `<meta property="og:description" content="Google Meet ok">`,
+      }),
+    }),
+  );
+  assert.equal(other.code, 1);
+  for (const l of [
+    "45-60 / 45–60",
+    "60 minutes",
+    "5,980",
+    "fee floor",
+    "statutory minimum",
+    "public benefits",
+    "abuse prevention",
+  ]) {
+    assert.ok(
+      other.out.includes(`FAIL [regression] "${l}" in text`),
+      `${l}\n${other.out}`,
+    );
+  }
+  assert.match(other.out, /FAIL \[regression\] "google meet" in attribute/);
+});
+
+test("regressions: intentional conservatorship / long-term care copy is not flagged", () => {
+  const { code, out } = run(
+    makeSite("intentional", {
+      "index.html": good("index.html", {
+        body: "Powers of attorney avoid a conservatorship. Can my plan help with long-term care and Medi-Cal?",
+      }),
+    }),
+  );
+  assert.equal(code, 0, out);
+  assert.doesNotMatch(out, /conservatorship|long-term care/i);
+});
+
+test("SB 37: body-only identity/location/link checks; guarantee qualifier logic", () => {
+  const { code, out } = run(
+    makeSite("sb37", {
+      "index.html": good("index.html", {
+        footer: "<footer>Contact us</footer>",
+        ld: `<script type="application/ld+json">{"@context":"c","@type":"LegalService","name":"Michael Lehr","address":"San Francisco"}</script>`,
+        head: `<link rel="prefetch" href="disclaimer.html">`,
+        body: "We guarantee results. We cannot guarantee results. There is no guaranteed outcome. We never guarantee results. Guaranteed outcomes for all.",
+      }),
+    }),
+  );
+  assert.equal(code, 1);
+  assert.match(out, /never names "Michael Lehr"/);
+  assert.match(out, /neither "San Francisco" nor "One Sansome"/);
+  assert.match(
+    out,
+    /no link to disclaimer\.html or attorney-advertising\.html/,
+  );
+  const guarantees = out
+    .split("\n")
+    .filter((l) => l.includes("possible outcome guarantee"));
+  assert.equal(guarantees.length, 3, guarantees.join("\n")); // "We guarantee", "guarantee results" after it, "Guaranteed outcomes"
+  assert.ok(guarantees.some((l) => l.includes('"Guaranteed outcomes"')));
+  assert.ok(
+    !guarantees.some((l) =>
+      /cannot guarantee results"|no guaranteed outcome"/.test(l),
+    ),
+  );
+});
+
+test("nested pages resolve relative links from their own directory", () => {
+  const { code, out } = run(
+    makeSite("nested", {
+      "blog/post.html": good("blog/post.html", {
+        footer: FOOTER.replace(
+          'href="disclaimer.html"',
+          'href="../disclaimer.html"',
+        ),
+        body: `<a href="../index.html#main">h</a><a href="./">idx</a>`,
+      }),
+      "blog/index.html": good("blog/index.html", {
+        footer: FOOTER.replace(
+          'href="disclaimer.html"',
+          'href="/disclaimer.html"',
+        ),
+        ld: LD.replace("WebPage", "Blog"),
+      }),
+    }),
+  );
+  assert.equal(code, 0, out);
+});

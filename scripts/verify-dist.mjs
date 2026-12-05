@@ -31,10 +31,11 @@ const LEGAL_PAGES = new Set([
 // creep back in. Matched case-insensitively against whitespace-collapsed,
 // entity-decoded text, so Prettier line wraps and &ndash; don't hide a hit.
 // Numeric patterns carry digit boundaries ("5,980" must not match "$15,980").
+// "conservatorship" and "long-term care" are deliberately absent: current copy
+// uses them legitimately (powers of attorney avoid a conservatorship; the FAQ
+// says Michael does not handle Medi-Cal eligibility planning).
 const REGRESSION_PATTERNS = [
   { label: "elder law", re: /\belder law\b/gi },
-  { label: "conservatorship", re: /\bconservatorship/gi },
-  { label: "long-term care", re: /\blong[-‐‑ ]term care\b/gi },
   { label: "public benefits", re: /\bpublic benefits\b/gi },
   { label: "abuse prevention", re: /\babuse prevention\b/gi },
   { label: "google meet", re: /\bgoogle meet\b/gi },
