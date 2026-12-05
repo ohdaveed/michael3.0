@@ -329,3 +329,63 @@ test("wrapped What to Expect headings use a heading line height", async ({
     });
   expect(ratio).toBeLessThanOrEqual(1.3);
 });
+
+// Michael, "Website Feedback & More" (2026-04-18): "I have no expertise with
+// medi-care planning, elder abuse." The site must not advertise either, or
+// describe an elder law practice; incapacity planning is what he does.
+test.describe("Later-life planning stays within Michael's practice", () => {
+  const PAGES = [
+    "/index.html",
+    "/services.html",
+    "/faq.html",
+    "/process.html",
+    "/results.html",
+    "/contact.html",
+    "/what-to-expect.html",
+  ];
+
+  test("no page offers elder law, Medi-Cal planning or abuse work", async ({
+    page,
+  }) => {
+    for (const path of PAGES) {
+      await page.goto(path);
+      const html = await page.content();
+      expect(html, path).not.toMatch(/elder law/i);
+      expect(html, path).not.toMatch(/abuse prevention|financial abuse/i);
+      expect(html, path).not.toMatch(/public benefits/i);
+      expect(html, path).not.toMatch(/Medi-Cal eligibility review/i);
+    }
+  });
+
+  test("the later-life section is about incapacity documents and says what is not covered", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    const section = page.locator("#elder-law");
+    await expect(section.locator("h2")).toHaveText(
+      /Incapacity and Later-Life Planning/,
+    );
+    await expect(section).toContainText("Power of Attorney");
+    await expect(section).toContainText("Health Care Directive");
+    await expect(section).toContainText("Successor Trustee");
+    await expect(section).toContainText(
+      "Michael's practice does not include Medi-Cal eligibility planning or elder abuse cases.",
+    );
+  });
+
+  test("the Medi-Cal FAQ says it is outside the practice", async ({ page }) => {
+    await page.goto("/faq.html");
+    await expect(page.locator("#medi-cal .faq-answer")).toContainText(
+      "Michael's practice does not include",
+    );
+    const answers = await page.evaluate(() =>
+      [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map((s) => JSON.parse(s.textContent))
+        .filter((s) => s["@type"] === "FAQPage")
+        .flatMap((s) => s.mainEntity.map((q) => q.acceptedAnswer.text)),
+    );
+    expect(
+      answers.filter((a) => a.includes("Michael's practice does not include")),
+    ).toHaveLength(1);
+  });
+});

@@ -133,7 +133,7 @@ function htaccessPlugin() {
 // warning describes for other generated artifacts.
 const LLMS_INTRO = `# Michael Lehr, Attorney at Law
 
-> Estate planning law practice in San Francisco's Financial District: Living Trusts, Wills, Powers of Attorney, Advance Health Care Directives, Probate Administration, Trust Administration and Elder Law for individuals and families. Free initial consultations.
+> Estate planning law practice in San Francisco's Financial District: Living Trusts, Wills, Powers of Attorney, Advance Health Care Directives, Probate Administration, Trust Administration and incapacity planning for individuals and families. Free initial consultations.
 
 Michael Lehr is a California attorney (State Bar of California #235888; J.D., New College of California School of Law; 20+ years' experience). Clients work with Michael directly, not a rotating associate. This is attorney advertising; site content is general information, not legal advice, and reading it does not create an attorney-client relationship.
 
