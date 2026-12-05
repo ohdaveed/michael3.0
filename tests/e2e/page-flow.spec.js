@@ -246,7 +246,7 @@ test.describe("Results", () => {
       "How to read these examples",
     );
     await expect(page.locator(".results-disclaimer")).toContainText(
-      "anonymized",
+      "composite",
     );
     await expect(page.locator(".cta-banner p").first()).not.toContainText(
       /illustrative/i,
