@@ -104,13 +104,13 @@
   flex-direction: column;
   gap: 0.15rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--gold);
+  border: 1px solid var(--gold-text);
   background: var(--white, #fff);
   min-height: 44px;
   transition: border-color 0.2s ease;
 }
 .contact-action:hover {
-  border-color: var(--gold-text);
+  border-color: var(--navy);
 }
 .contact-action-label {
   font-size: 0.75rem;
@@ -133,7 +133,16 @@
   margin-inline: -8px;
   border: 0;
 }
+/* Set by tally-embed.js when the frame is reached with Tab; matches the
+   global focus ring in base/accessibility.css. */
+.tally-frame.is-keyboard-focus {
+  outline: 2px solid var(--gold-text);
+  outline-offset: 3px;
+}
 .form-note--fallback {
+  margin-top: 1rem;
+}
+.tally-frame + .form-note {
   margin-top: 1rem;
 }
 .form-note + .form-note {

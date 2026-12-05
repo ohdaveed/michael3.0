@@ -18,10 +18,17 @@ export const TRUST_PACKAGE_COUPLE_PRICE_DISPLAY =
   "$" + TRUST_PACKAGE_COUPLE_PRICE.toLocaleString("en-US");
 
 // Individual documents are "starting at" prices (Michael, 2026-12-04).
-export const WILL_ONLY_PRICE_DISPLAY = "$795+";
-export const POA_PRICE_DISPLAY = "$395+";
-export const AHCD_PRICE_DISPLAY = "$250+";
-export const TRUST_AMENDMENT_PRICE_DISPLAY = "$595+";
+// The numbers also feed the homepage JSON-LD offer catalog as minPrice.
+export const WILL_ONLY_PRICE = 795;
+export const POA_PRICE = 395;
+export const AHCD_PRICE = 250;
+export const TRUST_AMENDMENT_PRICE = 595;
+
+const startingAt = (n) => "$" + n.toLocaleString("en-US") + "+";
+export const WILL_ONLY_PRICE_DISPLAY = startingAt(WILL_ONLY_PRICE);
+export const POA_PRICE_DISPLAY = startingAt(POA_PRICE);
+export const AHCD_PRICE_DISPLAY = startingAt(AHCD_PRICE);
+export const TRUST_AMENDMENT_PRICE_DISPLAY = startingAt(TRUST_AMENDMENT_PRICE);
 
 // Hospital and bedside travel for ill or hospitalized clients within 10 miles
 // of San Francisco: a flat fee, charged once the fee agreement is signed; the

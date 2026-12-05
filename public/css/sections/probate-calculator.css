@@ -39,12 +39,12 @@
 .calc-input-wrapper {
   display: flex;
   align-items: center;
-  border: 1px solid var(--gold-a20);
+  border: 1px solid var(--stone);
   background: var(--cream-light);
   transition: border-color 0.3s;
 }
 .calc-input-wrapper:focus-within {
-  border-color: var(--gold);
+  border-color: var(--gold-text);
 }
 .calc-prefix {
   padding: 0.85rem 0.75rem;
@@ -103,11 +103,11 @@
 }
 .calc-slider::-webkit-slider-runnable-track {
   height: 4px;
-  background: var(--gold-a20);
+  background: var(--stone);
 }
 .calc-slider::-moz-range-track {
   height: 4px;
-  background: var(--gold-a20);
+  background: var(--stone);
 }
 .calc-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -116,9 +116,9 @@
   height: 24px;
   margin-top: -10px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--gold-text);
   border: 2px solid var(--white);
-  box-shadow: 0 0 0 1px var(--gold-a40);
+  box-shadow: 0 0 0 1px var(--gold-text);
   cursor: pointer;
   transition: transform 0.2s ease;
 }
@@ -129,9 +129,9 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--gold-text);
   border: 2px solid var(--white);
-  box-shadow: 0 0 0 1px var(--gold-a40);
+  box-shadow: 0 0 0 1px var(--gold-text);
   cursor: pointer;
   transition: transform 0.2s ease;
 }

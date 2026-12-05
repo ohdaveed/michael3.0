@@ -36,7 +36,9 @@
 }
 .hero-content {
   max-width: 640px;
-  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* riseIn, not fadeUp: the h1 inside is the LCP candidate and must be
+     painted at full opacity from the first frame. */
+  animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .hero h1 {
   font-family: var(--serif);

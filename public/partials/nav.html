@@ -1,58 +1,60 @@
-<nav id="nav" {{NAV_CLASS_ATTR}}>
-  <div class="container">
-    <a href="/" class="nav-logo">
-      <img
-        src="images/logo-mark.svg"
-        alt=""
-        class="logo-mark nav-logo-mark"
-        width="36"
-        height="36"
-      />
-      Michael <span>Lehr</span>
-    </a>
-    <div class="nav-links" id="nav-menu">
-      <a href="/#about">About</a>
-      <a href="services.html">Services</a>
-      <a href="results.html">Results</a>
-      <a href="process.html">Process</a>
-      <a href="faq.html">FAQ</a>
-      <a href="contact.html#contact">Contact</a>
-      <!-- Shown only in the open drawer at <=768px, where .nav-actions is hidden. -->
-      <a href="tel:+14158001795" class="nav-drawer-only nav-drawer-tel"
-        >(415) 800-1795</a
+<header>
+  <nav id="nav" aria-label="Primary" {{NAV_CLASS_ATTR}}>
+    <div class="container">
+      <a href="/" class="nav-logo">
+        <img
+          src="images/logo-mark.svg"
+          alt=""
+          class="logo-mark nav-logo-mark"
+          width="36"
+          height="36"
+        />
+        Michael <span>Lehr</span>
+      </a>
+      <div class="nav-links" id="nav-menu">
+        <a href="/#about">About</a>
+        <a href="services.html">Services</a>
+        <a href="results.html">Results</a>
+        <a href="process.html">Process</a>
+        <a href="faq.html">FAQ</a>
+        <a href="contact.html#contact">Contact</a>
+        <!-- Shown only in the open drawer at <=768px, where .nav-actions is hidden. -->
+        <a href="tel:+14158001795" class="nav-drawer-only nav-drawer-tel"
+          >(415) 800-1795</a
+        >
+        <a
+          href="{{BOOKING_URL}}"
+          target="_blank"
+          rel="noopener"
+          data-cta="book-consult"
+          class="nav-drawer-only nav-drawer-cta"
+          >Book a Complimentary Consultation<span class="sr-only">
+            (opens in a new tab)</span
+          ></a
+        >
+      </div>
+      <div class="nav-actions">
+        <a href="tel:+14158001795" class="nav-tel">(415) 800-1795</a>
+        <a
+          href="{{BOOKING_URL}}"
+          target="_blank"
+          rel="noopener"
+          data-cta="book-consult"
+          class="nav-cta"
+          >Complimentary Consultation<span class="sr-only">
+            , book online (opens in a new tab)</span
+          ></a
+        >
+      </div>
+      <button
+        type="button"
+        class="mobile-toggle"
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="nav-menu"
       >
-      <a
-        href="{{BOOKING_URL}}"
-        target="_blank"
-        rel="noopener"
-        data-cta="book-consult"
-        class="nav-drawer-only nav-drawer-cta"
-        >Book a Complimentary Consultation<span class="sr-only">
-          (opens in a new tab)</span
-        ></a
-      >
+        <span></span><span></span><span></span>
+      </button>
     </div>
-    <div class="nav-actions">
-      <a href="tel:+14158001795" class="nav-tel">(415) 800-1795</a>
-      <a
-        href="{{BOOKING_URL}}"
-        target="_blank"
-        rel="noopener"
-        data-cta="book-consult"
-        class="nav-cta"
-        >Complimentary Consultation<span class="sr-only">
-          , book online (opens in a new tab)</span
-        ></a
-      >
-    </div>
-    <button
-      type="button"
-      class="mobile-toggle"
-      aria-label="Menu"
-      aria-expanded="false"
-      aria-controls="nav-menu"
-    >
-      <span></span><span></span><span></span>
-    </button>
-  </div>
-</nav>
+  </nav>
+</header>

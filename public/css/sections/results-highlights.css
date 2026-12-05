@@ -96,6 +96,19 @@
   font-size: 0.85rem;
   color: var(--white-a70);
 }
+.results-highlights-note {
+  position: relative;
+  z-index: 1;
+  max-width: 48rem;
+  margin: 0 0 2rem;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--white-a70);
+}
+.results-highlights-note strong {
+  color: var(--white);
+  font-weight: 600;
+}
 .results-highlights-cta {
   position: relative;
   z-index: 1;

@@ -51,3 +51,9 @@
 .nowrap {
   white-space: nowrap;
 }
+/* "No attorney-client relationship" notice beside booking and form flows.
+   Colour comes from the surrounding section's paragraph rules. */
+.no-relationship-note {
+  font-size: 0.85rem;
+  line-height: 1.6;
+}

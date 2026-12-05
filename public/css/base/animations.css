@@ -9,6 +9,16 @@
     transform: translateY(0);
   }
 }
+/* Transform only: the element is painted at full opacity from the first
+   frame, so an above-the-fold heading counts for LCP straight away. */
+@keyframes riseIn {
+  from {
+    transform: translateY(30px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
 @keyframes lineGrow {
   from {
     width: 0;
@@ -66,4 +76,12 @@
 .legal-hero .animate.delay-4,
 .thank-you-hero .animate.delay-4 {
   animation-delay: 0.6s;
+}
+/* The hero h1 is usually the LCP element on inner pages, so it never starts
+   at opacity 0; it only slides. Outranks .animate and .animate.visible. */
+.page-hero h1.animate,
+.legal-hero h1.animate,
+.thank-you-hero h1.animate {
+  opacity: 1;
+  animation-name: riseIn;
 }

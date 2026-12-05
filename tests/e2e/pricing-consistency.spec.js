@@ -1,7 +1,12 @@
 import { test, expect } from "./fixtures.js";
 import {
+  TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
   TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
+  WILL_ONLY_PRICE,
+  POA_PRICE,
+  AHCD_PRICE,
+  TRUST_AMENDMENT_PRICE,
 } from "../../public/js/pricing.js";
 
 // The trust package price is quoted on several pages and in the probate
@@ -103,6 +108,33 @@ test.describe("Trust package price is consistent everywhere", () => {
     );
     expect(quoted).toHaveLength(1);
     expect(quoted[0]).toContain(`The full package starts at ${price}`);
+  });
+
+  test("homepage JSON-LD offer catalog uses pricing.js as numbers", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const schemas = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    const firm = schemas
+      .map((s) => JSON.parse(s))
+      .find((s) => s["@type"] === "LegalService");
+    const minPrices = Object.fromEntries(
+      firm.hasOfferCatalog.itemListElement
+        .filter((offer) => offer.priceSpecification?.minPrice !== undefined)
+        .map((offer) => [
+          offer.itemOffered.name,
+          offer.priceSpecification.minPrice,
+        ]),
+    );
+    expect(minPrices).toEqual({
+      "Complete Living Trust Package": TRUST_PACKAGE_PRICE,
+      Will: WILL_ONLY_PRICE,
+      "Power of Attorney": POA_PRICE,
+      "Advance Health Care Directive": AHCD_PRICE,
+      "Trust Amendment": TRUST_AMENDMENT_PRICE,
+    });
   });
 
   test("no page ships an unsubstituted price token", async ({ page }) => {

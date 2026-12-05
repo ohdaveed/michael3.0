@@ -26,11 +26,11 @@
   font-size: 1rem;
   color: var(--text-dark);
   background: var(--cream-light);
-  border: 1px solid var(--gold-a25);
+  border: 1px solid var(--stone);
   transition: all 0.3s ease;
 }
 .faq-search-wrapper input:focus {
-  border-color: var(--gold);
+  border-color: var(--gold-text);
   box-shadow: 0 0 0 3px var(--gold-muted);
   background: var(--white);
 }

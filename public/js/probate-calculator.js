@@ -9,9 +9,9 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
   var perRoleEl = document.getElementById("calcPerRoleCost");
   var noteEl = document.getElementById("calcNote");
   var savingsEl = document.getElementById("calcSavings");
-  var calcCta = document.getElementById("calcCta");
   var slider = document.getElementById("estateValueSlider");
   var sliderValueEl = document.getElementById("calcSliderValue");
+  var statusEl = document.getElementById("calcStatus");
 
   if (!input || !calcBtn || !output) return;
 
@@ -59,9 +59,44 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
   var errorMsg = document.createElement("p");
   errorMsg.className = "calc-error";
+  errorMsg.id = "calcError";
   errorMsg.setAttribute("role", "alert");
   errorMsg.hidden = true;
   input.parentNode.parentNode.appendChild(errorMsg);
+
+  var baseDescribedBy = input.getAttribute("aria-describedby") || "";
+
+  function showError(message) {
+    errorMsg.textContent = message;
+    errorMsg.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute(
+      "aria-describedby",
+      (errorMsg.id + " " + baseDescribedBy).trim(),
+    );
+  }
+
+  function clearError() {
+    errorMsg.hidden = true;
+    input.removeAttribute("aria-invalid");
+    if (baseDescribedBy) {
+      input.setAttribute("aria-describedby", baseDescribedBy);
+    } else {
+      input.removeAttribute("aria-describedby");
+    }
+  }
+
+  // The results region is not a live region: dragging the slider would
+  // announce every step. One summary goes to the always-mounted status node
+  // once the value has settled.
+  var announceTimer;
+  function announce(message) {
+    if (!statusEl) return;
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(function () {
+      statusEl.textContent = message;
+    }, 250);
+  }
 
   function calculate(opts) {
     opts = opts || {};
@@ -71,9 +106,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
     var raw = input.valueAsNumber;
     if (!Number.isFinite(raw) || raw <= 0) {
       if (opts.silent) return;
-      errorMsg.textContent =
-        "Please enter an estate value greater than $0 (e.g. 800000).";
-      errorMsg.hidden = false;
+      showError("Please enter an estate value greater than $0 (e.g. 800000).");
       input.focus();
       return;
     }
@@ -82,16 +115,16 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
     var max = Number(input.max);
     if (raw > max) {
       if (opts.silent) return;
-      errorMsg.textContent =
+      showError(
         "Please enter a value up to " +
-        formatCurrency(max) +
-        ". For larger estates, talk with Michael directly.";
-      errorMsg.hidden = false;
+          formatCurrency(max) +
+          ". For larger estates, talk with Michael directly.",
+      );
       output.hidden = true;
       input.focus();
       return;
     }
-    errorMsg.hidden = true;
+    clearError();
     var perRole = perRoleStatutoryFee(raw);
     var probateCost = perRole * 2;
     var trustPackage = TRUST_PACKAGE_PRICE;
@@ -111,14 +144,14 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
         ? formatCurrency(savings) + " estimated"
         : "None (the package's starting price exceeds these fees)";
 
-    if (calcCta) {
-      // One label for booking everywhere on the page; the sr-only span keeps
-      // the new-tab notice. Static strings only.
-      calcCta.innerHTML =
-        'Book a Complimentary Consultation<span class="sr-only"> (opens in a new tab)</span> →';
-    }
-
     output.hidden = false;
+    announce(
+      "Estimated statutory probate fees: " +
+        probateCostEl.textContent +
+        ". Estimated difference after the package's starting price: " +
+        (savings > 0 ? formatCurrency(savings) : "none") +
+        ".",
+    );
     if (!opts.silent) {
       var reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -139,8 +172,10 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
     // The slider covers typical estates; a typed value beyond its range
     // pins it to the end and reads "$5,000,000+" rather than misreporting.
     var syncSliderLabel = function (beyondRange) {
-      sliderValueEl.textContent =
+      var label =
         formatCurrency(Number(slider.value)) + (beyondRange ? "+" : "");
+      sliderValueEl.textContent = label;
+      slider.setAttribute("aria-valuetext", label);
     };
     syncSliderLabel();
 

@@ -29,9 +29,11 @@ document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
       behavior: reduceMotion ? "auto" : "smooth",
     });
     // preventDefault() also cancels the browser's focus move, so a keyboard
-    // user would stay on the link; targets that ask for it take focus.
-    if (target.hasAttribute("data-focus-on-jump")) {
-      target.focus({ preventScroll: true });
+    // user would stay on the link (the skip link included). Move focus to the
+    // target, making a non-focusable one programmatically focusable first.
+    if (!target.hasAttribute("tabindex") && target.tabIndex < 0) {
+      target.setAttribute("tabindex", "-1");
     }
+    target.focus({ preventScroll: true });
   });
 });
