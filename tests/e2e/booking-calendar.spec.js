@@ -19,7 +19,7 @@ test.describe("On-page booking calendar", () => {
     await expect(frame).toHaveAttribute("title", /.+/);
     await expect(frame).toHaveAttribute(
       "src",
-      /calendly\.com\/lehrlaw\/estate-planning-consultation\?embed_domain=www\.lehr-law\.com&embed_type=Inline$/,
+      /calendly\.com\/lehrlaw\/estate-planning-consultation\?embed_domain=www\.lehr-law\.com&embed_type=Inline&hide_event_type_details=1$/,
     );
   });
 

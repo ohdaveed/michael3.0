@@ -1001,10 +1001,13 @@
                 Loading Michael's calendar… If it doesn't appear, use “Open it
                 in a new tab” above, or call (415) 800-1795.
               </p>
+              <!-- hide_event_type_details drops Calendly's own title and
+                   description, which repeat the heading above; on a phone it
+                   puts "Select a Day" at the top of the frame. -->
               <iframe
                 id="bookingFrame"
                 class="booking-frame"
-                src="{{BOOKING_URL}}?embed_domain=www.lehr-law.com&embed_type=Inline"
+                src="{{BOOKING_URL}}?embed_domain=www.lehr-law.com&embed_type=Inline&hide_event_type_details=1"
                 title="Choose a consultation time with Michael Lehr (Calendly)"
                 loading="lazy"
               ></iframe>
