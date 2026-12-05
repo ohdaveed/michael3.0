@@ -26,7 +26,7 @@ combined**, relabelled as statutory ordinary fees (attorney + executor).
      calculator shows per-role and combined, notes small-estate threshold
      (≤ $208,850) and court-set fees above $25M; specs cover the six
      checkpoints.
-- [ ] 5. Verify: `npm run check`, `npm run test:e2e`, `npm run build`,
+- [x] 5. Verify: `npm run check`, `npm run test:e2e`, `npm run build`,
      JSON-LD in `dist/` parses, residual-term grep reviewed.
 
 Flagged, not changed: `process.html` Step 4 signing location "Michael's
