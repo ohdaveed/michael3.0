@@ -42,7 +42,7 @@ Michael focuses his California practice on four areas: [estate planning](estate-
 An estate plan works only when the documents match your family and financial situation and assets are moved into the trust after signing. Michael structures his practice around direct communication, clear written pricing, and finished execution:
 
 1. **Direct attorney contact:** You speak directly with Michael during your initial consultation, questionnaire review, and document walkthroughs, with unlimited revisions included during the drafting stage of your [planning process](process.html).
-2. **Written flat-fee pricing:** Estate planning is quoted on a flat-fee schedule, confirmed in writing before work starts. The Complete Living Trust Package starts at $2,495 and includes preparing and recording one California deed transfer, alongside standalone flat fees for wills ($750+), powers of attorney ($350+), advance health care directives ($250+), and trust amendments ($500+). Probate and trust administration matters are quoted in writing after an initial consultation.
+2. **Written flat-fee pricing:** Estate planning is quoted on a flat-fee schedule, confirmed in writing before work starts. The Complete Living Trust Package starts at $2,495 ($3,795 for a couple) and includes preparing and recording one California deed transfer, alongside standalone flat fees for wills ($795+), powers of attorney ($395+), advance health care directives ($250+), and trust amendments ($595+). Probate and trust administration matters are quoted in writing after an initial consultation.
 3. **Trust funding follow-through:** A signed living trust leaves property exposed to probate if deeds and accounts stay in your individual name. Michael prepares the California deed for your primary property and coaches you through bank and brokerage retitling steps. Anonymized illustrative examples appear on our [results page](results.html).
 
 > **[Editorial Note for Michael]:** Please add 2 to 3 sentences in your own words describing your personal philosophy when guiding Bay Area families through planning or post-loss administration, plus any additional bar section memberships or community ties you want included. See `REVIEW-CHECKLIST.md`.
@@ -53,7 +53,7 @@ Michael holds consultations Tuesday through Sunday from 10 AM to 7 PM Pacific, i
 
 Standard initial consultations last 45 minutes, carry no fee or obligation, and take place remotely by phone, Zoom, or Microsoft Teams. While the firm maintains a San Francisco office at One Sansome Street, Suite 1400 for local presence and State Bar compliance, initial consultations are remote and not walk-in appointments. Remote planning is available across all six Bay Area counties as detailed on our [Bay Area virtual planning page](bay-area-virtual.html).
 
-Standard consultations always begin by phone. For ill or hospitalized clients located within 10 miles of San Francisco, once a written fee agreement is signed, Michael charges a $500 flat travel fee and travels to the client's location. For urgent medical situations, call [(415) 800-1795](tel:+14158001795) directly.
+Bedside requests start with a phone consultation. For ill or hospitalized clients located within 10 miles of San Francisco, once a written fee agreement is signed, Michael charges a $500 flat travel fee and travels to the client's location. For urgent medical situations, call [(415) 800-1795](tel:+14158001795) directly.
 
 ## Schedule a Consultation or Send a Message
 

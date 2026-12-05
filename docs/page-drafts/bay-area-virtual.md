@@ -52,7 +52,7 @@ Michael Lehr Estate Planning keeps an office at **One Sansome Street, Suite 1400
 
 When a client faces hospitalization or serious illness, standard remote logistics may not fit final execution. Under Michael's hospital and bedside travel policy:
 
-- Standard consultations always start by phone to review capacity, urgency, and document scope.
+- Bedside requests start with a phone consultation to review capacity, urgency, and document scope.
 - For ill or hospitalized clients within **10 miles of San Francisco**, once a written fee agreement is signed, a **$500 flat fee** applies and Michael travels to the client's location.
 - For urgent medical situations, call [(415) 800-1795](tel:+14158001795) directly.
 
@@ -66,8 +66,8 @@ Once drafts are final, Michael provides clear written signing instructions cover
 
 Remote clients pay the same written flat fees as local San Francisco clients:
 
-- Complete Living Trust Package starting at **$2,495**: Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited drafting revisions, funding checklist, and one California deed transfer prepared and recorded.
-- Individual documents: Standalone Will ($750+), Power of Attorney ($350+), Advance Health Care Directive ($250+), and Trust Amendment ($500+).
+- Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited drafting revisions, funding checklist, and one California deed transfer prepared and recorded.
+- Individual documents: Standalone Will ($795+), Power of Attorney ($395+), Advance Health Care Directive ($250+), and Trust Amendment ($595+).
 
 ## Frequently Asked Questions
 

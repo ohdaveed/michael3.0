@@ -45,7 +45,7 @@ California law provides streamlined transfers for smaller estates. For deaths oc
 - **Primary residence succession petition under AB 2016 (Prob. Code §§ 13151-13154):** Up to **$750,000** after a 40-day waiting period, limited strictly to a decedent's **primary California residence**. It does not cover rental properties, investment real estate, or vacation homes, and it still requires a formal court petition, notice to heirs, and a court hearing.
 - **Real property small-value affidavit (Prob. Code § 13200):** Up to **$69,625** in gross real estate value.
 
-In San Francisco and across the Bay Area, most homes sell above the $750,000 AB 2016 cap, and any rental or investment property is excluded from that petition altogether. In full [California probate](probate.html), statutory ordinary probate fees under Probate Code §§ 10800 and 10810 apply to the **gross appraised value** of probate assets, without subtracting mortgages, separately for both the attorney and the personal representative.
+A Bay Area home worth more than $750,000 does not qualify for the AB 2016 petition, and rental or investment property is excluded from it altogether. In full [California probate](probate.html), statutory ordinary probate fees under Probate Code §§ 10800 and 10810 apply to the **gross appraised value** of probate assets, without subtracting mortgages, separately for both the attorney and the personal representative.
 
 On a **$1,000,000** gross estate, statutory ordinary probate fees are **$23,000** each (**$46,000 combined**). On a **$1,800,000** gross estate, they are **$31,000** each (**$62,000 combined**), excluding court filing fees, appraisal fees, and extraordinary fees. Test approximate values in the [probate fee calculator](index.html#pricing) or read our anonymized illustrative [case studies](results.html).
 
@@ -62,16 +62,16 @@ A signed trust leaves assets exposed to probate if title never moves into it. Mi
 
 Marriage, divorce, a new child, buying or refinancing real estate, or changing your chosen successor trustee all warrant updating an older trust.
 
-For targeted edits such as naming a new successor trustee or adjusting beneficiary shares, a **Trust Amendment** (starting at **$500+**) updates the existing document. When an older trust uses outdated tax clauses or has multiple prior amendments, a trust restatement rewrites the terms under the original trust name so funded deeds and accounts stay titled in the trust.
+For targeted edits such as naming a new successor trustee or adjusting beneficiary shares, a **Trust Amendment** (starting at **$595+**) updates the existing document. When an older trust uses outdated tax clauses or has multiple prior amendments, a trust restatement rewrites the terms under the original trust name so funded deeds and accounts stay titled in the trust.
 
 ## Complete Living Trust Package Pricing
 
 Michael puts your flat fee in writing before drafting starts:
 
-- Complete Living Trust Package starting at **$2,495**: Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
-- Trust Amendment starting at **$500+**: Targeted updates to an existing California living trust.
+- Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
+- Trust Amendment starting at **$595+**: Targeted updates to an existing California living trust.
 
-Additional deeds, business assignments, or blended-family terms may affect pricing, which Michael confirms in writing up front. See our [six-step planning process](process.html) and [services page](services.html).
+Additional deeds, business assignments, or blended-family terms may affect pricing, which Michael confirms in writing up front. See our [planning process](process.html) and [services page](services.html).
 
 ## Frequently Asked Questions
 

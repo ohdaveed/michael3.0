@@ -68,14 +68,14 @@ Incapacity planning is the part of an estate plan most likely to be needed while
 
 Michael provides a written fee agreement before any legal work starts, so you know the exact cost up front.
 
-- Complete Living Trust Package starting at **$2,495**: Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
-- Standalone individual documents: Will starting at **$750+**, Durable Power of Attorney starting at **$350+**, Advance Health Care Directive starting at **$250+**, and Trust Amendment starting at **$500+**.
+- Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
+- Standalone individual documents: Will starting at **$795+**, Durable Power of Attorney starting at **$395+**, Advance Health Care Directive starting at **$250+**, and Trust Amendment starting at **$595+**.
 
 Additional real estate deeds, business assignments, or custom trust provisions may carry separate quoted fees, which Michael confirms in writing during or after your initial consultation. See the [services and starting fees page](services.html) for more detail.
 
 ## How the Process Works and Why Funding Matters
 
-Signing documents is step one. As shown on the [six-step process page](process.html), Michael handles your consultation, questionnaire review, drafting, execution guidance, and trust funding. Recording your home deed and retitling accounts is what places assets under trust control. You can preview the [trust funding checklist](services.html#funding-checklist) and read [what to expect](what-to-expect.html) before your first call.
+Signing documents is step one. As shown on the [process page](process.html), Michael handles your consultation, questionnaire review, drafting, execution guidance, and trust funding. Recording your home deed and retitling accounts is what places assets under trust control. You can preview the [trust funding checklist](services.html#funding-checklist) and read [what to expect](what-to-expect.html) before your first call.
 
 Most planning happens remotely across all six counties, as explained on our [Bay Area virtual planning page](bay-area-virtual.html). For ill or hospitalized clients within 10 miles of San Francisco, once a phone consultation is completed and a fee agreement is signed, Michael charges a $500 flat travel fee to visit the client's location. Call [(415) 800-1795](tel:+14158001795) for urgent medical situations.
 

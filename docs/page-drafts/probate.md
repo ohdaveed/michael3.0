@@ -83,7 +83,7 @@ Because every probate depends on the estate's assets, debts, and family circumst
 
 ### Can an executor handle a California probate without a lawyer?
 
-Individuals can represent themselves in court, though California probate rules carry strict notice deadlines, Probate Examiner technical requirements, and personal liability risks if debts or taxes are mishandled. Most personal representatives retain probate counsel, whose statutory ordinary fees are paid from the estate by court order rather than out of pocket.
+Individuals can represent themselves in court, though California probate rules carry strict notice deadlines, Probate Examiner technical requirements, and personal liability risks if debts or taxes are mishandled. Personal representatives who hire probate counsel pay the statutory ordinary fees from the estate by court order, not out of pocket.
 
 ### Does a mortgage reduce the statutory probate fee calculation?
 

@@ -40,7 +40,7 @@ Only verified facts from `public/index.html`, `public/attorney-advertising.html`
 
 ### `living-trusts.md` & `estate-planning.md`
 
-- [ ] **Trust restatement vs. amendment pricing:** `Trust Amendment ($500+)` is confirmed on the live site; `living-trusts.md` explains trust restatement conceptually without quoting a fee. Confirm whether you want a starting fee listed for restatements or keep it quoted upon review.
+- [ ] **Trust restatement vs. amendment pricing:** `Trust Amendment ($595+)` is confirmed in `public/js/pricing.js` on `main` (December 2026 fee schedule, #132); `living-trusts.md` explains trust restatement conceptually without quoting a fee. Confirm whether you want a starting fee listed for restatements or keep it quoted upon review.
 - [ ] **Additional deeds & business assignments:** Confirm whether you want a public starting figure for second/additional California deeds beyond the one included deed, or keep `quoted in writing during or after your consultation`.
 
 ---
@@ -57,3 +57,15 @@ Only verified facts from `public/index.html`, `public/attorney-advertising.html`
 - [ ] **Pre-HTML engineering alignment note (for dev phase, not edited in this branch):**
   - When converting these 6 drafts into `public/*.html`, align `vite.config.js` (`GLOBAL_TOKENS`, `rollupOptions.input`, `LLMS_PAGE_ORDER`) and `tests/e2e/site-facts-consistency.spec.js` so the updated remote-first consult policy (`phone, Zoom, or Microsoft Teams` and removal of excluded legacy practice terms and legacy phrasing) is consistent across all pages and E2E checks.
   - Replace hardcoded Calendly URLs and fee figures in HTML with `{{BOOKING_URL}}`, `{{TRUST_PACKAGE_PRICE}}`, `{{CONSULT_MINUTES}}`, `{{REPLY_TIME}}`, etc., per `CLAUDE.md`.
+- [ ] **Starting prices synced to `main`:** the drafts now use the figures in `public/js/pricing.js` on `origin/main`: package $2,495 ($3,795 for a couple), Will $795+, Power of Attorney $395+, Advance Health Care Directive $250+, Trust Amendment $595+. Re-check them against that file before converting to HTML.
+
+---
+
+## 4. Copy Audit Items Needing Your Input
+
+These come from the antislop copy audit (`anti-slop/audit-001-2026-12-04.md`, issue #144). The drafts keep the current wording until you answer.
+
+- [ ] **Plan timeline (#2), `estate-planning.md:94`:** the drafts say "Most standard plans take 3 to 5 weeks from design review to readiness for signing". This figure is not on the live site. Confirm the range, give a different one, or have it removed.
+- [ ] **HIPAA wording (#4), `estate-planning.md:61`:** "Federal privacy laws bar doctors from sharing medical updates with family" may overstate HIPAA, which allows some disclosures to family. Proposed: "Federal privacy rules (HIPAA) can stop doctors from sharing medical updates with family." Approve or reword.
+- [ ] **§ 16061.7 timing wording (#21), `trust-administration.md:38,40,76`:** line 38 says notice is due within 60 days "of the triggering event", while line 76 says "after the settlor's death (or within 60 days of learning of the event that made the trust irrevocable)". Line 40 calls the 120-day contest window "commonly" 120 days. Confirm the wording against §§ 16061.7 and 16061.8, and whether "commonly" should go.
+- [ ] **Property tax citation (#22), `living-trusts.md:84`:** "Under California Revenue and Taxation Code rules" names no section. Supply the section you want cited, or keep the general wording.

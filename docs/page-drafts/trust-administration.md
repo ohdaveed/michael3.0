@@ -77,7 +77,7 @@ In most cases, California Probate Code § 16061.7 requires the successor trustee
 
 ### Can a trustee distribute trust funds to beneficiaries immediately?
 
-Distributing all funds right away creates personal liability risk. If unpaid debts, final income taxes, or property taxes arrive after the trust account is emptied, the trustee can be held personally responsible. Holding a reasonable reserve until taxes and bills clear avoids that exposure.
+Distributing all funds right away creates personal liability risk. If unpaid debts, final income taxes, or property taxes arrive after the trust account is emptied, the trustee can be held personally responsible. Holding a reasonable reserve until taxes and bills clear reduces that risk.
 
 ### What if an asset was left outside the trust before death?
 
