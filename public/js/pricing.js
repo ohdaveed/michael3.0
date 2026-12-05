@@ -22,3 +22,8 @@ export const WILL_ONLY_PRICE_DISPLAY = "$795+";
 export const POA_PRICE_DISPLAY = "$395+";
 export const AHCD_PRICE_DISPLAY = "$250+";
 export const TRUST_AMENDMENT_PRICE_DISPLAY = "$595+";
+
+// Hospital and bedside travel for ill or hospitalized clients within 10 miles
+// of San Francisco: a flat fee, charged once the fee agreement is signed; the
+// consultation itself still starts by phone (Michael, 2026-12-04).
+export const TRAVEL_FEE_DISPLAY = "$500";

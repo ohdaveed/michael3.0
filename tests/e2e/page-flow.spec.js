@@ -109,14 +109,14 @@ test.describe("FAQ", () => {
       "when-to-update",
     ],
     Probate: ["probate-timeline", "probate-attorney"],
-    "Incapacity & Later Life": ["incapacity", "medi-cal"],
+    "Incapacity & Later Life": ["incapacity", "medi-cal", "hospital-travel"],
   };
   const LINKS = {
     "living-trust-cost": "/#pricing",
     "probate-timeline": "/#probate-cost",
     "trust-vs-will": "services.html#documents",
     "funding-your-trust": "services.html#funding-checklist",
-    "medi-cal": "services.html#elder-law",
+    "medi-cal": "services.html#documents",
     "probate-attorney": "services.html#probate-administration",
   };
 
@@ -246,7 +246,7 @@ test.describe("Results", () => {
       "How to read these examples",
     );
     await expect(page.locator(".results-disclaimer")).toContainText(
-      "anonymized",
+      "composite",
     );
     await expect(page.locator(".cta-banner p").first()).not.toContainText(
       /illustrative/i,

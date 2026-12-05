@@ -75,7 +75,6 @@ test.describe("Trust package price is consistent everywhere", () => {
       "probate-administration",
       "trust-administration",
       "wills-powers-of-attorney",
-      "elder-law",
       "funding-checklist",
     ]) {
       await expect(page.locator(`#${id}`)).toHaveCount(1);

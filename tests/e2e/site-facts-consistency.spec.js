@@ -4,16 +4,16 @@ import {
   CONSULT_MINUTES,
   MEETING_OPTIONS,
 } from "../../public/js/consultation.js";
+import { TRAVEL_FEE_DISPLAY } from "../../public/js/pricing.js";
 
 // Facts that used to be typed out on several pages and drifted apart: the
 // consultation length (#92 fixed "45-60 minutes" on three pages) and the
 // meeting options (#94 fixed "office, home, or remote" in three places).
-// Meeting options are phone, Microsoft Teams, Zoom, or in person (Calendly
-// offers phone, Teams and Zoom; in person is by arrangement with Michael).
+// Consultations are remote only: phone, Zoom, or Microsoft Teams (in person
+// by arrangement was dropped on 2026-12-04).
 // Both the length and the meeting options now come from
 // public/js/consultation.js ({{CONSULT_MINUTES}}, {{MEETING_OPTIONS}}); this
-// spec also guards against the old variants, and against offering in person
-// as if it were bookable online.
+// spec also guards against the old variants, including in-person meetings.
 
 const PAGES = [
   "/index.html",
@@ -37,15 +37,18 @@ const STALE = [
   /your home, or remote/i,
   // Probate duration: the FAQ's "9 to 18 months or more" is the one range.
   /12\s*(?:-|–|to)\s*18\s*months/i,
+  // Consultations are remote only.
+  /in person by arrangement/i,
+  /meet in person/i,
+  // Signing is at the office; home or bedside is the paid travel option.
+  /office or your home/i,
 ];
 
 // A page that names Microsoft Teams as a way to meet must name them all.
 function meetingOptionsProblem(bodyText, path) {
   const text = bodyText.replace(/\s+/g, " ");
   if (!/Microsoft Teams/i.test(text)) return null;
-  const missing = [/phone/i, /Zoom/i, /in person/i].filter(
-    (re) => !re.test(text),
-  );
+  const missing = [/phone/i, /Zoom/i].filter((re) => !re.test(text));
   return missing.length ? `${path} is missing ${missing.join(", ")}` : null;
 }
 
@@ -82,7 +85,7 @@ test.describe("Shared site facts stay consistent", () => {
     }
   });
 
-  test("every page that lists meeting options lists all four", async ({
+  test("every page that lists meeting options lists all three", async ({
     page,
   }) => {
     const problems = [];
@@ -101,23 +104,6 @@ test.describe("Shared site facts stay consistent", () => {
     expect(source).toContain("MEETING_OPTIONS");
     for (const pattern of STALE) {
       expect(source).not.toMatch(pattern);
-    }
-  });
-
-  test("in-person meetings are always described as arranged with Michael", async ({
-    page,
-  }) => {
-    for (const path of PAGES) {
-      await page.goto(path);
-      const text = (await page.locator("body").innerText()).replace(
-        /\s+/g,
-        " ",
-      );
-      const all = (text.match(/in person/gi) || []).length;
-      const arranged = (
-        text.match(/in person by arrangement|to meet in person/gi) || []
-      ).length;
-      expect(arranged, path).toBe(all);
     }
   });
 
@@ -142,5 +128,46 @@ test.describe("Shared site facts stay consistent", () => {
     const config = readFileSync("vite.config.js", "utf8");
     const line = config.split("\n").find((l) => l.startsWith("- Meetings:"));
     expect(line).toContain("${MEETING_OPTIONS}");
+  });
+
+  test("the hospital travel fee is stated the same way wherever it appears", async ({
+    page,
+  }) => {
+    for (const path of [
+      "/services.html",
+      "/what-to-expect.html",
+      "/process.html",
+      "/contact.html",
+      "/faq.html",
+    ]) {
+      await page.goto(path);
+      const text = (await page.locator("main").textContent()).replace(
+        /\s+/g,
+        " ",
+      );
+      expect(text, path).toContain(`${TRAVEL_FEE_DISPLAY} flat`);
+      expect(text, path).toContain("10 miles of San Francisco");
+      expect(text, path).toMatch(/fee agreement is signed/);
+    }
+
+    // The FAQPage schema carries the same answer as the visible FAQ.
+    const answers = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) =>
+        els
+          .map((el) => JSON.parse(el.textContent))
+          .filter((s) => s["@type"] === "FAQPage")
+          .flatMap((s) => s.mainEntity),
+      );
+    const travel = answers.find((q) => /travel to a hospital/.test(q.name));
+    expect(travel.acceptedAnswer.text).toContain(
+      `a ${TRAVEL_FEE_DISPLAY} flat fee is charged`,
+    );
+    await expect(page.locator("#hospital-travel .faq-answer")).toContainText(
+      `a ${TRAVEL_FEE_DISPLAY} flat fee is charged`,
+    );
+
+    await page.goto("/contact.html");
+    await expect(page.locator("main")).toContainText("By appointment only");
   });
 });
