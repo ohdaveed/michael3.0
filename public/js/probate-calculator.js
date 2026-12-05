@@ -6,6 +6,8 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
   var calcBtn = document.getElementById("calcGoBtn");
   var output = document.getElementById("calcOutput");
   var probateCostEl = document.getElementById("calcProbateCost");
+  var perRoleEl = document.getElementById("calcPerRoleCost");
+  var noteEl = document.getElementById("calcNote");
   var savingsEl = document.getElementById("calcSavings");
   var calcCta = document.getElementById("calcCta");
   var slider = document.getElementById("estateValueSlider");
@@ -13,21 +15,42 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
   if (!input || !calcBtn || !output) return;
 
-  function calcStatutoryFee(value) {
-    // California Probate Code §§10800 (executor) and 10810 (attorney) — equal tiered schedules
-    var fee;
-    if (value <= 100000) {
-      fee = value * 0.04;
-    } else if (value <= 200000) {
-      fee = 4000 + (value - 100000) * 0.03;
-    } else if (value <= 1000000) {
-      fee = 7000 + (value - 200000) * 0.02;
-    } else if (value <= 10000000) {
-      fee = 23000 + (value - 1000000) * 0.01;
-    } else {
-      fee = 113000 + (value - 10000000) * 0.005;
+  // Above this the statute leaves the fee on the excess to the court.
+  var STATUTORY_CEILING = 25000000;
+  // Personal property at or below this (Prob. Code § 13100, from 2025-04-01)
+  // can usually pass by small-estate affidavit instead of probate.
+  var SMALL_ESTATE_LIMIT = 208850;
+
+  // One role's statutory ordinary fee: California Probate Code § 10810
+  // (attorney) and § 10800 (executor) use the same schedule, on the gross
+  // estate value, and each role is paid separately.
+  function perRoleStatutoryFee(value) {
+    var v = Math.min(value, STATUTORY_CEILING);
+    if (v <= 100000) return v * 0.04;
+    if (v <= 200000) return 4000 + (v - 100000) * 0.03;
+    if (v <= 1000000) return 7000 + (v - 200000) * 0.02;
+    if (v <= 10000000) return 23000 + (v - 1000000) * 0.01;
+    return 113000 + (v - 10000000) * 0.005;
+  }
+
+  function scheduleNote(value) {
+    if (value <= SMALL_ESTATE_LIMIT) {
+      return (
+        "At or below " +
+        formatCurrency(SMALL_ESTATE_LIMIT) +
+        ", a California estate of personal property can generally pass by small-estate affidavit rather than full formal probate, so these fees may not apply."
+      );
     }
-    return fee * 2; // attorney + executor = doubled
+    if (value > STATUTORY_CEILING) {
+      return (
+        "Above " +
+        formatCurrency(STATUTORY_CEILING) +
+        ", the court sets a reasonable fee for the excess, so these figures cover the first " +
+        formatCurrency(STATUTORY_CEILING) +
+        " only."
+      );
+    }
+    return "";
   }
 
   function formatCurrency(n) {
@@ -69,11 +92,18 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       return;
     }
     errorMsg.hidden = true;
-    var probateCost = calcStatutoryFee(raw);
+    var perRole = perRoleStatutoryFee(raw);
+    var probateCost = perRole * 2;
     var trustPackage = TRUST_PACKAGE_PRICE;
     var savings = probateCost - trustPackage;
 
-    probateCostEl.textContent = formatCurrency(probateCost) + " minimum";
+    if (perRoleEl) perRoleEl.textContent = formatCurrency(perRole) + " each";
+    probateCostEl.textContent = formatCurrency(probateCost);
+    if (noteEl) {
+      var note = scheduleNote(raw);
+      noteEl.textContent = note;
+      noteEl.hidden = !note;
+    }
     // An estimate, never a floor: the package price is a starting price and
     // not every asset avoids probate, so no "at least"/"minimum" wording here.
     savingsEl.textContent =

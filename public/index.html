@@ -522,7 +522,14 @@
             >
               <div class="calc-result-row">
                 <span class="calc-label"
-                  >Estimated minimum probate fees (attorney + executor)</span
+                  >Each role: attorney (§ 10810) and executor (§ 10800)</span
+                >
+                <span class="calc-cost" id="calcPerRoleCost">—</span>
+              </div>
+              <div class="calc-result-row">
+                <span class="calc-label"
+                  >Statutory ordinary probate fees, combined (attorney +
+                  executor)</span
                 >
                 <span class="calc-cost" id="calcProbateCost">—</span>
               </div>
@@ -542,13 +549,16 @@
                   >—</span
                 >
               </div>
+              <p class="calc-disclaimer" id="calcNote" hidden></p>
               <p class="calc-disclaimer">
-                Based on California Probate Code §§10800 and 10810 statutory
-                minimum rates (executor and attorney). Actual costs including
-                court fees, appraisals, and months of delay can be significantly
-                higher. A properly funded Living Trust can avoid probate for
-                many assets, but every estate is different. These figures are
-                estimates only and do not constitute legal advice.
+                Based on the statutory ordinary probate fees in California
+                Probate Code §§ 10800 (executor) and 10810 (attorney), each
+                calculated on the gross estate value. Court filing fees,
+                appraisal costs, extraordinary fees, and months of delay are
+                separate and can add significantly. A properly funded Living
+                Trust can avoid probate for many assets, but every estate is
+                different. These figures are estimates only and do not
+                constitute legal advice.
               </p>
               <a
                 href="#book"
@@ -819,7 +829,7 @@
             <article class="result-card animate delay-1">
               <div class="result-stat">$62,000</div>
               <div class="result-stat-label">
-                estimated minimum probate fees avoided
+                statutory ordinary probate fees avoided (attorney + executor)
               </div>
               <p>
                 A San Francisco couple with a $1.8M home plus retirement

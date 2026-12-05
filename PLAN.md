@@ -21,7 +21,7 @@ combined**, relabelled as statutory ordinary fees (attorney + executor).
 - [x] 3. Hospital/bedside travel ($500 flat, within 10 miles of SF) on
      services, what-to-expect, process, contact, FAQ (+ FAQPage JSON-LD),
      fee taken from `pricing.js`.
-- [ ] 4. Probate: FAQ copy + JSON-LD use the §§ 10800/10810 sentence;
+- [x] 4. Probate: FAQ copy + JSON-LD use the §§ 10800/10810 sentence;
      "minimum" wording replaced by "statutory ordinary probate fees";
      calculator shows per-role and combined, notes small-estate threshold
      (≤ $208,850) and court-set fees above $25M; specs cover the six
