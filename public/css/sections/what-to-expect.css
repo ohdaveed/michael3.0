@@ -45,6 +45,46 @@
   margin-bottom: 0;
   font-size: 0.95rem;
 }
+/* Gold link text fails contrast on the callout's gold tint. */
+.wte-body .wte-callout a:not([class]) {
+  color: var(--navy-mid);
+}
 .wte-body .btn-primary + .no-relationship-note {
   margin-top: 1rem;
+}
+/* Long-form practice pages (estate-planning.html and siblings) reuse this
+   layout and add subheadings and a fee table. */
+.wte-body h3 {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.3;
+  margin: 2rem 0 0.75rem;
+  color: var(--navy-mid);
+}
+.wte-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 1.5rem;
+}
+.wte-table-wrap:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.wte-body table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.wte-body th,
+.wte-body td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--navy-a10);
+  text-align: left;
+  vertical-align: top;
+}
+.wte-body thead th {
+  color: var(--navy-mid);
+  font-weight: 600;
+  line-height: 1.4;
 }

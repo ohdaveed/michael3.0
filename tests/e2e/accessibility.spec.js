@@ -89,6 +89,11 @@ test("hero primary booking CTA shows an immediate visible white focus ring on Ta
 const PAGES = [
   "/index.html",
   "/services.html",
+  "/estate-planning.html",
+  "/living-trusts.html",
+  "/probate.html",
+  "/trust-administration.html",
+  "/bay-area-virtual.html",
   "/process.html",
   "/results.html",
   "/faq.html",

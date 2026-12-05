@@ -15,6 +15,11 @@ for (const page of [
   "contact",
   "process",
   "what-to-expect",
+  "estate-planning",
+  "living-trusts",
+  "probate",
+  "trust-administration",
+  "bay-area-virtual",
   "booking-confirmed",
 ]) {
   test(`${page}: no link falls back to the browser's default blue`, async ({

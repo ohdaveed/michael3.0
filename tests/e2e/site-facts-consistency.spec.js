@@ -18,6 +18,11 @@ import { TRAVEL_FEE_DISPLAY } from "../../public/js/pricing.js";
 const PAGES = [
   "/index.html",
   "/services.html",
+  "/estate-planning.html",
+  "/living-trusts.html",
+  "/probate.html",
+  "/trust-administration.html",
+  "/bay-area-virtual.html",
   "/process.html",
   "/results.html",
   "/faq.html",
@@ -53,7 +58,7 @@ function meetingOptionsProblem(bodyText, path) {
 }
 
 test.describe("Shared site facts stay consistent", () => {
-  // Several tests here visit all 12 pages in one test; under the full
+  // Several tests here visit all 17 pages in one test; under the full
   // suite's parallel load on the dev server that can pass 30s.
   test.describe.configure({ timeout: 60_000 });
 
@@ -78,6 +83,11 @@ test.describe("Shared site facts stay consistent", () => {
       "/process.html": `${CONSULT_MINUTES} minutes`,
       "/what-to-expect.html": `takes ${CONSULT_MINUTES} minutes`,
       "/booking-confirmed.html": `${CONSULT_MINUTES}-minute`,
+      "/estate-planning.html": `${CONSULT_MINUTES}-minute`,
+      "/living-trusts.html": `${CONSULT_MINUTES}-minute`,
+      "/probate.html": `${CONSULT_MINUTES}-minute`,
+      "/trust-administration.html": `${CONSULT_MINUTES}-minute`,
+      "/bay-area-virtual.html": `${CONSULT_MINUTES}-minute`,
     };
     for (const [path, phrase] of Object.entries(expected)) {
       await page.goto(path);
@@ -117,6 +127,11 @@ test.describe("Shared site facts stay consistent", () => {
       "/services.html",
       "/contact.html",
       "/booking-confirmed.html",
+      "/estate-planning.html",
+      "/living-trusts.html",
+      "/probate.html",
+      "/trust-administration.html",
+      "/bay-area-virtual.html",
     ]) {
       await page.goto(path);
       await expect(page.locator("main"), path).toContainText(MEETING_OPTIONS);
@@ -138,6 +153,9 @@ test.describe("Shared site facts stay consistent", () => {
       "/what-to-expect.html",
       "/process.html",
       "/contact.html",
+      "/estate-planning.html",
+      "/bay-area-virtual.html",
+      // Last: the FAQPage schema check below reads the page left loaded.
       "/faq.html",
     ]) {
       await page.goto(path);

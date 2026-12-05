@@ -68,6 +68,11 @@ test.describe("Send a message", () => {
       "/process.html",
       "/results.html",
       "/what-to-expect.html",
+      "/estate-planning.html",
+      "/living-trusts.html",
+      "/probate.html",
+      "/trust-administration.html",
+      "/bay-area-virtual.html",
     ]) {
       await page.goto(path);
       await expect(
