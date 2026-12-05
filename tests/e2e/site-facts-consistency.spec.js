@@ -40,6 +40,8 @@ const STALE = [
   // Consultations are remote only.
   /in person by arrangement/i,
   /meet in person/i,
+  // Signing is at the office; home or bedside is the paid travel option.
+  /office or your home/i,
 ];
 
 // A page that names Microsoft Teams as a way to meet must name them all.
@@ -145,7 +147,7 @@ test.describe("Shared site facts stay consistent", () => {
       );
       expect(text, path).toContain(`${TRAVEL_FEE_DISPLAY} flat`);
       expect(text, path).toContain("10 miles of San Francisco");
-      expect(text, path).toContain("fee agreement is signed");
+      expect(text, path).toMatch(/fee agreement is signed/);
     }
 
     // The FAQPage schema carries the same answer as the visible FAQ.
@@ -164,5 +166,8 @@ test.describe("Shared site facts stay consistent", () => {
     await expect(page.locator("#hospital-travel .faq-answer")).toContainText(
       `a ${TRAVEL_FEE_DISPLAY} flat fee is charged`,
     );
+
+    await page.goto("/contact.html");
+    await expect(page.locator("main")).toContainText("By appointment only");
   });
 });
