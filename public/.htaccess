@@ -17,16 +17,28 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^(.*)$ https://www.lehr-law.com/$1 [L,R=301]
 
+# /index.html duplicates / (the canonical). Matched against THE_REQUEST, the
+# raw request line, because DirectoryIndex internally maps / to index.html and
+# testing the rewritten path would redirect / to itself forever.
+RewriteCond %{THE_REQUEST} ^[A-Z]+\s/index\.html[\s?]
+RewriteRule ^index\.html$ https://www.lehr-law.com/ [L,R=301]
+
+# Branded not-found page. A root-absolute path keeps the status 404; a full
+# URL here would turn every miss into a redirect.
+ErrorDocument 404 /404.html
+
 # Security headers
 <IfModule mod_headers.c>
-  # One day, www only, while the first deploy proves HTTPS end to end. Raise
-  # to max-age=31536000 once confirmed; add includeSubDomains only after every
-  # subdomain (cPanel's mail., webmail., cpanel. included) serves valid HTTPS,
-  # because browsers then refuse plain HTTP on all of them for the full term.
-  Header always set Strict-Transport-Security "max-age=86400"
+  # One year, www only. Add includeSubDomains only after every subdomain
+  # (cPanel's mail., webmail., cpanel. included) serves valid HTTPS, because
+  # browsers then refuse plain HTTP on all of them for the full term.
+  Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
+  # No page uses these. An empty list also denies them to the Calendly and
+  # Tally iframes, which need none of them to book a free call or send a form.
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 </IfModule>
 
 # Text compression

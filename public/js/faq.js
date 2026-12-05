@@ -72,6 +72,23 @@ window.addEventListener("hashchange", openFromHash);
     });
   }
 
+  // Filtering is instant, but the live region is only written once typing
+  // pauses, so a screen reader announces the final count rather than one per
+  // keystroke.
+  const STATUS_DELAY_MS = 300;
+  let statusTimer;
+  function announce(text) {
+    if (!searchStatus) return;
+    clearTimeout(statusTimer);
+    if (!text) {
+      searchStatus.textContent = "";
+      return;
+    }
+    statusTimer = setTimeout(() => {
+      searchStatus.textContent = text;
+    }, STATUS_DELAY_MS);
+  }
+
   function performSearch() {
     const query = searchInput.value.trim();
 
@@ -85,7 +102,7 @@ window.addEventListener("hashchange", openFromHash);
         item.style.display = "";
       });
       if (noResults) noResults.style.display = "none";
-      if (searchStatus) searchStatus.textContent = "";
+      announce("");
       syncGroups();
       return;
     }
@@ -112,9 +129,9 @@ window.addEventListener("hashchange", openFromHash);
     }
     syncGroups();
 
-    if (searchStatus) {
-      searchStatus.textContent = `${results.length} question${results.length === 1 ? "" : "s"} found matching "${query}".`;
-    }
+    announce(
+      `${results.length} question${results.length === 1 ? "" : "s"} found matching "${query}".`,
+    );
   }
 
   searchInput.addEventListener("input", performSearch);

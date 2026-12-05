@@ -1,3 +1,10 @@
+<!-- Marks the page as scripted before first paint. css/base/animations.css
+     hides .animate content for scroll-reveal only under html.js, so with
+     scripts blocked or failed the content stays visible. -->
+<script>
+  document.documentElement.classList.add("js");
+</script>
+<link rel="preconnect" href="https://www.googletagmanager.com" />
 <!-- Google Analytics 4 (single source of the measurement ID for all pages) -->
 <script
   async

@@ -101,3 +101,84 @@ test.describe("FAQ search", () => {
     await expect(page.locator("#faqSearchInput")).toBeFocused();
   });
 });
+
+test.describe("FAQ semantics", () => {
+  for (const path of [
+    "/faq.html",
+    "/living-trusts.html",
+    "/probate.html",
+    "/estate-planning.html",
+    "/trust-administration.html",
+    "/bay-area-virtual.html",
+  ]) {
+    test(`questions on ${path} are type=button inside an unstyled h3`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const state = await page.locator(".faq-question").evaluateAll((buttons) =>
+        buttons.map((b) => ({
+          type: b.getAttribute("type"),
+          parent: b.parentElement.tagName,
+          margin: getComputedStyle(b.parentElement).margin,
+          size:
+            getComputedStyle(b.parentElement).fontSize ===
+            getComputedStyle(b.parentElement.parentElement).fontSize,
+        })),
+      );
+      expect(state.length).toBeGreaterThan(0);
+      for (const s of state) {
+        expect(s).toEqual({
+          type: "button",
+          parent: "H3",
+          margin: "0px",
+          size: true,
+        });
+      }
+    });
+  }
+
+  test("the search box is a labelled search field", async ({ page }) => {
+    await page.goto("/faq.html");
+    const input = page.getByRole("searchbox", {
+      name: "Search frequently asked questions",
+    });
+    await expect(input).toHaveAttribute("type", "search");
+    await expect(input).not.toHaveAttribute("aria-label", /.*/);
+  });
+
+  test("the result count is announced once typing pauses, not per keystroke", async ({
+    page,
+  }) => {
+    await page.goto("/faq.html");
+    const status = page.locator("#faqSearchStatus");
+    const input = page.locator("#faqSearchInput");
+    // Fuse.js loads by dynamic import; wait until the input is wired up. The
+    // empty fill right after cancels the pending announcement.
+    await expect(async () => {
+      await input.fill("zzqqzzqq");
+      await expect(page.locator("#faqNoResults")).toBeVisible({ timeout: 200 });
+    }).toPass();
+    await input.fill("");
+    await page.evaluate(() => {
+      window.__statusWrites = [];
+      new MutationObserver(() =>
+        window.__statusWrites.push(
+          document.getElementById("faqSearchStatus").textContent,
+        ),
+      ).observe(document.getElementById("faqSearchStatus"), {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    });
+    await input.pressSequentially("trust", { delay: 40 });
+    // Filtering itself is not delayed: items drop out before any announcement.
+    await expect(page.locator(".faq-item:visible")).not.toHaveCount(12, {
+      timeout: 250,
+    });
+    expect(await page.evaluate(() => window.__statusWrites)).toEqual([]);
+    await expect(status).toHaveText(/found matching "trust"\.$/);
+    const writes = await page.evaluate(() => window.__statusWrites);
+    expect(writes.filter(Boolean)).toHaveLength(1);
+  });
+});

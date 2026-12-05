@@ -27,7 +27,9 @@
     width: 60px;
   }
 }
-.animate {
+/* Hidden only once head-analytics.html has added html.js: without scripts,
+   scroll-reveal.js never adds .visible and the content would stay invisible. */
+.js .animate {
   opacity: 0;
 }
 .animate.visible {

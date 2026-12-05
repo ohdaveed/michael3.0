@@ -98,6 +98,22 @@ function htmlIncludePlugin() {
   };
 }
 
+// Apache serves 404.html (ErrorDocument) at whatever path was requested, so a
+// relative href from the shared partials would resolve under /a/b/ for a miss
+// at /a/b/missing. Make every relative URL on that one page root-absolute.
+// __VITE_ASSET__ placeholders are skipped: Vite adds the base to those itself.
+const RELATIVE_URL =
+  /\b(href|src)="(?![a-z][a-z0-9+.-]*:|\/|#|\{|__VITE_)([^"]*)"/gi;
+function notFoundLinksPlugin() {
+  return {
+    name: "not-found-root-links",
+    transformIndexHtml(html, ctx) {
+      if (!ctx.path.endsWith("/404.html")) return html;
+      return html.replace(RELATIVE_URL, (m, attr, url) => `${attr}="/${url}"`);
+    },
+  };
+}
+
 // Images referenced only inside partials (nav.html, footer.html), as a
 // plain JSON-LD string, or via absolute og:image/twitter:image URLs (not an
 // actual tag attribute) are never seen by Vite's own asset-reference scan,
@@ -245,7 +261,7 @@ function llmsPageEntry(file, outDir) {
 // contradict each page's canonical tag. URLs here must stay in the same
 // form as the <link rel="canonical"> tags.
 // noindex pages a visitor only reaches after a form or booking.
-const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html"];
+const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
 
 function seoFilesPlugin() {
   return {
@@ -310,6 +326,7 @@ export default defineConfig({
   root: "public",
   plugins: [
     htmlIncludePlugin(),
+    notFoundLinksPlugin(),
     staticImagesPlugin(),
     htaccessPlugin(),
     ViteImageOptimizer({
@@ -337,6 +354,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, "public/index.html"),
+        notFound: resolve(__dirname, "public/404.html"),
         contact: resolve(__dirname, "public/contact.html"),
         faq: resolve(__dirname, "public/faq.html"),
         services: resolve(__dirname, "public/services.html"),
