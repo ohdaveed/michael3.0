@@ -224,7 +224,7 @@ test.describe("What to Expect", () => {
   test("the heading fits visitors who haven't booked yet", async ({ page }) => {
     await page.goto("/what-to-expect.html");
     await expect(page.locator("h1")).toHaveText(
-      "What to Expect From Your Free Consultation",
+      "What to Expect From Your Complimentary Consultation",
     );
     await expect(page.locator("main")).not.toContainText("bottom of this page");
     await expect(

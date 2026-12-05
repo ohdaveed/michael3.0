@@ -1,4 +1,4 @@
-// Single source of truth for how long the free consultation runs.
+// Single source of truth for how long the complimentary consultation runs.
 //
 // HTML picks it up through the {{CONSULT_MINUTES}} token substituted in
 // vite.config.js (home hero and booking heading, process step 1,
