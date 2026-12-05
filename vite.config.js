@@ -158,7 +158,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 
 - Office: One Sansome Street, Suite 1400, San Francisco, CA 94104
 - Phone: +1-415-800-1795
-- Email: michael@lehr-law.com (usually replies within two business days)
+- Email: michael@lehr-law.com (usually replies within ${REPLY_TIME})
 - Book a complimentary consultation: ${BOOKING_URL}
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: by ${MEETING_OPTIONS}; evening and weekend appointments available at no extra charge

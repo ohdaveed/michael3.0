@@ -112,8 +112,8 @@ test.describe("FAQ", () => {
     "Incapacity & Later Life": ["incapacity", "medi-cal", "hospital-travel"],
   };
   const LINKS = {
-    "living-trust-cost": "/#pricing",
-    "probate-timeline": "/#probate-cost",
+    "living-trust-cost": "index.html#pricing",
+    "probate-timeline": "index.html#probate-cost",
     "trust-vs-will": "services.html#documents",
     "funding-your-trust": "services.html#funding-checklist",
     "medi-cal": "services.html#documents",
