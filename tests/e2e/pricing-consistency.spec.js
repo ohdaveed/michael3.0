@@ -89,7 +89,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     await page.goto("/faq.html");
 
     await expect(page.locator("main")).toContainText(
-      `Most families pay from ${price}`,
+      `The full package starts at ${price}`,
     );
 
     const schemas = await page
@@ -99,9 +99,11 @@ test.describe("Trust package price is consistent everywhere", () => {
       .map((s) => JSON.parse(s))
       .filter((s) => s["@type"] === "FAQPage")
       .flatMap((s) => s.mainEntity.map((q) => q.acceptedAnswer.text));
-    const quoted = answers.filter((a) => a.includes("Most families pay from"));
+    const quoted = answers.filter((a) =>
+      a.includes("The full package starts at"),
+    );
     expect(quoted).toHaveLength(1);
-    expect(quoted[0]).toContain(`Most families pay from ${price}`);
+    expect(quoted[0]).toContain(`The full package starts at ${price}`);
   });
 
   test("no page ships an unsubstituted price token", async ({ page }) => {
