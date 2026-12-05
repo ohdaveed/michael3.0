@@ -1,4 +1,8 @@
 import { test, expect } from "./fixtures.js";
+import {
+  TRUST_PACKAGE_PRICE_DISPLAY,
+  TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
+} from "../../public/js/pricing.js";
 
 // The trust package price is quoted on several pages and in the probate
 // calculator. They all come from public/js/pricing.js; this guards against a
@@ -57,7 +61,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     const standalone = indexPrices
       .map((p) => p.trim())
       .filter((p) => p.startsWith("$"));
-    expect(standalone).toEqual(["$750+", "$350+", "$250+", "$500+"]);
+    expect(standalone).toEqual(["$795+", "$395+", "$250+", "$595+"]);
 
     await page.goto("/services.html");
     const main = page.locator("main");
@@ -110,5 +114,49 @@ test.describe("Trust package price is consistent everywhere", () => {
       await page.goto(path);
       expect(await page.content(), path).not.toContain("{{");
     }
+  });
+});
+
+// Fee schedule from Michael's reply of 2026-12-04 ("Website pricing: 4 quick
+// decisions"): package $2,495 single / $3,795 couple, documents "starting at",
+// Trust Restatement upon consultation, and his scope sentence.
+test.describe("Michael's December 2026 fee schedule", () => {
+  test("the package card shows the individual and couple prices", async ({
+    page,
+  }) => {
+    expect(TRUST_PACKAGE_PRICE_DISPLAY).toBe("$2,495");
+    expect(TRUST_PACKAGE_COUPLE_PRICE_DISPLAY).toBe("$3,795");
+    await page.goto("/index.html");
+    const card = page.locator("#pricing .pricing-card").first();
+    await expect(card.locator(".price-number")).toHaveText("$2,495");
+    await expect(card).toContainText("$3,795 for a couple");
+  });
+
+  test("individual services list Trust Restatement upon consultation", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const item = page.locator("#pricing .pricing-item", {
+      hasText: "Trust Restatement",
+    });
+    await expect(item.locator(".pricing-value")).toHaveText(
+      "Upon consultation",
+    );
+  });
+
+  test("the pricing note carries Michael's scope sentence", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await expect(page.locator("#pricing .pricing-note")).toContainText(
+      "Fees vary depending on the scope and complexity of the legal services required.",
+    );
+  });
+
+  test("services and FAQ quote the couple price too", async ({ page }) => {
+    await page.goto("/services.html");
+    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+    await page.goto("/faq.html");
+    await expect(page.locator("main")).toContainText("$3,795 for a couple");
   });
 });
