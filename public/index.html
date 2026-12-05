@@ -69,6 +69,20 @@
       type="font/woff2"
       crossorigin
     />
+    <!-- The hero portrait is the LCP element; preload the same srcset/sizes
+         as its <img> so discovery doesn't wait for the parser to reach it. -->
+    <link
+      rel="preload"
+      as="image"
+      fetchpriority="high"
+      imagesrcset="
+        images/michael-lehr-600.webp   600w,
+        images/michael-lehr-720.webp   720w,
+        images/michael-lehr-900.webp   900w,
+        images/michael-lehr-1200.webp 1200w
+      "
+      imagesizes="(max-width: 768px) min(320px, 100vw - 38px), (max-width: 1100px) 36vw, 420px"
+    />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="favicon.ico" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -76,8 +90,9 @@
     <!--#include:partials/head-analytics.html-->
     <!-- Schema Markup: the firm (LegalService) and Michael (Person).
          schema.org deprecated "Attorney" in favor of LegalService. Offer
-         prices must match the pricing section below; the package price is
-         the TRUST_PACKAGE_PRICE_VALUE token from js/pricing.js. -->
+         prices come from js/pricing.js through the *_PRICE_VALUE tokens,
+         emitted as JSON numbers (see substituteGlobalTokens in
+         vite.config.js). -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -156,7 +171,7 @@
               "itemOffered": { "@type": "Service", "name": "Will" },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 750,
+                "minPrice": "{{WILL_ONLY_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -168,7 +183,7 @@
               },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 350,
+                "minPrice": "{{POA_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -180,7 +195,7 @@
               },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 250,
+                "minPrice": "{{AHCD_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -189,7 +204,7 @@
               "itemOffered": { "@type": "Service", "name": "Trust Amendment" },
               "priceSpecification": {
                 "@type": "PriceSpecification",
-                "minPrice": 500,
+                "minPrice": "{{TRUST_AMENDMENT_PRICE_VALUE}}",
                 "priceCurrency": "USD"
               }
             },
@@ -265,11 +280,11 @@
     <!-- NAVIGATION -->
     <!--#include:partials/nav.html?NAV_CLASS_ATTR=-->
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <!-- HERO -->
       <section class="hero">
         <div class="container hero-grid">
-          <header class="hero-content">
+          <div class="hero-content">
             <h1>
               San Francisco Estate Planning,
               <em>Without the Stress</em>
@@ -296,7 +311,7 @@
               Or call Michael at
               <a href="tel:+14158001795">(415) 800-1795</a>
             </p>
-          </header>
+          </div>
           <figure class="hero-portrait">
             <div class="hero-portrait-frame">
               <img
@@ -311,7 +326,6 @@
                 width="1200"
                 height="1600"
                 fetchpriority="high"
-                decoding="async"
                 alt="Michael Lehr, Attorney at Law"
                 class="hero-photo"
               />
@@ -473,7 +487,7 @@
                   >Estimated gross estate value</label
                 >
                 <div class="calc-input-wrapper">
-                  <span class="calc-prefix">$</span>
+                  <span class="calc-prefix" aria-hidden="true">$</span>
                   <input
                     type="number"
                     id="estateValueInput"
@@ -513,12 +527,18 @@
                 <span>$50K</span><span>$5M</span>
               </div>
             </div>
+            <p
+              class="sr-only"
+              id="calcStatus"
+              role="status"
+              aria-live="polite"
+            ></p>
             <div
               class="calc-output"
               id="calcOutput"
               hidden
               role="region"
-              aria-live="polite"
+              aria-label="Probate cost estimate"
             >
               <div class="calc-result-row">
                 <span class="calc-label"
@@ -873,6 +893,11 @@
           <p class="results-swipe-hint" aria-hidden="true">
             Swipe to see all three cases →
           </p>
+          <p class="results-highlights-note">
+            <strong>Important note:</strong> These are composite examples drawn
+            from common situations, not the stories of specific clients. Prior
+            results do not guarantee a similar outcome.
+          </p>
           <div class="results-highlights-cta animate delay-4">
             <a href="results.html" class="btn-secondary"
               >View All Case Studies →</a
@@ -971,7 +996,6 @@
         id="book"
         tabindex="-1"
         data-hides-sticky-cta
-        data-focus-on-jump
         aria-labelledby="bookHeading"
       >
         <div class="container">
@@ -1002,6 +1026,11 @@
                 rel="noopener"
                 >Open it in a new tab</a
               >
+            </p>
+            <p class="no-relationship-note">
+              Booking a consultation doesn't create an attorney-client
+              relationship. Please don't share confidential details until
+              Michael has agreed to represent you.
             </p>
             <div class="booking-card">
               <!-- Sits behind the frame: a loaded calendar covers it, but when

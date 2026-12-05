@@ -9,6 +9,7 @@ on:
       - "package.json"
       - ".github/workflows/deploy.yml"
       - ".node-version"
+      - "scripts/**"
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +41,9 @@ jobs:
 
       - name: Build site
         run: npm run build
+
+      - name: Verify dist
+        run: node scripts/verify-dist.mjs --dir dist
 
       - name: Upload to Bluehost via FTPS
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0

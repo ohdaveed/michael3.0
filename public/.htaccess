@@ -29,25 +29,41 @@ RewriteRule ^(.*)$ https://www.lehr-law.com/$1 [L,R=301]
   Header always set X-Frame-Options "SAMEORIGIN"
 </IfModule>
 
+# Text compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml
+  AddOutputFilterByType DEFLATE text/javascript application/javascript
+  AddOutputFilterByType DEFLATE application/json application/ld+json
+  AddOutputFilterByType DEFLATE application/xml image/svg+xml
+</IfModule>
+
 # Cache lifetimes for static assets
 <IfModule mod_expires.c>
   ExpiresActive On
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType image/png "access plus 1 year"
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/svg+xml "access plus 1 year"
-  ExpiresByType image/x-icon "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 week"
+  ExpiresByType image/png "access plus 1 week"
+  ExpiresByType image/jpeg "access plus 1 week"
+  ExpiresByType image/svg+xml "access plus 1 week"
+  ExpiresByType image/x-icon "access plus 1 week"
+  ExpiresByType font/woff2 "access plus 1 year"
   ExpiresByType text/css "access plus 1 month"
   ExpiresByType application/javascript "access plus 1 month"
   ExpiresByType text/javascript "access plus 1 month"
   ExpiresByType text/html "access plus 0 seconds"
 </IfModule>
 
+# Only Vite's content-hashed output is immutable: a changed file gets a new
+# name there. /images/ and the root icons keep their names across deploys,
+# so they get a week and then revalidate against Last-Modified/ETag.
+# <If> merges after <FilesMatch>, so it overrides the defaults for /assets/.
 <IfModule mod_headers.c>
   <FilesMatch "\.(webp|png|jpe?g|svg|ico)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
   <FilesMatch "\.(css|js)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/(assets|fonts)/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
 </IfModule>

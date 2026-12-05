@@ -13,9 +13,13 @@ import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
   TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
+  WILL_ONLY_PRICE,
   WILL_ONLY_PRICE_DISPLAY,
+  POA_PRICE,
   POA_PRICE_DISPLAY,
+  AHCD_PRICE,
   AHCD_PRICE_DISPLAY,
+  TRUST_AMENDMENT_PRICE,
   TRUST_AMENDMENT_PRICE_DISPLAY,
   TRAVEL_FEE_DISPLAY,
 } from "./public/js/pricing.js";
@@ -41,8 +45,14 @@ const GLOBAL_TOKENS = {
   CONSULT_MINUTES: String(CONSULT_MINUTES),
   MEETING_OPTIONS,
   TRUST_PACKAGE_PRICE: TRUST_PACKAGE_PRICE_DISPLAY,
-  // Bare number ("2495") for JSON-LD offer prices, which take a numeric value.
+  // Bare numbers for JSON-LD offer prices. Written quoted in the source
+  // ("{{X_VALUE}}") so the script stays valid JSON for Prettier;
+  // substituteGlobalTokens drops the quotes, emitting a JSON number.
   TRUST_PACKAGE_PRICE_VALUE: String(TRUST_PACKAGE_PRICE),
+  WILL_ONLY_PRICE_VALUE: String(WILL_ONLY_PRICE),
+  POA_PRICE_VALUE: String(POA_PRICE),
+  AHCD_PRICE_VALUE: String(AHCD_PRICE),
+  TRUST_AMENDMENT_PRICE_VALUE: String(TRUST_AMENDMENT_PRICE),
   TRUST_PACKAGE_COUPLE_PRICE: TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
   WILL_ONLY_PRICE: WILL_ONLY_PRICE_DISPLAY,
   POA_PRICE: POA_PRICE_DISPLAY,
@@ -54,6 +64,9 @@ const GLOBAL_TOKENS = {
 function substituteGlobalTokens(html) {
   let out = html;
   for (const [key, value] of Object.entries(GLOBAL_TOKENS)) {
+    if (key.endsWith("_VALUE")) {
+      out = out.replaceAll(`"{{${key}}}"`, value);
+    }
     // Tokens land inside HTML attribute values (href), so escape "&" to
     // keep the emitted markup valid; browsers decode &amp; back to &.
     out = out.replaceAll(`{{${key}}}`, value.replaceAll("&", "&amp;"));

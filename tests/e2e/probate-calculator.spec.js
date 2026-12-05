@@ -14,7 +14,7 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
     // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
-      "Book a Complimentary Consultation (opens in a new tab) →",
+      "Book a Complimentary Consultation →",
     );
   });
 
@@ -40,6 +40,41 @@ test.describe("Probate cost calculator", () => {
       "Please enter an estate value greater than $0 (e.g. 800000).",
     );
     await expect(page.locator("#calcOutput")).toBeHidden();
+
+    const field = page.locator("#estateValueInput");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAttribute("aria-describedby", /\bcalcError\b/);
+
+    // A valid value clears the error state again.
+    await field.fill("800000");
+    await page.locator("#calcGoBtn").click();
+    await expect(field).not.toHaveAttribute("aria-invalid", /.*/);
+    await expect(field).not.toHaveAttribute("aria-describedby", /calcError/);
+  });
+
+  test("announces one settled summary, not every slider step", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+
+    await expect(page.locator("#calcOutput")).not.toHaveAttribute(
+      "aria-live",
+      /.*/,
+    );
+    await expect(page.locator("#calcOutput")).toHaveAttribute(
+      "aria-label",
+      "Probate cost estimate",
+    );
+    await expect(page.locator(".calc-prefix")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+
+    await page.locator("#estateValueInput").fill("800000");
+    await page.locator("#calcGoBtn").click();
+    await expect(page.locator("#calcStatus")).toHaveText(
+      "Estimated statutory probate fees: $38,000. Estimated difference after the package's starting price: $35,505.",
+    );
   });
 
   test("keeps the slider and number input in sync", async ({ page }) => {
@@ -53,6 +88,7 @@ test.describe("Probate cost calculator", () => {
 
     await expect(page.locator("#estateValueInput")).toHaveValue("1000000");
     await expect(page.locator("#calcSliderValue")).toHaveText("$1,000,000");
+    await expect(slider).toHaveAttribute("aria-valuetext", "$1,000,000");
   });
 
   test("rejects a value above the field's maximum", async ({ page }) => {
