@@ -20,9 +20,14 @@ if (document.getElementById("book")) {
       link.setAttribute("href", "#book");
       link.removeAttribute("target");
       link.removeAttribute("rel");
-      // The "(opens in a new tab)" note no longer applies.
+      // The "(opens in a new tab)" note no longer applies. Only update
+      // aria-label where one already exists (#stickyCta); setting it on
+      // .nav-cta would overwrite its visible label ("Complimentary
+      // Consultation") and fail WCAG 2.5.3 Label in Name.
       link.querySelectorAll(".sr-only").forEach((note) => note.remove());
-      link.setAttribute("aria-label", "Book a consultation");
+      if (link.hasAttribute("aria-label")) {
+        link.setAttribute("aria-label", "Book a consultation");
+      }
     });
 }
 

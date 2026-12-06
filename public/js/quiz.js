@@ -26,7 +26,7 @@ import { sendEvent } from "./analytics.js";
       gapName: "A living trust or will",
       gapNote:
         "Michael drafts the documents and walks you through what each one does.",
-      gapAnchor: "services.html#living-trusts",
+      gapAnchor: "living-trusts.html",
       gapLabel: "About living trusts",
     },
     {
@@ -64,7 +64,7 @@ import { sendEvent } from "./analytics.js";
       text: "Have you named a guardian or made provisions for dependents?",
       gapName: "A plan for dependents",
       gapNote: "A guardian nomination keeps that choice in your hands.",
-      gapAnchor: "services.html#estate-planning",
+      gapAnchor: "estate-planning.html",
       gapLabel: "About estate planning",
     },
   ];

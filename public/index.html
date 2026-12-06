@@ -8,7 +8,7 @@
     </title>
     <meta
       name="description"
-      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consultation, evenings and weekends."
+      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consult."
     />
     <link rel="canonical" href="https://www.lehr-law.com/" />
     <meta name="robots" content="index, follow" />
@@ -21,7 +21,7 @@
     />
     <meta
       property="og:description"
-      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consultation, evenings and weekends."
+      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consult."
     />
     <meta
       property="og:image"
@@ -42,7 +42,7 @@
     />
     <meta
       name="twitter:description"
-      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consultation, evenings and weekends."
+      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consult."
     />
     <meta
       name="twitter:image"
@@ -136,10 +136,32 @@
           "closes": "19:00"
         },
         "priceRange": "$$",
-        "areaServed": {
-          "@type": "City",
-          "name": "San Francisco"
-        },
+        "areaServed": [
+          {
+            "@type": "AdministrativeArea",
+            "name": "San Francisco County"
+          },
+          {
+            "@type": "AdministrativeArea",
+            "name": "Alameda County"
+          },
+          {
+            "@type": "AdministrativeArea",
+            "name": "Contra Costa County"
+          },
+          {
+            "@type": "AdministrativeArea",
+            "name": "Marin County"
+          },
+          {
+            "@type": "AdministrativeArea",
+            "name": "San Mateo County"
+          },
+          {
+            "@type": "AdministrativeArea",
+            "name": "Santa Clara County"
+          }
+        ],
         "knowsAbout": [
           "Estate planning",
           "Revocable living trusts",
@@ -431,14 +453,20 @@
             </h2>
             <div class="animate delay-2">
               <p>
-                Michael Lehr writes estate plans for individuals and families
-                from his office in San Francisco's Financial District.
+                Michael Lehr writes
+                <a href="estate-planning.html">estate plans</a> for individuals
+                and families from his office in San Francisco's Financial
+                District, and offers
+                <a href="bay-area-virtual.html">Bay Area virtual planning</a>
+                across all six surrounding counties.
               </p>
               <p>
-                From Living Trusts and powers of attorney to trust
-                administration, you work directly with Michael, including
-                evening and weekend meetings by {{MEETING_OPTIONS}}, at no extra
-                charge.
+                From <a href="living-trusts.html">Living Trusts</a> and powers
+                of attorney to
+                <a href="trust-administration.html">trust administration</a> and
+                <a href="probate.html">probate</a>, you work directly with
+                Michael, including evening and weekend meetings by
+                {{MEETING_OPTIONS}}, at no extra charge.
               </p>
             </div>
           </div>
@@ -600,7 +628,7 @@
                 >Book a Complimentary Consultation →</a
               >
               <a
-                href="contact.html?service=TRUST_PACKAGE#contact"
+                href="contact.html?service=TRUST_PACKAGE#message"
                 class="calc-soft-cta"
                 >Prefer to write first? Send Michael a message →</a
               >

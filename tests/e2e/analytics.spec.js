@@ -196,6 +196,30 @@ test.describe("send_message_click GA4 event", () => {
       )
       .toBe(true);
   });
+
+  test("fires on service-prefilled message links (?service=...#message)", async ({
+    page,
+  }) => {
+    await page.goto("/services.html");
+    await page.evaluate(() =>
+      document.addEventListener("click", (e) => e.preventDefault()),
+    );
+    await page
+      .locator('a[href="contact.html?service=TRUST_PACKAGE#message"]')
+      .first()
+      .click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window.dataLayer || []).some((entry) => {
+            const args = Array.from(entry);
+            return args[0] === "event" && args[1] === "send_message_click";
+          }),
+        ),
+      )
+      .toBe(true);
+  });
 });
 
 test.describe("book_consult_scheduled GA4 event", () => {

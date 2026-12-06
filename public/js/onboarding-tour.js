@@ -94,7 +94,7 @@ import { CONSULT_MINUTES, MEETING_OPTIONS } from "./consultation.js";
           popover: {
             title: "Step 6: Ongoing Support",
             description:
-              "When your life changes (a birth, a marriage, a move, or a major purchase), Michael updates your plan to match.",
+              "When your life changes (a birth, a marriage, a move, or a major purchase), Michael can update your plan to match.",
             side: "top",
             align: "start",
           },
