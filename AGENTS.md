@@ -4,6 +4,10 @@ Instructions for any coding agent working in this repo (Copilot, Gemini/Antigrav
 
 `CLAUDE.md` is the full guide to this repo: commands, build pipeline, conventions, CI/CD and the cross-file contracts that break silently. Read it before changing anything. It is written for Claude, but every rule in it applies to you too.
 
+## Check for other agents first
+
+Several agents often work in this checkout at once. When you start, and again before your first edit, run `git status --short`, `git reflog -5 --date=iso` and `git worktree list`. Uncommitted changes, recent checkouts, commits or stashes you didn't make, or worktrees you didn't create mean another agent is active. If so, don't switch branches, stash, commit, reset or discard anything in that folder: create your own worktree from `main` and work there. The commands, and what to clean up after a PR merges, are in `CLAUDE.md` → "Working alongside other agents".
+
 ## Audits end in a GitHub issue
 
 Whenever you audit this repo, file the results as a GitHub issue on `ohdaveed/michael3.0` before you finish. This covers security, accessibility, performance/Lighthouse, SEO/schema, dependencies, docs-vs-code and code-quality audits. The issue is how the next agent finds and fixes what you found. Findings left only in your chat output are lost.
@@ -14,6 +18,8 @@ The full procedure is in [`docs/agents/issue-tracker.md` → Audits](docs/agents
 - Open one tracking issue per audit, titled `audit(<area>): <YYYY-MM-DD>` and labelled `audit`. List each finding as a `- [ ]` task with its severity and `file:line`.
 - Never put an exploitable vulnerability, a secret, or client personal data in an issue. This repo's issues are visible on GitHub.
 - When you fix a finding, reference the issue in your PR and tick its box.
+
+**The antislop skill files below are per-machine installs.** `.gitignore` excludes `.agents/` (and `.claude/` apart from its six repo skills), so a fresh checkout or worktree has none of them. If a listed `SKILL.md` is missing, run `npx antislop-ai` to install it, or say it is unavailable and continue without it; don't invent its rules. Keep notes like this one outside the `antislop:start`/`antislop:end` markers, which the installer rewrites.
 
 <!-- antislop:start -->
 

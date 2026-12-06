@@ -76,7 +76,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 ## Testing
 
 - **`tests/e2e/`** — 23 Playwright specs (about-section, accessibility, analytics, booking-calendar, consultation-wording, faq, fixtures, flow, funding-checklist, homepage-polish, inner-pages-polish, monitoring, navigation, onboarding-tour, page-flow, prep-questionnaire, pricing-consistency, probate-calculator, quiz, send-a-message, services-links, site-facts-consistency, sticky-cta) plus `tests/e2e/fixtures.js` helpers and a `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
-  - `accessibility.spec.js` runs axe-core over all 12 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
+  - `accessibility.spec.js` runs axe-core over all 18 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
 - **`webhook-server/`** — Node's built-in test runner. Each module is colocated with its tests: `lib/<name>.js` + `lib/<name>.test.js` (calendly-webhooks, graph-client, html, intake-invite, lead-ack, logger, mailer, pipeline-activity, pipeline-item-lock, pipeline-sync, product-contract, schemas, sharepoint, stage-engine, subscriptions), plus `server.test.js`. Follow that colocation when adding a module.
 
 ## CI/CD (`.github/workflows/`)
@@ -144,6 +144,8 @@ ln -s "$PWD/node_modules" ../michael3.0-<topic>/node_modules
 
 The `node_modules` link is untracked. Never commit it, and delete it before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
 
+**Always clean up after a PR merges.** Switch to `main`, `git pull --ff-only`, and `git fetch --prune`. Then delete the PR's local branch with `git branch -D`: PRs are squash-merged, so `git branch -d` doesn't recognise them as merged. Also remove any worktree made for it (`git worktree remove <path>`). GitHub deletes the remote branch on merge (repo setting). Check the PR state before deleting (`gh pr list --head <branch> --state merged`), and never delete a branch whose PR is still open or that has no PR yet. A PR stacked on the merged one is retargeted to `main` automatically, but it will then conflict with the squash commit. Merge `main` into it rather than rebasing and force-pushing.
+
 ## Agent skills
 
 Six repo skills in `.claude/skills/`, each with a `SKILL.md`. **`.gitignore` ignores the rest of `.claude/` and whitelists these six by name**, so local files (`settings.local.json`, `launch.json`, `worktrees/`) and skills installed with `npx skills add` stay out of git. Adding a repo skill therefore takes a matching `!.claude/skills/<name>/` line in `.gitignore`, or it will never be committed.
@@ -168,6 +170,8 @@ Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 `docs/agents/domain.md` describes a single-context setup with `CONTEXT.md` and `docs/adr/` at the repo root. **Neither currently exists**, which is expected — that doc says to proceed silently when they're absent rather than flagging or pre-creating them.
+
+**The antislop skill files below are per-machine installs.** `.gitignore` excludes `.claude/` (apart from the six repo skills) and `.agents/`, so a fresh checkout or worktree has none of them. If a listed `SKILL.md` is missing, run `npx antislop-ai` to install it, or say it is unavailable and continue without it; don't invent its rules. Keep notes like this one outside the `antislop:start`/`antislop:end` markers, which the installer rewrites.
 
 <!-- antislop:start -->
 
