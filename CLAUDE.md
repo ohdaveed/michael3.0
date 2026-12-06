@@ -17,10 +17,10 @@ They share a product taxonomy, but **not** a file: `public/js/product-contract.j
 
 See `package.json` for the full script list. The non-obvious ones:
 
-- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check`. This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
+- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check` + `spell:check` (cspell over `public/**/*.{html,js,json}`; real terms go in `words` in `cspell.json`). This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
+- **Changing dependencies:** use npm 10, which CI gets with Node 22 (`.node-version`): `npm exec --package=npm@10 -- npm install <pkg>`. npm 11 (Node 24) writes a lock file that drops `lighthouse`'s nested `proxy-agent` tree, and `npm ci` then fails in CI. Before pushing, check that `npm exec --package=npm@10 -- npm ci --dry-run` passes.
 - **`npm run test:e2e`** starts its own dev server — `playwright.config.js` has a `webServer` block (`reuseExistingServer: !process.env.CI`), so you do _not_ need `npm run dev` running first.
 - **`npm run audit`** builds, serves `dist/` with `vite preview` on `:4173` (wrapped by `start-server-and-test`, which stops it afterwards), and runs `scripts/audit.mjs`: linkinator, pa11y, then Lighthouse, continuing past a failure and exiting non-zero if any failed. `links:check`, `a11y:check` and `lighthouse` do the same for one audit; the bare tools are the `*:run` scripts, which expect `npm run preview` to be up already. Audits target the production build because the dev server serves unbundled modules. pa11y reads `pa11y.json` (`--no-sandbox`, plus `--force-prefers-reduced-motion` for the same `scroll-reveal.js` reason as the axe spec below).
-- **`browser:check`** still requires `npm run dev` in another terminal — it hits `http://localhost:5173`.
 - **`webhook-server/` tests** run from that directory: `cd webhook-server && npm ci && npm test` (`node --test lib/*.test.js server.test.js`). The root `npm test` does not cover them.
 
 Git hooks (husky, installed via the `prepare` script):
@@ -30,7 +30,7 @@ Git hooks (husky, installed via the `prepare` script):
 
 Commits follow conventional commits, using the full set of types the history uses (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `style`, `refactor`, `perf`) rather than defaulting to `feat`. Explain _why_ in the body when it is not self-evident.
 
-Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, and the two root config files, and ignores `webhook-server/`. `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
+Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, the two root config files, and `webhook-server/` (as CommonJS, with `no-console` as an error outside `webhook-server/scripts/`). `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
 
 ## Build pipeline (`vite.config.js`)
 
