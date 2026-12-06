@@ -104,6 +104,12 @@ To keep Google Analytics from collecting your visits, use Google's [opt-out brow
 
 [Editorial Note for Michael: confirm. Suggested text if no newsletter is sent:] Michael does not send marketing email or newsletters, and does not give your information to anyone else for their marketing.
 
+## Text messaging (SMS)
+
+Michael Lehr, Attorney at Law does not share your mobile number or text messaging consent with third parties for marketing or any other purpose.
+
+With your consent, the firm may send conversational and appointment-related text messages regarding your consultation or legal matter. Message frequency may vary. Message and data rates may apply. You can reply STOP to any text message at any time to stop receiving messages, or reply HELP for assistance (or contact Michael at (415) 800-1795 or michael@lehr-law.com).
+
 ## How long information is kept
 
 - **Website inquiries that do not become matters:** kept as long as needed to respond, check conflicts and keep a record of who contacted the firm.
