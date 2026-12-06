@@ -183,3 +183,18 @@
 .service-chooser .service-fee-guide {
   margin-top: 0;
 }
+/* The whole card is the link, so this is a span styled like .service-fee-link
+   rather than a nested anchor. */
+.practice-card-cta {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.25s ease;
+}
+.practice-card:hover .practice-card-cta {
+  color: var(--white);
+}
