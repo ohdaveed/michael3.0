@@ -62,12 +62,19 @@ const benefitTops = (page) =>
       els.map((el) => Math.round(el.getBoundingClientRect().top)),
     );
 
-test("benefits sit side by side on desktop", async ({ page }) => {
+test("benefits stack beside the lead on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/index.html");
   const [a, b, c] = await benefitTops(page);
-  expect(b).toBe(a);
-  expect(c).toBe(a);
+  expect(b).toBeGreaterThan(a);
+  expect(c).toBeGreaterThan(b);
+  const leadRight = await page
+    .locator("#about .about-lead")
+    .evaluate((el) => el.getBoundingClientRect().right);
+  const listLeft = await page
+    .locator("#about .about-benefits")
+    .evaluate((el) => el.getBoundingClientRect().left);
+  expect(listLeft).toBeGreaterThan(leadRight);
 });
 
 for (const width of [320, 375, 768]) {
