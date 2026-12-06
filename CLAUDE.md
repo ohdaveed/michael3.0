@@ -17,10 +17,10 @@ They share a product taxonomy, but **not** a file: `public/js/product-contract.j
 
 See `package.json` for the full script list. The non-obvious ones:
 
-- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check`. This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
+- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check` + `spell:check` (cspell over `public/**/*.{html,js,json}`; real terms go in `words` in `cspell.json`). This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
+- **Changing dependencies:** use npm 10, which CI gets with Node 22 (`.node-version`): `npm exec --package=npm@10 -- npm install <pkg>`. npm 11 (Node 24) writes a lock file that drops `lighthouse`'s nested `proxy-agent` tree, and `npm ci` then fails in CI. Before pushing, check that `npm exec --package=npm@10 -- npm ci --dry-run` passes.
 - **`npm run test:e2e`** starts its own dev server — `playwright.config.js` has a `webServer` block (`reuseExistingServer: !process.env.CI`), so you do _not_ need `npm run dev` running first.
 - **`npm run audit`** builds, serves `dist/` with `vite preview` on `:4173` (wrapped by `start-server-and-test`, which stops it afterwards), and runs `scripts/audit.mjs`: linkinator, pa11y, then Lighthouse, continuing past a failure and exiting non-zero if any failed. `links:check`, `a11y:check` and `lighthouse` do the same for one audit; the bare tools are the `*:run` scripts, which expect `npm run preview` to be up already. Audits target the production build because the dev server serves unbundled modules. pa11y reads `pa11y.json` (`--no-sandbox`, plus `--force-prefers-reduced-motion` for the same `scroll-reveal.js` reason as the axe spec below).
-- **`browser:check`** still requires `npm run dev` in another terminal — it hits `http://localhost:5173`.
 - **`webhook-server/` tests** run from that directory: `cd webhook-server && npm ci && npm test` (`node --test lib/*.test.js server.test.js`). The root `npm test` does not cover them.
 
 Git hooks (husky, installed via the `prepare` script):
@@ -30,7 +30,7 @@ Git hooks (husky, installed via the `prepare` script):
 
 Commits follow conventional commits, using the full set of types the history uses (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `style`, `refactor`, `perf`) rather than defaulting to `feat`. Explain _why_ in the body when it is not self-evident.
 
-Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, and the two root config files, and ignores `webhook-server/`. `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
+Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, the two root config files, and `webhook-server/` (as CommonJS, with `no-console` as an error outside `webhook-server/scripts/`). `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
 
 ## Build pipeline (`vite.config.js`)
 
@@ -76,7 +76,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 ## Testing
 
 - **`tests/e2e/`** — 23 Playwright specs (about-section, accessibility, analytics, booking-calendar, consultation-wording, faq, fixtures, flow, funding-checklist, homepage-polish, inner-pages-polish, monitoring, navigation, onboarding-tour, page-flow, prep-questionnaire, pricing-consistency, probate-calculator, quiz, send-a-message, services-links, site-facts-consistency, sticky-cta) plus `tests/e2e/fixtures.js` helpers and a `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
-  - `accessibility.spec.js` runs axe-core over all 12 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
+  - `accessibility.spec.js` runs axe-core over all 18 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
 - **`webhook-server/`** — Node's built-in test runner. Each module is colocated with its tests: `lib/<name>.js` + `lib/<name>.test.js` (calendly-webhooks, graph-client, html, intake-invite, lead-ack, logger, mailer, pipeline-activity, pipeline-item-lock, pipeline-sync, product-contract, schemas, sharepoint, stage-engine, subscriptions), plus `server.test.js`. Follow that colocation when adding a module.
 
 ## CI/CD (`.github/workflows/`)
@@ -126,6 +126,34 @@ Read `DESIGN.md` before changing any UI, CSS, or layout. It documents the site's
 
 For any content or copy edits to the marketing/legal pages, the `lehr-law-copy-qa` skill (`.claude/skills/lehr-law-copy-qa/SKILL.md`) defines this site's voice/tone rules, attorney-advertising constraints, and a review checklist (placeholders, link validity, cross-page consistency of phone/address/price/hours, HTML entity escaping). Read it before editing visible copy — it documents things like: don't add testimonials or `aggregateRating` schema without substantiation, keep results-page case studies anonymized, and get lawyer approval before substantive edits to the privacy/disclaimer/attorney-advertising trio.
 
+## Working alongside other agents
+
+**Every agent must check, when it starts, whether another agent is working in the same repo. If one is, it works in a new worktree.** Several Claude sessions often run against this checkout at once. A `git checkout` or `git stash` in one of them carries along or hides the other's uncommitted edits, and a push from a shared branch publishes the other's commits. Run these checks at the start of the session and again just before the first edit:
+
+- `git status --short`: uncommitted changes you didn't make mean another agent is mid-task in this folder.
+- `git reflog -5 --date=iso`: a checkout, commit, reset or stash from the last few hours that you didn't make means the same.
+- `git worktree list`: other worktrees are work already in flight. Never edit inside one you didn't create.
+
+If any check shows another agent, don't switch branches, stash, commit, reset or discard anything in that folder. Create your own worktree from `main` and do all your work there:
+
+```bash
+git fetch origin
+git worktree add ../michael3.0-<topic> -b <type>/<topic> origin/main
+ln -s "$PWD/node_modules" ../michael3.0-<topic>/node_modules
+```
+
+The `node_modules` link is untracked. Never commit it, and delete it before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
+
+**Keep PRs few and whole.** Default to one PR per working session or theme: a copy pass across several pages is one PR, even if it answers several critiques. Split work into its own PR only when part of it:
+
+- needs someone else's approval, such as Michael for statements of law or the privacy/disclaimer/attorney-advertising trio;
+- has a different blast radius: `webhook-server/` deploys to Railway, and a broken `.htaccess` takes the whole site down;
+- is blocked on something outside the repo.
+
+Never stack one PR on another. If new work depends on an open PR, commit it to that PR's branch.
+
+**Always clean up after a PR merges.** Switch to `main`, `git pull --ff-only`, and `git fetch --prune`. Then delete the PR's local branch with `git branch -D`: PRs are squash-merged, so `git branch -d` doesn't recognise them as merged. Also remove any worktree made for it (`git worktree remove <path>`). GitHub deletes the remote branch on merge (repo setting). Check the PR state before deleting (`gh pr list --head <branch> --state merged`), and never delete a branch whose PR is still open or that has no PR yet. A PR stacked on the merged one is retargeted to `main` automatically, but it will then conflict with the squash commit. Merge `main` into it rather than rebasing and force-pushing.
+
 ## Agent skills
 
 Six repo skills in `.claude/skills/`, each with a `SKILL.md`. **`.gitignore` ignores the rest of `.claude/` and whitelists these six by name**, so local files (`settings.local.json`, `launch.json`, `worktrees/`) and skills installed with `npx skills add` stay out of git. Adding a repo skill therefore takes a matching `!.claude/skills/<name>/` line in `.gitignore`, or it will never be committed.
@@ -150,6 +178,8 @@ Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 `docs/agents/domain.md` describes a single-context setup with `CONTEXT.md` and `docs/adr/` at the repo root. **Neither currently exists**, which is expected — that doc says to proceed silently when they're absent rather than flagging or pre-creating them.
+
+**The antislop skill files below are per-machine installs.** `.gitignore` excludes `.claude/` (apart from the six repo skills) and `.agents/`, so a fresh checkout or worktree has none of them. If a listed `SKILL.md` is missing, run `npx antislop-ai` to install it, or say it is unavailable and continue without it; don't invent its rules. Keep notes like this one outside the `antislop:start`/`antislop:end` markers, which the installer rewrites.
 
 <!-- antislop:start -->
 
