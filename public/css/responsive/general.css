@@ -17,9 +17,13 @@
   .hero-grid {
     gap: 3rem;
   }
-  .funded-grid,
-  .about-grid {
+  .funded-grid {
     gap: 3rem;
+  }
+  /* Three columns of prose get too narrow to read below this width. */
+  .about-benefits {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
   }
   .video-grid {
     grid-template-columns: 1fr;
@@ -87,8 +91,14 @@
   .about {
     padding: 5rem 0;
   }
+  /* Stack the credentials: wrapped, the middots dangle at line ends. */
+  .about-credentials span:not([aria-hidden]) {
+    display: block;
+  }
+  .about-credentials [aria-hidden="true"] {
+    display: none;
+  }
   .funded-grid,
-  .about-grid,
   .parent-note-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
