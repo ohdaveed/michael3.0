@@ -146,8 +146,8 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
   - Timeline row: `80px 1fr` (Process steps).
 - **Breakpoints (desktop-first `max-width`):**
   - `1240px` — `.nav-links` hides and `.mobile-toggle` shows (the full nav row needs about 1140px; `mobileNavQuery` in `js/nav.js` matches it).
-  - `1024px` — 3-col and 4-col grids drop to 2-col (`.practices-grid`, `.why-grid`) or 1-col (`.results-grid`, `.pricing-grid`, `.video-grid`, `.process-step`, `.case-body`).
-  - `768px` — `.nav-actions` (phone + CTA) hides; remaining 2-col grids stack to `1fr`; `.calc-input-row`, `.quiz-options`, `.footer-top` stack; `.hero-deco` and `.trust-divider` hide; `.about-image` moves above copy (`order: -1`).
+  - `1024px` — 3-col and 4-col grids drop to 2-col (`.practices-grid`, `.why-grid`) or 1-col (`.results-grid`, `.pricing-grid`, `.video-grid`, `.process-step`, `.case-body`, `.about-benefits`). Stacked `.about-benefits` caps at `40em`, matching `.about-lead`.
+  - `768px` — `.nav-actions` (phone + CTA) hides; remaining 2-col grids stack to `1fr`; `.calc-input-row`, `.quiz-options`, `.footer-top` stack; `.hero-deco` and `.trust-divider` hide; `.about-credentials` items stack one per line and their middot separators hide.
   - `480px` — `.container` padding `1.15rem`; smaller hero/section title clamps; `min-height: 44px` on buttons; full-width stacked `.next-steps-actions`; compact `.sticky-cta` and `.case-card`.
 - **Z-index scale:** `10001` `.skip-link` · `9999` `.custom-cursor` · `1000` `#nav` · `999` `.sticky-cta` · `500` `.section-subnav` · `1–3` local stacking only.
 

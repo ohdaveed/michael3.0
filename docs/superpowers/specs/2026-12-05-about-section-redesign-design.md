@@ -47,7 +47,7 @@ Keep the existing `animate delay-N` classes on the heading, lead, list, and cred
 
 - **Lead:** No hand-offs to associates or paralegals. When you [plan your estate](estate-planning.html) with Michael Lehr, you work directly with a San Francisco attorney with more than 20 years of experience on every decision, signature, and asset transfer, whether you meet at his Financial District office or through [Bay Area virtual planning](bay-area-virtual.html) across all six surrounding counties.
 - **One-on-One Guidance:** Michael handles your plan himself, from the first consultation through funding your [Living Trust](living-trusts.html), and through [trust administration](trust-administration.html) or [probate](probate.html) when a family member dies.
-- **Jargon-Free Clarity:** Plain-English walkthroughs of every document, so you know how each one protects your family.
+- **Plain-English Clarity:** A walkthrough of every document, so you know how each one protects your family. (Renamed from "Jargon-Free": `consultation-wording.spec` allows "free" once sitewide.)
 - **Flexible Scheduling:** Meet by {{MEETING_OPTIONS}}, including evenings and weekends, at no extra charge.
 
 **CSS:**

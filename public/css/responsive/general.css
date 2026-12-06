@@ -24,6 +24,7 @@
   .about-benefits {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.75rem;
+    max-width: 40em;
   }
   .video-grid {
     grid-template-columns: 1fr;

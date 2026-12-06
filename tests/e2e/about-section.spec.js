@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures.js";
+import { MEETING_OPTIONS } from "../../public/js/consultation.js";
 
 // Homepage About: client-outcome headline, three benefits, one-line
 // credentials that do not repeat the trust bar above it.
@@ -36,9 +37,7 @@ test("About keeps all five service-page links", async ({ page }) => {
 test("About expands the meeting-options token", async ({ page }) => {
   await page.goto("/index.html");
   const scheduling = page.locator("#about .about-benefits li").nth(2);
-  await expect(scheduling).toContainText(
-    "Meet by phone, Zoom, or Microsoft Teams",
-  );
+  await expect(scheduling).toContainText(`Meet by ${MEETING_OPTIONS}`);
   await expect(page.locator("#about")).not.toContainText("{{");
 });
 
@@ -120,4 +119,22 @@ test("credentials keep their separators on one desktop line", async ({
   const seps = page.locator('#about .about-credentials [aria-hidden="true"]');
   await expect(seps).toHaveCount(2);
   for (const sep of await seps.all()) await expect(sep).toBeVisible();
+});
+
+test("the lead does not repeat the trust bar's years claim", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  await expect(page.locator("#about .about-lead")).not.toContainText(/\b20\b/);
+});
+
+test("stacked benefits keep a readable line length on a tablet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/index.html");
+  const widths = await page
+    .locator("#about .about-benefits > li")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  for (const w of widths) expect(w).toBeLessThanOrEqual(641);
 });
