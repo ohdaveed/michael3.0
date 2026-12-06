@@ -11,7 +11,7 @@ import productContract from "../../public/js/product-contract.json" with { type:
 
 async function mockTally(page) {
   await page.route(
-    /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com/,
+    /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com|grow\.clio\.com|cliogrow\.com/,
     (route) => route.abort(),
   );
 
@@ -134,7 +134,7 @@ test.describe("Contact page — send a message", () => {
 test.describe("Thank-you page", () => {
   test("is reachable directly and excluded from indexing", async ({ page }) => {
     await page.route(
-      /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com/,
+      /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com|grow\.clio\.com|cliogrow\.com/,
       (route) => route.abort(),
     );
     const response = await page.goto("/thank-you.html");
