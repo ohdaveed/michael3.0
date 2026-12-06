@@ -113,7 +113,7 @@ Relay.app has a **native Tally trigger**, so no webhook plumbing is needed:
    - `Email Address` → `Email`
    - `Phone Number` → `Phone`
    - `Description / Details` → `Message` (and `Service needed` for the matter type)
-4. Test, then enable. Note the system-of-record split in [docs/client-pipeline.md §9](./client-pipeline.md): the SharePoint list is the operational pipeline; Clio is billing and trust accounting.
+4. Test, then enable. Note the system-of-record split in [docs/client-pipeline.md §9](./client-pipeline.md): the SharePoint list is the operational pipeline; Clio is billing and payments (no client trust account).
 
 ### Setting up Slack Notifications
 

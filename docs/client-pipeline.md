@@ -377,7 +377,7 @@ Trigger: SharePoint "When an item is modified" on `Client Pipeline`, with
 - **`Signing Scheduled`** → confirmation email with date/location,
   **product-specific signing requirements** (§10.1): valid photo ID for
   the notary, witness arrangements; second-payment instructions per the
-  fee agreement (Clio payment link or bring-a-check) **[D9/D10]**.
+  fee agreement (Clio payment link or bring-a-check) **[D9]**.
   Reminders at T-3 and T-1 days via the scheduled checker — **not**
   `Delay until` (flow runs are limited to 30 days:
   <https://learn.microsoft.com/en-us/power-automate/limits-and-config>).
@@ -490,18 +490,20 @@ calendar.
 ## 9. Clio boundary (v1)
 
 - **System of record split:** the SharePoint list is the operational
-  pipeline; **Clio is billing, payments, and trust accounting.** No native
+  pipeline; **Clio is billing and payments.** No native
   Clio ↔ Power Automate connector exists — v1 keeps payment steps manual:
   Michael sends Clio payment requests and records
   `DepositStatus`/`FinalPaymentStatus` (+ `PaymentStatusConfirmedBy/At`)
   on the pipeline item. `ClioMatterID` correlates the two systems.
-- **Client funds:** Michael configures Clio payment destinations and
-  payment-request procedures according to the signed fee agreement,
-  California Rule of Professional Conduct 1.15 (including its advance
-  flat-fee provisions), and his client-trust-accounting practices
-  **[D10]**. The automation never decides whether funds belong in trust or
-  operating accounts, and never treats payment as implying engagement on
-  its own **[D8]**.
+- **Client funds:** the firm keeps no client trust account; every Clio
+  payment goes to the operating account **[D10, decided]**. An advance flat
+  fee can go straight to operating under California Rule of Professional
+  Conduct 1.15(b) only with the written disclosures it requires (the
+  client's right to a refund of any unearned amount if the work is not
+  finished, and that the fee will not be held in trust), signed by the
+  client when the fee is over $1,000. Those disclosures live in the fee
+  agreement, which Michael owns. The automation never treats payment as
+  implying engagement on its own **[D8]**.
 - **Later (separate project):** parsing authenticated Clio receipt emails,
   a Clio API custom connector, or a supported third-party platform — each
   with its own security/idempotency review.
@@ -604,8 +606,9 @@ flow-owner accounts.
 8. **[D8]** When does a prospect become "engaged" (signed agreement only /
    - deposit / + conflict check)?
 9. **[D9]** Deposit and final-payment requirements per product.
-10. **[D10]** Clio trust vs operating account procedure under the fee
-    agreement (Rule 1.15).
+10. **[D10] Decided (2026-12-06):** no client trust account; Clio
+    payments go to the operating account. Michael confirms the fee
+    agreement carries the Rule 1.15(b) flat-fee disclosures (§9).
 11. **[D11]** E-signature vendor (Adobe Sign vs DocuSign) and plan; which
     documents are e-signed.
 12. **[D12]** Product-specific witness and notary arrangements (who
