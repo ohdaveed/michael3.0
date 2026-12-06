@@ -54,6 +54,8 @@ Changes to statements of law need Michael's review before merge; say so in the P
    - Exempt: the "General Legal Information & Attorney Advertising Notice" paragraph and the privacy/disclaimer/attorney-advertising pages, which change only with Michael's approval.
    - A sentence pinned by an e2e spec (travel fee, Medi-Cal, probate figures) or repeated in FAQPage JSON-LD must keep the asserted phrase and change in both places.
 5. **Accessibility of language** — Button and CTA text stay action-oriented; FAQ answers stay concise.
+   - Keep what clients look for when choosing a lawyer (from Clio's [solo attorney website guide](https://www.clio.com/blog/solo-attorney-website-design/)) one click from the homepage: experience and credentials (`/#about`), the matters Michael handles (`services.html`), what happens and when (`process.html`, `what-to-expect.html`), and cost (starting fees on `services.html`). A copy pass must not remove any of these.
+   - The nav stays at seven items or fewer with short labels, with the booking CTA last (top right).
 6. **HTML hygiene** — `&` in text/titles escaped as `&amp;` where required.
 7. **Spelling** — `npm run spell:check` (cspell, part of `npm run check`). Add a real term such as a place name to `words` in `cspell.json`; never add a misspelling to make the check pass.
 
