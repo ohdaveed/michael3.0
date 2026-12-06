@@ -28,6 +28,20 @@ Also check JSON-LD in `public/index.html` (`openingHours`, etc.) for consistency
 - Pricing: keep **starting at** / **consultation required** language where complexity varies.
 - Statutory probate numbers: treat as **general California references**; flag if amounts or thresholds need a legal refresh.
 
+## Legal accuracy
+
+Statements of California law on the practice pages (estate-planning, living-trusts, probate, trust-administration, bay-area-virtual) are where copy goes wrong most. Each item below was a real error on this site.
+
+- **Absolute verbs about the law.** Flag "cannot", "requires", "no rights", "must" and "always" in any sentence about what the law or an institution does. Check the rule before keeping it; soften to "often", "may" or "generally" when practice varies. Example: hospitals routinely consult family without an Advance Health Care Directive, so "hospitals cannot take instructions from a spouse" was wrong.
+- **Registered domestic partners.** In California they inherit like spouses under intestacy. Any line about "unmarried partners" having no rights must say "not registered domestic partners".
+- **Execution formalities differ by document.** A will needs two witnesses. A deed must be notarized before it can be recorded. A power of attorney needs a notary _or_ two qualified witnesses. A trust itself needs neither by law. Never write one rule for all of them.
+- **Michael is a notary public** and notarizes his clients' signings himself. He cannot notarize a document that names him personally (Gov. Code § 8224), such as one naming him as successor trustee. Don't claim remote online notarization.
+- **Invented requirements.** Don't give a regulator as the reason for a business choice unless a rule actually requires it. "An office for State Bar compliance" was cut because no rule requires an office.
+- **The same fact, stated the same way everywhere.** Thresholds, waiting periods and fees appear on several pages. When one page states a condition (the six-month wait on the § 13200 affidavit), every page that mentions that rule must state it too. Grep `public/*.html` for the figure before signing off.
+- **Practice-specific facts are Michael's to supply.** Don't write timelines ("usually 4–9 months"), fee arrangements or outcomes that aren't already on the site. Ask instead.
+
+Changes to statements of law need Michael's review before merge; say so in the PR.
+
 ## Checklist (run on each pass)
 
 1. **Placeholders** — No "coming soon," "placeholder," "EXAMPLE," or dev-only map/video copy visible to visitors without a clear client-facing alternative.
@@ -36,6 +50,7 @@ Also check JSON-LD in `public/index.html` (`openingHours`, etc.) for consistency
 4. **Scannability** — Headings describe content; long credential lines belong on bio/advertising pages if they hurt the homepage.
 5. **Accessibility of language** — Button and CTA text stay action-oriented; FAQ answers stay concise.
 6. **HTML hygiene** — `&` in text/titles escaped as `&amp;` where required.
+7. **Spelling** — `npm run spell:check` (cspell, part of `npm run check`). Add a real term such as a place name to `words` in `cspell.json`; never add a misspelling to make the check pass.
 
 ## Output format
 
