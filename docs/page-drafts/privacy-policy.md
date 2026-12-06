@@ -78,12 +78,6 @@ The website does not use advertising cookies, remarketing pixels or social media
 
 Michael does not sell your personal information. He does not share it for cross-context behavioral advertising.
 
-## Text messaging (SMS)
-
-Michael does not share your mobile number or text messaging consent with third parties for marketing or any other purpose.
-
-With your consent, Michael may send conversational and appointment-related text messages about your consultation or legal matter. Message frequency may vary. Message and data rates may apply. You can opt out at any time by replying STOP to any text message, or reply HELP for help. You can also call (415) 800-1795 or email michael@lehr-law.com.
-
 ## Who receives information
 
 Michael uses these service providers. Each one receives only what it needs to do its job:
