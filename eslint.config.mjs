@@ -8,7 +8,7 @@ import prettier from "eslint-config-prettier";
 // and `export default` would throw.
 export default [
   {
-    ignores: ["dist/**", "node_modules/**", "webhook-server/**"],
+    ignores: ["dist/**", "**/node_modules/**"],
   },
 
   // Browser modules shipped to the site. `main.js` imports these; the two
@@ -65,6 +65,28 @@ export default [
       globals: { ...globals.node },
     },
     rules: js.configs.recommended.rules,
+  },
+
+  // The Railway webhook service: CommonJS on Node. Logging goes through the
+  // pino logger so its redact list can censor client details; console.* is an
+  // error here and allowed only in the operator CLIs under scripts/.
+  {
+    files: ["webhook-server/**/*.js"],
+    ...js.configs.recommended,
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "commonjs",
+      globals: { ...globals.node },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      "no-console": "error",
+    },
+  },
+  {
+    files: ["webhook-server/scripts/**/*.js"],
+    rules: { "no-console": "off" },
   },
 
   // Last, so no stylistic rule fights Prettier.

@@ -40,10 +40,12 @@ function safeHttpsUrl(value) {
 // subject line, and the values come from webhook payloads, so collapse any
 // control characters to spaces.
 function singleLine(value) {
-  // eslint-disable-next-line no-control-regex
-  return String(value)
-    .replace(/[\u0000-\u001F\u007F]+/g, " ")
-    .trim();
+  return (
+    String(value)
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001F\u007F]+/g, " ")
+      .trim()
+  );
 }
 
 module.exports = { escapeHtml, safeHttpsUrl, singleLine };
