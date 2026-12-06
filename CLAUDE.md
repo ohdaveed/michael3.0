@@ -30,6 +30,8 @@ Git hooks (husky, installed via the `prepare` script):
 
 Commits follow conventional commits, using the full set of types the history uses (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `style`, `refactor`, `perf`) rather than defaulting to `feat`. Explain _why_ in the body when it is not self-evident.
 
+**Always clean up after a PR merges.** Switch to `main`, `git pull --ff-only`, and `git fetch --prune`. Then delete the PR's local branch with `git branch -D`: PRs are squash-merged, so `git branch -d` doesn't recognise them as merged. Also remove any worktree made for it (`git worktree remove <path>`). GitHub deletes the remote branch on merge (repo setting). Check the PR state before deleting (`gh pr list --head <branch> --state merged`), and never delete a branch whose PR is still open or that has no PR yet. A PR stacked on the merged one is retargeted to `main` automatically, but it will then conflict with the squash commit. Merge `main` into it rather than rebasing and force-pushing.
+
 Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, and the two root config files, and ignores `webhook-server/`. `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
 
 ## Build pipeline (`vite.config.js`)
