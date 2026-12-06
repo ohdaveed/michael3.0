@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures.js";
 
 test.describe("Shared third-party-blocking fixture", () => {
-  test("aborts googletagmanager.com requests automatically", async ({
+  test("aborts googletagmanager.com and grow.clio.com requests automatically", async ({
     page,
   }) => {
     const failedHosts = [];
@@ -18,6 +18,9 @@ test.describe("Shared third-party-blocking fixture", () => {
     expect(
       failedHosts.some((host) => host.includes("googletagmanager.com")),
     ).toBe(true);
+    expect(failedHosts.some((host) => host.includes("grow.clio.com"))).toBe(
+      true,
+    );
   });
 
   test("does not block same-origin requests", async ({ page }) => {
