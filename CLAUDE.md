@@ -126,6 +126,24 @@ Read `DESIGN.md` before changing any UI, CSS, or layout. It documents the site's
 
 For any content or copy edits to the marketing/legal pages, the `lehr-law-copy-qa` skill (`.claude/skills/lehr-law-copy-qa/SKILL.md`) defines this site's voice/tone rules, attorney-advertising constraints, and a review checklist (placeholders, link validity, cross-page consistency of phone/address/price/hours, HTML entity escaping). Read it before editing visible copy — it documents things like: don't add testimonials or `aggregateRating` schema without substantiation, keep results-page case studies anonymized, and get lawyer approval before substantive edits to the privacy/disclaimer/attorney-advertising trio.
 
+## Working alongside other agents
+
+**Every agent must check, when it starts, whether another agent is working in the same repo. If one is, it works in a new worktree.** Several Claude sessions often run against this checkout at once. A `git checkout` or `git stash` in one of them carries along or hides the other's uncommitted edits, and a push from a shared branch publishes the other's commits. Run these checks at the start of the session and again just before the first edit:
+
+- `git status --short`: uncommitted changes you didn't make mean another agent is mid-task in this folder.
+- `git reflog -5 --date=iso`: a checkout, commit, reset or stash from the last few hours that you didn't make means the same.
+- `git worktree list`: other worktrees are work already in flight. Never edit inside one you didn't create.
+
+If any check shows another agent, don't switch branches, stash, commit, reset or discard anything in that folder. Create your own worktree from `main` and do all your work there:
+
+```bash
+git fetch origin
+git worktree add ../michael3.0-<topic> -b <type>/<topic> origin/main
+ln -s "$PWD/node_modules" ../michael3.0-<topic>/node_modules
+```
+
+The `node_modules` link is untracked. Never commit it, and delete it before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
+
 ## Agent skills
 
 Six repo skills in `.claude/skills/`, each with a `SKILL.md`. **`.gitignore` ignores the rest of `.claude/` and whitelists these six by name**, so local files (`settings.local.json`, `launch.json`, `worktrees/`) and skills installed with `npx skills add` stay out of git. Adding a repo skill therefore takes a matching `!.claude/skills/<name>/` line in `.gitignore`, or it will never be committed.
