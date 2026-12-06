@@ -51,7 +51,7 @@ test("About leads with the client-outcome headline", async ({ page }) => {
   );
   await expect(page.locator("#about .about-benefits h3")).toHaveText([
     "One-on-One Guidance",
-    "Jargon-Free Clarity",
+    "Plain-English Clarity",
     "Flexible Scheduling",
   ]);
 });
@@ -106,7 +106,7 @@ section.about#about > .container
   p.about-lead.animate.delay-2       No hand-offs to associates or paralegals. When you <a estate-planning.html>plan your estate</a> with Michael Lehr, you work directly with a San Francisco attorney with more than 20 years of experience on every decision, signature, and asset transfer, whether you meet at his Financial District office or through <a bay-area-virtual.html>Bay Area virtual planning</a> across all six surrounding counties.
   ul.about-benefits.animate.delay-2
     li > h3 One-on-One Guidance  + p  Michael handles your plan himself, from the first consultation through funding your <a living-trusts.html>Living Trust</a>, and through <a trust-administration.html>trust administration</a> or <a probate.html>probate</a> when a family member dies.
-    li > h3 Jargon-Free Clarity  + p  Plain-English walkthroughs of every document, so you know how each one protects your family.
+    li > h3 Plain-English Clarity  + p  A walkthrough of every document, so you know how each one protects your family.
     li > h3 Flexible Scheduling  + p  Meet by {{MEETING_OPTIONS}}, including evenings and weekends, at no extra charge.
   p.about-credentials.animate.delay-3  <span>State Bar of California #235888</span> <span aria-hidden="true">·</span> <span>Member in good standing</span> <span aria-hidden="true">·</span> <span>J.D., New College of California School of Law</span>
 ```
