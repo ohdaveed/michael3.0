@@ -17,6 +17,9 @@ test.describe("Nav booking links", () => {
     await expect(cta).toHaveAttribute("href", "#book");
     await expect(cta).not.toHaveAttribute("target", /.*/);
     await expect(cta).not.toContainText("new tab");
+    // WCAG 2.5.3 Label in Name: visible text stays in the accessible name.
+    await expect(cta).not.toHaveAttribute("aria-label", /.*/);
+    await expect(cta).toHaveAccessibleName(/Complimentary Consultation/i);
 
     let popup = false;
     page.on("popup", () => (popup = true));
@@ -76,7 +79,7 @@ test.describe("Send a message", () => {
     ]) {
       await page.goto(path);
       await expect(
-        page.locator('main a[href="contact.html#contact"]'),
+        page.locator('main a[href*="contact.html"][href$="#contact"]'),
         `${path} has message links to #contact`,
       ).toHaveCount(0);
       await expect(

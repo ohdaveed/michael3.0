@@ -12,6 +12,14 @@ function normalizePathname(pathname) {
   return last || "index.html";
 }
 
+// Child practice pages whose breadcrumb places them under Services.
+const SERVICE_CHILD_PAGES = new Set([
+  "estate-planning.html",
+  "living-trusts.html",
+  "probate.html",
+  "trust-administration.html",
+]);
+
 function setCurrentNavLink() {
   if (!navLinks) return;
   const currentPath = normalizePathname(window.location.pathname);
@@ -30,7 +38,12 @@ function setCurrentNavLink() {
     const linkPath = normalizePathname(linkUrl.pathname);
     const hashOnlyMatch = href.startsWith("#") && href === currentHash;
     const samePage = linkPath === currentPath;
-    const hashMatches = !linkUrl.hash || linkUrl.hash === currentHash;
+    // Keep /#about inactive on bare "/", while letting contact.html#contact
+    // match any hash (or no hash) on contact.html.
+    const hashMatches =
+      !linkUrl.hash ||
+      linkUrl.hash === currentHash ||
+      (samePage && linkPath !== "index.html");
 
     if ((samePage && hashMatches) || hashOnlyMatch) {
       matchingLinks.push(link);
@@ -43,6 +56,14 @@ function setCurrentNavLink() {
   const activeLink = nonCtaMatch || matchingLinks[0];
   if (activeLink) {
     activeLink.setAttribute("aria-current", "page");
+    return;
+  }
+
+  if (SERVICE_CHILD_PAGES.has(currentPath)) {
+    const servicesLink = navLinks.querySelector('a[href="services.html"]');
+    if (servicesLink) {
+      servicesLink.setAttribute("aria-current", "true");
+    }
   }
 }
 

@@ -72,7 +72,6 @@
 }
 .wte-body table {
   width: 100%;
-  min-width: 520px;
   border-collapse: collapse;
   font-size: 0.95rem;
 }
@@ -87,4 +86,66 @@
   color: var(--navy-mid);
   font-weight: 600;
   line-height: 1.4;
+}
+.wte-body td.wte-table-total {
+  color: var(--navy-mid);
+}
+
+/* Stack multi-column fee tables into structured label/value cards on phones so
+   the combined-fee column is never clipped off-screen. */
+@media (max-width: 640px) {
+  .wte-body thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wte-body table,
+  .wte-body tbody {
+    display: block;
+    width: 100%;
+  }
+  .wte-body tbody tr {
+    display: block;
+    background: var(--white);
+    border: 1px solid var(--gold-a20);
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .wte-body tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .wte-body tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--navy-a10);
+    text-align: right;
+  }
+  .wte-body tbody td:first-child {
+    padding-top: 0;
+  }
+  .wte-body tbody td:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .wte-body tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--stone);
+    text-align: left;
+  }
+  .wte-body tbody td.wte-table-total {
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--gold-a30);
+    margin-top: 0.15rem;
+  }
 }

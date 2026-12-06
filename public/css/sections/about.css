@@ -19,6 +19,14 @@
   font-weight: 300;
   max-width: 34em;
 }
+.about-text p a {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-text p a:hover {
+  color: var(--navy-mid);
+}
 .about-points {
   display: grid;
   gap: 1.75rem;

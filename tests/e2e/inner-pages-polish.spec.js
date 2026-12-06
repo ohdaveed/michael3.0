@@ -401,3 +401,26 @@ test.describe("Later-life planning stays within Michael's practice", () => {
     ).toHaveLength(1);
   });
 });
+
+test("probate fee examples stack cleanly on a phone without horizontal scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/probate.html");
+  const metrics = await page.locator(".wte-table-wrap").evaluate((wrap) => ({
+    scrollWidth: wrap.scrollWidth,
+    clientWidth: wrap.clientWidth,
+  }));
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+  await expect(page.locator(".wte-table-total").first()).toBeVisible();
+});
+
+test("print media hides fixed chrome and expands FAQ answers", async ({
+  page,
+}) => {
+  await page.emulateMedia({ media: "print" });
+  await page.goto("/faq.html");
+  await expect(page.locator("#nav")).toBeHidden();
+  await expect(page.locator(".sticky-dock")).toBeHidden();
+  await expect(page.locator(".faq-answer").first()).toBeVisible();
+});

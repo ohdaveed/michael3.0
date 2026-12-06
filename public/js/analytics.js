@@ -34,16 +34,28 @@ document.addEventListener("click", (event) => {
   }
 
   // Message links go to the form (#message); nav and footer "Contact" go to
-  // the top of the page (#contact). Both count as a step towards a message.
-  const messageLink = event.target.closest(
-    'a[href*="contact.html#message"], a[href*="contact.html#contact"]',
-  );
-  if (messageLink) {
-    window.gtag("event", "send_message_click", {
-      link_location: linkLocation(messageLink),
-      page_path: window.location.pathname,
-    });
-    return;
+  // the top of the page (#contact). Both count as a step towards a message,
+  // including service-prefilled URLs (?service=<code>#message).
+  const anchor = event.target.closest("a[href]");
+  if (anchor) {
+    let url;
+    try {
+      url = new URL(anchor.href, window.location.href);
+    } catch {
+      url = null;
+    }
+    if (
+      url &&
+      url.origin === window.location.origin &&
+      url.pathname.endsWith("/contact.html") &&
+      (url.hash === "#message" || url.hash === "#contact")
+    ) {
+      window.gtag("event", "send_message_click", {
+        link_location: linkLocation(anchor),
+        page_path: window.location.pathname,
+      });
+      return;
+    }
   }
 
   const telLink = event.target.closest('a[href^="tel:"]');

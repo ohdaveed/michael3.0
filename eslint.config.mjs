@@ -55,15 +55,14 @@ export default [
     },
   },
 
-  // Root build/test config. Both use ESM syntax; vite.config.js additionally
-  // relies on `__dirname`, which Vite provides when it loads the file.
+  // Root build/test config. Both use ESM syntax under root `"type": "module"`.
   {
     files: ["vite.config.js", "playwright.config.js"],
     ...js.configs.recommended,
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
-      globals: { ...globals.node, __dirname: "readonly" },
+      globals: { ...globals.node },
     },
     rules: js.configs.recommended.rules,
   },

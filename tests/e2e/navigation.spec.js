@@ -107,6 +107,38 @@ test.describe("Active nav link", () => {
       page.locator('.nav-links a[href="services.html"]'),
     ).toHaveAttribute("aria-current", "page");
   });
+
+  test("marks Contact current on contact.html with any hash or no hash", async ({
+    page,
+  }) => {
+    for (const url of ["/contact.html", "/contact.html#message"]) {
+      await page.goto(url);
+      await expect(
+        page.locator('.nav-links a[href="contact.html#contact"]'),
+      ).toHaveAttribute("aria-current", "page");
+    }
+  });
+
+  test("marks Services active on child practice pages and keeps About off on bare home", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await expect(
+      page.locator('.nav-links a[href="/#about"]'),
+    ).not.toHaveAttribute("aria-current", /.*/);
+
+    for (const url of [
+      "/estate-planning.html",
+      "/living-trusts.html",
+      "/probate.html",
+      "/trust-administration.html",
+    ]) {
+      await page.goto(url);
+      await expect(
+        page.locator('.nav-links a[href="services.html"]'),
+      ).toHaveAttribute("aria-current", "true");
+    }
+  });
 });
 
 test.describe("Mobile menu across the responsive breakpoint", () => {

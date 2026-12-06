@@ -82,7 +82,7 @@ function htmlIncludePlugin() {
         INCLUDE_PATTERN,
         (match, file, query) => {
           let partial = readFileSync(
-            resolve(__dirname, "public", file),
+            resolve(import.meta.dirname, "public", file),
             "utf-8",
           );
           const params = new URLSearchParams(query ?? "");
@@ -131,11 +131,11 @@ function staticImagesPlugin() {
   return {
     name: "static-images",
     writeBundle() {
-      const outDir = resolve(__dirname, "dist/images");
+      const outDir = resolve(import.meta.dirname, "dist/images");
       mkdirSync(outDir, { recursive: true });
       for (const file of STATIC_IMAGES) {
         copyFileSync(
-          resolve(__dirname, "public/images", file),
+          resolve(import.meta.dirname, "public/images", file),
           resolve(outDir, file),
         );
       }
@@ -151,8 +151,8 @@ function htaccessPlugin() {
     name: "htaccess",
     writeBundle() {
       copyFileSync(
-        resolve(__dirname, "public/.htaccess"),
-        resolve(__dirname, "dist/.htaccess"),
+        resolve(import.meta.dirname, "public/.htaccess"),
+        resolve(import.meta.dirname, "dist/.htaccess"),
       );
     },
   };
@@ -267,7 +267,7 @@ function seoFilesPlugin() {
   return {
     name: "seo-files",
     writeBundle(outputOptions) {
-      const outDir = outputOptions.dir ?? resolve(__dirname, "dist");
+      const outDir = outputOptions.dir ?? resolve(import.meta.dirname, "dist");
       const htmlFiles = readdirSync(outDir)
         .filter((f) => f.endsWith(".html"))
         .filter((f) => !NOINDEX_PAGES.includes(f)) // keep out of the sitemap/llms.txt
@@ -353,28 +353,43 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "public/index.html"),
-        notFound: resolve(__dirname, "public/404.html"),
-        contact: resolve(__dirname, "public/contact.html"),
-        faq: resolve(__dirname, "public/faq.html"),
-        services: resolve(__dirname, "public/services.html"),
-        estatePlanning: resolve(__dirname, "public/estate-planning.html"),
-        livingTrusts: resolve(__dirname, "public/living-trusts.html"),
-        probate: resolve(__dirname, "public/probate.html"),
+        main: resolve(import.meta.dirname, "public/index.html"),
+        notFound: resolve(import.meta.dirname, "public/404.html"),
+        contact: resolve(import.meta.dirname, "public/contact.html"),
+        faq: resolve(import.meta.dirname, "public/faq.html"),
+        services: resolve(import.meta.dirname, "public/services.html"),
+        estatePlanning: resolve(
+          import.meta.dirname,
+          "public/estate-planning.html",
+        ),
+        livingTrusts: resolve(import.meta.dirname, "public/living-trusts.html"),
+        probate: resolve(import.meta.dirname, "public/probate.html"),
         trustAdministration: resolve(
-          __dirname,
+          import.meta.dirname,
           "public/trust-administration.html",
         ),
-        bayAreaVirtual: resolve(__dirname, "public/bay-area-virtual.html"),
-        process: resolve(__dirname, "public/process.html"),
-        results: resolve(__dirname, "public/results.html"),
-        thankYou: resolve(__dirname, "public/thank-you.html"),
-        bookingConfirmed: resolve(__dirname, "public/booking-confirmed.html"),
-        whatToExpect: resolve(__dirname, "public/what-to-expect.html"),
-        privacyPolicy: resolve(__dirname, "public/privacy-policy.html"),
-        disclaimer: resolve(__dirname, "public/disclaimer.html"),
+        bayAreaVirtual: resolve(
+          import.meta.dirname,
+          "public/bay-area-virtual.html",
+        ),
+        process: resolve(import.meta.dirname, "public/process.html"),
+        results: resolve(import.meta.dirname, "public/results.html"),
+        thankYou: resolve(import.meta.dirname, "public/thank-you.html"),
+        bookingConfirmed: resolve(
+          import.meta.dirname,
+          "public/booking-confirmed.html",
+        ),
+        whatToExpect: resolve(
+          import.meta.dirname,
+          "public/what-to-expect.html",
+        ),
+        privacyPolicy: resolve(
+          import.meta.dirname,
+          "public/privacy-policy.html",
+        ),
+        disclaimer: resolve(import.meta.dirname, "public/disclaimer.html"),
         attorneyAdvertising: resolve(
-          __dirname,
+          import.meta.dirname,
           "public/attorney-advertising.html",
         ),
       },
