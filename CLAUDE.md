@@ -144,6 +144,14 @@ ln -s "$PWD/node_modules" ../michael3.0-<topic>/node_modules
 
 The `node_modules` link is untracked. Never commit it, and delete it before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
 
+**Keep PRs few and whole.** Default to one PR per working session or theme: a copy pass across several pages is one PR, even if it answers several critiques. Split work into its own PR only when part of it:
+
+- needs someone else's approval, such as Michael for statements of law or the privacy/disclaimer/attorney-advertising trio;
+- has a different blast radius: `webhook-server/` deploys to Railway, and a broken `.htaccess` takes the whole site down;
+- is blocked on something outside the repo.
+
+Never stack one PR on another. If new work depends on an open PR, commit it to that PR's branch.
+
 **Always clean up after a PR merges.** Switch to `main`, `git pull --ff-only`, and `git fetch --prune`. Then delete the PR's local branch with `git branch -D`: PRs are squash-merged, so `git branch -d` doesn't recognise them as merged. Also remove any worktree made for it (`git worktree remove <path>`). GitHub deletes the remote branch on merge (repo setting). Check the PR state before deleting (`gh pr list --head <branch> --state merged`), and never delete a branch whose PR is still open or that has no PR yet. A PR stacked on the merged one is retargeted to `main` automatically, but it will then conflict with the squash commit. Merge `main` into it rather than rebasing and force-pushing.
 
 ## Agent skills
