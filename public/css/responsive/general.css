@@ -20,10 +20,9 @@
   .funded-grid {
     gap: 3rem;
   }
-  /* Three columns of prose get too narrow to read below this width. */
+  /* One column here (about.css adds the two-column grid above 1024px);
+     keep the stacked benefits at the lead's reading measure. */
   .about-benefits {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
     max-width: 40em;
   }
   .video-grid {

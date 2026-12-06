@@ -1,7 +1,10 @@
 /* === ABOUT === */
-/* Michael's portrait opens the page in the hero. About is one column:
-   a lead, three peer benefits side by side, then one credentials line.
-   The benefits share one style on purpose: none outranks the others. */
+/* Michael's portrait opens the page in the hero. About states the
+   promise on the left (heading + lead) and stacks three peer benefits on
+   the right, then closes with one full-width credentials line. Stacked,
+   the benefits can differ in length without leaving a ragged row; they
+   share one style on purpose: none outranks the others. Below 1025px it
+   collapses to one column in source order. */
 .about {
   padding: 7rem 0;
   background: var(--cream-light);
@@ -27,9 +30,17 @@
   list-style: none;
   padding: 0;
   margin: 3rem 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
+}
+.about-benefits li {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--navy-a10);
+}
+.about-benefits li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.about-benefits li:last-child {
+  padding-bottom: 0;
 }
 .about-benefits h3 {
   font-family: var(--serif);
@@ -63,4 +74,36 @@
 .about-credentials [aria-hidden="true"] {
   margin: 0 0.5rem;
   color: var(--gold-text);
+}
+
+/* Two columns once both fit: the statement leads at left, the benefits
+   support at right, and the credentials rule closes the section. DOM order
+   (heading, lead, benefits, credentials) matches the reading order. */
+@media (min-width: 1025px) {
+  .about .container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto;
+    column-gap: 6rem;
+  }
+  .about .section-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .about-lead {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  .about-benefits {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin: 0;
+  }
+  .about-credentials {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 4rem;
+  }
 }
