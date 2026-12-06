@@ -91,6 +91,21 @@ test.describe("Probate cost calculator", () => {
     await expect(slider).toHaveAttribute("aria-valuetext", "$1,000,000");
   });
 
+  test("a tiny estate shows a combined fee exactly twice the per-role fee", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+
+    // $10 is $0.40 a role: rounded separately, that read "$0 each" and "$1".
+    await page.locator("#estateValueInput").fill("10");
+    await page.locator("#calcGoBtn").click();
+
+    await expect(page.locator("#calcPerRoleCost")).toHaveText("$0 each");
+    await expect(page.locator("#calcProbateCost")).toHaveText("$0");
+    // The slider pins to its start but does not claim $50,000 was entered.
+    await expect(page.locator("#calcSliderValue")).toHaveText("under $50,000");
+  });
+
   test("rejects a value above the field's maximum", async ({ page }) => {
     await page.goto("/index.html");
 
