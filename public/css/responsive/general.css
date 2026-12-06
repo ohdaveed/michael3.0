@@ -91,6 +91,13 @@
   .about {
     padding: 5rem 0;
   }
+  /* Stack the credentials: wrapped, the middots dangle at line ends. */
+  .about-credentials span:not([aria-hidden]) {
+    display: block;
+  }
+  .about-credentials [aria-hidden="true"] {
+    display: none;
+  }
   .funded-grid,
   .parent-note-inner {
     grid-template-columns: minmax(0, 1fr);

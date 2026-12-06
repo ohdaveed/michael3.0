@@ -86,3 +86,38 @@ for (const width of [320, 375, 768]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test("About does not offer office meetings (consultations are remote only)", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  await expect(page.locator("#about")).not.toContainText(/meet at his/i);
+});
+
+test("credentials stack without stray separators on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const creds = page.locator("#about .about-credentials");
+  for (const sep of await creds.locator('[aria-hidden="true"]').all()) {
+    await expect(sep).toBeHidden();
+  }
+  const tops = await creds
+    .locator("span:not([aria-hidden])")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+  expect(tops[1]).toBeGreaterThan(tops[0]);
+  expect(tops[2]).toBeGreaterThan(tops[1]);
+});
+
+test("credentials keep their separators on one desktop line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html");
+  const seps = page.locator('#about .about-credentials [aria-hidden="true"]');
+  await expect(seps).toHaveCount(2);
+  for (const sep of await seps.all()) await expect(sep).toBeVisible();
+});
