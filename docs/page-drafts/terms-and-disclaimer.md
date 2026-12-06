@@ -35,7 +35,7 @@ These terms apply to your use of www.lehr-law.com, the website of Michael Lehr, 
 
 ## No attorney-client relationship
 
-Using this website does not make you Michael's client. That includes reading it, using its tools, sending the contact form, booking a consultation and sending email. Michael represents you only after a consultation, a conflict check, and an engagement agreement you both sign.
+Using this website does not make you Michael's client. That includes reading it, using its tools, chatting in the website chat, sending the contact form, booking a consultation and sending email. Michael represents you only after a consultation, a conflict check, and an engagement agreement you both sign.
 
 Nothing on this website changes the terms of a signed engagement agreement or limits Michael's duties to his clients. If this page and an engagement agreement disagree, the engagement agreement controls.
 
@@ -45,7 +45,7 @@ The information on this website is general and is not legal advice. Estate plann
 
 ## Confidentiality
 
-Messages sent through the contact form, the booking calendar or email before a consultation are not confidential. Please do not include sensitive details such as account numbers, health information or private family matters.
+Messages sent through the website chat, the contact form, the booking calendar or email before a consultation are not confidential. Please do not include sensitive details such as account numbers, health information or private family matters.
 
 What you tell Michael during a consultation is kept confidential under the California Rules of Professional Conduct, Rule 1.18, even if you do not hire him. Once you become a client, your communications are protected by the attorney-client privilege and Business and Professions Code § 6068(e).
 
@@ -61,7 +61,7 @@ The site offers a planning quiz, a probate fee calculator and a trust funding ch
 
 ## Booking a consultation
 
-Consultations are booked through Calendly. The contact form and preparation questionnaire run on Tally. When you use them, you also agree to the [Calendly participant terms](https://calendly.com/legal/participant-terms-conditions) and the [Tally terms](https://tally.so/help/terms-conditions).
+Consultations are booked through Calendly. The contact form and preparation questionnaire run on Tally, and the website chat runs on Clio Grow. When you use them, you also agree to the [Calendly participant terms](https://calendly.com/legal/participant-terms-conditions) and the [Tally terms](https://tally.so/help/terms-conditions).
 
 Booking a time reserves a consultation. It does not mean Michael has agreed to take your matter.
 

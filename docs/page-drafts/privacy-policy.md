@@ -20,12 +20,16 @@ Every statement about what the website collects was checked against the site's c
 | "Continued use … constitutes acceptance"                               | Removed                                                                                                                   | A privacy notice is a disclosure, not a contract. The clause adds nothing and reads as overreach.                                                                                                                    |
 | "Receive a copy of your data in portable format"                       | Removed                                                                                                                   | Portability is a CCPA right. See the CCPA row above.                                                                                                                                                                 |
 | Contact: address, form, email                                          | Adds phone (415) 800-1795                                                                                                 | `LEGAL-06`.                                                                                                                                                                                                          |
+| Nothing on the website chat                                            | Names Clio Grow, says what the chat collects, and says chat messages are not confidential                                 | The chat widget was added in #182 after the live policy was written.                                                                                                                                                 |
+| SMS section (added in #183)                                            | Kept nearly word for word, as its own section                                                                             | Carrier registration reviews this wording, so it changes only from "we" to "Michael."                                                                                                                                |
 
 ## Editorial notes for Michael
 
 - [ ] **Client-file retention.** How long do you keep client files after a matter closes, and do you keep original signed documents? The draft says "[RETENTION PERIOD]".
 - [ ] **CCPA position.** Confirm the firm is below the CCPA thresholds (annual gross revenue over roughly $26.6 million, or personal information of 100,000+ California consumers or households a year, or half of revenue from selling or sharing it). If so, the draft's wording stands.
-- [ ] **Practice-management and billing software.** Do you use Clio, LawPay or another system that holds client information or payments? Any such service belongs in "Who receives information." The pipeline spec mentions Clio as a future plan only, so the draft leaves it out.
+- [ ] **Clio.** The website chat runs on Clio Grow (added in #182), so Clio is now listed. Do you also use Clio Grow for intake records, or Clio Manage or Clio Payments for client files and billing? If so, say which, and the table entry will cover them.
+- [ ] **Who sends text messages?** The SMS section (from #183) is kept nearly word for word, because carrier registration reviews that wording. Which service sends the texts (Clio Grow, Microsoft, another)? It belongs in the "Who receives information" table. The #183 wording says the number is not shared "for marketing or any other purpose," but the texting service necessarily receives it. The usual carrier wording is "for marketing or promotional purposes," which leaves room for the service that sends the texts. Michael to choose; changing it may mean updating the carrier registration to match.
+- [ ] **Chat assistant.** If the Clio Grow chat answers automatically (a bot or AI) instead of a person, say so in the chat greeting and here. California's B.O.T. Act (Bus. & Prof. Code § 17941) requires disclosing a bot used to encourage a purchase of services. The draft has a bracketed sentence for this.
 - [ ] **Webhook service hosting.** Contact-form and booking notifications are processed by a small server before reaching your Microsoft 365 mailbox and SharePoint list. That server was hosted on Railway, which is no longer in use. David to confirm where it runs now, so the policy names the right provider.
 - [ ] **Marketing email.** Do you send newsletters or other marketing email? If not, the "Marketing" paragraph can say so outright.
 - [ ] **Effective date.** Set on publication.
@@ -40,7 +44,7 @@ Michael Lehr, Attorney at Law, is a solo estate planning practice at One Sansome
 
 ## Website inquiries are not confidential
 
-Contacting Michael through this website does not create an attorney-client relationship. Please do not send confidential or time-sensitive details through the contact form or the booking calendar. Michael treats what you send with care, but it is not protected by the attorney-client privilege until he agrees to represent you.
+Contacting Michael through this website does not create an attorney-client relationship. Please do not send confidential or time-sensitive details through the contact form, the website chat or the booking calendar. Michael treats what you send with care, but it is not protected by the attorney-client privilege until he agrees to represent you.
 
 Information you share during a consultation is kept confidential under the California Rules of Professional Conduct, Rule 1.18, even if you do not hire Michael. Once you become a client, your information is protected by Business and Professions Code § 6068(e) and the attorney-client privilege.
 
@@ -49,8 +53,10 @@ Information you share during a consultation is kept confidential under the Calif
 **Information you provide.**
 
 - **Contact form** (hosted by Tally): your name, email address, phone number, the service you are asking about, and your message.
+- **Website chat** (provided by Clio Grow): the messages you type, the topic you pick, and any name, email address or phone number you choose to give. [Editorial Note for Michael: if the chat answers automatically, add: "Chat replies may come from an automated assistant, not from Michael. Michael reviews the conversation before following up."]
 - **Booking calendar** (hosted by Calendly): your name, email address, phone number if you give one, the appointment time, and answers to any booking questions.
 - **Preparation questionnaire** (hosted by Tally, optional, offered after you book): the answers you choose to give. The link fills in your name, email address and appointment time from your booking, so you don't retype them.
+- **Text messages:** your mobile number and your messages, if you agree to receive texts.
 - **During a consultation or representation:** family, asset, property, beneficiary and financial information needed to give legal advice and prepare documents.
 
 **Information collected automatically.**
@@ -72,19 +78,27 @@ The website does not use advertising cookies, remarketing pixels or social media
 
 Michael does not sell your personal information. He does not share it for cross-context behavioral advertising.
 
+## Text messaging (SMS)
+
+Michael does not share your mobile number or text messaging consent with third parties for marketing or any other purpose.
+
+With your consent, Michael may send conversational and appointment-related text messages about your consultation or legal matter. Message frequency may vary. Message and data rates may apply. You can opt out at any time by replying STOP to any text message, or reply HELP for help. You can also call (415) 800-1795 or email michael@lehr-law.com.
+
 ## Who receives information
 
 Michael uses these service providers. Each one receives only what it needs to do its job:
 
-| Provider                                                    | What it handles                                             |
-| ----------------------------------------------------------- | ----------------------------------------------------------- |
-| Google (Google Analytics 4)                                 | Website usage statistics, as described above                |
-| Calendly                                                    | Consultation bookings                                       |
-| Tally                                                       | Contact form and preparation questionnaire                  |
-| Microsoft (Microsoft 365, including Outlook and SharePoint) | Email and the firm's record of inquiries and client matters |
-| Bluehost                                                    | Website hosting and server logs                             |
+| Provider                                                    | What it handles                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| Google (Google Analytics 4)                                 | Website usage statistics, as described above                         |
+| Calendly                                                    | Consultation bookings                                                |
+| Tally                                                       | Contact form and preparation questionnaire                           |
+| Clio (Clio Grow)                                            | Website chat conversations [and intake records, if Michael confirms] |
+| [SMS provider, to confirm]                                  | Text messages                                                        |
+| Microsoft (Microsoft 365, including Outlook and SharePoint) | Email and the firm's record of inquiries and client matters          |
+| Bluehost                                                    | Website hosting and server logs                                      |
 
-Each provider has its own privacy policy. Calendly and Tally appear inside this site's pages, but the information you type into them goes directly to those services.
+Each provider has its own privacy policy, including [Clio's](https://www.clio.com/privacy/). Calendly, Tally and the Clio Grow chat appear inside this site's pages, but the information you type into them goes directly to those services.
 
 Michael may also share information:
 
