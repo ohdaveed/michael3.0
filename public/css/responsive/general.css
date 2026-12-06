@@ -17,9 +17,13 @@
   .hero-grid {
     gap: 3rem;
   }
-  .funded-grid,
-  .about-grid {
+  .funded-grid {
     gap: 3rem;
+  }
+  /* Three columns of prose get too narrow to read below this width. */
+  .about-benefits {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
   }
   .video-grid {
     grid-template-columns: 1fr;
@@ -88,7 +92,6 @@
     padding: 5rem 0;
   }
   .funded-grid,
-  .about-grid,
   .parent-note-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;

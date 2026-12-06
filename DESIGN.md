@@ -12,7 +12,7 @@ Source of truth: [tokens.css](public/css/base/tokens.css), [styles.css](public/c
 | Dark canvas (primary) | `--navy`        | `#0b1d33`                   | CTA Banner, Quiz section, dark callouts (`.doc-callout`, `.process-cta`), savings row, frames                          |
 | Dark accent / hover   | `--navy-mid`    | `#132b47`                   | Italic `<em>` in light section titles, legal/wte/credential/case headings, reduced-transparency scrolled nav           |
 | Light canvas (base)   | `--cream-light` | `#faf7f2`                   | Default `body`, Trust Bar, About, Pricing, Contact, Funding Checklist, Legal/WTE pages; cards on white                 |
-| Light canvas (warm)   | `--cream`       | `#f5f0e8`                   | Alternating light bands (Why Choose, Process, Results Disclaimer, Next Steps), `.credentials` box                      |
+| Light canvas (warm)   | `--cream`       | `#f5f0e8`                   | Alternating light bands (Why Choose, Process, Results Disclaimer, Next Steps)                                          |
 | Pure white surface    | `--white`       | `#ffffff`                   | Alternating white bands (Documents, Video, Case Studies, FAQ), cards on cream bands, `.booking-widget`, inputs         |
 | Dark card fill        | —               | `rgba(255, 255, 255, 0.03)` | `.practice-card`, `.result-card` (hover: `--white-a06` `rgba(255, 255, 255, 0.06)`)                                    |
 | Dark widget fill      | —               | `rgba(255, 255, 255, 0.04)` | `.quiz-question-area`, `.quiz-result-view`                                                                             |
@@ -72,7 +72,7 @@ Self-hosted (`public/fonts/*.woff2`, declared in `css/base/fonts.css`, preloaded
 | Inner Page H1    | `--serif` | `clamp(2.5rem, 4vw, 3.5rem)`                                             | `400`             | `1.15–1.2`  | —                      | `.page-hero h1` (`.thank-you-hero` `2.25–3.25rem`; `.legal-title` `3rem`)                                     |
 | Big Stat / Price | `--serif` | `3.5rem` (quiz score `4rem`; about `2.5rem`)                             | `400` (`300` why) | `1`         | —                      | `.price-number`, `.result-stat`, `.why-number`, `.stat-number`                                                |
 | Section H2       | `--serif` | `clamp(2rem, 3.5vw, 2.8rem)` (`<=480px`: `clamp(1.65rem, 6vw, 2.25rem)`) | `400`             | `1.2`       | —                      | `.section-title` (`.cta-banner h2` `clamp(2rem, 4vw, 3rem)`)                                                  |
-| Card / Sub H3    | `--serif` | `1.4rem`–`1.8rem` (`.why-card`/`.credentials` `1.3rem`)                  | `500`             | `1.2–1.4`   | —                      | Card titles, `.legal-body h2` & `.wte-body h2` (`1.8rem`), `.faq-question` (`1.15rem`)                        |
+| Card / Sub H3    | `--serif` | `1.4rem`–`1.8rem` (`.why-card`/`.about-benefits` `1.3rem`)               | `500`             | `1.2–1.4`   | —                      | Card titles, `.legal-body h2` & `.wte-body h2` (`1.8rem`), `.faq-question` (`1.15rem`)                        |
 | Lead / Intro     | `--sans`  | `1.05rem`–`1.1rem`                                                       | `300`             | `1.75–1.8`  | —                      | `.hero-body`, section intros                                                                                  |
 | Body             | `--sans`  | `0.95rem`–`1rem` (dense cards `0.92rem`)                                 | `300`             | `1.7–1.85`  | —                      | Paragraphs, list items, inputs (`0.95rem`), `.faq-answer p`                                                   |
 | Button / Nav     | `--sans`  | `0.85rem` (`.nav-cta`/subnav `0.8rem`)                                   | `400–500`         | `1`–`1.2`   | `0.06em–0.08em`, UPPER | `.btn-primary`, `.btn-secondary`, `.nav-links a`, `.section-subnav`                                           |
@@ -88,7 +88,7 @@ Base `1rem = 16px`. Common steps: `0.25rem` (4px), `0.5rem` (8px), `0.75rem` (12
 
 - **Section vertical padding:** `7rem 0` for standard sections (`5rem 0` on `.contact`); `6rem 0` for CTA Banner and Quiz; `5rem 0` for `.wte-content` and `.thank-you-booking`; `4rem 0` for Next Steps and Footer top; `3rem 0` for Trust Bar; `10rem 0 3rem–5rem` for `.page-hero` / `.legal-hero` (clears fixed `#nav`).
 - **Card padding:** `2.5rem` to `3rem` on desktop (`2rem 1.25rem–1.75rem` on small screens).
-- **Grid gaps:** `1.5rem` (3-col dark grids), `2rem` (2-col and 4-col grids), `5rem` (2-col editorial splits: About, Video, Contact; drops to `3rem` on tablet/mobile).
+- **Grid gaps:** `1.5rem` (3-col dark grids), `2rem` (2-col and 4-col grids), `5rem` (2-col editorial splits: Video, Contact; drops to `3rem` on tablet/mobile). About's `.about-benefits` is a 3-col grid with a `2rem` gap that stacks to one column at 1024px.
 
 ### Corner Radii
 
@@ -101,7 +101,7 @@ Base `1rem = 16px`. Common steps: `0.25rem` (4px), `0.5rem` (8px), `0.75rem` (12
 
 - **`1px solid`** — Standard for cards, inputs, secondary buttons, and section dividers.
 - **`2px solid`** — Focus outlines (`:focus-visible`), `.process-step-number span`, active `.section-subnav` underline, dark card top hover accent (`::before`), `.btn-booking`.
-- **`3px`–`4px solid var(--gold)` left accent** — Editorial highlight cards & callouts (`.doc-card::before` on hover `3px`, `.credentials` `3px`, `.video-note` `3px`, `.legal-callout` `3px`, `.wte-callout` `3px`, `.legal-notice` `4px`, `.case-card::before` `4px`).
+- **`3px`–`4px solid var(--gold)` left accent** — Editorial highlight cards & callouts (`.doc-card::before` on hover `3px`, `.video-note` `3px`, `.legal-callout` `3px`, `.wte-callout` `3px`, `.legal-notice` `4px`, `.case-card::before` `4px`).
 - **Section seam divider** — Centered `1px` gold gradient hairline (`width: min(320px, 60%)`) at the bottom of dark sections (`.practices`, `.cta-banner`, `.quiz-section`, `.results-highlights`).
 
 ### Shadows
@@ -140,7 +140,7 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
 - **Page container:** `.container` — `max-width: 1200px`, centered, `padding: 0 2rem` (`0 1.15rem` at `<=480px`).
 - **Narrow reading/widget widths:** `900px` (`.legal-container`, `.wte-container`, `.booking-section`), `800px` (`.faq-header`), `760px` (`.quiz-wrapper`, `.case-studies-header`, `.results-disclaimer p`), `750px` (`.hero-content`), `720px` (`.funding-checklist-widget`), `700px` (`.documents-header`, `.pricing-intro`, `.page-hero > .container > p`, `.section-title--narrow`), `600px` (`.faq-search-wrapper`, `.practices-intro`), `560px` (`.hero-body`, `.quiz-intro`).
 - **Grids:**
-  - 2-column: `1fr 1fr` (About, Documents, Contact), `1.2fr 1fr` (Pricing), `1fr 1.2fr` (Video). `.doc-card--wide` spans `1 / -1` when card count is odd.
+  - 2-column: `1fr 1fr` (Documents, Contact), `1.2fr 1fr` (Pricing), `1fr 1.2fr` (Video). `.doc-card--wide` spans `1 / -1` when card count is odd.
   - 3-column: `repeat(3, 1fr)` (Practices, Results Highlights, Case Study 3-column body).
   - 4-column: `repeat(4, 1fr)` (Why Choose).
   - Timeline row: `80px 1fr` (Process steps).

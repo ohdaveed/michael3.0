@@ -15,7 +15,7 @@ test("About leads with the client-outcome headline", async ({ page }) => {
   );
   await expect(page.locator("#about .about-benefits h3")).toHaveText([
     "One-on-One Guidance",
-    "Jargon-Free Clarity",
+    "Plain-English Clarity",
     "Flexible Scheduling",
   ]);
 });
@@ -55,3 +55,34 @@ test("About credentials are one line that does not repeat the trust bar", async 
   await expect(creds).not.toContainText("20+");
   await expect(page.locator("#about .credentials")).toHaveCount(0);
 });
+
+const benefitTops = (page) =>
+  page
+    .locator("#about .about-benefits > li")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+
+test("benefits sit side by side on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html");
+  const [a, b, c] = await benefitTops(page);
+  expect(b).toBe(a);
+  expect(c).toBe(a);
+});
+
+for (const width of [320, 375, 768]) {
+  test(`benefits stack and nothing overflows at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/index.html");
+    const [a, b, c] = await benefitTops(page);
+    expect(b).toBeGreaterThan(a);
+    expect(c).toBeGreaterThan(b);
+    const overflow = await page
+      .locator("#about")
+      .evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
