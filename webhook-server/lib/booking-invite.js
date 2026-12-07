@@ -4,49 +4,53 @@
 // (lib/booking-approval.js). Copy is DRAFT pending Michael's approval [D17].
 
 const { escapeHtml } = require("./html");
-const { bookingButtonHtml } = require("./lead-ack");
+const {
+  bookingButtonHtml,
+  noRelationshipNote,
+  signOffHtml,
+  SIGN_OFF_TEXT,
+} = require("./lead-ack");
+
+const ACTION = "Requesting a consultation";
 
 function buildBookingInviteEmail({ firstName, bookingUrl }) {
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
-  const subject = "Book your consultation — Lehr Law";
 
   const text = [
     greeting,
     ``,
-    `Thanks for your consultation request. Michael has reviewed it and would`,
-    `be glad to meet. Please choose a time that works for you:`,
+    `Michael has read your consultation request and would like to meet with`,
+    `you. Please choose a time that works for you:`,
     ``,
     bookingUrl,
     ``,
-    `The link is for you and books one consultation.`,
+    `This link is just for you and works once. If none of the times suit`,
+    `you, reply to this email.`,
     ``,
-    `One note: until we agree to work together, there is no attorney-client`,
-    `relationship, so please hold off on sharing confidential details until`,
-    `Michael asks for them.`,
+    ...noRelationshipNote(ACTION),
     ``,
-    `Lehr Law — Estate Planning, San Francisco`,
+    SIGN_OFF_TEXT,
   ].join("\n");
 
   const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#0b1d33">
   <p>${escapeHtml(greeting)}</p>
   <p>
-    Thanks for your consultation request. Michael has reviewed it and would be
-    glad to meet. Please choose a time that works for you.
+    Michael has read your consultation request and would like to meet with
+    you. Please choose a time that works for you.
   </p>
   ${bookingButtonHtml(bookingUrl)}
-  <p>The link is for you and books one consultation.</p>
-  <p style="font-size:13px;color:#6b6559">
-    One note: until we agree to work together, there is no attorney-client
-    relationship, so please hold off on sharing confidential details until
-    Michael asks for them.
-  </p>
-  <p style="margin-top:24px;font-size:12px;color:#9a9088">
-    Lehr Law &mdash; Estate Planning, San Francisco
-  </p>
+  <p>
+    This link is just for you and works once. If none of the times suit you,
+    reply to this email.
+  </p>${signOffHtml(ACTION)}
 </div>`;
 
-  return { subject, text, html };
+  return {
+    subject: "Choose a time for your consultation with Michael Lehr",
+    text,
+    html,
+  };
 }
 
 module.exports = { buildBookingInviteEmail };

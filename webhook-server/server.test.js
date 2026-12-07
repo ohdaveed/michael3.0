@@ -1944,7 +1944,10 @@ test("POST /approve/:id with a valid sig sends with by Michael", async () => {
         "https://calendly.com/d/x",
       );
       assert.equal(email.to, "jane@example.com");
-      assert.equal(email.subject, "Book your consultation — Lehr Law");
+      assert.equal(
+        email.subject,
+        "Choose a time for your consultation with Michael Lehr",
+      );
       assert.ok(email.text.includes("https://calendly.com/d/x"));
     },
     { approval: h.approval },
@@ -2197,7 +2200,10 @@ test("trust-package-only Jotform request gets one email with the booking link", 
   assert.equal(sendCalls[0].by, "Auto");
   assert.equal(client.length, 1);
   assert.ok(client[0].text.includes(AUTO_URL));
-  assert.equal(client[0].subject, "Your message was received — Lehr Law");
+  assert.equal(
+    client[0].subject,
+    "Choose a time for your consultation with Michael Lehr",
+  );
   assert.ok(michael.text.includes("sent automatically"));
   assert.ok(!michael.text.includes("/approve/"));
 });
@@ -2313,7 +2319,9 @@ test("a new request on a reused item that already had a link still gets the plai
   });
   assert.equal(client.length, 1);
   assert.ok(!client[0].text.includes(AUTO_URL));
-  assert.ok(client[0].text.includes("Michael reviews every message"));
+  assert.ok(
+    client[0].text.replace(/\s+/g, " ").includes("reads every message himself"),
+  );
   assert.ok(michael.text.includes("already sent on 2026-12-06T10:00:00.000Z"));
 });
 
