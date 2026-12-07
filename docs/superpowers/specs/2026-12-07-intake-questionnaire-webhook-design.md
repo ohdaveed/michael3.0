@@ -89,4 +89,7 @@ folder." This builds the first two thirds of that sentence.
 
 1. Add a hidden field with unique name `lead_id` to form `263405479823060`.
 2. Add the webhook URL with its token to that form.
-3. Set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway.
+3. **Create the `IntakeReceived` (Yes/No) and `IntakeReceivedAt` (Date and time) columns on the Client Pipeline list.** §4.1 lists them, but they appear nowhere in code or the README, so the live list almost certainly lacks them. Without them every PATCH answers 400.
+4. Set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway, read back, then a live health check.
+
+A Graph failure other than a 404 returns `failed`, logs at error and alerts Michael with the submission id, so a questionnaire is never lost without a record. Missing columns surface that way rather than silently.

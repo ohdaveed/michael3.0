@@ -142,3 +142,21 @@ Branch: `docs/client-questionnaire-spec`. Spec: `docs/superpowers/specs/2026-12-
 - [ ] **Task 5** (blocked until David finishes the click list): prefill, both persona walk-throughs and save-and-resume pass live; the timed run is recorded here; test data is deleted.
 - [x] **Task 6:** the questionnaire email links the SSN form when `INTAKE_SSN_FORM_URL` is set, and `npm test` and ESLint pass.
 - [ ] **Task 7:** the time estimate, review doc and handoff docs are updated; the PR is open with CI green; merge and Railway settings wait for David.
+
+---
+
+# PLAN — Intake questionnaire webhook
+
+Branch: `feat/intake-questionnaire-webhook`. Spec: `docs/superpowers/specs/2026-12-07-intake-questionnaire-webhook-design.md`. Plan: `docs/superpowers/plans/2026-12-07-intake-questionnaire-webhook.md`. Only `webhook-server/` and docs change; merging redeploys Railway with the route unregistered until `JOTFORM_INTAKE_WEBHOOK_SECRET` is set.
+
+- [ ] **Task 1 — `lead_id` prefill:** the questionnaire link carries the pipeline item id, and an item whose `IntakeReceived` just became true sends no second invite.
+- [ ] **Task 2 — Payload reading:** `normalizeIntakeSubmission` returns `{ leadId, email }` with a non-numeric id treated as absent; `formIdFromUrl` derives the form id from `INTAKE_FORM_URL`.
+- [ ] **Task 3 — Receipt core:** `lib/intake-receipt.js` sets `IntakeReceived`/`IntakeReceivedAt` inside the injected item lock, is a no-op on duplicate delivery, and reports an unmatched or failed submission to Michael.
+- [ ] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.
+- [ ] **Verify:** `cd webhook-server && npm test` green, `npx eslint webhook-server` clean, diff limited to `webhook-server/` and docs, PR open with CI green.
+
+## Notes
+
+- Before turning it on: add the hidden `lead_id` field and the webhook URL to form `263405479823060`, **create the `IntakeReceived` and `IntakeReceivedAt` columns on the Client Pipeline list** (§4.1 lists them; code and README never mention them), and set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway.
+- Filing into `01 Intake` is deliberately out of scope: Flow E creates the client folder only at `Engaged (Accepted)`, while the questionnaire goes out at `Consult Held`.
+- `michael3.0-general-contact` also edits `server.js`. Merge `main` in rather than rebasing.
