@@ -422,7 +422,9 @@ test("getLeadForApproval maps fields", async () => {
 });
 
 test("getLeadForApproval returns null for a missing item", async () => {
-  const sync = createPipelineSync({ sharepointClient: approvalSharepoint(null) });
+  const sync = createPipelineSync({
+    sharepointClient: approvalSharepoint(null),
+  });
   assert.equal(await sync.getLeadForApproval("9"), null);
 });
 
@@ -430,7 +432,10 @@ test("recordBookingLinkSent sets Stage when item is New Inquiry", async () => {
   const sp = approvalSharepoint({ Stage: "New Inquiry" });
   const sync = createPipelineSync({ sharepointClient: sp });
 
-  await sync.recordBookingLinkSent("9", { by: "Michael", at: "2026-12-07T10:00:00.000Z" });
+  await sync.recordBookingLinkSent("9", {
+    by: "Michael",
+    at: "2026-12-07T10:00:00.000Z",
+  });
 
   assert.deepEqual(sp.calls.update[0], {
     itemId: "9",
@@ -446,7 +451,10 @@ test("recordBookingLinkSent leaves Stage alone when item is Consult Scheduled", 
   const sp = approvalSharepoint({ Stage: "Consult Scheduled" });
   const sync = createPipelineSync({ sharepointClient: sp });
 
-  await sync.recordBookingLinkSent("9", { by: "Auto", at: "2026-12-07T10:00:00.000Z" });
+  await sync.recordBookingLinkSent("9", {
+    by: "Auto",
+    at: "2026-12-07T10:00:00.000Z",
+  });
 
   assert.deepEqual(sp.calls.update[0].fields, {
     BookingLinkSentAt: "2026-12-07T10:00:00.000Z",

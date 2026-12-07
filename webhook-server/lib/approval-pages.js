@@ -59,6 +59,10 @@ function buildApprovalNotice({ approveUrl, auto = null }) {
     );
   } else if (auto && auto.status === "already-sent") {
     lines.push(`Booking link was already sent on ${auto.sentAt}.`);
+  } else if (auto && auto.status === "wrong-stage") {
+    lines.push(
+      `Booking link not sent: this client's pipeline item is already at "${auto.lead.stage}". Send one by hand if it is needed.`,
+    );
   } else {
     if (auto) {
       lines.push("[ALERT] The booking link could not be sent automatically.");

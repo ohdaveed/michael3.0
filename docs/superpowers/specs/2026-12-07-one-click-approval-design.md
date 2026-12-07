@@ -117,6 +117,15 @@ Client books → /webhooks/calendly invitee.created (existing)
   SharePoint write then fails, alert Michael (existing alert pattern) instead of
   retrying the send.
 
+- A link is sent only while the item's `Stage` is `New Inquiry`, on both
+  paths. The lead sync reuses any open item for the same email, so without
+  this an engaged or declined client who submits the form again would be
+  sent "book a consultation" unreviewed. Michael's email and the approve pages
+  name the stage and say to send a link by hand. (Added after the final
+  review.)
+- "Already sent" skips the plain acknowledgment only for a duplicate delivery
+  of the same request; a new request on a reused item is still acknowledged.
+
 ### Auto rule
 
 - Applies to the Jotform source only. It also requires `LEAD_ACK_ENABLED=true`: the link travels inside the

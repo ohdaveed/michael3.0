@@ -613,11 +613,24 @@ ${rows
         auto = { status: "failed" };
       }
     }
-    const autoDone =
+    // No Approve button once the automatic path has settled the item. The
+    // plain acknowledgment is skipped only when the client actually has a
+    // link from this request: a fresh send, or a duplicate delivery of a
+    // request that was already sent one. A new request on a reused item
+    // still gets acknowledged.
+    const autoSettled =
       auto !== null &&
-      (auto.status === "sent" || auto.status === "already-sent");
+      ["sent", "already-sent", "wrong-stage"].includes(auto.status);
+    const skipPlainAck =
+      auto !== null &&
+      (auto.status === "sent" ||
+        (auto.status === "already-sent" &&
+          syncResult.action === "no-op-duplicate"));
     const notice = approval
-      ? buildApprovalNotice({ approveUrl: autoDone ? null : approveUrl, auto })
+      ? buildApprovalNotice({
+          approveUrl: autoSettled ? null : approveUrl,
+          auto,
+        })
       : null;
 
     const subjectPrefix =
@@ -690,7 +703,7 @@ ${rows
           error: err && err.message ? err.message : String(err),
         })),
     ];
-    if (leadAckEnabled && email.includes("@") && !autoDone) {
+    if (leadAckEnabled && email.includes("@") && !skipPlainAck) {
       sends.push(
         mailer.sendEmail({
           to: email,
@@ -824,6 +837,13 @@ ${rows
       return false;
     }
 
+    function wrongStagePage(lead) {
+      return renderResultPage({
+        title: "Not sent",
+        message: `This request is at "${lead.stage}" in the Client Pipeline, so no booking link was sent. Send one by hand if it is needed.`,
+      });
+    }
+
     function sentBy(by) {
       return by === "Auto" ? "automatically" : "by Michael";
     }
@@ -844,9 +864,12 @@ ${rows
           return res.send(
             renderResultPage({
               title: "Already sent",
-              message: `A booking link was already sent ${sentBy(lead.bookingLinkSentBy)} on ${lead.bookingLinkSentAt}.`,
+              message: `A booking link was already sent ${sentBy(lead.bookingLinkSentBy)} on ${lead.bookingLinkSentAt}. To send another link, send it by hand.`,
             }),
           );
+        }
+        if (lead.stage !== "New Inquiry") {
+          return res.status(409).send(wrongStagePage(lead));
         }
         return res.send(renderConfirmPage({ lead, action: req.originalUrl }));
       } catch (err) {
@@ -891,9 +914,11 @@ ${rows
             return res.send(
               renderResultPage({
                 title: "Already sent",
-                message: `A booking link was already sent ${sentBy(result.sentBy)} on ${result.sentAt}.`,
+                message: `A booking link was already sent ${sentBy(result.sentBy)} on ${result.sentAt}. To send another link, send it by hand.`,
               }),
             );
+          case "wrong-stage":
+            return res.status(409).send(wrongStagePage(result.lead));
           case "not-found":
             return res.status(404).send(
               renderResultPage({

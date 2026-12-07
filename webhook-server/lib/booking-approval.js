@@ -9,6 +9,10 @@
 // already auto-sent finds BookingLinkSentAt set and sends nothing. The item is
 // marked only after the mailer accepts the email; if that write fails, Michael
 // is alerted instead of the client being emailed again.
+//
+// The lock is in-process: the send-once guarantee assumes a single instance
+// (README "Deploy to Railway"). Scaling out would need a conditional
+// SharePoint write to claim the item before sending.
 
 const { createItemLock } = require("./pipeline-item-lock");
 const { logger: baseLogger } = require("./logger");
@@ -33,6 +37,10 @@ function createBookingApproval({
         sentBy: lead.bookingLinkSentBy,
       };
     }
+    // Only a fresh request is sent a link. syncTallyMessage reuses any open
+    // item for the same email, so an engaged or declined client who submits
+    // the form again must not be sent "book a consultation" unreviewed.
+    if (lead.stage !== "New Inquiry") return { status: "wrong-stage", lead };
     if (!lead.email.includes("@")) return { status: "no-email", lead };
 
     let bookingUrl;

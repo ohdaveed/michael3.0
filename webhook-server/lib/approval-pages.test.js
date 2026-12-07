@@ -95,3 +95,14 @@ test("approval notice for a failed automatic send alerts and still offers Approv
   assert.ok(joined.includes("could not be sent automatically"));
   assert.ok(joined.includes(url));
 });
+
+test("approval notice for a wrong-stage lead names the stage and has no approve link", () => {
+  const { text, html } = buildApprovalNotice({
+    approveUrl: null,
+    auto: { status: "wrong-stage", lead: { stage: "Engaged (Accepted)" } },
+  });
+  const joined = text.join("\n");
+  assert.ok(joined.includes('"Engaged (Accepted)"'));
+  assert.ok(joined.includes("not sent"));
+  assert.ok(!html.includes("/approve/"));
+});

@@ -411,8 +411,11 @@ never sends anything), and confirming there emails the client a single-use
 Calendly link. A Jotform request whose only service is the Complete Living
 Trust Package gets that link automatically, inside the acknowledgment email.
 Either way the pipeline item gets `BookingLinkSentAt` / `BookingLinkSentBy`
-and moves from `New Inquiry` to `Booking Link Sent`, and no lead is ever
-sent a second link. Design:
+and moves from `New Inquiry` to `Booking Link Sent`. A link is only sent for an
+item still at `New Inquiry`, and only once per item; a second link has to be
+sent by hand. Auto-send also needs `LEAD_ACK_ENABLED=true`, because the link
+travels inside the acknowledgment; with it off, those requests get the Approve
+button instead. Design:
 `docs/superpowers/specs/2026-12-07-one-click-approval-design.md`.
 
 The feature is off until all four Railway variables are set:

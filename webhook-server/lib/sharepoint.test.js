@@ -198,7 +198,10 @@ test("fetchListDelta rethrows non-410 errors", async () => {
 });
 
 test("getPipelineItem requests the item with fields expanded", async () => {
-  const graphClient = fakeGraphClient(() => ({ id: "7", fields: { Stage: "New Inquiry" } }));
+  const graphClient = fakeGraphClient(() => ({
+    id: "7",
+    fields: { Stage: "New Inquiry" },
+  }));
   const sp = createSharepointClient({ graphClient });
 
   const item = await sp.getPipelineItem("7");

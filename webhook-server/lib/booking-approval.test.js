@@ -173,3 +173,17 @@ test("record failure after a sent email still returns sent and alerts Michael wi
   assert.ok(!alert.text.includes("jane@example.com"));
   assert.ok(!alert.subject.includes("jane@example.com"));
 });
+
+test("wrong-stage when the item has moved past New Inquiry", async () => {
+  const { approval, calls, state, buildEmail } = setup();
+  state.lead.stage = "Engaged (Accepted)";
+  const result = await approval.sendBookingLink("9", {
+    by: "Auto",
+    buildEmail,
+  });
+  assert.equal(result.status, "wrong-stage");
+  assert.equal(result.lead.stage, "Engaged (Accepted)");
+  assert.equal(calls.links, 0);
+  assert.equal(calls.mail.length, 0);
+  assert.equal(calls.record.length, 0);
+});
