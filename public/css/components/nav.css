@@ -91,6 +91,10 @@
   text-transform: uppercase;
   transition: color 0.3s;
   position: relative;
+  /* Flex items shrink to min-content, so a two-word label such as "Example
+     Cases" breaks across two lines and makes the bar taller. The hover
+     underline is positioned against a single line too. */
+  white-space: nowrap;
 }
 .nav-links a::after {
   content: "";

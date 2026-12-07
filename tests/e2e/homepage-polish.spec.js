@@ -220,7 +220,7 @@ test("the page closes with one consultation request, after the parent note", asy
   await expect(links).toHaveCount(1);
   await expect(links).toHaveAttribute("href", "contact.html#message");
   await expect(links).toHaveAttribute("data-cta", "request-consult");
-  await expect(links).toHaveText("Request a consultation →");
+  await expect(links).toHaveText("Request a complimentary consultation →");
 });
 
 test("the calculator offers one request button, not a second message link", async ({

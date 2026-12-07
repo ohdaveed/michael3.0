@@ -8,7 +8,7 @@
     </title>
     <meta
       name="description"
-      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consult."
+      content="San Francisco estate planning, handled online. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, powers of attorney, health care directives, probate."
     />
     <link rel="canonical" href="https://www.lehr-law.com/" />
     <meta name="robots" content="index, follow" />
@@ -21,7 +21,7 @@
     />
     <meta
       property="og:description"
-      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consult."
+      content="San Francisco estate planning, handled online. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, powers of attorney, health care directives, probate."
     />
     <meta
       property="og:image"
@@ -42,7 +42,7 @@
     />
     <meta
       name="twitter:description"
-      content="San Francisco estate planning attorney Michael Lehr. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, probate, and trust administration. Complimentary consult."
+      content="San Francisco estate planning, handled online. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, powers of attorney, health care directives, probate."
     />
     <meta
       name="twitter:image"
@@ -94,6 +94,7 @@
          prices come from js/pricing.js through the *_PRICE_VALUE tokens,
          emitted as JSON numbers (see substituteGlobalTokens in
          vite.config.js). -->
+    <!-- TODO(address): pending client confirmation. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -309,26 +310,31 @@
         <div class="container hero-grid">
           <div class="hero-content">
             <h1>
-              San Francisco Estate Planning,
-              <em>Without the Stress</em>
+              Estate Planning,
+              <em>Handled Online</em>
             </h1>
+            <p class="hero-body hero-body-lead">
+              A virtual Bay Area law practice. Request a complimentary
+              consultation and Michael replies within {{REPLY_TIME}}. For
+              matters he takes on, he sends a link to book your
+              {{CONSULT_MINUTES}}-minute call by {{MEETING_OPTIONS}}. Then he
+              quotes a flat fee and sends your fee agreement for e-signature.
+            </p>
             <p class="hero-body">
-              Michael Lehr is a San Francisco estate planning attorney. He works
-              with you one-on-one to build a complete living trust. Then he
-              helps you fund it, so it can keep your family out of probate
-              court. Flat fee, starting at {{TRUST_PACKAGE_PRICE}}.
+              Michael drafts every document himself: living trusts, wills,
+              powers of attorney, health care directives, and trust
+              administration. Flat fee from {{TRUST_PACKAGE_PRICE}}.
             </p>
             <div class="hero-btns">
               <a
                 href="contact.html#message"
                 data-cta="request-consult"
                 class="btn-primary"
-                >Request a consultation →</a
+                >Request a complimentary consultation →</a
               >
             </div>
             <p class="hero-consult-note">
-              The {{CONSULT_MINUTES}}-minute consultation is complimentary and
-              carries no obligation.
+              The {{CONSULT_MINUTES}}-minute consultation carries no obligation.
             </p>
             <p class="hero-phone-line">
               Or call Michael at
@@ -441,17 +447,89 @@
         </div>
       </section>
 
+      <!-- WHAT DO YOU NEED -->
+      <section class="needs" id="needs" aria-labelledby="needs-heading">
+        <div class="container">
+          <div class="needs-header">
+            <div class="section-label animate">Where to start</div>
+            <h2 class="section-title animate delay-1" id="needs-heading">
+              What do you need?
+            </h2>
+          </div>
+          <div class="needs-grid">
+            <div class="doc-card animate delay-1">
+              <h3>Plan ahead</h3>
+              <p>
+                A complete living trust package that keeps your family out of
+                probate. Includes your will, power of attorney, and health care
+                directive.
+              </p>
+              <p class="needs-price">From {{TRUST_PACKAGE_PRICE}}</p>
+              <a
+                href="contact.html?service=TRUST_PACKAGE#message"
+                data-cta="request-consult"
+                class="btn-text"
+                >Request a complimentary consultation →</a
+              >
+            </div>
+
+            <div class="doc-card animate delay-2">
+              <h3>Just one document</h3>
+              <p>
+                A
+                <a href="contact.html?service=WILL_ONLY#message">will</a>, a
+                <a href="contact.html?service=POWER_OF_ATTORNEY#message"
+                  >financial power of attorney</a
+                >, or an
+                <a
+                  href="contact.html?service=ADVANCE_HEALTH_CARE_DIRECTIVE#message"
+                  >advance health care directive</a
+                >, drafted by Michael.
+              </p>
+              <p class="needs-price">{{AHCD_PRICE}}</p>
+              <a
+                href="contact.html#message"
+                data-cta="request-consult"
+                class="btn-text"
+                >Request a complimentary consultation →</a
+              >
+            </div>
+
+            <div class="doc-card animate delay-3">
+              <h3>Someone has died</h3>
+              <p>
+                Guidance for successor trustees and executors: notices,
+                deadlines, accounting, and distribution.
+              </p>
+              <p class="needs-price">
+                Trust administration quoted after your complimentary
+                consultation <span aria-hidden="true">·</span> Probate fees set
+                by statute
+              </p>
+              <a
+                href="contact.html?service=TRUST_ADMINISTRATION#message"
+                data-cta="request-consult"
+                class="btn-text"
+                >Request a complimentary consultation →</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ABOUT -->
       <section class="about" id="about">
         <div class="container">
           <h2 class="section-title animate delay-1">
-            Direct Counsel, From First Draft to Final Deed
+            Direct Counsel, Start to Finish
           </h2>
           <p class="about-lead animate delay-2">
-            No hand-offs to associates or paralegals. When you
-            <a href="estate-planning.html">plan your estate</a> with Michael
-            Lehr, you work directly with a San Francisco attorney on every
-            decision, signature, and asset transfer. Through
+            Every meeting runs by {{MEETING_OPTIONS}}, so there is no office
+            visit to <a href="estate-planning.html">plan your estate</a>.
+            Nothing sensitive sits in your email either. Every trust, will, and
+            deed is drafted by Michael: no associates, no paralegals, no
+            templates sent out unreviewed. Signing is the one step in person, at
+            Michael's San Francisco office or with a notary near you. Through
             <a href="bay-area-virtual.html">Bay Area virtual planning</a>,
             clients in all six surrounding counties get the same direct access.
           </p>
@@ -477,8 +555,8 @@
             <li>
               <h3>Flexible Scheduling</h3>
               <p>
-                Meet by {{MEETING_OPTIONS}}, including evenings and weekends, at
-                no extra charge.
+                Meet by {{MEETING_OPTIONS}}, Tuesday through Sunday, 10 AM to 7
+                PM Pacific, including evenings and weekends, at no extra charge.
               </p>
             </li>
           </ul>
@@ -612,7 +690,7 @@
                 data-cta="request-consult"
                 class="btn-primary"
                 id="calcCta"
-                >Request a consultation →</a
+                >Request a complimentary consultation →</a
               >
             </div>
           </div>
@@ -628,7 +706,7 @@
             One Flat Fee. Deed Included.
           </h2>
           <p class="pricing-intro animate delay-2">
-            Michael puts your fee in writing before any work begins.
+            Your flat fee is set in a fee agreement before any work begins.
           </p>
 
           <div class="pricing-grid">
@@ -779,7 +857,7 @@
                 href="contact.html#message"
                 data-cta="request-consult"
                 class="btn-primary"
-                >Request a consultation →</a
+                >Request a complimentary consultation →</a
               >
             </div>
 
@@ -804,7 +882,7 @@
                 </div>
                 <div class="pricing-item">
                   <span>Trust Administration</span>
-                  <span class="pricing-value">Consultation required</span>
+                  <span class="pricing-value">Upon consultation</span>
                 </div>
                 <div class="pricing-item">
                   <span>Trust Amendment</span>
@@ -816,11 +894,11 @@
                 </div>
               </div>
               <p class="pricing-note">
-                Estate planning is flat-fee: Michael confirms your price in
-                writing before work begins. Fees vary depending on the scope and
-                complexity of the legal services required. Probate fees are set
-                by California statute. Trust administration depends on the
-                estate, so it is quoted after a consultation.
+                Estate planning is flat-fee: your price is set in the fee
+                agreement before work begins. Fees vary depending on the scope
+                and complexity of the legal services required. Probate fees are
+                set by California statute. Trust administration depends on the
+                estate, so it is quoted after your complimentary consultation.
               </p>
               <a href="contact.html#message" class="btn-secondary-dark"
                 >Send a message</a
@@ -1052,7 +1130,7 @@
                 href="contact.html#message"
                 data-cta="request-consult"
                 class="btn-primary"
-                >Request a consultation →</a
+                >Request a complimentary consultation →</a
               >
             </div>
             <p class="no-relationship-note animate delay-3">
