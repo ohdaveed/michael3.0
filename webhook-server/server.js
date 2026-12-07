@@ -1009,6 +1009,34 @@ function createApp({
         const who = body.email
           ? `Chat lead ${submissionId} <${body.email}>`
           : `Chat lead ${submissionId}`;
+        const statusDisplay = String(clioRes.status || "unknown");
+        const errorDisplay = clioRes.error || "Unknown error";
+        const alertHtml = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#c62828">Clio Grow sync failed</h2>
+  <p style="color:#0b1d33">Clio Grow Lead Inbox sync failed for <strong>${escapeHtml(who)}</strong>.</p>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(body.firstName)} ${escapeHtml(body.lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px">${emailCell}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Status</td>
+        <td style="padding:8px">${escapeHtml(statusDisplay)}</td></tr>
+  </table>
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c62828">
+    <strong>Error:</strong><br/><br/>
+    ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    Check Railway logs. No data was lost &mdash; the email notification for this lead already sent.
+  </p>
+</div>`;
         await mailer.sendEmail({
           to: MICHAEL_EMAIL,
           subject: singleLine(`[ALERT] Clio Grow sync failed — ${who}`),
@@ -1019,13 +1047,14 @@ function createApp({
             `Email:   ${emailDisplay}`,
             `Phone:   ${phoneDisplay}`,
             `Service: ${serviceLabel}`,
-            `Status:  ${clioRes.status || "unknown"}`,
+            `Status:  ${statusDisplay}`,
             ``,
-            `Error: ${clioRes.error}`,
+            `Error: ${errorDisplay}`,
             ``,
             `Check Railway logs. No data was lost — the email notification for`,
             `this lead already sent.`,
           ].join("\n"),
+          html: alertHtml,
         });
       }
 

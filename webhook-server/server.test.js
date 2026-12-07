@@ -1057,7 +1057,8 @@ test("POST /api/chat-lead returns 200 and alerts Michael when Clio Grow throws",
     fetchImpl: async () => ({
       ok: false,
       status: 503,
-      text: async () => "upstream failed with token super-secret-clio-token",
+      text: async () =>
+        "<html><body><b>503 Bad Gateway</b> token super-secret-clio-token</body></html>",
     }),
   });
 
@@ -1070,7 +1071,10 @@ test("POST /api/chat-lead returns 200 and alerts Michael when Clio Grow throws",
           "Content-Type": "application/json",
           Origin: "https://www.lehr-law.com",
         },
-        body: JSON.stringify(CHAT_LEAD_BODY),
+        body: JSON.stringify({
+          ...CHAT_LEAD_BODY,
+          firstName: "Jane <script>",
+        }),
       });
       assert.equal(res.status, 200);
       assert.deepEqual(await res.json(), {
@@ -1088,11 +1092,19 @@ test("POST /api/chat-lead returns 200 and alerts Michael when Clio Grow throws",
       assert.ok(leadEmail, "expected lead email to Michael");
       assert.ok(alertEmail, "expected Clio Grow failure alert email");
       assert.equal(alertEmail.to, "michael@lehr-law.com");
+      assert.equal(/[\r\n]/.test(alertEmail.subject), false);
       assert.equal(alertEmail.text.includes("super-secret-clio-token"), false);
       assert.equal(
         alertEmail.subject.includes("super-secret-clio-token"),
         false,
       );
+      assert.ok(alertEmail.html, "expected HTML body on Clio Grow alert email");
+      assert.equal(alertEmail.html.includes("<script>"), false);
+      assert.equal(alertEmail.html.includes("<b>503 Bad Gateway</b>"), false);
+      assert.equal(alertEmail.html.includes("super-secret-clio-token"), false);
+      assert.ok(alertEmail.html.includes("Jane &lt;script&gt;"));
+      assert.ok(alertEmail.html.includes("&lt;b&gt;503 Bad Gateway&lt;/b&gt;"));
+      assert.ok(alertEmail.html.includes("jane@example.com"));
     },
     { mailer, clioGrowClient },
   );
