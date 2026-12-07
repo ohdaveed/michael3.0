@@ -150,5 +150,6 @@ module.exports = {
   noRelationshipNote,
   signOffHtml,
   SIGN_OFF_TEXT,
+  SIGN_OFF_HTML,
   REPLY_TIME,
 };
