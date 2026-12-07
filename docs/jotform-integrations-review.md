@@ -42,39 +42,46 @@ Three consequences:
   takes the pipeline item, the Clio Grow lead, and Michael's new-lead email with
   it. Unverified, so test it on a throwaway form before trusting either way.
 - **The questionnaire cannot be encrypted either**, which the team already
-  settled on 2026-12-07 for a different reason (clients need Save and Continue
+  settled on 2026-12-07 for its own reason (clients need Save and Continue
   Later). That is what leaves its integrations available, and §3 spends them.
 - **The planned encrypted SSN form** gets no integrations, no Jotform Sign, and
-  no autoresponder. It cannot file itself anywhere and cannot confirm receipt.
-  Decide who acknowledges those submissions by hand, or the client hears nothing
-  back after sending a Social Security number.
+  no autoresponder. It cannot file itself anywhere, and it loses the
+  email receipt (the Thank You page still shows). Decide who acknowledges those
+  submissions, or someone sends a Social Security number and gets no email back.
 
 The payment carve-out is the one exception, and §4 explains why not to use it.
 
 ## 3. Worth adopting
 
-### SharePoint, on the questionnaire form
+### A webhook from the questionnaire into `webhook-server`
 
-Jotform has a
+This is the one that closes G2, and it is not a catalog integration.
+
+Jotform does have a
 [native SharePoint integration](https://www.jotform.com/help/how-to-integrate-your-form-with-sharepoint/),
-not only OneDrive. It can **create a subfolder per submission**, name subfolders
-from form field values, and route files to different folders by condition. On
-the face of it that answers G2 and part of G7.
+and it can create a subfolder per submission named from a form field. It still
+cannot do this job, for two reasons built into the pipeline:
 
-One prerequisite blocks it. §4.5 names each matter folder
-`MatterNumber - ShortName` and explicitly bars full names and legal narratives
-from URLs, while `buildIntakeInviteUrl` currently prefills only `firstName`,
-`lastName`, `email`, and `phone`. A field-named subfolder would therefore
-either violate §4.5 or land somewhere unrelated to the matter.
+- **Timing.** Flow E clones the client folder from `_Template` and assigns
+  `MatterID` only at `Engaged (Accepted)`. The questionnaire goes out at
+  `Consult Held`, several stages earlier. At submission time there is no
+  `MatterNumber - ShortName` folder and no `01 Intake` to write into. The
+  integration picks its site, list and folder at setup, so it cannot wait for
+  one. (Flow E's own text says these responses are "filed to `01 Intake`" at the
+  earlier stage, which the spec should reconcile.)
+- **Authentication.** Setup authenticates a user's own account. §8 requires that
+  no critical flow depend on a single personal connection, which is why
+  `webhook-server` uses app-only `Sites.Selected` Graph access.
 
-The fix is small and worth doing regardless: carry the matter number or pipeline
-item id into the invite URL as a prefilled hidden field, then point the
-integration at that field. Until then this stays unbuilt rather than rejected.
+`webhook-server` has neither problem. It already holds the pipeline item, has
+`Sites.Selected` access, and already receives four webhooks. Give the
+questionnaire a webhook into it and it can hold the response, then file it when
+the folder exists. No route receives questionnaire submissions today.
 
-Also weigh that it writes to SharePoint alongside `webhook-server` → Graph.
-Those touch different things today (list item versus document library), so it is
-a second writer rather than a double write, but it deserves a deliberate
-decision rather than drift.
+The prerequisite is small: carry the **pipeline item id** into the invite URL as
+a prefilled hidden field, since `buildIntakeInviteUrl` passes only `firstName`,
+`lastName`, `email` and `phone` today. Use the item id rather than a matter
+number, because the item id exists at `Consult Held` and `MatterID` does not.
 
 ### Jotform Sign, for the fee agreement and engagement letter
 
@@ -83,7 +90,7 @@ is a third option on a platform the practice already uses, which may avoid a
 separate vendor subscription. Confirm the account tier first, since Jotform Sign
 availability varies by plan.
 
-The deciding factor is not price. §6 makes `AgreementStatus = Signed` a gate the
+Price is secondary. §6 makes `AgreementStatus = Signed` a gate the
 stage engine verifies, and §10.2 chose Adobe Sign and DocuSign specifically as
 **standard Power Automate connectors**, so a completion is visible to the
 system. Before recommending Jotform Sign, confirm it can post a completion
@@ -111,10 +118,10 @@ review item under §8 and **[D13]**.
 | Integration                                                     | Why not                                                                                                                                                                                                                                                                |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Stripe, Square, PayPal, Authorize.Net**                       | §9 puts billing, payments, and trust accounting in Clio. Advance flat fees engage **Cal. RPC 1.15**, so collecting them through a form routes client funds around Michael's trust accounting procedure **[D10]**. Encryption sparing payments does not make this safe. |
-| **Google Drive, Dropbox, Box**                                  | Same mechanism as the SharePoint integration above, with none of the benefit: they move confidential intake to a third storage vendor outside the M365 tenant the §8 controls are written against.                                                                     |
+| **Google Drive, Dropbox, Box**                                  | Fail for the same timing and authentication reasons as §3's SharePoint integration, and additionally move confidential intake to a storage vendor outside the M365 tenant that §8's controls are written against.                                                      |
 | **Google Sheets, Excel, Airtable**                              | Creates a second system of record beside the SharePoint `Client Pipeline` list, which §4 keeps as one row per prospective matter.                                                                                                                                      |
 | **Zoom**                                                        | Schedules meetings from submissions, which is self-booking. `CLAUDE.md` forbids it: every CTA goes to the request form and Michael emails a scheduling link only after review.                                                                                         |
-| **Mailchimp, Constant Contact, HubSpot, Salesforce, Pipedrive** | Pushes the name and email of someone seeking legal advice into a marketing list. That is a confidentiality problem before it is a tooling one, and it cuts against §8's minimum necessary intake.                                                                      |
+| **Mailchimp, Constant Contact, HubSpot, Salesforce, Pipedrive** | Pushes the name and email of someone seeking legal advice into a marketing list. That is a confidentiality problem first, and it cuts against §8's minimum necessary intake.                                                                                           |
 | **Jotform Tables, Approval Flows**                              | Redundant. SharePoint is the pipeline, and the one-click Approve button in `webhook-server` already covers the approval step.                                                                                                                                          |
 | **Slack**                                                       | Flow F's daily digest already exists so Michael works from one list instead of notifications.                                                                                                                                                                          |
 
@@ -122,10 +129,12 @@ review item under §8 and **[D13]**.
 
 1. Build the encrypted SSN form, knowing it gets no integrations, and decide who
    acknowledges those submissions.
-2. Test on a throwaway form whether encryption disables webhooks. This decides
-   how much risk item 1 carries elsewhere.
-3. Add the matter key to the questionnaire invite URL, then wire the SharePoint
-   integration to file responses into that matter's `01 Intake`. This closes G2.
+2. Test on a throwaway form whether encryption disables webhooks. If they
+   survive, the SSN form can notify `webhook-server` and the acknowledgment gap
+   in item 1 closes by itself.
+3. Add the pipeline item id to the questionnaire invite URL and give that form a
+   webhook into `webhook-server`, which files the response once Flow E has
+   created the folder. This closes G2.
 4. Check whether Jotform Sign can post a completion webhook, then put it to
    Michael as the third **[D11]** option with that answer attached.
 5. Only then consider Clio contact creation, with matter creation off, as a
