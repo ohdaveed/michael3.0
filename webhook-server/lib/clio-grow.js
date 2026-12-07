@@ -1,6 +1,6 @@
 "use strict";
 
-const { logger } = require("./logger");
+const { logger: defaultLogger } = require("./logger");
 
 const DEFAULT_ENDPOINT_URL = "https://grow.clio.com/inbox_leads";
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -56,17 +56,18 @@ function createClioGrowClient({
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   retryDelayMs = DEFAULT_RETRY_DELAY_MS,
+  logger = defaultLogger,
 } = {}) {
   const log = logger.child({ scope: "clio-grow" });
   const token = typeof inboxToken === "string" ? inboxToken.trim() : "";
 
-  function logAndThrow(err, startedAt, attempts) {
+  function logAndThrow(err, startedAt, attempts, errorType) {
     log.error(
       {
         status: err.status,
         durationMs: Date.now() - startedAt,
         attempts,
-        err: err.message,
+        errorType,
       },
       "Clio Grow submission failed",
     );
@@ -125,7 +126,13 @@ function createClioGrowClient({
           continue;
         }
 
-        logAndThrow(buildNetworkError(caught, token), startedAt, attempt + 1);
+        const err = buildNetworkError(caught, token);
+        logAndThrow(
+          err,
+          startedAt,
+          attempt + 1,
+          err.status === 504 ? "timeout" : "network",
+        );
       }
 
       if (res.ok) {
@@ -155,6 +162,7 @@ function createClioGrowClient({
         buildHttpError(res.status, bodyText, token),
         startedAt,
         attempt + 1,
+        "http",
       );
     }
   }

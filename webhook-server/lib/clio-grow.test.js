@@ -2,7 +2,9 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { Writable } = require("node:stream");
 const { createClioGrowClient } = require("./clio-grow");
+const { createLogger } = require("./logger");
 
 test("submitLead returns skipped:true without calling fetch when inboxToken is blank", async () => {
   let called = false;
@@ -303,4 +305,52 @@ test("submitLead attaches 504 status on timeout/abort errors after retries", asy
     (err) => err.status === 504,
   );
   assert.equal(attempts, 3);
+});
+
+test("submitLead logs only safe metadata and never emits echoed PII from HTTP 422", async () => {
+  const rawLogs = [];
+  const stream = new Writable({
+    write(chunk, _enc, cb) {
+      rawLogs.push(chunk.toString());
+      cb();
+    },
+  });
+
+  const client = createClioGrowClient({
+    inboxToken: "secret-422-token",
+    retryDelayMs: 0,
+    logger: createLogger(stream),
+    fetchImpl: async () => ({
+      ok: false,
+      status: 422,
+      text: async () =>
+        '{"error":"invalid from_email jane@example.com and from_phone 415-555-0100 for secret-422-token"}',
+    }),
+  });
+
+  await assert.rejects(
+    () =>
+      client.submitLead({
+        firstName: "Jane",
+        lastName: "Doe",
+        email: "jane@example.com",
+        phone: "415-555-0100",
+        message: "Trust question",
+        referringUrl: "https://www.lehr-law.com/",
+        source: "Website Assistant",
+      }),
+    (err) => err.status === 422,
+  );
+
+  assert.equal(rawLogs.length, 1);
+  const parsed = JSON.parse(rawLogs[0]);
+  assert.equal(parsed.scope, "clio-grow");
+  assert.equal(parsed.status, 422);
+  assert.equal(parsed.attempts, 1);
+  assert.equal(parsed.errorType, "http");
+  assert.equal(typeof parsed.durationMs, "number");
+  assert.equal(parsed.err, undefined);
+  assert.equal(rawLogs[0].includes("jane@example.com"), false);
+  assert.equal(rawLogs[0].includes("415-555-0100"), false);
+  assert.equal(rawLogs[0].includes("secret-422-token"), false);
 });
