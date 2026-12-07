@@ -127,3 +127,18 @@ Branch: `feat/one-click-approval`. Spec: `docs/superpowers/specs/2026-12-07-one-
 ## Notes
 
 - Before turning it on: add the SharePoint stage and two columns, set `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL` in Railway, and get Michael's sign-off on both client emails.
+
+---
+
+# PLAN — Client questionnaire and encrypted SSN form
+
+Branch: `docs/client-questionnaire-spec`. Spec: `docs/superpowers/specs/2026-12-07-client-questionnaire-design.md`. Plan: `docs/superpowers/plans/2026-12-07-client-questionnaire.md`. The old questionnaire `263358336012049` no longer exists.
+
+- [x] **Design approved** (2026-12-07), with the defaults: keep the health care agent, no children's SSNs, forms in the account that holds `261987912769074`.
+- [ ] **Task 1:** the spec lists which Jotform settings the tools can set and which are by hand; the throwaway test form is deleted.
+- [x] **Task 2:** the SSN form exists (`263405216042042`) with its notice live. Jotform's AI refused the SSN fields, so they, the field names, the condition and encryption are on the click list in `docs/jotform-questionnaire-setup.md`.
+- [x] **Task 3:** questionnaire pages 1 to 7 are on the live form (`263405479823060`), in spec order. List columns are checked in Task 5.
+- [x] **Task 4:** pages 8 to 14 are live in spec order. Conditions, skip, progress bar, total, emails and field names did not take through the tool and are on the click list in `docs/jotform-questionnaire-setup.md`.
+- [ ] **Task 5** (blocked until David finishes the click list): prefill, both persona walk-throughs and save-and-resume pass live; the timed run is recorded here; test data is deleted.
+- [x] **Task 6:** the questionnaire email links the SSN form when `INTAKE_SSN_FORM_URL` is set, and `npm test` and ESLint pass.
+- [ ] **Task 7:** the time estimate, review doc and handoff docs are updated; the PR is open with CI green; merge and Railway settings wait for David.

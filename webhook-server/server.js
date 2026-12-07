@@ -73,6 +73,9 @@ const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
 const INTAKE_INVITE_ENABLED = process.env.INTAKE_INVITE_ENABLED === "true";
 const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
+// Optional: the encrypted Jotform for Social Security numbers. When set, the
+// invite links it, pre-filled like the questionnaire link.
+const INTAKE_SSN_FORM_URL = process.env.INTAKE_SSN_FORM_URL || "";
 // Flow E — Graph change notifications on the Client Pipeline list.
 // Both must be set for the subscription bootstrap to run; the webhook
 // route itself rejects everything (401) while the clientState is unset.
@@ -200,7 +203,11 @@ function buildDefaultStageEngine(mailer) {
     itemLock: createItemLock(),
     mailer,
     michaelEmail: MICHAEL_EMAIL,
-    intakeInvite: { enabled: INTAKE_INVITE_ENABLED, formUrl: INTAKE_FORM_URL },
+    intakeInvite: {
+      enabled: INTAKE_INVITE_ENABLED,
+      formUrl: INTAKE_FORM_URL,
+      ssnFormUrl: INTAKE_SSN_FORM_URL,
+    },
   });
 }
 
@@ -1768,6 +1775,7 @@ if (require.main === module) {
         jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
         approvals: APPROVALS_CONFIGURED,
+        ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
       },
       "listening",
     );

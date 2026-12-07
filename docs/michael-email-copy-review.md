@@ -72,7 +72,9 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Only the questions that apply to you will appear, and approximate numbers are fine.
 >
-> Please do not send Social Security numbers by email. Michael will ask for them separately, through an encrypted form.
+> Please do not send Social Security numbers by email. Enter them in this separate encrypted form instead: {link to the encrypted form, with name and email prefilled}
+>
+> _(Until the encrypted form is ready, this paragraph reads: "Please do not send Social Security numbers by email. Michael will ask for them separately, through an encrypted form.")_
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -98,3 +100,8 @@ Question 8 was added after that review and is still open.
 6. **Automatic booking for the trust package.** Email 1a sends a booking link without your review when someone asks only about the Complete Living Trust Package. You would see the request after the link has gone out. Is that what you want, or should every request wait for your Approve click?
 7. **Replies.** Emails 1a and 1b say "If none of the times suit you, reply to this email." Replies come to your inbox. Is that how you want people to ask for another time?
 8. **Fee note.** Emails 1, 1a and 1b now say: "The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins." It uses only what the site already says. If nothing is paid until the fee agreement is signed, the emails could add "Nothing is due until you sign it." Is that right?
+9. **Gift question.** The new questionnaire asks: "Have you ever given one person more than the annual gift tax exclusion in a single year (for 2026, $19,000), or filed a federal gift tax return (Form 709)?" The limit changes every year ($20,000 for 2027), so the figure will need updating each January. Is this wording right?
+10. **Children's Social Security numbers.** The encrypted form asks only for yours and your spouse's or partner's. Do you also need your children's?
+11. **Health care agent.** You dropped the health care preferences section, but the questionnaire still asks who your clients want as health care agent (first, second and optional third choice). Keep it?
+12. **Encrypted form link.** The invitation now links the encrypted Social Security number form directly (see email 2). Is that how you want to collect them?
+13. **Confirmation email to the client.** After they submit, Jotform sends: "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" with a link to edit their answers. It contains none of their answers. Is that wording right?

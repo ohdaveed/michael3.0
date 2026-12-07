@@ -81,3 +81,7 @@ webhook-server/.env
 /business-tools-*.csv
 /ai-hours-*.csv
 .gstack/
+
+# node_modules symlinks in worktrees (the slash rules above match directories only)
+/node_modules
+webhook-server/node_modules

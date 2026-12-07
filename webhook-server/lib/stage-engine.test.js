@@ -414,3 +414,62 @@ test("a failed client invite send records Failed and does not advance PreviousSt
   assert.equal(act.calls.records[0].outcome, "Failed");
   assert.equal(sp.calls.updates.length, 0);
 });
+
+const SSN_FORM = "https://form.jotform.com/999";
+
+test("Consult Held with an SSN form set links it, pre-filled, in the client invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: SSN_FORM },
+  });
+
+  await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, Phone: "415-555-0100" },
+  });
+
+  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const ssn = new URL(links.find((l) => l.startsWith(SSN_FORM)));
+  assert.equal(ssn.searchParams.get("fulllegal[first]"), "Jane");
+  assert.equal(ssn.searchParams.get("emailaddress"), "jane@example.com");
+});
+
+test("an SSN form alone, without the questionnaire URL, sends no client invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { enabled: true, formUrl: "", ssnFormUrl: SSN_FORM },
+  });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(mail.calls.length, 1);
+  assert.equal(mail.calls[0].to, "michael@example.com");
+});
+
+test("the SSN link leaves out a missing phone rather than sending 'undefined'", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: SSN_FORM },
+  });
+
+  await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, Phone: undefined },
+  });
+
+  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const ssn = links.find((l) => l.startsWith(SSN_FORM));
+  assert.ok(ssn, "SSN link present");
+  assert.ok(!ssn.includes("cellphone"));
+  assert.ok(!ssn.includes("undefined"));
+});
+
+test("a malformed SSN form URL falls back to the plain sentence and still sends the invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: "form.jotform.com/999" },
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(result.action, "processed");
+  assert.equal(mail.calls.length, 2);
+  const flat = mail.calls[1].text.replace(/\s+/g, " ");
+  assert.ok(flat.includes("Michael will ask for them separately"));
+});
