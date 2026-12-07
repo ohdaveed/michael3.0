@@ -4,9 +4,10 @@ const crypto = require("crypto");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createApp } = require("./server");
+const { createClioGrowClient } = require("./lib/clio-grow");
 
 function fakePipelineSync(overrides = {}) {
-  const calls = { tally: [], booking: [], cancellation: [] };
+  const calls = { tally: [], booking: [], cancellation: [], chat: [] };
   return {
     calls,
     syncTallyMessage: async (input) => {
@@ -25,15 +26,48 @@ function fakePipelineSync(overrides = {}) {
       calls.cancellation.push(input);
       return { ok: true, action: "cancelled", itemId: "1" };
     },
+    syncChatLead: async (input) => {
+      calls.chat.push(input);
+      if (overrides.chatThrows) throw new Error("chat sync failed");
+      if (!input.email || !String(input.email).trim()) {
+        return { ok: true, action: "skipped-no-email" };
+      }
+      return { ok: true, action: "created", itemId: "1" };
+    },
   };
 }
 
-function fakeMailer() {
+function fakeMailer(overrides = {}) {
   const calls = [];
   return {
     calls,
     sendEmail: async (input) => {
       calls.push(input);
+      if (overrides.ok === false) {
+        return { ok: false, error: overrides.error || "mail failed" };
+      }
+      return { ok: true };
+    },
+  };
+}
+
+function fakeClioGrowClient(overrides = {}) {
+  const calls = [];
+  return {
+    calls,
+    submitLead: async (input) => {
+      calls.push(input);
+      if (overrides.throws) {
+        const err = new Error(
+          overrides.errorMessage || "Clio Grow request failed (503)",
+        );
+        err.status = overrides.status || 503;
+        throw err;
+      }
+      if (overrides.skipped) {
+        return { ok: true, skipped: true };
+      }
+      return { ok: true, status: 201 };
     },
   };
 }
@@ -42,6 +76,7 @@ async function withServer(pipelineSync, fn, appOptions = {}) {
   const app = createApp({
     pipelineSync,
     mailer: fakeMailer(),
+    clioGrowClient: fakeClioGrowClient(),
     calendlySigningKey: "test-calendly-signing-key",
     ...appOptions,
   });
@@ -667,4 +702,550 @@ test("the webhook routes are rate limited", async () => {
     }
     assert.equal(limited, true, "expected a 429 within 130 requests");
   });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/chat-lead (Website Assistant)
+// ---------------------------------------------------------------------------
+
+const CHAT_LEAD_BODY = {
+  firstName: "Jane",
+  lastName: "Doe",
+  email: "jane@example.com",
+  phone: "(415) 555-0100",
+  serviceCode: "TRUST_PACKAGE",
+  topic: "fees",
+  referringUrl: "https://www.lehr-law.com/living-trusts.html",
+  submissionId: "chat-001",
+  message: "Interested in a living trust package.",
+  website: "",
+};
+
+test("OPTIONS /api/chat-lead returns 204 for allowed origin and 403 for disallowed origin", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const allowed = await fetch(`${base}/api/chat-lead`, {
+        method: "OPTIONS",
+        headers: { Origin: "https://www.lehr-law.com" },
+      });
+      assert.equal(allowed.status, 204);
+      assert.equal(
+        allowed.headers.get("access-control-allow-origin"),
+        "https://www.lehr-law.com",
+      );
+      assert.equal(
+        allowed.headers.get("access-control-allow-methods"),
+        "POST, OPTIONS",
+      );
+      assert.equal(
+        allowed.headers.get("access-control-allow-headers"),
+        "Content-Type",
+      );
+      assert.match(allowed.headers.get("vary") || "", /Origin/);
+
+      const disallowed = await fetch(`${base}/api/chat-lead`, {
+        method: "OPTIONS",
+        headers: { Origin: "https://evil.example" },
+      });
+      assert.equal(disallowed.status, 403);
+      assert.deepEqual(await disallowed.json(), {
+        error: "Origin not allowed",
+      });
+      assert.equal(disallowed.headers.get("access-control-allow-origin"), null);
+
+      const postMissingOrigin = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(postMissingOrigin.status, 403);
+      assert.deepEqual(await postMissingOrigin.json(), {
+        error: "Origin not allowed",
+      });
+
+      const postDisallowedOrigin = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://evil.example",
+        },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(postDisallowedOrigin.status, 403);
+      assert.equal(mailer.calls.length, 0);
+      assert.equal(clio.calls.length, 0);
+      assert.equal(sync.calls.chat.length, 0);
+    },
+    { mailer, clioGrowClient: clio },
+  );
+});
+
+test("POST /api/chat-lead supports comma-separated CHAT_ALLOWED_ORIGINS and wildcard", async () => {
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const localRes = await fetch(`${base}/api/chat-lead`, {
+        method: "OPTIONS",
+        headers: { Origin: "http://localhost:5173" },
+      });
+      assert.equal(localRes.status, 204);
+      assert.equal(
+        localRes.headers.get("access-control-allow-origin"),
+        "http://localhost:5173",
+      );
+    },
+    { chatAllowedOrigins: "https://www.lehr-law.com, http://localhost:5173" },
+  );
+
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const noOriginRes = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(noOriginRes.status, 200);
+    },
+    { chatAllowedOrigins: "*" },
+  );
+});
+
+test("POST /api/chat-lead returns 200, emails Michael, submits to Clio Grow, and syncs SharePoint", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clioRequests = [];
+  const clioGrowClient = createClioGrowClient({
+    inboxToken: "test-clio-inbox-token",
+    retryDelayMs: 0,
+    fetchImpl: async (url, init) => {
+      clioRequests.push({ url, init });
+      return { ok: true, status: 201, text: async () => "" };
+    },
+  });
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify({
+          ...CHAT_LEAD_BODY,
+          firstName: "Jane <script>",
+          lastName: 'O\'Connor & "Co"',
+          message: "Need <trust> advice\nLine 2",
+        }),
+      });
+      assert.equal(res.status, 200);
+      assert.equal(
+        res.headers.get("access-control-allow-origin"),
+        "https://www.lehr-law.com",
+      );
+      assert.match(res.headers.get("vary") || "", /Origin/);
+      assert.deepEqual(await res.json(), {
+        ok: true,
+        submissionId: "chat-001",
+      });
+
+      assert.equal(clioRequests.length, 1);
+      assert.equal(clioRequests[0].url, "https://grow.clio.com/inbox_leads");
+      const clioBody = JSON.parse(clioRequests[0].init.body);
+      assert.equal(clioBody.inbox_lead_token, "test-clio-inbox-token");
+      assert.deepEqual(clioBody.inbox_lead, {
+        from_first: "Jane <script>",
+        from_last: 'O\'Connor & "Co"',
+        from_email: "jane@example.com",
+        from_phone: "(415) 555-0100",
+        from_message:
+          "Service: Complete Living Trust Package\nTopic: fees\n\nNeed <trust> advice\nLine 2",
+        referring_url: "https://www.lehr-law.com/living-trusts.html",
+        from_source: "Website Assistant",
+      });
+
+      assert.equal(mailer.calls.length, 1);
+      const mail = mailer.calls[0];
+      assert.equal(mail.to, "michael@lehr-law.com");
+      assert.ok(mail.subject.includes("[Website Assistant]"), mail.subject);
+      assert.ok(
+        mail.subject.includes("Complete Living Trust Package"),
+        mail.subject,
+      );
+      assert.equal(/[\r\n]/.test(mail.subject), false);
+      assert.equal(mail.html.includes("<script>"), false);
+      assert.ok(mail.html.includes("Jane &lt;script&gt;"));
+      assert.ok(mail.html.includes("O&#39;Connor &amp; &quot;Co&quot;"));
+      assert.ok(mail.html.includes("Need &lt;trust&gt; advice<br/>Line 2"));
+
+      assert.equal(sync.calls.chat.length, 1);
+      assert.deepEqual(sync.calls.chat[0], {
+        submissionId: "chat-001",
+        firstName: "Jane <script>",
+        lastName: 'O\'Connor & "Co"',
+        email: "jane@example.com",
+        phone: "(415) 555-0100",
+        service: "Complete Living Trust Package",
+        topic: "fees",
+      });
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /api/chat-lead sanitizes unsafe referringUrl, generates submissionId, and respects chatSharepointSync=false", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const payload = { ...CHAT_LEAD_BODY };
+      delete payload.submissionId;
+      payload.referringUrl = "javascript:alert(1)";
+      delete payload.serviceCode;
+
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify(payload),
+      });
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.equal(body.ok, true);
+      assert.match(body.submissionId, /^[0-9a-f-]{36}$/i);
+      assert.equal(clio.calls[0].referringUrl, "https://www.lehr-law.com/");
+      assert.equal(mailer.calls.length, 1);
+      assert.ok(
+        mailer.calls[0].subject.includes("Not sure yet / another need"),
+      );
+      assert.equal(sync.calls.chat.length, 0);
+    },
+    { mailer, clioGrowClient: clio, chatSharepointSync: false },
+  );
+});
+
+test("POST /api/chat-lead rejects invalid payload with 400", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify({
+          firstName: "Jane",
+          lastName: "Doe",
+          email: "",
+          phone: "123",
+          message: "Hi",
+        }),
+      });
+      assert.equal(res.status, 400);
+      assert.deepEqual(await res.json(), { error: "Invalid payload" });
+      assert.equal(mailer.calls.length, 0);
+      assert.equal(clio.calls.length, 0);
+      assert.equal(sync.calls.chat.length, 0);
+    },
+    { mailer, clioGrowClient: clio },
+  );
+});
+
+test("POST /api/chat-lead accepts phone-only lead with empty email", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify({
+          firstName: "Jane",
+          lastName: "Doe",
+          email: "",
+          phone: "(415) 555-0100",
+          serviceCode: "WILL_ONLY",
+          message: "Please call me back.",
+        }),
+      });
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.ok, true);
+      assert.ok(data.submissionId);
+
+      assert.equal(mailer.calls.length, 1);
+      assert.equal(mailer.calls[0].html.includes('href="mailto:"'), false);
+      assert.ok(mailer.calls[0].text.includes("(415) 555-0100"));
+
+      assert.equal(clio.calls.length, 1);
+      assert.equal(clio.calls[0].email, "");
+      assert.equal(clio.calls[0].phone, "(415) 555-0100");
+      assert.equal(
+        clio.calls[0].message,
+        "Service: Will Only\n\nPlease call me back.",
+      );
+
+      assert.equal(sync.calls.chat.length, 1);
+      assert.equal(sync.calls.chat[0].email, "");
+    },
+    { mailer, clioGrowClient: clio },
+  );
+});
+
+test("POST /api/chat-lead still returns 200 and alerts Michael when SharePoint sync throws", async () => {
+  const sync = fakePipelineSync({ chatThrows: true });
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), {
+        ok: true,
+        submissionId: "chat-001",
+      });
+      assert.equal(clio.calls.length, 1);
+      assert.equal(mailer.calls.length, 2);
+      assert.ok(
+        mailer.calls.some((c) =>
+          c.subject.startsWith("[ALERT] SharePoint sync failed"),
+        ),
+      );
+    },
+    { mailer, clioGrowClient: clio },
+  );
+});
+
+test("POST /api/chat-lead returns 200 and alerts Michael when Clio Grow throws", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clioGrowClient = createClioGrowClient({
+    inboxToken: "super-secret-clio-token",
+    retryDelayMs: 0,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+      text: async () =>
+        "<html><body><b>503 Bad Gateway</b> token super-secret-clio-token</body></html>",
+    }),
+  });
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify({
+          ...CHAT_LEAD_BODY,
+          firstName: "Jane <script>",
+        }),
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), {
+        ok: true,
+        submissionId: "chat-001",
+      });
+
+      assert.equal(mailer.calls.length, 2);
+      const leadEmail = mailer.calls.find((c) =>
+        c.subject.includes("[Website Assistant]"),
+      );
+      const alertEmail = mailer.calls.find((c) =>
+        c.subject.startsWith("[ALERT] Clio Grow sync failed"),
+      );
+      assert.ok(leadEmail, "expected lead email to Michael");
+      assert.ok(alertEmail, "expected Clio Grow failure alert email");
+      assert.equal(alertEmail.to, "michael@lehr-law.com");
+      assert.equal(/[\r\n]/.test(alertEmail.subject), false);
+      assert.equal(alertEmail.text.includes("super-secret-clio-token"), false);
+      assert.equal(
+        alertEmail.subject.includes("super-secret-clio-token"),
+        false,
+      );
+      assert.ok(alertEmail.html, "expected HTML body on Clio Grow alert email");
+      assert.equal(alertEmail.html.includes("<script>"), false);
+      assert.equal(alertEmail.html.includes("<b>503 Bad Gateway</b>"), false);
+      assert.equal(alertEmail.html.includes("super-secret-clio-token"), false);
+      assert.ok(alertEmail.html.includes("Jane &lt;script&gt;"));
+      assert.ok(alertEmail.html.includes("&lt;b&gt;503 Bad Gateway&lt;/b&gt;"));
+      assert.ok(alertEmail.html.includes("jane@example.com"));
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /api/chat-lead returns 502 when both email and Clio Grow fail", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer({ ok: false, error: "Graph unavailable" });
+  const clio = fakeClioGrowClient({ throws: true });
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(res.status, 502);
+      assert.deepEqual(await res.json(), { error: "Delivery failed" });
+    },
+    { mailer, clioGrowClient: clio },
+  );
+
+  // Also returns 502 when Clio Grow is skipped (token unset) while email fails
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(res.status, 502);
+      assert.deepEqual(await res.json(), { error: "Delivery failed" });
+    },
+    {
+      mailer: fakeMailer({ ok: false }),
+      clioGrowClient: fakeClioGrowClient({ skipped: true }),
+    },
+  );
+
+  // Returns 200 if Clio Grow succeeds even when email fails
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify(CHAT_LEAD_BODY),
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), {
+        ok: true,
+        submissionId: "chat-001",
+      });
+    },
+    {
+      mailer: fakeMailer({ ok: false }),
+      clioGrowClient: fakeClioGrowClient(),
+    },
+  );
+});
+
+test("POST /api/chat-lead drops honeypot submissions silently without email, Clio, or SharePoint calls", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/api/chat-lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://www.lehr-law.com",
+        },
+        body: JSON.stringify({
+          ...CHAT_LEAD_BODY,
+          website: " https://spam.example ",
+        }),
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), {
+        ok: true,
+        submissionId: "chat-001",
+      });
+      assert.equal(mailer.calls.length, 0);
+      assert.equal(clio.calls.length, 0);
+      assert.equal(sync.calls.chat.length, 0);
+    },
+    { mailer, clioGrowClient: clio },
+  );
+});
+
+test("POST /api/chat-lead rate limits bursts after configured chatRateLimit", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const opts = await fetch(`${base}/api/chat-lead`, {
+        method: "OPTIONS",
+        headers: { Origin: "https://www.lehr-law.com" },
+      });
+      assert.equal(opts.status, 204);
+
+      const post = (body = CHAT_LEAD_BODY) =>
+        fetch(`${base}/api/chat-lead`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: "https://www.lehr-law.com",
+          },
+          body: typeof body === "string" ? body : JSON.stringify(body),
+        });
+
+      const r1 = await post();
+      assert.equal(r1.status, 200);
+
+      // Malformed JSON still hits chatLimiter before express.json rejects it
+      const r2 = await post("{not json");
+      assert.equal(r2.status, 400);
+
+      const r3 = await post();
+      assert.equal(r3.status, 429);
+      assert.deepEqual(await r3.json(), { error: "Too many requests" });
+      assert.equal(
+        r3.headers.get("access-control-allow-origin"),
+        "https://www.lehr-law.com",
+      );
+    },
+    { chatRateLimit: 2 },
+  );
 });
