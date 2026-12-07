@@ -86,7 +86,7 @@ Michael approved questions 1 to 7 on 2026-12-07. Questions 2 and 3 were settled 
 Before email 2 is switched on, someone still has to do two things in Jotform:
 
 - remove the Social Security number fields from the questionnaire;
-- build the separate encrypted form. Jotform won't let a form ask for Social Security numbers until Michael finishes its authentication step.
+- build the separate encrypted form. Michael finished Jotform's authentication step on 2026-12-07, so a form can now ask for Social Security numbers.
 
 Question 8 was added after that review and is still open.
 
