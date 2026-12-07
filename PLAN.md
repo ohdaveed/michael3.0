@@ -116,7 +116,7 @@ another session's uncommitted change in `public/css/components/thank-you-hero.cs
 Branch: `feat/one-click-approval`. Spec: `docs/superpowers/specs/2026-12-07-one-click-approval-design.md`. Steps: `docs/superpowers/plans/2026-12-07-one-click-approval.md`. Only `webhook-server/` and docs change; merging redeploys Railway with the feature off until four env vars are set.
 
 - [x] **Task 1 — Approval links:** `lib/approval-token.js` signs and verifies `itemId.exp`; edited, expired and malformed links are rejected in tests.
-- [ ] **Task 2 — Calendly client:** `lib/calendly-api.js` creates a single-use link, retries 429 only, tests green.
+- [x] **Task 2 — Calendly client:** `lib/calendly-api.js` creates a single-use link, retries 429 only, tests green.
 - [ ] **Task 3 — Pipeline state:** SharePoint item read + `recordBookingLinkSent`; `docs/client-pipeline.md` lists `Booking Link Sent`, `BookingLinkSentAt`, `BookingLinkSentBy`.
 - [ ] **Task 4 — Client emails:** ack with optional booking link (unchanged without it) and the booking-invite email; copy marked as draft for Michael.
 - [ ] **Task 5 — Send-once core:** `lib/booking-approval.js`; concurrent approvals send one email; failures record nothing.
