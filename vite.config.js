@@ -231,10 +231,15 @@ const HTML_ENTITIES = {
   "&gt;": ">",
   "&quot;": '"',
   "&#39;": "'",
+  "&ndash;": "–",
+  "&mdash;": "—",
 };
 
 function decodeEntities(text) {
-  return text.replace(/&(amp|lt|gt|quot|#39);/g, (m) => HTML_ENTITIES[m]);
+  return text.replace(
+    /&(amp|lt|gt|quot|#39|ndash|mdash);/g,
+    (m) => HTML_ENTITIES[m],
+  );
 }
 
 function extractTag(html, regex) {
@@ -322,11 +327,68 @@ function seoFilesPlugin() {
   };
 }
 
+// Exposes public/faq.html's Q&A entries as a build-time virtual module so
+// the assistant drawer stays in sync with FAQ edits and resolved tokens
+// without duplicating copy in JS or fetching faq.html at runtime.
+const VIRTUAL_FAQ_INDEX_ID = "virtual:faq-index";
+const RESOLVED_VIRTUAL_FAQ_INDEX_ID = `\0${VIRTUAL_FAQ_INDEX_ID}`;
+
+function stripHtmlToText(html) {
+  return decodeEntities(
+    html
+      .replace(/<\/(?:p|li|div|h[1-6])>|<br\s*\/?>/gi, " ")
+      .replace(/<[^>]+>/g, ""),
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractFaqEntries(html) {
+  const resolvedHtml = substituteGlobalTokens(html);
+  const itemPattern =
+    /<div\b([^>]*\bfaq-item\b[^>]*)>([\s\S]*?)<div\b[^>]*\bclass="[^"]*\bfaq-answer\b[^"]*"[^>]*>([\s\S]*?)<\/div\s*>/g;
+  const entries = [];
+  for (const match of resolvedHtml.matchAll(itemPattern)) {
+    const [, attrs, headerHtml, answerHtml] = match;
+    const idMatch = attrs.match(/\bid="([^"]+)"/);
+    const questionMatch = headerHtml.match(
+      /class="[^"]*\bfaq-question\b[^"]*"[\s\S]*?<span\b[^>]*>([\s\S]*?)<\/span\s*>/,
+    );
+    if (!idMatch || !questionMatch) continue;
+    const question = stripHtmlToText(questionMatch[1]);
+    const answer = stripHtmlToText(answerHtml);
+    if (question && answer) {
+      entries.push({ id: idMatch[1], question, answer });
+    }
+  }
+  return entries;
+}
+
+function faqIndexPlugin() {
+  const faqPath = resolve(import.meta.dirname, "public/faq.html");
+  return {
+    name: "faq-index",
+    resolveId(id) {
+      if (id === VIRTUAL_FAQ_INDEX_ID) {
+        return RESOLVED_VIRTUAL_FAQ_INDEX_ID;
+      }
+    },
+    load(id) {
+      if (id !== RESOLVED_VIRTUAL_FAQ_INDEX_ID) return;
+      this.addWatchFile(faqPath);
+      const html = readFileSync(faqPath, "utf-8");
+      const entries = extractFaqEntries(html);
+      return `export const FAQ_ENTRIES = ${JSON.stringify(entries, null, 2)};\n`;
+    },
+  };
+}
+
 export default defineConfig({
   root: "public",
   plugins: [
     htmlIncludePlugin(),
     notFoundLinksPlugin(),
+    faqIndexPlugin(),
     staticImagesPlugin(),
     htaccessPlugin(),
     ViteImageOptimizer({
