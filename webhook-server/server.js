@@ -397,6 +397,170 @@ function createApp({
     }
   }
 
+  // Shared background work for a contact-form lead (Tally or Jotform), run
+  // after the webhook has already been answered: pipeline sync → Michael's
+  // notification (+ optional lead ack) → Clio Grow (skipped for duplicates)
+  // → downstream → Clio failure alert. `extraLines` are form-specific
+  // "Label: value" lines appended to Michael's email and the Clio message.
+  async function processContactLead({
+    log,
+    source,
+    submissionId,
+    formId,
+    firstName,
+    lastName,
+    email,
+    rawPhone,
+    service,
+    message,
+    page,
+    contractVersion,
+    extraLines,
+    clioSource,
+  }) {
+    const phone = rawPhone || "(not provided)";
+    const label = `${source === "jotform" ? "Jotform" : "Tally"} submission ${submissionId}`;
+
+    const syncResult = await syncPipelineSafely(
+      () =>
+        pipelineSync.syncTallyMessage({
+          submissionId,
+          firstName,
+          lastName,
+          email,
+          phone,
+          service,
+        }),
+      label,
+      email,
+    );
+
+    const subjectPrefix =
+      syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
+    const subject = singleLine(
+      `${subjectPrefix}New message from ${firstName} ${lastName} — ${service}`,
+    );
+    const text = [
+      `New contact form submission via lehr-law.com`,
+      ``,
+      `Name:    ${firstName} ${lastName}`,
+      `Email:   ${email}`,
+      `Phone:   ${phone}`,
+      `Service: ${service}`,
+      ...extraLines,
+      ``,
+      `Message:`,
+      message,
+      ``,
+      `---`,
+      `Submission ID: ${submissionId}`,
+      `Form: ${formId} (contract v${contractVersion}, page: ${page})`,
+      `Received: ${new Date().toISOString()}`,
+    ].join("\n");
+
+    const extraHtml = extraLines.length
+      ? `
+  <p style="margin-top:20px;color:#0b1d33">
+    ${extraLines.map((line) => escapeHtml(line)).join("<br/>\n    ")}
+  </p>`
+      : "";
+    const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#0b1d33">New contact form submission</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phone)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(service)}</td></tr>
+  </table>${extraHtml}
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
+    <strong>Message:</strong><br/><br/>
+    ${escapeHtml(message).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    Submission ID: ${escapeHtml(submissionId)} &middot; Received: ${new Date().toISOString()}
+  </p>
+</div>`;
+
+    // Acknowledgment to the lead (Flow D step 5): "received, here's what
+    // happens next" + the booking link. Sent regardless of the sync outcome
+    // — the message was received either way — but never for payloads that
+    // failed validation (those 400'd in the route and no acknowledgment is
+    // sent). mailer.sendEmail catches its own failures, so a bad lead
+    // address can't break Michael's notification.
+    const sends = [
+      mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
+    ];
+    if (leadAckEnabled && email.includes("@")) {
+      sends.push(
+        mailer.sendEmail({
+          to: email,
+          ...buildLeadAckEmail({ firstName, service, bookingUrl }),
+        }),
+      );
+    }
+
+    const clioMessageLines = [`Service: ${service}`, ...extraLines];
+    if (page) clioMessageLines.push(`Page: ${page}`);
+    if (message) clioMessageLines.push("", message);
+    const clioMessage = clioMessageLines.join("\n");
+    const clioReferringUrl =
+      safeHttpsUrl(page) || "https://www.lehr-law.com/contact.html";
+
+    const [clioRes] = await Promise.all([
+      syncResult.action !== "no-op-duplicate"
+        ? submitClioGrowSafely({
+            log,
+            submissionId,
+            firstName,
+            lastName,
+            email,
+            phone: rawPhone,
+            message: clioMessage,
+            referringUrl: clioReferringUrl,
+            source: clioSource,
+          })
+        : Promise.resolve(null),
+      ...sends,
+      forwardDownstream({
+        source,
+        submissionId,
+        formId,
+        contractVersion,
+        firstName,
+        lastName,
+        email,
+        phone,
+        service,
+        message,
+        page,
+        receivedAt: new Date().toISOString(),
+      }),
+    ]);
+
+    if (clioRes && !clioRes.ok) {
+      const who = email ? `${label} <${email}>` : label;
+      await sendClioGrowFailureAlert({
+        log,
+        submissionId,
+        who,
+        firstName,
+        lastName,
+        email,
+        phone,
+        serviceLabel: service,
+        status: clioRes.status,
+        error: clioRes.error,
+      });
+    }
+  }
+
   // Public, unauthenticated endpoints. Generous enough that a real burst
   // (Calendly retries, a Graph notification batch) is never touched.
   const webhookLimiter = rateLimit({
@@ -527,7 +691,6 @@ function createApp({
       const lastName = fields["Last name"] || "";
       const email = fields["Email"] || "";
       const rawPhone = fields["Phone"] || "";
-      const phone = rawPhone || "(not provided)";
       const service = fields["Service needed"] || "(not specified)";
       const message = fields["Message"] || "";
       const page = fields["page"] || "";
@@ -543,146 +706,26 @@ function createApp({
       // Respond immediately — Tally closes the connection ~10s after sending
       // the webhook, well before a SharePoint sync or an email send could
       // complete. Everything below continues in the background; failures
-      // there are caught internally (syncPipelineSafely, mailer.sendEmail)
-      // and can never turn into an HTTP error after this point.
+      // there are caught internally (processContactLead) and can never turn
+      // into an HTTP error after this point.
       res.json({ ok: true, submissionId });
 
-      (async () => {
-        const syncResult = await syncPipelineSafely(
-          () =>
-            pipelineSync.syncTallyMessage({
-              submissionId,
-              firstName,
-              lastName,
-              email,
-              phone,
-              service,
-            }),
-          `Tally submission ${submissionId}`,
-          email,
-        );
-
-        const subjectPrefix =
-          syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
-        const subject = singleLine(
-          `${subjectPrefix}New message from ${firstName} ${lastName} — ${service}`,
-        );
-        const text = [
-          `New contact form submission via lehr-law.com`,
-          ``,
-          `Name:    ${firstName} ${lastName}`,
-          `Email:   ${email}`,
-          `Phone:   ${phone}`,
-          `Service: ${service}`,
-          ``,
-          `Message:`,
-          message,
-          ``,
-          `---`,
-          `Submission ID: ${submissionId}`,
-          `Form: ${formId} (contract v${contractVersion}, page: ${page})`,
-          `Received: ${new Date().toISOString()}`,
-        ].join("\n");
-
-        const html = `
-<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#0b1d33">New contact form submission</h2>
-  <table style="width:100%;border-collapse:collapse">
-    <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
-        <td style="padding:8px;font-weight:600">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Email</td>
-        <td style="padding:8px"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
-    <tr><td style="padding:8px;color:#6b6559">Phone</td>
-        <td style="padding:8px">${escapeHtml(phone)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Service</td>
-        <td style="padding:8px">${escapeHtml(service)}</td></tr>
-  </table>
-  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
-    <strong>Message:</strong><br/><br/>
-    ${escapeHtml(message).replace(/\n/g, "<br/>")}
-  </div>
-  <p style="margin-top:20px;font-size:12px;color:#9a9088">
-    Submission ID: ${escapeHtml(submissionId)} &middot; Received: ${new Date().toISOString()}
-  </p>
-</div>`;
-
-        // Acknowledgment to the lead (Flow D step 5): "received, here's
-        // what happens next" + the booking link. Sent regardless of the
-        // sync outcome — the message was received either way — but never
-        // for payloads that failed validation (those 400'd above and no
-        // acknowledgment is sent). mailer.sendEmail catches its own
-        // failures, so a bad lead address can't break Michael's
-        // notification.
-        const sends = [
-          mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
-        ];
-        if (leadAckEnabled && email.includes("@")) {
-          sends.push(
-            mailer.sendEmail({
-              to: email,
-              ...buildLeadAckEmail({ firstName, service, bookingUrl }),
-            }),
-          );
-        }
-
-        const clioMessageLines = [`Service: ${service}`];
-        if (page) clioMessageLines.push(`Page: ${page}`);
-        if (message) clioMessageLines.push("", message);
-        const clioMessage = clioMessageLines.join("\n");
-        const clioReferringUrl =
-          safeHttpsUrl(page) || "https://www.lehr-law.com/contact.html";
-
-        const [clioRes] = await Promise.all([
-          syncResult.action !== "no-op-duplicate"
-            ? submitClioGrowSafely({
-                log,
-                submissionId,
-                firstName,
-                lastName,
-                email,
-                phone: rawPhone,
-                message: clioMessage,
-                referringUrl: clioReferringUrl,
-                source: "Website Contact Form",
-              })
-            : Promise.resolve(null),
-          ...sends,
-          forwardDownstream({
-            source: "tally",
-            submissionId,
-            formId,
-            contractVersion,
-            firstName,
-            lastName,
-            email,
-            phone,
-            service,
-            message,
-            page,
-            receivedAt: new Date().toISOString(),
-          }),
-        ]);
-
-        if (clioRes && !clioRes.ok) {
-          const who = email
-            ? `Tally submission ${submissionId} <${email}>`
-            : `Tally submission ${submissionId}`;
-          await sendClioGrowFailureAlert({
-            log,
-            submissionId,
-            who,
-            firstName,
-            lastName,
-            email,
-            phone,
-            serviceLabel: service,
-            status: clioRes.status,
-            error: clioRes.error,
-          });
-        }
-      })().catch((err) => {
+      processContactLead({
+        log,
+        source: "tally",
+        submissionId,
+        formId,
+        firstName,
+        lastName,
+        email,
+        rawPhone,
+        service,
+        message,
+        page,
+        contractVersion,
+        extraLines: [],
+        clioSource: "Website Contact Form",
+      }).catch((err) => {
         log.error(
           { submissionId, err: err.message },
           "background processing failed",
