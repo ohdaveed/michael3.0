@@ -10,6 +10,7 @@
 // unapproved copy in front of clients.
 
 const { escapeHtml } = require("./html");
+const { SIGN_OFF_TEXT, SIGN_OFF_HTML } = require("./lead-ack");
 
 // Jotform prefills a field from a query-string parameter named after the
 // field's *unique name* (Form Builder → field Properties → Advanced).
@@ -37,7 +38,7 @@ function buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone }) {
 
 function buildIntakeInviteEmail({ firstName, intakeUrl }) {
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
-  const subject = "Your estate planning questionnaire — Lehr Law";
+  const subject = "Your estate planning questionnaire from Michael Lehr";
 
   const text = [
     greeting,
@@ -54,7 +55,7 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
     `Please do not send Social Security numbers by email. Michael will`,
     `collect those with you in person.`,
     ``,
-    `Lehr Law — Estate Planning, San Francisco`,
+    SIGN_OFF_TEXT,
   ].join("\n");
 
   const html = `
@@ -72,11 +73,11 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
   <p style="font-size:13px;color:#6b6559">
     The questionnaire is private and encrypted, and only the questions that
     apply to you will appear. Approximate numbers are fine. Please do not
-    send Social Security numbers by email &mdash; Michael will collect those
-    with you in person.
+    send Social Security numbers by email. Michael will collect those with
+    you in person.
   </p>
   <p style="margin-top:24px;font-size:12px;color:#9a9088">
-    Lehr Law &mdash; Estate Planning, San Francisco
+    ${SIGN_OFF_HTML}
   </p>
 </div>`;
 
