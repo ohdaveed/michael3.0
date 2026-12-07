@@ -52,6 +52,7 @@ The request form moves from Tally to Jotform (`form.jotform.com/261987912769074`
 - Embed with an iframe (not Jotform's JS embed) through a new `public/js/jotform-embed.js` modelled on `tally-embed.js`: `?service=` prefill, keyboard focus ring, fallback when the script is blocked, `generate_lead`, and redirect handling.
 - The Jotform form's Thank You setting redirects to `https://www.lehr-law.com/thank-you.html`.
 - Booking CTAs change in all 18 files that reference `{{BOOKING_URL}}`, including `partials/nav.html`, `partials/sticky-cta.html`, `partials/footer.html` and `js/quiz.js`. The inline booking frame on `index.html:1094` comes out, along with `booking-calendar.spec.js` and any CSS or JS used only by it.
+- The lead acknowledgment email (`webhook-server/lib/lead-ack.js`) drops its "book a free consultation directly" link. Otherwise it would hand every unscreened lead the Calendly URL. Its copy stays DRAFT pending Michael, behind `LEAD_ACK_ENABLED`.
 - Copy changes ("book" → "request") go through the `lehr-law-copy-qa` checklist. `consultation-wording.spec.js` is updated to assert the new wording.
 
 ## Outside the repo (owner: Michael / David, by hand)
