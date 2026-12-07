@@ -1,8 +1,10 @@
 # Lehr Law — Webhook Server
 
-Receives Tally contact form submissions and Calendly booking events. Validates
-each payload, sends Michael an email notification, and optionally forwards
-structured JSON to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
+Receives Tally contact form submissions, Calendly booking events, Website
+Assistant chat leads, and Microsoft Graph change notifications. Validates each
+payload, sends Michael an email notification, forwards chat leads to Clio Grow,
+syncs prospective-matter data into SharePoint, and optionally forwards webhook
+JSON to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 
 ---
 
@@ -11,10 +13,17 @@ structured JSON to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | Method | Path                       | Description                                                                |
 | ------ | -------------------------- | -------------------------------------------------------------------------- |
 | GET    | `/`                        | Health check                                                               |
+| POST   | `/api/chat-lead`           | Website Assistant guided concierge lead submission                         |
 | POST   | `/webhooks/tally`          | Tally form submission                                                      |
 | POST   | `/webhooks/calendly`       | Calendly invitee.created / invitee.canceled                                |
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
 
+- `POST /api/chat-lead` — Browser-facing endpoint for the Website Assistant
+  drawer on `www.lehr-law.com`. Enforces an origin allowlist
+  (`CHAT_ALLOWED_ORIGINS`), a strict per-IP rate limit (10 requests per 15
+  minutes), Zod validation (`lib/schemas.js`), and a silent honeypot check,
+  then delivers leads to Michael's email (`lib/mailer.js`), Clio Grow Lead
+  Inbox (`lib/clio-grow.js`), and SharePoint (`lib/pipeline-sync.js`).
 - `POST /webhooks/graph-pipeline` — Microsoft Graph change notifications
   for the SharePoint Client Pipeline list (Flow E stage engine). Handles
   the subscription validation handshake (`?validationToken=...`) and
@@ -76,7 +85,24 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 BOOKING_URL           (optional — defaults to the Calendly consultation page)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
+CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /api/chat-lead>
+CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
+CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
 ```
+
+**Website Assistant (`POST /api/chat-lead`).** Set `CLIO_GROW_INBOX_TOKEN` to
+your Clio Grow Lead Inbox token (kept server-side in Railway so it never ships
+in browser JavaScript). `CHAT_ALLOWED_ORIGINS` accepts a comma-separated list
+of allowed `Origin` headers and defaults to `https://www.lehr-law.com` (include
+`http://localhost:5173` only in local dev); requests from any other or missing
+origin receive `403`. `CHAT_SHAREPOINT_SYNC` defaults to enabled (`!== "false"`)
+so email-bearing chat leads upsert into `Client Pipeline` under `Source:
+"Website Message"` without overwriting `TallySubmissionID`; set
+`CHAT_SHAREPOINT_SYNC=false` to disable SharePoint writes for chat leads while
+keeping Michael's email and Clio Grow delivery active. If Clio Grow rejects or
+times out while Michael's email succeeds, the server emails an `[ALERT] Clio
+Grow sync failed` notice; only a double failure (both email and Clio Grow
+failing, or email failing while `CLIO_GROW_INBOX_TOKEN` is unset) returns `502`.
 
 **Lead acknowledgment email.** When `LEAD_ACK_ENABLED=true`, every valid
 Tally contact-form submission also sends the lead an acknowledgment from
