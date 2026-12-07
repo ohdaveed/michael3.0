@@ -29,6 +29,11 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
+  /* Three routes, so 3-col goes straight to one rather than leaving a
+     dangling third card, matching .results-grid. */
+  .needs-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
   }

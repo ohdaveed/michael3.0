@@ -12,19 +12,26 @@ test.describe("Nav consultation links", () => {
     }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
-      for (const sel of [".nav-actions .nav-cta", ".nav-drawer-cta"]) {
+      // The bar's button keeps the short label: the full one pushes it past
+      // the viewport between 1241px and 1280px. The drawer is full width, so
+      // it carries the label every in-page CTA uses.
+      const LABELS = {
+        ".nav-actions .nav-cta": "Request a consultation",
+        ".nav-drawer-cta": "Request a complimentary consultation",
+      };
+      for (const [sel, label] of Object.entries(LABELS)) {
         const cta = page.locator(sel);
         await expect(cta).toHaveAttribute("href", "contact.html#message");
         await expect(cta).toHaveAttribute("data-cta", "request-consult");
         await expect(cta).not.toHaveAttribute("target", /.*/);
         // WCAG 2.5.3 Label in Name: visible text is the accessible name.
         await expect(cta).not.toHaveAttribute("aria-label", /.*/);
-        await expect(cta).toHaveText("Request a complimentary consultation");
+        await expect(cta).toHaveText(label);
       }
       // The drawer copy is display:none at this width, so only the bar's
       // link has a computed name.
       await expect(page.locator(".nav-actions .nav-cta")).toHaveAccessibleName(
-        "Request a complimentary consultation",
+        "Request a consultation",
       );
     });
   }

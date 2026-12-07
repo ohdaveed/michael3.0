@@ -35,6 +35,7 @@
 /* Unclassed links inside prose on light backgrounds. Without this they fall
    back to the browser's default blue. */
 .process-step-content p a:not([class]),
+.doc-card p a:not([class]),
 .wte-body a:not([class]) {
   color: var(--gold-text);
   text-decoration: underline;
@@ -42,6 +43,7 @@
   transition: color 0.3s;
 }
 .process-step-content p a:not([class]):hover,
+.doc-card p a:not([class]):hover,
 .wte-body a:not([class]):hover {
   color: var(--navy-mid);
 }
