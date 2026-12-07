@@ -78,15 +78,15 @@ To activate these notifications, follow these steps to add the secret to your Gi
 
 ## 2. Tally Contact Form Webhook Integration
 
-The contact page embeds a [Tally](https://tally.so) form to capture client inquiries without requiring a backend server. Tally delivers each submission as structured JSON to any webhook endpoint — webhooks are included on Tally's free plan.
+The contact page no longer uses Tally: it embeds the Jotform consultation request form (see [section 3](#3-jotform-consultation-request-webhook)). This section still applies to the Tally intake questionnaire and to the server's `/webhooks/tally` route, which stays in place for it. Tally delivers each submission as structured JSON to any webhook endpoint — webhooks are included on Tally's free plan.
 
 ### Form Implementation
 
-The frontend embeds Tally form **`4ax92A`** as an iframe in [public/contact.html](../public/contact.html), loaded by [public/js/tally-embed.js](../public/js/tally-embed.js). The standalone intake questionnaire is Tally form **`q4MKYO`**. The canonical field contract (field names, hidden fields, and the service-label-to-product-code mapping) lives in [docs/client-pipeline.md §3](./client-pipeline.md) and [public/js/product-contract.json](../public/js/product-contract.json) — read it before changing form fields or building consumers.
+[public/contact.html](../public/contact.html) embeds Jotform form **`261987912769074`**, loaded by [public/js/jotform-embed.js](../public/js/jotform-embed.js); every "Request a consultation" button on the site links to it, and there is no self-booking. The former inline Tally contact form **`4ax92A`** is retired. The standalone intake questionnaire is Tally form **`q4MKYO`**. The canonical field contract (field names, hidden fields, and the service-label-to-product-code mapping) lives in [docs/client-pipeline.md §3](./client-pipeline.md) and [public/js/product-contract.json](../public/js/product-contract.json) — read it before changing form fields or building consumers.
 
 ### Configuring Tally Webhooks
 
-1. Log in to the [Tally dashboard](https://tally.so/) and open the form (`4ax92A` for the contact form, `q4MKYO` for the questionnaire).
+1. Log in to the [Tally dashboard](https://tally.so/) and open the intake questionnaire (`q4MKYO`). The retired contact form `4ax92A` no longer receives submissions.
 2. Go to **Integrations → Webhooks** and click **Connect**.
 3. Paste the destination URL (a Relay.app webhook trigger, Power Automate endpoint, or Zapier catch hook) and save.
 4. Submit a test entry; the endpoint receives a JSON payload with a `data.fields` array (one entry per question, keyed by label) plus `submissionId` — use `submissionId` for idempotency, and validate the hidden `form_source` field before processing.
@@ -96,17 +96,17 @@ The frontend embeds Tally form **`4ax92A`** as an iframe in [public/contact.html
 Relay.app has a **native Tally trigger**, so no webhook plumbing is needed:
 
 1. In Relay.app, create a workflow with the trigger **Tally → New form submission** and connect the Tally account.
-2. Select the form (`4ax92A`), then map fields per the intake flow spec (Flow D) in [docs/client-pipeline.md](./client-pipeline.md): validate `form_source`, map `Service needed` → `product_code` via the contract table, and create/update the SharePoint pipeline row.
+2. Select the form (`q4MKYO`; the retired contact form `4ax92A` no longer receives submissions), then map fields per the intake flow spec (Flow D) in [docs/client-pipeline.md](./client-pipeline.md): validate `form_source`, map `Service needed` → `product_code` via the contract table, and create/update the SharePoint pipeline row.
 
 ### Integrating with Zapier
 
 1. Create a Zap with **Webhooks by Zapier → Catch Hook** and copy the webhook URL, or use Zapier's native **Tally** trigger.
 2. If using the catch hook, paste the URL into the form's **Integrations → Webhooks** in Tally.
-3. Test by submitting the form; the payload contains the fields `First name`, `Last name`, `Email`, `Phone`, `Service needed`, `Message`, plus the hidden `form_source`, `contract_version`, and `page` fields.
+3. Test by submitting the form. The retired contact form `4ax92A` sent the fields `First name`, `Last name`, `Email`, `Phone`, `Service needed`, `Message`, plus the hidden `form_source`, `contract_version`, and `page` fields.
 
 ### Connecting to Clio (Legal CRM)
 
-**Direct webhook integration (active on Railway):** Tally contact form (`4ax92A`) submissions pointed at `https://<your-railway-url>/webhooks/tally` are automatically forwarded server-to-server to Clio Grow's Lead Inbox API (`POST https://grow.clio.com/inbox_leads`) with `from_source: "Website Contact Form"` whenever `CLIO_GROW_INBOX_TOKEN` is configured in Railway. Duplicate redeliveries matched by `TallySubmissionID` in SharePoint are skipped, and Clio Grow outages trigger an `[ALERT] Clio Grow sync failed` email without failing Tally's `200 OK` webhook response.
+**Direct webhook integration (historical for the contact form):** the retired Tally contact form (`4ax92A`) was pointed at `https://<your-railway-url>/webhooks/tally`, and the route still forwards any Tally submission it receives server-to-server to Clio Grow's Lead Inbox API (`POST https://grow.clio.com/inbox_leads`) with `from_source: "Website Contact Form"` whenever `CLIO_GROW_INBOX_TOKEN` is configured in Railway. Duplicate redeliveries matched by `TallySubmissionID` in SharePoint are skipped, and Clio Grow outages trigger an `[ALERT] Clio Grow sync failed` email without failing Tally's `200 OK` webhook response.
 
 **Alternative via Zapier or Relay.app (optional):**
 

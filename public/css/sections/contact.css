@@ -22,42 +22,16 @@
   gap: 4rem;
   align-items: start;
 }
-.contact-book-card {
-  background: var(--white);
-  border: 1px solid var(--gold-a20);
-  box-shadow: 0 2px 8px var(--black-a05);
-  padding: 2rem;
+/* The form comes first in the source so it leads on phones, where the grid
+   stacks (responsive/general.css). Side by side, Direct Contact stays on the
+   left and the form on the right. */
+.contact-details-column {
+  grid-column: 1;
+  grid-row: 1;
 }
-.contact-card-title {
-  font-family: var(--serif);
-  font-size: 1.75rem;
-  font-weight: 500;
-  color: var(--text-dark);
-  margin-bottom: 0.75rem;
-}
-.contact-book-card p {
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: var(--text-body);
-  font-weight: 300;
-  margin-bottom: 1.5rem;
-}
-.contact-book-card .btn-booking {
-  display: block;
-  text-align: center;
-  padding: 1rem 1.5rem;
-  margin-bottom: 1.5rem;
-}
-/* Shown only when the form is stacked far below (see responsive/general.css). */
-.contact-write-link {
-  display: none;
-}
-.contact-book-card .booking-trust {
-  justify-content: flex-start;
-  gap: 0.4rem 1.25rem;
-}
-.contact-info {
-  margin-top: 2.5rem;
+.contact-form-column {
+  grid-column: 2;
+  grid-row: 1;
 }
 .contact-info-heading {
   font-family: var(--serif);
@@ -124,25 +98,21 @@
   color: var(--text-dark);
   overflow-wrap: anywhere;
 }
-.tally-frame {
+.jotform-frame {
   display: block;
-  /* Tally pads its form 8px on each side; widen the frame by that much so
-     the fields line up with "Prefer to write first?" and the column edge. */
-  width: calc(100% + 16px);
-  max-width: none;
-  margin-inline: -8px;
+  width: 100%;
   border: 0;
 }
-/* Set by tally-embed.js when the frame is reached with Tab; matches the
+/* Set by jotform-embed.js when the frame is reached with Tab; matches the
    global focus ring in base/accessibility.css. */
-.tally-frame.is-keyboard-focus {
+.jotform-frame.is-keyboard-focus {
   outline: 2px solid var(--gold-text);
   outline-offset: 3px;
 }
 .form-note--fallback {
   margin-top: 1rem;
 }
-.tally-frame + .form-note {
+.jotform-frame + .form-note {
   margin-top: 1rem;
 }
 .form-note + .form-note {

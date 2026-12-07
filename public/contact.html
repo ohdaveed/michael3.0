@@ -72,8 +72,8 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="stylesheet" href="css/styles.css" />
-    <!-- The inline Tally message form (js/tally-embed.js). -->
-    <link rel="preconnect" href="https://tally.so" />
+    <!-- The inline Jotform consultation request (js/jotform-embed.js). -->
+    <link rel="preconnect" href="https://form.jotform.com" />
     <!--#include:partials/head-analytics.html-->
     <script type="application/ld+json">
       {
@@ -142,9 +142,9 @@
           <div class="section-label animate">Get in Touch</div>
           <h1 class="animate delay-1">Let's Plan <em>Your Next Step</em></h1>
           <p class="animate delay-2">
-            Book a consultation online, or send a message telling Michael what
-            changed (a birth, a home purchase, an aging parent). You'll usually
-            hear back within {{REPLY_TIME}}.
+            Send a message telling Michael what changed (a birth, a home
+            purchase, an aging parent). You'll usually hear back within
+            {{REPLY_TIME}}.
           </p>
         </div>
       </section>
@@ -153,55 +153,76 @@
       <section class="contact" id="contact">
         <div class="container">
           <div class="contact-grid">
-            <div class="contact-details-column">
-              <div class="contact-book-card animate" id="book">
-                <h2 class="contact-card-title">Book a consultation</h2>
-                <p>
-                  Pick a time in Michael's calendar and get a confirmation right
-                  away.
-                </p>
+            <!-- First in source so phones, where the grid stacks, reach the form
+                 before Direct Contact; sections/contact.css keeps it in the
+                 right-hand column on wider screens. -->
+            <div class="contact-form-column animate" id="message">
+              <h2 class="form-intro-heading">Request a consultation</h2>
+              <!--
+                INTAKE CONTRACT (contract_version 2) — the message form is a
+                Jotform form (form.jotform.com/261987912769074) embedded
+                inline. The hidden fields form_source, contract_version, and
+                page are populated from this embed URL's query string; the
+                "Services" label maps to a stable product code via
+                js/product-contract.json. js/jotform-embed.js also adds
+                services=<label> (translated from ?service=<code> on this
+                page's own URL) to preselect the service, a UI convenience
+                rather than part of this contract. On submit, Jotform
+                redirects the whole window to thank-you.html?lead=jotform,
+                where js/lead-thanks.js counts the lead. See
+                docs/client-pipeline.md §3 before changing anything here.
+              -->
+              <iframe
+                data-jotform-src="https://form.jotform.com/261987912769074?form_source=lehr-law-contact&contract_version=2&page=contact"
+                loading="lazy"
+                class="jotform-frame"
+                width="100%"
+                height="500"
+                title="Request a consultation with Michael Lehr, Attorney at Law"
+              ></iframe>
+              <p class="form-note">
+                Information you send through this form will not be treated as
+                confidential, so please don't include confidential details.
+                Messaging doesn't create an attorney-client relationship (<a
+                  class="link-gold"
+                  href="disclaimer.html"
+                  >disclaimer</a
+                >
+                &middot;
+                <a class="link-gold" href="privacy-policy.html"
+                  >privacy policy</a
+                >).
+              </p>
+              <p class="form-note form-note--fallback">
+                Form not loading?
                 <a
-                  href="{{BOOKING_URL}}"
+                  class="link-gold"
+                  href="https://form.jotform.com/261987912769074?form_source=lehr-law-contact&amp;contract_version=2&amp;page=contact-link"
                   target="_blank"
                   rel="noopener"
-                  data-cta="book-consult"
-                  data-cta-location="book"
-                  class="btn-booking"
-                  >Open Michael's Calendar<span class="sr-only">
+                  >Open it in a new page<span class="sr-only">
                     (opens in a new tab)</span
-                  >
-                  →</a
+                  ></a
                 >
-                <!-- One column only: the form is beside this card on wider
-                     screens, but ~1,900px below it on a phone. -->
-                <p class="contact-write-link">
-                  Prefer to write?
-                  <a href="contact.html#message" data-cta-location="book-card"
-                    >Send a message ↓</a
+                or email
+                <a class="link-gold" href="mailto:michael@lehr-law.com"
+                  >michael@lehr-law.com</a
+                >.
+              </p>
+              <noscript>
+                <p class="form-note">
+                  The message form needs JavaScript.
+                  <a
+                    href="https://form.jotform.com/261987912769074?form_source=lehr-law-contact&amp;contract_version=2&amp;page=contact-noscript"
+                    >Open the form in a new page</a
                   >
+                  or email
+                  <a href="mailto:michael@lehr-law.com">michael@lehr-law.com</a
+                  >.
                 </p>
-                <p class="no-relationship-note">
-                  Booking a consultation doesn't create an attorney-client
-                  relationship. Please don't share confidential details until
-                  Michael has agreed to represent you.
-                </p>
-                <p class="contact-book-details">
-                  The consultation is complimentary; the complete Living Trust
-                  package starts at {{TRUST_PACKAGE_PRICE}}, with a written fee
-                  outline before work begins.
-                </p>
-                <p>
-                  Not sure what to bring?
-                  <a href="what-to-expect.html#prepare">See how to prepare</a>.
-                </p>
-                <ul
-                  class="booking-trust"
-                  aria-label="Credentials and availability"
-                >
-                  <li>Licensed in California · State Bar #235888</li>
-                  <li>20+ years experience</li>
-                </ul>
-              </div>
+              </noscript>
+            </div>
+            <div class="contact-details-column">
               <div class="contact-info animate delay-1">
                 <h2 class="contact-info-heading">Direct Contact</h2>
                 <div class="contact-actions">
@@ -254,75 +275,6 @@
                   Usually replies within {{REPLY_TIME}}.
                 </p>
               </div>
-            </div>
-            <div class="contact-form-column animate delay-1" id="message">
-              <h2 class="form-intro-heading">Prefer to write first?</h2>
-              <!--
-                INTAKE CONTRACT (contract_version 2) — the message form is a
-                Tally form (tally.so/r/4ax92A) embedded inline. Submissions
-                are delivered by Tally webhook / the Relay.app Tally trigger
-                as structured JSON; the "Service needed" label maps to a
-                stable product code via js/product-contract.json. The hidden
-                fields form_source, contract_version, and page are populated
-                from this embed URL's query string. js/tally-embed.js also
-                appends a "service_label" hidden field (translated from
-                ?service=<code> on this page's own URL) that the form's
-                Service needed dropdown uses as its Default answer — a UI
-                convenience, not part of this contract. Named
-                "service_label" and not "service" because Tally's widget
-                separately auto-forwards this page's own query string onto
-                the iframe verbatim, which would otherwise collide. See
-                docs/client-pipeline.md §3 before changing anything here.
-              -->
-              <iframe
-                data-tally-src="https://tally.so/embed/4ax92A?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1&form_source=lehr-law-contact&contract_version=2&page=contact"
-                loading="lazy"
-                class="tally-frame"
-                width="100%"
-                height="500"
-                title="Send a Message to Michael Lehr, Attorney at Law"
-              ></iframe>
-              <p class="form-note">
-                Information you send through this form will not be treated as
-                confidential, so please don't include confidential details.
-                Messaging doesn't create an attorney-client relationship (<a
-                  class="link-gold"
-                  href="disclaimer.html"
-                  >disclaimer</a
-                >
-                &middot;
-                <a class="link-gold" href="privacy-policy.html"
-                  >privacy policy</a
-                >).
-              </p>
-              <p class="form-note form-note--fallback">
-                Form not loading?
-                <a
-                  class="link-gold"
-                  href="https://tally.so/r/4ax92A?form_source=lehr-law-contact&amp;contract_version=2&amp;page=contact-link"
-                  target="_blank"
-                  rel="noopener"
-                  >Open it in a new page<span class="sr-only">
-                    (opens in a new tab)</span
-                  ></a
-                >
-                or email
-                <a class="link-gold" href="mailto:michael@lehr-law.com"
-                  >michael@lehr-law.com</a
-                >.
-              </p>
-              <noscript>
-                <p class="form-note">
-                  The message form needs JavaScript.
-                  <a
-                    href="https://tally.so/r/4ax92A?form_source=lehr-law-contact&contract_version=2&page=contact-noscript"
-                    >Open the form in a new page</a
-                  >
-                  or email
-                  <a href="mailto:michael@lehr-law.com">michael@lehr-law.com</a
-                  >.
-                </p>
-              </noscript>
             </div>
           </div>
         </div>

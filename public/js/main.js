@@ -4,14 +4,16 @@
 import "./error-reporting.js";
 import "./scroll-reveal.js";
 import "./analytics.js";
+// lead-thanks.js runs early so an error in a later module cannot lose the
+// generate_lead event on thank-you.html; it does nothing on other pages.
+import "./lead-thanks.js";
 import "./scroll-depth.js";
 import "./nav.js";
 import "./sticky-cta.js";
 import "./decorative-icons.js";
 import "./smooth-scroll.js";
 import "./faq.js";
-import "./tally-embed.js";
-import "./booking-frame.js";
+import "./jotform-embed.js";
 import "./prep-questionnaire.js";
 import "./quiz.js";
 import "./stat-counters.js";

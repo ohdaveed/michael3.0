@@ -90,7 +90,7 @@ test.describe("Homepage", () => {
       "results-highlights",
       "quiz",
       "parent-note",
-      "book",
+      "request",
     ]);
   });
 });
@@ -170,13 +170,18 @@ test.describe("FAQ", () => {
 });
 
 test.describe("Thank-you", () => {
-  test("the first action books a consultation", async ({ page }) => {
+  test("offers no self-booking: Michael emails a time link after review", async ({
+    page,
+  }) => {
     await page.goto("/thank-you.html");
-    const first = page.locator(".thank-you-actions a").first();
-    await expect(first).toHaveAttribute("data-cta", "book-consult");
-    await expect(first).toHaveAttribute("data-cta-location", "post-lead");
-    await expect(first).toHaveClass(/\bbtn-primary\b/);
-    await expect(page.locator(".thank-you-booking")).toHaveCount(0);
+    await expect(page.locator("main [data-cta]")).toHaveCount(0);
+    await expect(page.locator(".thank-you-actions a")).toHaveAttribute(
+      "href",
+      "process.html",
+    );
+    await expect(page.locator(".thank-you-hero")).toContainText(
+      "email you a link to choose a consultation time",
+    );
   });
 
   test("prep basics are on the page, with the full guide one link away", async ({
@@ -189,7 +194,7 @@ test.describe("Thank-you", () => {
     ).toHaveCount(1);
   });
 
-  test("on a phone the booking button is on the first screen", async ({
+  test("on a phone the next-step button is on the first screen", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -221,15 +226,17 @@ test.describe("Booking confirmed", () => {
 });
 
 test.describe("What to Expect", () => {
-  test("the heading fits visitors who haven't booked yet", async ({ page }) => {
+  test("the heading fits visitors who haven't met Michael yet", async ({
+    page,
+  }) => {
     await page.goto("/what-to-expect.html");
     await expect(page.locator("h1")).toHaveText(
       "What to Expect From Your Complimentary Consultation",
     );
     await expect(page.locator("main")).not.toContainText("bottom of this page");
-    await expect(
-      page.locator('.wte-body a[data-cta="book-consult"]'),
-    ).toHaveCount(1);
+    await expect(page.locator(".wte-body")).toContainText(
+      "Michael reviews each request personally",
+    );
   });
 });
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Static marketing site (plain HTML/CSS/JS, no framework) built with Vite. Includes schema markup, Google Analytics 4, a Tally contact form with Calendly booking, legal pages, and an FAQ. Source pages live in `public/`; `npm run build` compiles everything into `dist/`, which is what gets deployed.
+Static marketing site (plain HTML/CSS/JS, no framework) built with Vite. Includes schema markup, Google Analytics 4, a Jotform consultation-request form, legal pages, and an FAQ. Source pages live in `public/`; `npm run build` compiles everything into `dist/`, which is what gets deployed.
 
 ## Local development
 
@@ -29,11 +29,11 @@ This serves the site at `http://localhost:5173`.
 
 ## Required setup steps
 
-### 1. Contact form (Tally) and booking (Calendly)
+### 1. Consultation requests (Jotform)
 
-1. The contact form is a [Tally](https://tally.so/) form embedded inline on `contact.html` via `js/tally-embed.js`. To point at a different form, change the `data-tally-src` URL (and the `noscript` fallback link) in `contact.html`.
-2. On submit, `js/tally-embed.js` fires the GA4 `generate_lead` event and redirects to `thank-you.html`. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string; the intake taxonomy is documented in `js/product-contract.json` and `docs/client-pipeline.md`.
-3. The consultation booking URL (Calendly) has a single source of truth: `public/js/booking-url.js`. HTML uses the `{{BOOKING_URL}}` token, substituted at build time.
+1. Visitors can't book directly. Every "Request a consultation" button links to the [Jotform](https://www.jotform.com/) form embedded on `contact.html#message`, which `js/jotform-embed.js` loads into its iframe. To point at a different form, change the `data-jotform-src` URL (and the `noscript` fallback link) in `contact.html`.
+2. On submit, Jotform's Thank You redirect (set in Jotform) sends the visitor to `thank-you.html?lead=jotform`, where `js/lead-thanks.js` fires the GA4 `generate_lead` event. Jotform also posts the submission to `webhook-server` (`POST /webhooks/jotform`), which relays the lead to Clio Grow. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string; the intake taxonomy is documented in `js/product-contract.json` and `docs/client-pipeline.md`.
+3. Michael reviews each request in Clio Grow and emails accepted clients a scheduling link. That booking's confirmation redirect lands on `booking-confirmed.html`.
 
 ### 2. Google Analytics 4
 
@@ -81,7 +81,7 @@ Every push to `main` that touches `public/`, `vite.config.js`, `package.json`, o
 michael3.0/
 ├── public/                    # Source files served by Vite
 │   ├── index.html             # Home
-│   ├── contact.html           # Tally contact form embed
+│   ├── contact.html           # Jotform consultation-request embed
 │   ├── thank-you.html         # Post-submit confirmation (noindex)
 │   ├── services.html, faq.html, results.html, process.html, what-to-expect.html
 │   ├── privacy-policy.html, disclaimer.html, attorney-advertising.html
@@ -96,7 +96,7 @@ michael3.0/
 
 ## Testing checklist (before launch)
 
-- [ ] Submit the contact form end-to-end (Tally embed loads, submit redirects to `thank-you.html`).
+- [ ] Submit the consultation request end-to-end (Jotform embed loads, submit redirects to `thank-you.html?lead=jotform`, the lead reaches Clio Grow).
 - [ ] Click every nav and footer link (including legal pages and deep links under Services).
 - [ ] Mobile menu and Escape to close on marketing and legal pages; FAQ accordion on `faq.html`.
 - [ ] Smooth scroll from in-page `#` links where used.
@@ -104,7 +104,6 @@ michael3.0/
 
 ## References
 
-- Tally: <https://tally.so/help>
-- Calendly: <https://help.calendly.com/>
+- Jotform: <https://www.jotform.com/help/>
 - Google Analytics: <https://support.google.com/analytics>
 - Schema.org Attorney: <https://schema.org/Attorney>

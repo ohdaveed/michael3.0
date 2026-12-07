@@ -55,7 +55,7 @@ test("home hero does not animate under reduced motion", async ({ page }) => {
   expect(hero).toEqual({ contentAnimation: "none", contentOpacity: "1" });
 });
 
-test("hero primary booking CTA shows an immediate visible white focus ring on Tab", async ({
+test("hero primary request CTA shows an immediate visible white focus ring on Tab", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -64,10 +64,10 @@ test("hero primary booking CTA shows an immediate visible white focus ring on Ta
   await page.locator(".nav-actions .nav-cta").focus();
   await page.keyboard.press("Tab");
 
-  const bookingBtn = page.locator('.hero [data-cta="book-consult"]');
-  await expect(bookingBtn).toBeFocused();
+  const requestBtn = page.locator('.hero [data-cta="request-consult"]');
+  await expect(requestBtn).toBeFocused();
 
-  const focusStyle = await bookingBtn.evaluate((el) => {
+  const focusStyle = await requestBtn.evaluate((el) => {
     const cs = getComputedStyle(el);
     return {
       outlineColor: cs.outlineColor,
@@ -113,15 +113,13 @@ for (const path of PAGES) {
 
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      // Everything *inside* the Tally form iframe on contact.html is markup
-      // Tally serves and styles, which we can neither fix nor pin — CI caught
-      // a color-contrast failure on one of their styled-components spans. It
-      // is also loaded over the network, so whether the scan sees it at all
+      // Everything *inside* the Jotform form iframe on contact.html is markup
+      // Jotform serves and styles, which we can neither fix nor pin. It is
+      // also loaded over the network, so whether the scan sees it at all
       // depends on timing. The frame-selector pair excludes the frame's
       // contents while leaving the <iframe> element itself in scope, so our
-      // own markup on it (title, dimensions) is still checked. Matched on
-      // data-tally-src because Tally's resizer renames the element's id.
-      .exclude(["iframe[data-tally-src]", "*"])
+      // own markup on it (title, dimensions) is still checked.
+      .exclude(["iframe[data-jotform-src]", "*"])
       .analyze();
 
     // Map before asserting so a failure prints the rule and the offending
@@ -168,7 +166,7 @@ test.describe("without JavaScript", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/index.html");
     const opacity = await page
-      .locator("#book .animate")
+      .locator(".parent-note .animate")
       .first()
       .evaluate((el) => getComputedStyle(el).opacity);
     expect(opacity).toBe("1");

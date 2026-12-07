@@ -47,10 +47,10 @@ Pipeline` list with a trimmed column set (§4.1 below is still the fuller,
 
 ```text
 Website visitor
-   ├── PRIMARY: "Book a Free Consultation"  → Calendly (as actually built —
-   │                                          not Microsoft Bookings; see
+   ├── Booking link Michael emails          → Calendly (as actually built —
+   │   after reviewing a request              not Microsoft Bookings; see
    │                                          the "Reality check" note above)
-   └── SECONDARY: "Send a message"          → embedded Tally form → webhook (JSON)
+   └── "Request a consultation" (all CTAs)  → embedded Jotform form → webhook
                      │                                        │
                      ▼                                        ▼
       (as-built: webhook-server → Graph, not a Power Automate Flow A/B/C)   Flow D (webhook)
@@ -108,8 +108,9 @@ Create a shared Bookings page (e.g. **"Lehr Law – Consultations"**):
   public page. Document how it is scheduled internally (from the Bookings
   calendar, not the public link).
 
-When the page exists, update `public/js/booking-url.js` in this repo (one
-line) — every CTA on the site follows it.
+The website no longer links to a booking page: its CTAs request a
+consultation through the contact form, and Michael sends the booking link
+by email after reviewing the request.
 
 ## 3. Product contract
 
@@ -137,35 +138,32 @@ a selectable product **[D3]**; whether Elder Law stays **[D4]**; whether
 SharePoint choice column, the booking-page custom question, and the
 intake flow's label-to-code mapping.
 
-**Website form contract (v2, Tally — implemented).** The contact page
-embeds the Tally form **tally.so/r/4ax92A** inline; the standalone intake
-questionnaire is **tally.so/r/q4MKYO**. Submissions are delivered as
-structured JSON via a **Tally webhook or the native Relay.app Tally
-trigger** — no email parsing. Contact-form fields: `First name`,
-`Last name`, `Email`, `Phone` (optional), `Service needed` (dropdown of
-the product **labels** above), `Message`, plus hidden fields
-`form_source=lehr-law-contact`, `contract_version=2`, and `page`,
-populated from the embed URL's query string. An additional hidden field,
-`service_label`, is only present when a `services.html` practice-card link
-adds `?service=<product_code>` to the _page's own_ URL; `js/tally-embed.js`
-translates the code to its label via the contract table before appending
-it, and the form's `Service needed` dropdown is configured with a Default
-answer sourced from that field (Tally requires the incoming value to match
-an option's label text exactly) so the dropdown arrives pre-selected. It's
-named `service_label`, not `service`, because Tally's embed widget
-separately auto-forwards the page's own query string onto the iframe
-verbatim — reusing `service` would append a second, colliding
-`service=<code>` param that clobbers the translated label. This hidden
-field is a UI convenience only — it doesn't change the submission schema,
-so it doesn't bump `contract_version`. **The intake flow maps the
-`Service needed` label to its stable `product_code` using the contract
-table** and must reject payloads whose `form_source` is missing or
-unrecognized. CAPTCHA is enforced by Tally; the questionnaire
-additionally carries hidden `lead_id` and `matter` fields so submissions
-match their SharePoint row (send clients personalized links, e.g.
-`tally.so/r/q4MKYO?lead_id=...&matter=...`). Superseded v1 (Web3Forms
-email parsing) is retired; the Web3Forms access key should be revoked in
-its dashboard once this ships.
+**Website form contract (v2, Jotform — implemented).** The site has no
+self-booking: every "Request a consultation" button links to
+`contact.html#message`, which embeds Jotform form **261987912769074**
+inline via `js/jotform-embed.js`. Submissions reach `webhook-server` as a
+Jotform webhook (`POST /webhooks/jotform`, `multipart/form-data`), which
+syncs SharePoint, emails Michael and relays the lead to the Clio Grow Lead
+Inbox — no email parsing. Hidden fields `form_source=lehr-law-contact`,
+`contract_version=2`, and `page` come from the embed URL's query string;
+the server rejects a payload whose `form_source` is missing or
+unrecognized. When a `services.html` practice-card link adds
+`?service=<product_code>` to the _page's own_ URL, `js/jotform-embed.js`
+translates the code to its label via the contract table and passes it to
+the form's `services` field, so the field arrives pre-selected (Jotform
+prefills from the option label, not the code). This prefill is a UI
+convenience only — it doesn't change the submission schema, so it doesn't
+bump `contract_version`. **The intake flow maps the service label to its
+stable `product_code` using the contract table.** On submit, Jotform's
+Thank You redirect sends the visitor to `thank-you.html?lead=jotform`.
+Michael reviews each request in Clio Grow and emails accepted clients a
+scheduling link; that booking's confirmation redirect lands on
+`booking-confirmed.html`. The standalone intake questionnaire is still the
+Tally form **tally.so/r/q4MKYO**, which carries hidden `lead_id` and
+`matter` fields so submissions match their SharePoint row (send clients
+personalized links, e.g. `tally.so/r/q4MKYO?lead_id=...&matter=...`).
+The earlier inline Tally contact form (**tally.so/r/4ax92A**) and v1
+(Web3Forms email parsing) are retired.
 
 ## 4. SharePoint structure
 

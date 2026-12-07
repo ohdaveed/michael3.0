@@ -104,7 +104,7 @@ import { CONSULT_MINUTES, MEETING_OPTIONS } from "./consultation.js";
           popover: {
             title: "Begin Your Plan Today",
             description:
-              "Ready to take the first step? Book your complimentary consultation with Michael.",
+              "Ready to take the first step? Request a complimentary consultation with Michael.",
             side: "top",
             align: "center",
           },
