@@ -41,7 +41,13 @@ ErrorDocument 404 /404.html
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
   # Baseline CSP allowing self-hosted assets plus GA4 and the Jotform form.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://form.jotform.com https://submit.jotform.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+  # GA4 sends one hit to several hosts, so three more are listed by name:
+  # analytics.google.com (a bare host, which the *.analytics.google.com
+  # wildcard does not cover), www.google.com, and stats.g.doubleclick.net,
+  # the last two only while Google Signals is on in the GA4 property. Each
+  # goes in connect-src for the fetch and img-src for the beacon fallback;
+  # omitting either leaves the hit blocked and logs a console error.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com; frame-src 'self' https://form.jotform.com https://submit.jotform.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 </IfModule>
 
 # Text compression
