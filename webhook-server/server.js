@@ -33,6 +33,18 @@ const { createPipelineActivityClient } = require("./lib/pipeline-activity");
 const { createSubscriptionsClient } = require("./lib/subscriptions");
 const { createStageEngine } = require("./lib/stage-engine");
 const { createItemLock } = require("./lib/pipeline-item-lock");
+const {
+  createApprovalTokens,
+  buildApprovalUrl,
+} = require("./lib/approval-token");
+const { createCalendlyClient } = require("./lib/calendly-api");
+const { createBookingApproval } = require("./lib/booking-approval");
+const { buildBookingInviteEmail } = require("./lib/booking-invite");
+const {
+  renderConfirmPage,
+  renderResultPage,
+  buildApprovalNotice,
+} = require("./lib/approval-pages");
 
 // ---------------------------------------------------------------------------
 // Config — all values come from environment variables (set in Railway)
@@ -71,6 +83,22 @@ const CLIO_GROW_INBOX_TOKEN = (process.env.CLIO_GROW_INBOX_TOKEN || "").trim();
 const CHAT_ALLOWED_ORIGINS =
   (process.env.CHAT_ALLOWED_ORIGINS || "").trim() || "https://www.lehr-law.com";
 const CHAT_SHAREPOINT_SYNC = process.env.CHAT_SHAREPOINT_SYNC !== "false";
+// One-click approval (docs/superpowers/specs/2026-12-07-one-click-approval-design.md).
+// Off unless all four are set.
+const CALENDLY_API_TOKEN = (process.env.CALENDLY_API_TOKEN || "").trim();
+const CALENDLY_EVENT_TYPE_URI = (
+  process.env.CALENDLY_EVENT_TYPE_URI || ""
+).trim();
+const APPROVAL_SIGNING_SECRET = (
+  process.env.APPROVAL_SIGNING_SECRET || ""
+).trim();
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").trim();
+const APPROVALS_CONFIGURED = Boolean(
+  CALENDLY_API_TOKEN &&
+  CALENDLY_EVENT_TYPE_URI &&
+  APPROVAL_SIGNING_SECRET &&
+  PUBLIC_BASE_URL,
+);
 
 const SERVICE_LABELS = new Map(
   productContract.products.map((p) => [p.code, p.label]),
@@ -119,6 +147,30 @@ async function forwardDownstream(payload) {
 // existing notification email has already been sent by this point, so no
 // data is lost on a sync failure.
 // ---------------------------------------------------------------------------
+// Requests whose only service is this one get their booking link without
+// waiting for Michael. Looked up by code so a label edit can't silently
+// disable or widen the rule.
+const AUTO_APPROVE_LABEL = productContract.products.find(
+  (p) => p.code === "TRUST_PACKAGE",
+).label;
+
+function buildDefaultApproval(pipelineSync, mailer) {
+  if (!APPROVALS_CONFIGURED) return null;
+  return {
+    tokens: createApprovalTokens({ secret: APPROVAL_SIGNING_SECRET }),
+    baseUrl: PUBLIC_BASE_URL,
+    bookingApproval: createBookingApproval({
+      pipelineSync,
+      calendly: createCalendlyClient({
+        token: CALENDLY_API_TOKEN,
+        eventTypeUri: CALENDLY_EVENT_TYPE_URI,
+      }),
+      mailer,
+      alertTo: MICHAEL_EMAIL,
+    }),
+  };
+}
+
 function buildDefaultPipelineSync() {
   const graphClient = createGraphClient();
   const sharepointClient = createSharepointClient({ graphClient });
@@ -238,6 +290,7 @@ function createApp({
   chatSharepointSync = CHAT_SHAREPOINT_SYNC,
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
+  approval = buildDefaultApproval(pipelineSync, mailer),
 } = {}) {
   const app = express();
   // Railway serves this behind a reverse proxy, so req.ip is the proxy's
@@ -499,6 +552,7 @@ ${rows
     contractVersion,
     extraLines,
     clioSource,
+    serviceLabels = [],
   }) {
     const phone = rawPhone || "(not provided)";
     const label = `${source === "jotform" ? "Jotform" : "Tally"} submission ${submissionId}`;
@@ -517,6 +571,68 @@ ${rows
       email,
     );
 
+    // Approve link for Michael: only when the sync landed on exactly one
+    // pipeline item, since approval is recorded on that item.
+    const APPROVABLE = ["created", "updated", "no-op-duplicate"];
+    const approveUrl =
+      approval && syncResult.itemId && APPROVABLE.includes(syncResult.action)
+        ? buildApprovalUrl(
+            approval.baseUrl,
+            syncResult.itemId,
+            approval.tokens.sign(syncResult.itemId),
+          )
+        : null;
+    // Auto-approval: Jotform only, exactly the trust package, one pipeline
+    // item to record against, and only while the acknowledgment email is
+    // enabled, because the booking link travels inside it.
+    let auto = null;
+    const autoEligible =
+      source === "jotform" &&
+      approveUrl &&
+      leadAckEnabled &&
+      email.includes("@") &&
+      serviceLabels.length === 1 &&
+      serviceLabels[0] === AUTO_APPROVE_LABEL;
+    if (autoEligible) {
+      try {
+        auto = await approval.bookingApproval.sendBookingLink(
+          syncResult.itemId,
+          {
+            by: "Auto",
+            buildEmail: (lead, bookingUrl) => ({
+              to: lead.email,
+              ...buildLeadAckEmail({ firstName, service, bookingUrl }),
+            }),
+          },
+        );
+      } catch (err) {
+        log.error(
+          { submissionId, itemId: syncResult.itemId, err: err.message },
+          "automatic booking link failed",
+        );
+        auto = { status: "failed" };
+      }
+    }
+    // No Approve button once the automatic path has settled the item. The
+    // plain acknowledgment is skipped only when the client actually has a
+    // link from this request: a fresh send, or a duplicate delivery of a
+    // request that was already sent one. A new request on a reused item
+    // still gets acknowledged.
+    const autoSettled =
+      auto !== null &&
+      ["sent", "already-sent", "wrong-stage"].includes(auto.status);
+    const skipPlainAck =
+      auto !== null &&
+      (auto.status === "sent" ||
+        (auto.status === "already-sent" &&
+          syncResult.action === "no-op-duplicate"));
+    const notice = approval
+      ? buildApprovalNotice({
+          approveUrl: autoSettled ? null : approveUrl,
+          auto,
+        })
+      : null;
+
     const subjectPrefix =
       syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
     const subject = singleLine(
@@ -530,6 +646,7 @@ ${rows
       `Phone:   ${phone}`,
       `Service: ${service}`,
       ...extraLines,
+      ...(notice ? [``, ...notice.text] : []),
       ``,
       `Message:`,
       message,
@@ -560,7 +677,7 @@ ${rows
     <tr style="background:#f5f0e8">
         <td style="padding:8px;color:#6b6559">Service</td>
         <td style="padding:8px">${escapeHtml(service)}</td></tr>
-  </table>${extraHtml}
+  </table>${extraHtml}${notice ? notice.html : ""}
   <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
     <strong>Message:</strong><br/><br/>
     ${escapeHtml(message).replace(/\n/g, "<br/>")}
@@ -586,7 +703,7 @@ ${rows
           error: err && err.message ? err.message : String(err),
         })),
     ];
-    if (leadAckEnabled && email.includes("@")) {
+    if (leadAckEnabled && email.includes("@") && !skipPlainAck) {
       sends.push(
         mailer.sendEmail({
           to: email,
@@ -675,6 +792,172 @@ ${rows
   // that skip the budget entirely. Scoped to /webhooks so the health check
   // stays unlimited; Railway probes it continuously.
   app.use("/webhooks", webhookLimiter);
+
+  // -------------------------------------------------------------------------
+  // GET/POST /approve/:itemId?exp=&sig=
+  // One-click approval from Michael's new-lead email. GET only shows a
+  // confirmation page: mail scanners fetch every link in incoming mail, so
+  // nothing may be sent on GET. POST sends the booking link (once).
+  // -------------------------------------------------------------------------
+  if (approval) {
+    const approveLog = logger.child({ scope: "approve" });
+
+    app.use("/approve", webhookLimiter, (req, res, next) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Robots-Tag", "noindex");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      next();
+    });
+
+    function checkLink(req, res) {
+      const { itemId } = req.params;
+      const verdict = approval.tokens.verify(
+        itemId,
+        req.query.exp,
+        req.query.sig,
+      );
+      if (verdict === "ok") return true;
+      approveLog.warn({ itemId, verdict }, "approval link rejected");
+      if (verdict === "expired") {
+        res.status(410).send(
+          renderResultPage({
+            title: "Link expired",
+            message:
+              "This approval link has expired. Send the booking link by hand.",
+          }),
+        );
+      } else {
+        res.status(403).send(
+          renderResultPage({
+            title: "Link not valid",
+            message: "This approval link is not valid.",
+          }),
+        );
+      }
+      return false;
+    }
+
+    function wrongStagePage(lead) {
+      return renderResultPage({
+        title: "Not sent",
+        message: `This request is at "${lead.stage}" in the Client Pipeline, so no booking link was sent. Send one by hand if it is needed.`,
+      });
+    }
+
+    function sentBy(by) {
+      return by === "Auto" ? "automatically" : "by Michael";
+    }
+
+    app.get("/approve/:itemId", async (req, res) => {
+      if (!checkLink(req, res)) return;
+      try {
+        const lead = await pipelineSync.getLeadForApproval(req.params.itemId);
+        if (!lead) {
+          return res.status(404).send(
+            renderResultPage({
+              title: "Request not found",
+              message: "This request is no longer in the Client Pipeline.",
+            }),
+          );
+        }
+        if (lead.bookingLinkSentAt) {
+          return res.send(
+            renderResultPage({
+              title: "Already sent",
+              message: `A booking link was already sent ${sentBy(lead.bookingLinkSentBy)} on ${lead.bookingLinkSentAt}. To send another link, send it by hand.`,
+            }),
+          );
+        }
+        if (lead.stage !== "New Inquiry") {
+          return res.status(409).send(wrongStagePage(lead));
+        }
+        return res.send(renderConfirmPage({ lead, action: req.originalUrl }));
+      } catch (err) {
+        approveLog.error(
+          { itemId: req.params.itemId, err: err.message },
+          "approval page failed",
+        );
+        return res.status(502).send(
+          renderResultPage({
+            title: "Something went wrong",
+            message: "The request could not be loaded. Please try again.",
+          }),
+        );
+      }
+    });
+
+    app.post("/approve/:itemId", async (req, res) => {
+      if (!checkLink(req, res)) return;
+      try {
+        const result = await approval.bookingApproval.sendBookingLink(
+          req.params.itemId,
+          {
+            by: "Michael",
+            buildEmail: (lead, bookingUrl) => ({
+              to: lead.email,
+              ...buildBookingInviteEmail({
+                firstName: lead.firstName,
+                bookingUrl,
+              }),
+            }),
+          },
+        );
+        switch (result.status) {
+          case "sent":
+            return res.send(
+              renderResultPage({
+                title: "Booking link sent",
+                message: `${result.lead.firstName} ${result.lead.lastName} has been emailed a link to book a consultation.`,
+              }),
+            );
+          case "already-sent":
+            return res.send(
+              renderResultPage({
+                title: "Already sent",
+                message: `A booking link was already sent ${sentBy(result.sentBy)} on ${result.sentAt}. To send another link, send it by hand.`,
+              }),
+            );
+          case "wrong-stage":
+            return res.status(409).send(wrongStagePage(result.lead));
+          case "not-found":
+            return res.status(404).send(
+              renderResultPage({
+                title: "Request not found",
+                message: "This request is no longer in the Client Pipeline.",
+              }),
+            );
+          case "no-email":
+            return res.status(422).send(
+              renderResultPage({
+                title: "No email address",
+                message:
+                  "This request has no email address, so no link was sent.",
+              }),
+            );
+          default:
+            return res.status(502).send(
+              renderResultPage({
+                title: "Not sent",
+                message:
+                  "The booking link could not be sent. Please try again in a minute.",
+              }),
+            );
+        }
+      } catch (err) {
+        approveLog.error(
+          { itemId: req.params.itemId, err: err.message },
+          "approval failed",
+        );
+        return res.status(502).send(
+          renderResultPage({
+            title: "Not sent",
+            message:
+              "The booking link could not be sent. Please try again in a minute.",
+          }),
+        );
+      }
+    });
+  }
 
   const allowedChatOrigins = parseAllowedOrigins(chatAllowedOrigins);
   const allowAllChatOrigins = allowedChatOrigins.includes("*");
@@ -974,6 +1257,7 @@ ${rows
           contractVersion: lead.contractVersion,
           extraLines,
           clioSource: "Website Consultation Request",
+          serviceLabels: lead.serviceLabels,
         }).catch((err) => {
           log.error(
             { submissionId, err: err.message },
@@ -1483,6 +1767,7 @@ if (require.main === module) {
         clioGrow: Boolean(CLIO_GROW_INBOX_TOKEN),
         jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
+        approvals: APPROVALS_CONFIGURED,
       },
       "listening",
     );

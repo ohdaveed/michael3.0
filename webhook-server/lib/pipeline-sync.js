@@ -197,11 +197,40 @@ function createPipelineSync({ sharepointClient }) {
     return { ok: true, action: "created", itemId: created.id };
   }
 
+  async function getLeadForApproval(itemId) {
+    const item = await sharepointClient.getPipelineItem(itemId);
+    if (!item) return null;
+    const f = item.fields || {};
+    return {
+      itemId,
+      firstName: f.FirstName || "",
+      lastName: f.LastName || "",
+      email: f.Email || "",
+      service: f.DesiredProductLabel || "",
+      stage: f.Stage || "",
+      bookingLinkSentAt: f.BookingLinkSentAt || null,
+      bookingLinkSentBy: f.BookingLinkSentBy || null,
+    };
+  }
+
+  // Only a New Inquiry moves to Booking Link Sent; an item that has already
+  // moved on (e.g. the client booked first) is never moved backwards.
+  async function recordBookingLinkSent(itemId, { by, at }) {
+    const item = await sharepointClient.getPipelineItem(itemId);
+    const fields = { BookingLinkSentAt: at, BookingLinkSentBy: by };
+    if (item && item.fields && item.fields.Stage === "New Inquiry") {
+      fields.Stage = "Booking Link Sent";
+    }
+    await sharepointClient.updatePipelineItem(itemId, fields);
+  }
+
   return {
     syncTallyMessage,
     syncCalendlyBooking,
     syncCalendlyCancellation,
     syncChatLead,
+    getLeadForApproval,
+    recordBookingLinkSent,
   };
 }
 

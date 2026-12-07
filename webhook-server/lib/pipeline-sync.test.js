@@ -11,6 +11,7 @@ function fakeSharepointClient(overrides = {}) {
     findOpenItemByEmail: overrides.findOpenItemByEmail || (async () => []),
     findItemByCalendlyEventUri:
       overrides.findItemByCalendlyEventUri || (async () => null),
+    getPipelineItem: overrides.getPipelineItem || (async () => null),
     createPipelineItem: async (fields) => {
       calls.create.push(fields);
       return { id: "new-1" };
@@ -390,4 +391,73 @@ test("syncChatLead updates Phone when provided on an existing item and formats t
     "[Website Assistant: existing-plan] [chat:chat-4]",
   );
   assert.equal("TallySubmissionID" in fields, false);
+});
+
+function approvalSharepoint(fields) {
+  return fakeSharepointClient({
+    getPipelineItem: async (itemId) => (fields ? { id: itemId, fields } : null),
+  });
+}
+
+test("getLeadForApproval maps fields", async () => {
+  const sp = approvalSharepoint({
+    FirstName: "Jane",
+    LastName: "Doe",
+    Email: "jane@example.com",
+    DesiredProductLabel: "Complete Living Trust Package",
+    Stage: "New Inquiry",
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  assert.deepEqual(await sync.getLeadForApproval("9"), {
+    itemId: "9",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    service: "Complete Living Trust Package",
+    stage: "New Inquiry",
+    bookingLinkSentAt: null,
+    bookingLinkSentBy: null,
+  });
+});
+
+test("getLeadForApproval returns null for a missing item", async () => {
+  const sync = createPipelineSync({
+    sharepointClient: approvalSharepoint(null),
+  });
+  assert.equal(await sync.getLeadForApproval("9"), null);
+});
+
+test("recordBookingLinkSent sets Stage when item is New Inquiry", async () => {
+  const sp = approvalSharepoint({ Stage: "New Inquiry" });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  await sync.recordBookingLinkSent("9", {
+    by: "Michael",
+    at: "2026-12-07T10:00:00.000Z",
+  });
+
+  assert.deepEqual(sp.calls.update[0], {
+    itemId: "9",
+    fields: {
+      BookingLinkSentAt: "2026-12-07T10:00:00.000Z",
+      BookingLinkSentBy: "Michael",
+      Stage: "Booking Link Sent",
+    },
+  });
+});
+
+test("recordBookingLinkSent leaves Stage alone when item is Consult Scheduled", async () => {
+  const sp = approvalSharepoint({ Stage: "Consult Scheduled" });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  await sync.recordBookingLinkSent("9", {
+    by: "Auto",
+    at: "2026-12-07T10:00:00.000Z",
+  });
+
+  assert.deepEqual(sp.calls.update[0].fields, {
+    BookingLinkSentAt: "2026-12-07T10:00:00.000Z",
+    BookingLinkSentBy: "Auto",
+  });
 });

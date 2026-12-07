@@ -83,3 +83,43 @@ test("buildLeadAckEmail states REPLY_TIME in both bodies", () => {
     assert.ok(body.includes(`replies within ${REPLY_TIME}.`));
   }
 });
+
+const BASELINE = require("./fixtures/lead-ack-baseline.json");
+const BOOKING_URL = "https://calendly.com/d/abc-123";
+
+test("buildLeadAckEmail output without bookingUrl is unchanged", () => {
+  assert.deepEqual(
+    buildLeadAckEmail({ firstName: "Jane", service: "Will Only" }),
+    BASELINE.withService,
+  );
+  assert.deepEqual(
+    buildLeadAckEmail({ firstName: "", service: "(not specified)" }),
+    BASELINE.bare,
+  );
+});
+
+test("buildLeadAckEmail with bookingUrl links it and drops the reply-time promise", () => {
+  const { subject, text, html } = buildLeadAckEmail({
+    firstName: "Jane",
+    service: "Complete Living Trust Package",
+    bookingUrl: BOOKING_URL,
+  });
+  assert.equal(subject, BASELINE.withService.subject);
+  assert.ok(text.includes(BOOKING_URL));
+  assert.ok(html.includes(`href="${BOOKING_URL}"`));
+  for (const body of [text, html]) {
+    assert.ok(!body.includes(REPLY_TIME));
+    assert.ok(!body.includes("If your matter is a good fit"));
+    assert.ok(body.includes("attorney-client"));
+  }
+});
+
+test("buildLeadAckEmail escapes the bookingUrl in html", () => {
+  const { html } = buildLeadAckEmail({
+    firstName: "Jane",
+    service: "Complete Living Trust Package",
+    bookingUrl: 'https://calendly.com/d/a?x=1&y="2"',
+  });
+  assert.ok(html.includes("x=1&amp;y=&quot;2&quot;"));
+  assert.ok(!html.includes('y="2"'));
+});

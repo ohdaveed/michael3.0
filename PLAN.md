@@ -108,3 +108,22 @@ another session's uncommitted change in `public/css/components/thank-you-hero.cs
 - [ ] `grep -r` `dist/` for the old price(s) and old label → no hits.
 - [ ] Playwright screenshots of the pricing section at 375 / 768 / 1440; clean console.
 - [ ] PR → CI green → **ask before merge** (merge to `main` deploys to Bluehost) → verify live.
+
+---
+
+# PLAN — One-click consultation approval
+
+Branch: `feat/one-click-approval`. Spec: `docs/superpowers/specs/2026-12-07-one-click-approval-design.md`. Steps: `docs/superpowers/plans/2026-12-07-one-click-approval.md`. Only `webhook-server/` and docs change; merging redeploys Railway with the feature off until four env vars are set.
+
+- [x] **Task 1 — Approval links:** `lib/approval-token.js` signs and verifies `itemId.exp`; edited, expired and malformed links are rejected in tests.
+- [x] **Task 2 — Calendly client:** `lib/calendly-api.js` creates a single-use link, retries 429 only, tests green.
+- [x] **Task 3 — Pipeline state:** SharePoint item read + `recordBookingLinkSent`; `docs/client-pipeline.md` lists `Booking Link Sent`, `BookingLinkSentAt`, `BookingLinkSentBy`.
+- [x] **Task 4 — Client emails:** ack with optional booking link (unchanged without it) and the booking-invite email; copy marked as draft for Michael.
+- [x] **Task 5 — Send-once core:** `lib/booking-approval.js`; concurrent approvals send one email; failures record nothing.
+- [x] **Task 6 — Approve routes:** GET confirm page sends nothing, POST sends; Approve link in Michael's email; feature off when env is missing.
+- [x] **Task 7 — Auto-send:** Jotform requests for exactly the Complete Living Trust Package get one email with the link; every other case falls back to Approve.
+- [x] **Task 8 — Verify and PR:** `webhook-server` `npm test` and root `npm run check` green; diff limited to `webhook-server/` and docs; PR opened, not merged.
+
+## Notes
+
+- Before turning it on: add the SharePoint stage and two columns, set `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL` in Railway, and get Michael's sign-off on both client emails.
