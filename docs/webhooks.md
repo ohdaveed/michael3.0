@@ -105,6 +105,10 @@ Relay.app has a **native Tally trigger**, so no webhook plumbing is needed:
 
 ### Connecting to Clio (Legal CRM)
 
+**Direct webhook integration (active on Railway):** Tally contact form (`4ax92A`) submissions pointed at `https://<your-railway-url>/webhooks/tally` are automatically forwarded server-to-server to Clio Grow's Lead Inbox API (`POST https://grow.clio.com/inbox_leads`) with `from_source: "Website Contact Form"` whenever `CLIO_GROW_INBOX_TOKEN` is configured in Railway. Duplicate redeliveries matched by `TallySubmissionID` in SharePoint are skipped, and Clio Grow outages trigger an `[ALERT] Clio Grow sync failed` email without failing Tally's `200 OK` webhook response.
+
+**Alternative via Zapier or Relay.app (optional):**
+
 1. **Prerequisites:** a Clio account and a Zapier or Relay.app workflow triggered by the Tally form (above).
 2. Add a **Clio** (or **Clio Grow**) action — e.g., **Create Person Contact** or **Create Lead** — and authenticate.
 3. Map the Tally fields to Clio:

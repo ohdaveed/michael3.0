@@ -62,8 +62,8 @@ const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
 // route itself rejects everything (401) while the clientState is unset.
 const GRAPH_CLIENT_STATE = process.env.GRAPH_SUBSCRIPTION_CLIENT_STATE || "";
 const GRAPH_NOTIFICATION_URL = process.env.GRAPH_NOTIFICATION_URL || "";
-// Website Assistant (POST /api/chat-lead)
-const CLIO_GROW_INBOX_TOKEN = process.env.CLIO_GROW_INBOX_TOKEN || "";
+// Website Assistant (POST /api/chat-lead) & Tally -> Clio Grow
+const CLIO_GROW_INBOX_TOKEN = (process.env.CLIO_GROW_INBOX_TOKEN || "").trim();
 const CHAT_ALLOWED_ORIGINS =
   (process.env.CHAT_ALLOWED_ORIGINS || "").trim() || "https://www.lehr-law.com";
 const CHAT_SHAREPOINT_SYNC = process.env.CHAT_SHAREPOINT_SYNC !== "false";
@@ -285,6 +285,118 @@ function createApp({
     }
   }
 
+  async function submitClioGrowSafely({
+    log,
+    submissionId,
+    firstName,
+    lastName,
+    email,
+    phone,
+    message,
+    referringUrl,
+    source,
+  }) {
+    try {
+      const result = await clioGrowClient.submitLead({
+        firstName,
+        lastName,
+        email,
+        phone,
+        message,
+        referringUrl,
+        source,
+      });
+      return {
+        ok: true,
+        skipped: Boolean(result && result.skipped),
+        status: result && result.status ? result.status : null,
+        error: null,
+      };
+    } catch (err) {
+      const status = err && typeof err.status === "number" ? err.status : null;
+      // Omit raw upstream error body from logs to avoid leaking echoed PII.
+      log.error({ submissionId, status }, "clio grow delivery failed");
+      const rawMsg = err && err.message ? err.message : String(err);
+      const safeError = CLIO_GROW_INBOX_TOKEN
+        ? rawMsg.split(CLIO_GROW_INBOX_TOKEN).join("[redacted]")
+        : rawMsg;
+      return { ok: false, skipped: false, status, error: safeError };
+    }
+  }
+
+  async function sendClioGrowFailureAlert({
+    log,
+    submissionId,
+    who,
+    firstName,
+    lastName,
+    email,
+    phone,
+    serviceLabel,
+    status,
+    error,
+  }) {
+    const emailDisplay = email || "(not provided)";
+    const phoneDisplay = phone || "(not provided)";
+    const emailCell = email
+      ? `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`
+      : `(not provided)`;
+    const statusDisplay = String(status || "unknown");
+    const errorDisplay = error || "Unknown error";
+    const alertHtml = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#c62828">Clio Grow sync failed</h2>
+  <p style="color:#0b1d33">Clio Grow Lead Inbox sync failed for <strong>${escapeHtml(who)}</strong>.</p>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px">${emailCell}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Status</td>
+        <td style="padding:8px">${escapeHtml(statusDisplay)}</td></tr>
+  </table>
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c62828">
+    <strong>Error:</strong><br/><br/>
+    ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    Check Railway logs. No data was lost &mdash; the email notification for this lead already sent.
+  </p>
+</div>`;
+    try {
+      await mailer.sendEmail({
+        to: MICHAEL_EMAIL,
+        subject: singleLine(`[ALERT] Clio Grow sync failed — ${who}`),
+        text: [
+          `Clio Grow Lead Inbox sync failed for: ${who}`,
+          ``,
+          `Name:    ${firstName} ${lastName}`,
+          `Email:   ${emailDisplay}`,
+          `Phone:   ${phoneDisplay}`,
+          `Service: ${serviceLabel}`,
+          `Status:  ${statusDisplay}`,
+          ``,
+          `Error: ${errorDisplay}`,
+          ``,
+          `Check Railway logs. No data was lost — the email notification for`,
+          `this lead already sent.`,
+        ].join("\n"),
+        html: alertHtml,
+      });
+    } catch (err) {
+      log.error(
+        { submissionId, err: err && err.message ? err.message : String(err) },
+        "clio grow alert email failed",
+      );
+    }
+  }
+
   // Public, unauthenticated endpoints. Generous enough that a real burst
   // (Calendly retries, a Graph notification batch) is never touched.
   const webhookLimiter = rateLimit({
@@ -414,7 +526,8 @@ function createApp({
       const firstName = fields["First name"] || "";
       const lastName = fields["Last name"] || "";
       const email = fields["Email"] || "";
-      const phone = fields["Phone"] || "(not provided)";
+      const rawPhone = fields["Phone"] || "";
+      const phone = rawPhone || "(not provided)";
       const service = fields["Service needed"] || "(not specified)";
       const message = fields["Message"] || "";
       const page = fields["page"] || "";
@@ -514,7 +627,27 @@ function createApp({
           );
         }
 
-        await Promise.all([
+        const clioMessageLines = [`Service: ${service}`];
+        if (page) clioMessageLines.push(`Page: ${page}`);
+        if (message) clioMessageLines.push("", message);
+        const clioMessage = clioMessageLines.join("\n");
+        const clioReferringUrl =
+          safeHttpsUrl(page) || "https://www.lehr-law.com/contact.html";
+
+        const [clioRes] = await Promise.all([
+          syncResult.action !== "no-op-duplicate"
+            ? submitClioGrowSafely({
+                log,
+                submissionId,
+                firstName,
+                lastName,
+                email,
+                phone: rawPhone,
+                message: clioMessage,
+                referringUrl: clioReferringUrl,
+                source: "Website Contact Form",
+              })
+            : Promise.resolve(null),
           ...sends,
           forwardDownstream({
             source: "tally",
@@ -531,6 +664,24 @@ function createApp({
             receivedAt: new Date().toISOString(),
           }),
         ]);
+
+        if (clioRes && !clioRes.ok) {
+          const who = email
+            ? `Tally submission ${submissionId} <${email}>`
+            : `Tally submission ${submissionId}`;
+          await sendClioGrowFailureAlert({
+            log,
+            submissionId,
+            who,
+            firstName,
+            lastName,
+            email,
+            phone,
+            serviceLabel: service,
+            status: clioRes.status,
+            error: clioRes.error,
+          });
+        }
       })().catch((err) => {
         log.error(
           { submissionId, err: err.message },
@@ -951,39 +1102,19 @@ function createApp({
         }
       };
 
-      const submitClioSafely = async () => {
-        try {
-          const result = await clioGrowClient.submitLead({
-            firstName: body.firstName,
-            lastName: body.lastName,
-            email: body.email,
-            phone: body.phone,
-            message: formattedMessage,
-            referringUrl,
-            source: "Website Assistant",
-          });
-          return {
-            ok: true,
-            skipped: Boolean(result && result.skipped),
-            status: result && result.status ? result.status : null,
-            error: null,
-          };
-        } catch (err) {
-          const status =
-            err && typeof err.status === "number" ? err.status : null;
-          // Omit raw upstream error body from logs to avoid leaking echoed PII.
-          log.error({ submissionId, status }, "clio grow delivery failed");
-          const rawMsg = err && err.message ? err.message : String(err);
-          const safeError = CLIO_GROW_INBOX_TOKEN
-            ? rawMsg.split(CLIO_GROW_INBOX_TOKEN).join("[redacted]")
-            : rawMsg;
-          return { ok: false, skipped: false, status, error: safeError };
-        }
-      };
-
       const [emailRes, clioRes] = await Promise.all([
         sendLeadEmail(),
-        submitClioSafely(),
+        submitClioGrowSafely({
+          log,
+          submissionId,
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          phone: body.phone,
+          message: formattedMessage,
+          referringUrl,
+          source: "Website Assistant",
+        }),
         chatSharepointSync
           ? syncPipelineSafely(
               () =>
@@ -1009,52 +1140,17 @@ function createApp({
         const who = body.email
           ? `Chat lead ${submissionId} <${body.email}>`
           : `Chat lead ${submissionId}`;
-        const statusDisplay = String(clioRes.status || "unknown");
-        const errorDisplay = clioRes.error || "Unknown error";
-        const alertHtml = `
-<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#c62828">Clio Grow sync failed</h2>
-  <p style="color:#0b1d33">Clio Grow Lead Inbox sync failed for <strong>${escapeHtml(who)}</strong>.</p>
-  <table style="width:100%;border-collapse:collapse">
-    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
-        <td style="padding:8px;font-weight:600">${escapeHtml(body.firstName)} ${escapeHtml(body.lastName)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Email</td>
-        <td style="padding:8px">${emailCell}</td></tr>
-    <tr><td style="padding:8px;color:#6b6559">Phone</td>
-        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Service</td>
-        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
-    <tr><td style="padding:8px;color:#6b6559">Status</td>
-        <td style="padding:8px">${escapeHtml(statusDisplay)}</td></tr>
-  </table>
-  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c62828">
-    <strong>Error:</strong><br/><br/>
-    ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
-  </div>
-  <p style="margin-top:20px;font-size:12px;color:#9a9088">
-    Check Railway logs. No data was lost &mdash; the email notification for this lead already sent.
-  </p>
-</div>`;
-        await mailer.sendEmail({
-          to: MICHAEL_EMAIL,
-          subject: singleLine(`[ALERT] Clio Grow sync failed — ${who}`),
-          text: [
-            `Clio Grow Lead Inbox sync failed for: ${who}`,
-            ``,
-            `Name:    ${body.firstName} ${body.lastName}`,
-            `Email:   ${emailDisplay}`,
-            `Phone:   ${phoneDisplay}`,
-            `Service: ${serviceLabel}`,
-            `Status:  ${statusDisplay}`,
-            ``,
-            `Error: ${errorDisplay}`,
-            ``,
-            `Check Railway logs. No data was lost — the email notification for`,
-            `this lead already sent.`,
-          ].join("\n"),
-          html: alertHtml,
+        await sendClioGrowFailureAlert({
+          log,
+          submissionId,
+          who,
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          phone: body.phone,
+          serviceLabel,
+          status: clioRes.status,
+          error: clioRes.error,
         });
       }
 

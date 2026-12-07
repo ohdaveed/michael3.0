@@ -2,9 +2,10 @@
 
 Receives Tally contact form submissions, Calendly booking events, Website
 Assistant chat leads, and Microsoft Graph change notifications. Validates each
-payload, sends Michael an email notification, forwards chat leads to Clio Grow,
-syncs prospective-matter data into SharePoint, and optionally forwards webhook
-JSON to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
+payload, sends Michael an email notification, forwards Tally and chat leads to
+Clio Grow, syncs prospective-matter data into SharePoint, and optionally
+forwards webhook JSON to a downstream URL (Power Automate, Relay.app, Zapier,
+etc.).
 
 ---
 
@@ -18,6 +19,12 @@ JSON to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | POST   | `/webhooks/calendly`       | Calendly invitee.created / invitee.canceled                                |
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
 
+- `POST /webhooks/tally` — Tally contact form (`4ax92A`) submission. Validates
+  the payload (`lib/schemas.js`), emails Michael (and optionally sends the lead
+  acknowledgment), syncs to SharePoint (`lib/pipeline-sync.js`), forwards to
+  Clio Grow Lead Inbox (`lib/clio-grow.js`, source `"Website Contact Form"`)
+  when `CLIO_GROW_INBOX_TOKEN` is set and the submission is not a SharePoint
+  `no-op-duplicate`, and optionally forwards to `DOWNSTREAM_URL`.
 - `POST /api/chat-lead` — Browser-facing endpoint for the Website Assistant
   drawer on `www.lehr-law.com`. Enforces an origin allowlist
   (`CHAT_ALLOWED_ORIGINS`), a strict per-IP rate limit (10 requests per 15
@@ -85,7 +92,7 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 BOOKING_URL           (optional — defaults to the Calendly consultation page)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
-CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /api/chat-lead>
+CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/tally and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
 ```

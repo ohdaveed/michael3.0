@@ -13,6 +13,9 @@ function fakePipelineSync(overrides = {}) {
     syncTallyMessage: async (input) => {
       calls.tally.push(input);
       if (overrides.tallyThrows) throw new Error("sync failed");
+      if (overrides.tallyDuplicate) {
+        return { ok: true, action: "no-op-duplicate", itemId: "1" };
+      }
       if (overrides.tallyFlagsMultiple) {
         return { ok: true, action: "flagged-multiple", itemId: "x" };
       }
@@ -290,6 +293,152 @@ test("POST /webhooks/tally skips the lead acknowledgment when the submission has
       assert.equal(mailer.calls.length, 1);
     },
     { mailer, leadAckEnabled: true },
+  );
+});
+
+test("POST /webhooks/tally submits lead to Clio Grow with source Website Contact Form and blank phone when omitted", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clioRequests = [];
+  const clioGrowClient = createClioGrowClient({
+    inboxToken: "tally-clio-secret",
+    retryDelayMs: 0,
+    fetchImpl: async (url, init) => {
+      clioRequests.push({ url, body: JSON.parse(init.body) });
+      return { ok: true, status: 201, text: async () => "" };
+    },
+  });
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => clioRequests.length === 1 && mailer.calls.length === 1);
+
+      assert.equal(clioRequests[0].url, "https://grow.clio.com/inbox_leads");
+      assert.equal(clioRequests[0].body.inbox_lead_token, "tally-clio-secret");
+      assert.deepEqual(clioRequests[0].body.inbox_lead, {
+        from_first: "Jane",
+        from_last: "Doe",
+        from_email: "jane@example.com",
+        from_phone: "415-555-0100",
+        from_message: "Service: Will Only\nPage: contact\n\nTest message.",
+        referring_url: "https://www.lehr-law.com/contact.html",
+        from_source: "Website Contact Form",
+      });
+
+      const noPhoneBody = JSON.parse(JSON.stringify(TALLY_BODY));
+      noPhoneBody.data.submissionId = "test-no-phone";
+      noPhoneBody.data.fields = noPhoneBody.data.fields.filter(
+        (f) => f.label !== "Phone",
+      );
+      const res2 = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(noPhoneBody),
+      });
+      assert.equal(res2.status, 200);
+      await until(() => clioRequests.length === 2);
+      assert.equal(clioRequests[1].body.inbox_lead.from_phone, "");
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /webhooks/tally skips Clio Grow when SharePoint reports no-op-duplicate", async () => {
+  const sync = fakePipelineSync({ tallyDuplicate: true });
+  const mailer = fakeMailer();
+  const clioGrowClient = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length === 1);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(clioGrowClient.calls.length, 0);
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /webhooks/tally still emails Michael and sends escaped HTML alert when Clio Grow fails", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clioGrowClient = createClioGrowClient({
+    inboxToken: "super-secret-tally-token",
+    retryDelayMs: 0,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+      text: async () =>
+        "<html><body><b>503 Bad Gateway</b> token super-secret-tally-token</body></html>",
+    }),
+  });
+
+  const xssBody = JSON.parse(JSON.stringify(TALLY_BODY));
+  xssBody.data.fields = xssBody.data.fields.map((f) =>
+    f.label === "First name" ? { ...f, value: "Jane <script>" } : f,
+  );
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(xssBody),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 2);
+
+      const leadEmail = mailer.calls.find((c) =>
+        c.subject.startsWith("New message from"),
+      );
+      const alertEmail = mailer.calls.find((c) =>
+        c.subject.startsWith("[ALERT] Clio Grow sync failed"),
+      );
+      assert.ok(leadEmail, "Michael's Tally email must send");
+      assert.ok(alertEmail, "Clio Grow alert email must send");
+      assert.ok(alertEmail.html, "alert email must include escaped HTML");
+      assert.ok(alertEmail.html.includes("Jane &lt;script&gt;"));
+      assert.ok(alertEmail.html.includes("&lt;b&gt;503 Bad Gateway&lt;/b&gt;"));
+      assert.equal(alertEmail.html.includes("<script>"), false);
+      assert.equal(alertEmail.html.includes("super-secret-tally-token"), false);
+      assert.equal(alertEmail.text.includes("super-secret-tally-token"), false);
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /webhooks/tally still submits to Clio Grow when SharePoint sync throws", async () => {
+  const sync = fakePipelineSync({ tallyThrows: true });
+  const mailer = fakeMailer();
+  const clioGrowClient = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => clioGrowClient.calls.length === 1);
+      assert.equal(clioGrowClient.calls[0].source, "Website Contact Form");
+    },
+    { mailer, clioGrowClient },
   );
 });
 
