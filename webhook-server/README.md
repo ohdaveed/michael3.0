@@ -1,11 +1,11 @@
 # Lehr Law — Webhook Server
 
-Receives Tally contact form submissions, Calendly booking events, Website
-Assistant chat leads, and Microsoft Graph change notifications. Validates each
-payload, sends Michael an email notification, forwards Tally and chat leads to
-Clio Grow, syncs prospective-matter data into SharePoint, and optionally
-forwards webhook JSON to a downstream URL (Power Automate, Relay.app, Zapier,
-etc.).
+Receives Jotform consultation requests, Tally contact form submissions,
+Calendly booking events, Website Assistant chat leads, and Microsoft Graph
+change notifications. Validates each payload, sends Michael an email
+notification, forwards Jotform, Tally and chat leads to Clio Grow, syncs
+prospective-matter data into SharePoint, and optionally forwards webhook JSON
+to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 
 ---
 
@@ -109,7 +109,7 @@ DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
 LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
-CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/tally and /api/chat-lead>
+CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform, /webhooks/tally and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
 ```

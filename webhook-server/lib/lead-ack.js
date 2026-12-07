@@ -37,8 +37,8 @@ function buildLeadAckEmail({ firstName, service }) {
     ``,
     `What happens next: ${WHAT_TO_EXPECT_URL}`,
     ``,
-    `Michael reviews each request personally. If your matter is a good fit,`,
-    `he'll email you a link to choose a consultation time.`,
+    `If your matter is a good fit, Michael will email you a link to choose a`,
+    `consultation time.`,
     ``,
     `One note: sending a message does not create an attorney-client`,
     `relationship, so please hold off on sharing confidential details`,
@@ -61,8 +61,8 @@ function buildLeadAckEmail({ firstName, service }) {
     <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
   </p>
   <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
-    Michael reviews each request personally. If your matter is a good fit,
-    he&rsquo;ll email you a link to choose a consultation time.
+    If your matter is a good fit, Michael will email you a link to choose a
+    consultation time.
   </div>
   <p style="font-size:13px;color:#6b6559">
     One note: sending a message does not create an attorney-client

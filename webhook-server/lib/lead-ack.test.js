@@ -26,7 +26,8 @@ test("buildLeadAckEmail contains no booking link and says Michael sends scheduli
   });
   for (const body of [text, html]) {
     assert.ok(!/calendly|book a free consultation/i.test(body));
-    assert.ok(body.includes("Michael reviews each request personally"));
+    assert.equal(body.match(/reviews (every|each)/g).length, 1);
+    assert.ok(body.includes("Michael reviews every message"));
     assert.ok(body.includes("a good fit"));
   }
 });

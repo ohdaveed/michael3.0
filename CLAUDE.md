@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Two independently deployed pieces live in this repo:
 
 1. **The marketing site** — a static site for Michael Lehr Estate Planning (San Francisco). Plain HTML/CSS/JS compiled with Vite, no JS framework. Source lives under `public/`; `npm run build` compiles to `dist/`, which is uploaded to Bluehost over FTPS by GitHub Actions.
-2. **`webhook-server/`** — a small Express service (its own `package.json`, `engines.node` `22.x` to match CI; pino 10 needs at least 20) that receives Tally contact-form submissions, Calendly booking events, and Microsoft Graph change notifications for the SharePoint "Client Pipeline" list. It is **not** part of the Vite build and does not ship with the site; it is deployed separately to Railway. See `webhook-server/README.md` for endpoints, env vars, and deploy steps.
+2. **`webhook-server/`** — a small Express service (its own `package.json`, `engines.node` `22.x` to match CI; pino 10 needs at least 20) that receives Jotform consultation requests, Tally contact-form submissions, Calendly booking events, and Microsoft Graph change notifications for the SharePoint "Client Pipeline" list. It is **not** part of the Vite build and does not ship with the site; it is deployed separately to Railway. See `webhook-server/README.md` for endpoints, env vars, and deploy steps.
 
 **There is no TypeScript in this repo — write plain JavaScript.** Site modules under `public/js/` are ESM; `webhook-server/` is CommonJS (`require` / `module.exports`). Match the file you are editing.
 
@@ -96,7 +96,7 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 
 - **HTML email** — everything interpolated into an email template is untrusted webhook input. Escape it with `escapeHtml` from `lib/html.js`, including values that land in an attribute (the `mailto:` href).
 - **Graph calls** — `graphFetch` retries 429/503/504 honouring `Retry-After` with a capped exponential fallback, and attaches `err.status`. Branch on the status code rather than pattern-matching an error message.
-- **Body parsing** — `express.json({ limit: "100kb", verify })` captures `req.rawBody` as a string for the Calendly HMAC. Keep it a string if that middleware is ever touched. Malformed JSON returns an explicit 400.
+- **Body parsing** — `express.json({ limit: "100kb", verify })` captures `req.rawBody` as a string for the Calendly HMAC. Keep it a string if that middleware is ever touched. Malformed JSON returns an explicit 400. `/webhooks/jotform` instead parses `multipart/form-data` with a route-level `express.raw({ limit: "100kb" })` and reuses the same JSON body-error handler (`rejectBadBody`).
 - **Rate limiting** — applied to `/webhooks` only. The health check at `/` must stay unlimited; Railway probes it continuously.
 
 ## Cross-file contracts
