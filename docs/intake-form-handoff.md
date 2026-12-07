@@ -1,5 +1,7 @@
 # Intake questionnaire (Jotform) — handoff
 
+> **Superseded 2026-12-07.** Form `263358336012049` no longer exists. The questionnaire was rebuilt as `263405479823060` and the Social Security numbers moved to the encrypted form `263405216042042`. See `docs/superpowers/specs/2026-12-07-client-questionnaire-design.md` and the by-hand steps in `docs/jotform-questionnaire-setup.md`. The rest of this file is the old handoff, kept for history.
+
 Status as of 2026-12-02. The `webhook-server` intake-invite module is done; the Jotform form is **not**.
 
 ## Goal

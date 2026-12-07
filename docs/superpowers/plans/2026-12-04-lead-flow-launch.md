@@ -37,10 +37,11 @@
 ## Task 5: Encrypt before any real SSN
 
 - [x] **Owner (Michael):** complete Jotform's authentication step (done 2026-12-07). Jotform will not let the form ask for Social Security numbers until it is done. He should already have an email from Jotform asking him to verify; if he cannot find it, check spam, then resend it from the Jotform account.
-- [ ] **Owner:** delete the two test submissions in Jotform form `263358336012049`.
+- [x] ~~Delete the two test submissions in Jotform form `263358336012049`.~~ That form no longer exists (2026-12-07).
 - [x] Decided 2026-12-07: the questionnaire stays unencrypted, so clients can save their progress and come back (Jotform's encrypted forms can't). Social Security numbers go in a separate encrypted form. The invite email no longer says "private and encrypted" and points to that form (#70).
-- [ ] Remove the Social Security number fields (ids 17, 40) from the questionnaire.
-- [ ] Build the separate encrypted form for Social Security numbers (Settings, Encrypt Form Data on that form only).
+- [x] Rebuilt the questionnaire without Social Security number fields: `263405479823060` (2026-12-07).
+- [ ] Finish the encrypted form `263405216042042`, then the questionnaire: the by-hand steps in `docs/jotform-questionnaire-setup.md`, including Michael turning on encryption.
+- [ ] Set `INTAKE_FORM_URL` and `INTAKE_SSN_FORM_URL` on Railway (David confirms first).
 - [ ] Do all of these before Task 2 enables `INTAKE_INVITE_ENABLED`.
 
 ## Task 6: DMARC and housekeeping
