@@ -1,22 +1,58 @@
 # Client email copy for Michael's review
 
-Two emails go to people who contact the firm. They are drafted but switched off, so nothing has reached a client yet. Please read both, answer the questions at the end, and say if any wording should change.
+Four emails go to people who contact the firm. They are drafted but switched off, so nothing has reached a client yet. Please read them, answer the questions at the end, and say if any wording should change.
 
-## 1. Acknowledgment (sent after a contact-form message)
+## 1. Acknowledgment (sent after a contact-form message or consultation request)
 
-**Subject:** Your message was received — Lehr Law
+**Subject:** Your message to Michael Lehr
 
 > Hi {first name},
 >
-> Thanks for reaching out. Your message about {service} has been received. Michael reviews every message personally and usually replies within two business days.
+> Thanks for reaching out. Michael has your message. He reads every message himself and usually replies within two business days.
 >
 > What happens next: {link to the What to Expect page}
 >
-> If you'd like to skip the wait, you can book a free consultation directly: {booking link}
+> If your matter is a good fit, Michael will email you a link to choose a consultation time.
 >
-> One note: sending a message does not create an attorney-client relationship, so please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
+> Sending a message does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
-> Lehr Law — Estate Planning, San Francisco
+> Lehr Law · Estate Planning · San Francisco
+
+## 1a. Acknowledgment with a booking link (Complete Living Trust Package only)
+
+A request whose only service is the Complete Living Trust Package gets this version instead, with a single-use booking link, and no wait for your review.
+
+**Subject:** Choose a time for your consultation with Michael Lehr
+
+> Hi {first name},
+>
+> Thanks for requesting a consultation. You can choose a time with Michael now:
+>
+> {Choose a consultation time: single-use booking link}
+>
+> This link is just for you and works once. If none of the times suit you, reply to this email.
+>
+> What happens next: {link to the What to Expect page}
+>
+> Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
+>
+> Lehr Law · Estate Planning · San Francisco
+
+## 1b. Booking invitation (sent when you click Approve in a new-lead email)
+
+**Subject:** Choose a time for your consultation with Michael Lehr
+
+> Hi {first name},
+>
+> Michael has read your consultation request and would like to meet with you. Please choose a time that works for you:
+>
+> {Choose a consultation time: single-use booking link}
+>
+> This link is just for you and works once. If none of the times suit you, reply to this email.
+>
+> Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
+>
+> Lehr Law · Estate Planning · San Francisco
 
 ## 2. Questionnaire invitation (sent when you mark a client "Consult Held")
 
@@ -41,3 +77,5 @@ Two emails go to people who contact the firm. They are drafted but switched off,
 3. **Social Security numbers.** The invitation says you collect them in person, but the questionnaire itself asks for them. Which is right? If it is in person, the question should come out of the form. If it is online, the email should say so. Either way, Jotform will not let a form ask for Social Security numbers until you complete its authentication step. You should already have an email from Jotform asking you to verify; please find it (check spam) and follow it, or tell me and I will help you resend it.
 4. **Timing.** The invitation goes out when you move a client to "Consult Held", so you approve each one by making that change. Is that the trigger you want?
 5. **Attorney-client note.** Does the "does not create an attorney-client relationship" sentence say what you want it to?
+6. **Automatic booking for the trust package.** Email 1a sends a booking link without your review when someone asks only about the Complete Living Trust Package. You would see the request after the link has gone out. Is that what you want, or should every request wait for your Approve click?
+7. **Replies.** Emails 1a and 1b say "If none of the times suit you, reply to this email." Replies come to your inbox. Is that how you want people to ask for another time?

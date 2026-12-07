@@ -52,6 +52,19 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     });
   }
 
+  // Returns null for an item that no longer exists (deleted in SharePoint),
+  // so an old approval link gets a clear answer rather than an error.
+  async function getPipelineItem(itemId) {
+    try {
+      return await graphClient.graphFetch(
+        `/sites/${SITE_ID}/lists/${LIST_ID}/items/${encodeURIComponent(itemId)}?expand=fields`,
+      );
+    } catch (err) {
+      if (err.status === 404) return null;
+      throw err;
+    }
+  }
+
   async function updatePipelineItem(itemId, fields) {
     return graphClient.graphFetch(
       `/sites/${SITE_ID}/lists/${LIST_ID}/items/${itemId}/fields`,
@@ -105,6 +118,7 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     findOpenItemByEmail,
     findItemByCalendlyEventUri,
     createPipelineItem,
+    getPipelineItem,
     updatePipelineItem,
     fetchListDelta,
   };

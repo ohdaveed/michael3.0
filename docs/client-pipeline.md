@@ -179,21 +179,25 @@ one matter with joint-client fields; a returning client gets a new row.
 matter** — flows that find multiple plausible matches create a review task
 instead of overwriting.
 
-| Group               | Columns                                                                                                                                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity            | `Title` ("Last, First — Product"), `LeadID` (GUID at first contact), `MatterID` (assigned at engagement), `FirstName`, `LastName`, `JointClientFirstName`, `JointClientLastName`, `Email`, `AlternateEmail`, `Phone`, `PreferredContactMethod` |
-| Intake/origin       | `Source` (Booking / Website Message / Phone / Referral), `DesiredProductCode`, `DesiredProductLabel`, `TallySubmissionID`, `InternetMessageID`, `BookingAppointmentID`, `BookingServiceID`, `ReferralSource`, `InquiryReceivedAt`              |
-| Status/control      | `Stage` (below), `StageChangedAt`, `PreviousStage`, `LastProcessedEventKey`, `LastActivityAt`, `ClosedReason`                                                                                                                                  |
-| Consult/engagement  | `ConsultStart`, `ConsultEnd`, `ConsultTimeZone`, `ConsultLocationType`, `ConflictCheckStatus`, `ConflictCheckCompletedAt`, `EngagementDate`, `AgreementStatus` (Not sent / Sent / Signed), `ESignAgreementID`, `FeeQuoted`                     |
-| Payment (manual v1) | `ClioMatterID`, `DepositStatus`, `DepositRequestedAt`, `DepositPaidAt`, `FinalPaymentStatus`, `FinalPaymentRequestedAt`, `FinalPaymentPaidAt`, `PaymentStatusConfirmedBy`, `PaymentStatusConfirmedAt`                                          |
-| Timeline            | `Expedited`, `ExpeditedFeeConfirmed`, `TimelineVersion`, `TimelineGeneratedAt`, `TargetSigningDate`, `SigningStart`, `SigningEnd`, `SigningTimeZone`, `SigningLocation`, `RecalculateTimeline`                                                 |
-| Comms/nudges        | `OnboardingSent(At)`, `IntakeReceived(At)`, `IntakeNudgeCount`, `LastIntakeNudgeAt`, `AgreementNudgeCount`, `LastAgreementNudgeAt`, `NextAction`, `NextActionDue`                                                                              |
-| Documents           | `ClientFolderURL`, `FileRequestURL`, `FileRequestClosedAt`, `Notes`                                                                                                                                                                            |
+| Group               | Columns                                                                                                                                                                                                                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity            | `Title` ("Last, First — Product"), `LeadID` (GUID at first contact), `MatterID` (assigned at engagement), `FirstName`, `LastName`, `JointClientFirstName`, `JointClientLastName`, `Email`, `AlternateEmail`, `Phone`, `PreferredContactMethod`                                               |
+| Intake/origin       | `Source` (Booking / Website Message / Phone / Referral), `DesiredProductCode`, `DesiredProductLabel`, `TallySubmissionID`, `InternetMessageID`, `BookingAppointmentID`, `BookingServiceID`, `ReferralSource`, `InquiryReceivedAt`, `BookingLinkSentAt`, `BookingLinkSentBy` (Michael / Auto) |
+| Status/control      | `Stage` (below), `StageChangedAt`, `PreviousStage`, `LastProcessedEventKey`, `LastActivityAt`, `ClosedReason`                                                                                                                                                                                |
+| Consult/engagement  | `ConsultStart`, `ConsultEnd`, `ConsultTimeZone`, `ConsultLocationType`, `ConflictCheckStatus`, `ConflictCheckCompletedAt`, `EngagementDate`, `AgreementStatus` (Not sent / Sent / Signed), `ESignAgreementID`, `FeeQuoted`                                                                   |
+| Payment (manual v1) | `ClioMatterID`, `DepositStatus`, `DepositRequestedAt`, `DepositPaidAt`, `FinalPaymentStatus`, `FinalPaymentRequestedAt`, `FinalPaymentPaidAt`, `PaymentStatusConfirmedBy`, `PaymentStatusConfirmedAt`                                                                                        |
+| Timeline            | `Expedited`, `ExpeditedFeeConfirmed`, `TimelineVersion`, `TimelineGeneratedAt`, `TargetSigningDate`, `SigningStart`, `SigningEnd`, `SigningTimeZone`, `SigningLocation`, `RecalculateTimeline`                                                                                               |
+| Comms/nudges        | `OnboardingSent(At)`, `IntakeReceived(At)`, `IntakeNudgeCount`, `LastIntakeNudgeAt`, `AgreementNudgeCount`, `LastAgreementNudgeAt`, `NextAction`, `NextActionDue`                                                                                                                            |
+| Documents           | `ClientFolderURL`, `FileRequestURL`, `FileRequestClosedAt`, `Notes`                                                                                                                                                                                                                          |
 
-**Stages:** `New Inquiry → Consult Scheduled → Consult Held → Intake Under
+**Stages:** `New Inquiry → Booking Link Sent → Consult Scheduled → Consult Held → Intake Under
 Review → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
 → Signing Scheduled → Signed & Paid → Funding/Follow-up → Complete`.
 Off-ramps: `Declined`, `No Response`, `Not a Fit`, `Consult Cancelled`.
+`Booking Link Sent` is set by `webhook-server` when Michael approves a request
+from his new-lead email, or when a request for the Complete Living Trust
+Package alone is approved automatically. The stage engine has no handler for
+it on purpose: nothing runs until the client books.
 
 Enable list **versioning** (required by the stage engine's change
 detection). Index `Email`, `Stage`, `NextActionDue`.
