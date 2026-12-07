@@ -1609,3 +1609,228 @@ test("POST /webhooks/jotform emails a Clio Grow failure alert with HTML-escaped 
     { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
   );
 });
+
+// Contact values from the fixture: none of them may appear in a rejection
+// alert, which is built from a payload that failed validation.
+const JOTFORM_PII = [
+  JOTFORM_RAW.q3_fullName.first,
+  JOTFORM_RAW.q3_fullName.last,
+  JOTFORM_RAW.q4_email,
+  JOTFORM_RAW.q5_phoneNumber.full,
+];
+
+function assertNoJotformPii(call) {
+  const blob = `${call.subject}\n${call.text || ""}\n${call.html || ""}`;
+  for (const value of JOTFORM_PII) {
+    assert.ok(!blob.includes(value), `alert leaked "${value}"`);
+  }
+}
+
+// Wraps the shared logger's child() so a test can see the error lines a
+// route writes, then restores it.
+async function captureErrorLogs(fn) {
+  const { logger } = require("./lib/logger");
+  const errors = [];
+  const originalChild = logger.child;
+  logger.child = function (...args) {
+    const child = originalChild.apply(this, args);
+    const originalError = child.error.bind(child);
+    child.error = (...logArgs) => {
+      errors.push(logArgs);
+      return originalError(...logArgs);
+    };
+    return child;
+  };
+  try {
+    await fn(errors);
+  } finally {
+    logger.child = originalChild;
+  }
+}
+
+test("POST /webhooks/jotform alerts Michael, without contact details, when a token-valid payload is malformed", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const form = new FormData();
+      form.set("submissionID", "jf-001");
+      form.set("rawRequest", JSON.stringify(JOTFORM_RAW));
+      const res = await postJotform(base, form);
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      const alert = mailer.calls[0];
+      assert.equal(alert.to, "michael@lehr-law.com");
+      assert.ok(alert.subject.includes("malformed payload"));
+      assert.ok(alert.text.includes("jf-001"));
+      assert.ok(alert.text.includes("Jotform form's settings"));
+      assertNoJotformPii(alert);
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform alerts Michael, without contact details, on an unknown formID", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm({ formID: "999" }));
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      const alert = mailer.calls[0];
+      assert.equal(alert.to, "michael@lehr-law.com");
+      assert.ok(alert.subject.includes("unknown formID"));
+      assert.ok(alert.text.includes("999"));
+      assert.ok(alert.text.includes("jf-001"));
+      assert.ok(alert.html.includes("999"));
+      assertNoJotformPii(alert);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform alerts Michael, without contact details, on a form_source mismatch", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q11_form_source: "somewhere-else" } }),
+      );
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      const alert = mailer.calls[0];
+      assert.equal(alert.to, "michael@lehr-law.com");
+      assert.ok(alert.subject.includes("form_source mismatch"));
+      assert.ok(alert.text.includes("somewhere-else"));
+      assert.ok(alert.text.includes("jf-001"));
+      assertNoJotformPii(alert);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform sends no alert for a bad token or an unparseable body", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const bad = await postJotform(
+        base,
+        jotformForm({ formID: "999" }),
+        "wrong-token-value-x",
+      );
+      assert.equal(bad.status, 401);
+      const plain = await postJotform(base, "garbage", JOTFORM_SECRET, {
+        "Content-Type": "text/plain",
+      });
+      assert.equal(plain.status, 400);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(mailer.calls.length, 0);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform accepts the trimmed token when the secret has a trailing newline", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm());
+      assert.equal(res.status, 200);
+    },
+    { jotformWebhookSecret: `${JOTFORM_SECRET}\n` },
+  );
+});
+
+test("Clio Grow failure alert says the notification also failed, and logs total delivery failure, when Michael's email failed", async () => {
+  await captureErrorLogs(async (errors) => {
+    const sync = fakePipelineSync();
+    const mailer = fakeMailer({ ok: false });
+    const clio = fakeClioGrowClient({ throws: true, status: 500 });
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await postJotform(base, jotformForm());
+        assert.equal(res.status, 200);
+        await until(() =>
+          errors.some(
+            (args) => args[1] === "all contact lead delivery targets failed",
+          ),
+        );
+        const total = errors.find(
+          (args) => args[1] === "all contact lead delivery targets failed",
+        );
+        assert.deepEqual(total[0], { submissionId: "jf-001" });
+        const alert = mailer.calls.find((c) =>
+          c.subject.includes("Clio Grow sync failed"),
+        );
+        assert.ok(alert, "expected a Clio Grow failure alert");
+        for (const body of [alert.text, alert.html]) {
+          assert.ok(!body.includes("already sent"));
+          assert.ok(body.includes("notification for this lead also failed"));
+        }
+      },
+      { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  });
+});
+
+test("Clio Grow failure alert says the notification already sent when Michael's email succeeded", async () => {
+  await captureErrorLogs(async (errors) => {
+    const sync = fakePipelineSync();
+    const mailer = fakeMailer();
+    const clio = fakeClioGrowClient({ throws: true, status: 500 });
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await postJotform(base, jotformForm());
+        assert.equal(res.status, 200);
+        await until(() =>
+          mailer.calls.some((c) => c.subject.includes("Clio Grow sync failed")),
+        );
+        const alert = mailer.calls.find((c) =>
+          c.subject.includes("Clio Grow sync failed"),
+        );
+        assert.ok(alert.text.includes("already sent"));
+        assert.ok(alert.html.includes("already sent"));
+        assert.ok(
+          !errors.some(
+            (args) => args[1] === "all contact lead delivery targets failed",
+          ),
+        );
+      },
+      { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  });
+});
+
+test("a duplicate lead with a failed notification email is not logged as a total delivery failure", async () => {
+  await captureErrorLogs(async (errors) => {
+    const sync = fakePipelineSync({ tallyDuplicate: true });
+    const mailer = fakeMailer({ ok: false });
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await postJotform(base, jotformForm());
+        assert.equal(res.status, 200);
+        await until(() => mailer.calls.length >= 1);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        assert.ok(
+          !errors.some(
+            (args) => args[1] === "all contact lead delivery targets failed",
+          ),
+        );
+      },
+      { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  });
+});

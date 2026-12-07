@@ -48,7 +48,9 @@ const TALLY_FORM_ID = process.env.TALLY_FORM_ID || "4ax92A";
 // webhook URL carries ?token=<JOTFORM_WEBHOOK_SECRET>; the route rejects
 // everything (401) while the secret is unset.
 const JOTFORM_FORM_ID = process.env.JOTFORM_FORM_ID || "261987912769074";
-const JOTFORM_WEBHOOK_SECRET = process.env.JOTFORM_WEBHOOK_SECRET || "";
+const JOTFORM_WEBHOOK_SECRET = (
+  process.env.JOTFORM_WEBHOOK_SECRET || ""
+).trim();
 // Client-facing acknowledgment email (client-pipeline.md Flow D step 5).
 // Off by default: the template copy needs Michael's approval [D17] before
 // it goes in front of leads — set LEAD_ACK_ENABLED=true in Railway once
@@ -246,6 +248,9 @@ function createApp({
   // spoof the header and evade the limit entirely.
   app.set("trust proxy", 1);
   const engine = stageEngine || buildDefaultStageEngine(mailer);
+  // Trimmed here as well as at the env read, so a secret pasted with a
+  // trailing newline does not 401 every Jotform delivery.
+  const jotformSecret = String(jotformWebhookSecret || "").trim();
 
   // `contextLabel` identifies the record and must stay free of contact
   // details, because it is logged. The lead's email is passed separately: it
@@ -337,7 +342,11 @@ function createApp({
     serviceLabel,
     status,
     error,
+    notificationSent,
   }) {
+    const footerText = notificationSent
+      ? "Check Railway logs. No data was lost — the email notification for this lead already sent."
+      : "The email notification for this lead also failed, so this alert may be the only record of it. Check Railway logs.";
     const emailDisplay = email || "(not provided)";
     const phoneDisplay = phone || "(not provided)";
     const emailCell = email
@@ -368,7 +377,7 @@ function createApp({
     ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
   </div>
   <p style="margin-top:20px;font-size:12px;color:#9a9088">
-    Check Railway logs. No data was lost &mdash; the email notification for this lead already sent.
+    ${escapeHtml(footerText)}
   </p>
 </div>`;
     try {
@@ -386,8 +395,7 @@ function createApp({
           ``,
           `Error: ${errorDisplay}`,
           ``,
-          `Check Railway logs. No data was lost — the email notification for`,
-          `this lead already sent.`,
+          footerText,
         ].join("\n"),
         html: alertHtml,
       });
@@ -395,6 +403,78 @@ function createApp({
       log.error(
         { submissionId, err: err && err.message ? err.message : String(err) },
         "clio grow alert email failed",
+      );
+    }
+  }
+
+  // Sent only for Jotform rejections after the token matched: the sender is
+  // Jotform itself, so the rejection means the form's settings drifted and
+  // every later consultation request will be lost the same way. Built from a
+  // payload that failed validation, so it carries config values only (IDs,
+  // form_source), never an answer from rawRequest.
+  async function sendJotformRejectionAlert({
+    log,
+    reason,
+    submissionId,
+    formId,
+    formSource,
+  }) {
+    const show = (value, fallback) =>
+      value === undefined || value === null || value === ""
+        ? fallback
+        : singleLine(String(value)).slice(0, 200);
+    const rows = [
+      ["Reason", reason],
+      ["Submission ID", show(submissionId, "(unknown)")],
+      ["Received formID", show(formId, "(missing)")],
+      ["Expected formID", JOTFORM_FORM_ID],
+    ];
+    if (formSource !== undefined) {
+      rows.push(
+        ["Received form_source", show(formSource, "(missing)")],
+        ["Expected form_source", "lehr-law-contact"],
+      );
+    }
+    const hint =
+      "Check the Jotform form's settings (form ID, webhook URL, form_source hidden field). Until they match, consultation requests are rejected and reach neither Clio Grow nor this inbox.";
+    const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#c62828">Jotform webhook rejected a submission</h2>
+  <table style="width:100%;border-collapse:collapse">
+${rows
+  .map(
+    ([key, value]) =>
+      `    <tr><td style="padding:8px;color:#6b6559;width:170px">${escapeHtml(key)}</td>
+        <td style="padding:8px">${escapeHtml(value)}</td></tr>`,
+  )
+  .join("\n")}
+  </table>
+  <p style="margin-top:20px;color:#0b1d33">${escapeHtml(hint)}</p>
+</div>`;
+    try {
+      const result = await mailer.sendEmail({
+        to: MICHAEL_EMAIL,
+        subject: singleLine(`[ALERT] Jotform submission rejected — ${reason}`),
+        text: [
+          `The Jotform webhook rejected a submission: ${reason}.`,
+          ``,
+          ...rows.map(([key, value]) => `${key}: ${value}`),
+          ``,
+          hint,
+        ].join("\n"),
+        html,
+      });
+      if (!result || !result.ok) {
+        log.error({ submissionId, reason }, "jotform rejection alert failed");
+      }
+    } catch (err) {
+      log.error(
+        {
+          submissionId,
+          reason,
+          err: err && err.message ? err.message : String(err),
+        },
+        "jotform rejection alert failed",
       );
     }
   }
@@ -497,7 +577,14 @@ function createApp({
     // sent). mailer.sendEmail catches its own failures, so a bad lead
     // address can't break Michael's notification.
     const sends = [
-      mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
+      Promise.resolve()
+        .then(() =>
+          mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
+        )
+        .catch((err) => ({
+          ok: false,
+          error: err && err.message ? err.message : String(err),
+        })),
     ];
     if (leadAckEnabled && email.includes("@")) {
       sends.push(
@@ -515,7 +602,7 @@ function createApp({
     const clioReferringUrl =
       safeHttpsUrl(page) || "https://www.lehr-law.com/contact.html";
 
-    const [clioRes] = await Promise.all([
+    const [clioRes, notificationRes] = await Promise.all([
       syncResult.action !== "no-op-duplicate"
         ? submitClioGrowSafely({
             log,
@@ -546,6 +633,15 @@ function createApp({
       }),
     ]);
 
+    const notificationSent = Boolean(notificationRes && notificationRes.ok);
+    // A null clioRes means the pipeline saw a duplicate, so Clio Grow already
+    // received this lead the first time round.
+    const clioDelivered =
+      clioRes === null || Boolean(clioRes.ok && !clioRes.skipped);
+    if (!notificationSent && !clioDelivered) {
+      log.error({ submissionId }, "all contact lead delivery targets failed");
+    }
+
     if (clioRes && !clioRes.ok) {
       const who = email ? `${label} <${email}>` : label;
       await sendClioGrowFailureAlert({
@@ -559,6 +655,7 @@ function createApp({
         serviceLabel: service,
         status: clioRes.status,
         error: clioRes.error,
+        notificationSent,
       });
     }
   }
@@ -757,12 +854,12 @@ function createApp({
       const log = logger.child({ scope: "jotform" });
       let submissionId;
       try {
-        if (!jotformWebhookSecret) {
+        if (!jotformSecret) {
           log.error("JOTFORM_WEBHOOK_SECRET not configured");
           return res.status(401).json({ error: "Unauthorized" });
         }
         const token = req.query.token;
-        const expected = Buffer.from(jotformWebhookSecret);
+        const expected = Buffer.from(jotformSecret);
         const given = Buffer.from(typeof token === "string" ? token : "");
         if (
           given.length !== expected.length ||
@@ -784,23 +881,56 @@ function createApp({
           return res.status(400).json({ error: "Invalid request body" });
         }
 
+        // From here on the token matched, so a rejection is configuration
+        // drift on Jotform's side rather than stray traffic: log at error
+        // and alert Michael, after answering, because later leads will fail
+        // the same way.
         const parsed = parseJotformWebhook(fields);
         if (!parsed.ok) {
-          log.warn({ reason: parsed.error }, "rejected malformed payload");
-          return res.status(400).json({ error: "Invalid payload" });
+          log.error({ reason: parsed.error }, "rejected malformed payload");
+          res.status(400).json({ error: "Invalid payload" });
+          sendJotformRejectionAlert({
+            log,
+            reason: "malformed payload",
+            submissionId:
+              typeof fields.submissionID === "string"
+                ? fields.submissionID
+                : undefined,
+            formId:
+              typeof fields.formID === "string" ? fields.formID : undefined,
+          });
+          return;
         }
         const { formID, rawRequest } = parsed.data;
         submissionId = parsed.data.submissionID;
 
         if (formID !== JOTFORM_FORM_ID) {
-          log.warn({ formId: formID }, "unknown formID");
-          return res.status(400).json({ error: "Unknown form" });
+          log.error({ submissionId, formId: formID }, "unknown formID");
+          res.status(400).json({ error: "Unknown form" });
+          sendJotformRejectionAlert({
+            log,
+            reason: "unknown formID",
+            submissionId,
+            formId: formID,
+          });
+          return;
         }
 
         const lead = normalizeJotformSubmission(rawRequest);
         if (lead.formSource !== "lehr-law-contact") {
-          log.warn({ formSource: lead.formSource }, "unexpected form_source");
-          return res.status(400).json({ error: "Invalid form_source" });
+          log.error(
+            { submissionId, formSource: lead.formSource },
+            "unexpected form_source",
+          );
+          res.status(400).json({ error: "Invalid form_source" });
+          sendJotformRejectionAlert({
+            log,
+            reason: "form_source mismatch",
+            submissionId,
+            formId: formID,
+            formSource: lead.formSource,
+          });
+          return;
         }
 
         // Contact details sit under keys lib/logger.js redacts.
@@ -1314,6 +1444,7 @@ function createApp({
           serviceLabel,
           status: clioRes.status,
           error: clioRes.error,
+          notificationSent: emailOk,
         });
       }
 
@@ -1350,6 +1481,7 @@ if (require.main === module) {
         leadAck: LEAD_ACK_ENABLED,
         downstream: Boolean(DOWNSTREAM_URL),
         clioGrow: Boolean(CLIO_GROW_INBOX_TOKEN),
+        jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
       },
       "listening",
