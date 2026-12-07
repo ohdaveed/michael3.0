@@ -34,7 +34,6 @@
 }
 /* Unclassed links inside prose on light backgrounds. Without this they fall
    back to the browser's default blue. */
-.contact-book-card p a:not([class]),
 .process-step-content p a:not([class]),
 .wte-body a:not([class]) {
   color: var(--gold-text);
@@ -42,7 +41,6 @@
   text-underline-offset: 0.2em;
   transition: color 0.3s;
 }
-.contact-book-card p a:not([class]):hover,
 .process-step-content p a:not([class]):hover,
 .wte-body a:not([class]):hover {
   color: var(--navy-mid);

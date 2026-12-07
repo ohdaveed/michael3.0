@@ -1,12 +1,12 @@
 // Regression checks for the inner-page UI review fixes.
 import { test, expect } from "./fixtures.js";
 
-// The Calendly and Tally frames are third-party and can hold the load event
+// The Calendly and Jotform frames are third-party and can hold the load event
 // open past the test timeout; nothing here depends on them.
 test.beforeEach(async ({ page }) => {
   await page
     .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
 });
 
 const DEFAULT_LINK_COLORS = ["rgb(0, 0, 238)", "rgb(85, 26, 139)"];
@@ -217,38 +217,7 @@ test("Results case title sits beside the outcome box on desktop, under it on a p
 
 // Contact review fixes.
 
-test("on a phone the booking button is on the first screen, with a link to the form", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  // The card fades up from 30px lower; measure where it settles.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/contact.html");
-  const book = page.locator(".contact-book-card .btn-booking");
-  const bottom = await book.evaluate((el) => el.getBoundingClientRect().bottom);
-  expect(bottom).toBeLessThanOrEqual(812);
-  const write = page.locator(".contact-write-link a");
-  await expect(write).toBeVisible();
-  await expect(write).toHaveAttribute("href", "contact.html#message");
-  await write.click();
-  await expect(async () => {
-    const top = await page
-      .locator(".form-intro-heading")
-      .evaluate((el) => el.getBoundingClientRect().top);
-    expect(top).toBeGreaterThan(0);
-    expect(top).toBeLessThan(150);
-  }).toPass();
-});
-
-test("on desktop, where the form is beside the card, the jump link is hidden", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/contact.html");
-  await expect(page.locator(".contact-write-link")).toBeHidden();
-});
-
-test("the message frame is widened past Tally's 8px padding on each side", async ({
+test("the message frame fills the form column without horizontal scroll", async ({
   page,
 }) => {
   for (const width of [375, 1440]) {
@@ -259,15 +228,15 @@ test("the message frame is widened past Tally's 8px padding on each side", async
         .querySelector(".contact-form-column")
         .getBoundingClientRect();
       const frame = document
-        .querySelector(".tally-frame")
+        .querySelector(".jotform-frame")
         .getBoundingClientRect();
       return {
-        left: Math.round(col.left - frame.left),
-        right: Math.round(frame.right - col.right),
+        left: Math.round(frame.left - col.left),
+        right: Math.round(col.right - frame.right),
       };
     });
-    expect(left).toBe(8);
-    expect(right).toBe(8);
+    expect(left).toBe(0);
+    expect(right).toBe(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);

@@ -129,10 +129,6 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
-  .contact-book-card .contact-write-link {
-    display: block;
-    margin-top: -0.5rem;
-  }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
   .footer-top {

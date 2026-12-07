@@ -6,7 +6,7 @@ import { test, expect } from "./fixtures.js";
 test.beforeEach(async ({ page }) => {
   await page
     .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
 });
 
 test.describe("Services page", () => {

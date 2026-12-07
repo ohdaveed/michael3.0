@@ -314,7 +314,7 @@ test.describe("head hints", () => {
     expect(await hints("/contact.html")).toEqual(
       expect.arrayContaining([
         "https://www.googletagmanager.com",
-        "https://tally.so",
+        "https://form.jotform.com",
       ]),
     );
   });

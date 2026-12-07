@@ -1,10 +1,10 @@
 import { test, expect } from "./fixtures.js";
 
-// Flow fixes from audit #102. Calendly and Tally are never reached for real.
+// Flow fixes from audit #102. Calendly and Jotform are never reached for real.
 test.beforeEach(async ({ page }) => {
   await page
     .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
 });
 
 test.describe("Nav booking links", () => {

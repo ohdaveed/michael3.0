@@ -6,7 +6,7 @@ import { MEETING_OPTIONS } from "../../public/js/consultation.js";
 test.beforeEach(async ({ page }) => {
   await page
     .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
 });
 
 test("About leads with the client-outcome headline", async ({ page }) => {
