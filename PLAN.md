@@ -117,7 +117,7 @@ Branch: `feat/one-click-approval`. Spec: `docs/superpowers/specs/2026-12-07-one-
 
 - [x] **Task 1 — Approval links:** `lib/approval-token.js` signs and verifies `itemId.exp`; edited, expired and malformed links are rejected in tests.
 - [x] **Task 2 — Calendly client:** `lib/calendly-api.js` creates a single-use link, retries 429 only, tests green.
-- [ ] **Task 3 — Pipeline state:** SharePoint item read + `recordBookingLinkSent`; `docs/client-pipeline.md` lists `Booking Link Sent`, `BookingLinkSentAt`, `BookingLinkSentBy`.
+- [x] **Task 3 — Pipeline state:** SharePoint item read + `recordBookingLinkSent`; `docs/client-pipeline.md` lists `Booking Link Sent`, `BookingLinkSentAt`, `BookingLinkSentBy`.
 - [ ] **Task 4 — Client emails:** ack with optional booking link (unchanged without it) and the booking-invite email; copy marked as draft for Michael.
 - [ ] **Task 5 — Send-once core:** `lib/booking-approval.js`; concurrent approvals send one email; failures record nothing.
 - [ ] **Task 6 — Approve routes:** GET confirm page sends nothing, POST sends; Approve link in Michael's email; feature off when env is missing.

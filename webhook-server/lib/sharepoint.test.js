@@ -196,3 +196,35 @@ test("fetchListDelta rethrows non-410 errors", async () => {
 
   await assert.rejects(() => sp.fetchListDelta(null), /503/);
 });
+
+test("getPipelineItem requests the item with fields expanded", async () => {
+  const graphClient = fakeGraphClient(() => ({ id: "7", fields: { Stage: "New Inquiry" } }));
+  const sp = createSharepointClient({ graphClient });
+
+  const item = await sp.getPipelineItem("7");
+
+  assert.deepEqual(item, { id: "7", fields: { Stage: "New Inquiry" } });
+  assert.match(graphClient.calls[0].path, /\/items\/7\?expand=fields$/);
+});
+
+test("getPipelineItem returns null on 404", async () => {
+  const graphClient = fakeGraphClient(() => {
+    const err = new Error("not found");
+    err.status = 404;
+    throw err;
+  });
+  const sp = createSharepointClient({ graphClient });
+
+  assert.equal(await sp.getPipelineItem("7"), null);
+});
+
+test("getPipelineItem rethrows a 500", async () => {
+  const graphClient = fakeGraphClient(() => {
+    const err = new Error("boom");
+    err.status = 500;
+    throw err;
+  });
+  const sp = createSharepointClient({ graphClient });
+
+  await assert.rejects(sp.getPipelineItem("7"), /boom/);
+});
