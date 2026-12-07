@@ -93,7 +93,19 @@ function createIntakeReceipt({
       if (found) return found;
     }
     if (email && email.includes("@")) {
-      return (await sharepoint.findOpenItemByEmail(email)) || null;
+      // Returns an ARRAY of open items (lib/sharepoint.js). More than one is
+      // ambiguous, and pipeline-sync.js flags that rather than guessing;
+      // marking the wrong client's intake received is exactly what this
+      // module must not do.
+      const openItems = (await sharepoint.findOpenItemByEmail(email)) || [];
+      if (openItems.length > 1) {
+        logger.error(
+          { submissionId, matches: openItems.length },
+          "several open rows share this email",
+        );
+        return { ambiguous: true };
+      }
+      return openItems[0] || null;
     }
     return null;
   }
@@ -122,6 +134,18 @@ function createIntakeReceipt({
   async function recordIntakeReceived({ leadToken, email = "", submissionId }) {
     try {
       const found = await resolve(leadToken, email, submissionId);
+      if (found && found.ambiguous) {
+        await alert({
+          subject: "[NEEDS MANUAL ENTRY] Questionnaire matches several rows",
+          lines: [
+            `A questionnaire arrived whose email address matches more than`,
+            `one open Client Pipeline item, so nothing was marked. Resolve`,
+            `the duplicate rows, then record intake by hand.`,
+          ],
+          submissionId,
+        });
+        return { outcome: "unmatched", reason: "ambiguous" };
+      }
       if (found && found.mismatch) {
         await alert({
           subject: "[NEEDS MANUAL ENTRY] Questionnaire does not match its row",
@@ -153,16 +177,21 @@ function createIntakeReceipt({
       // Most likely the IntakeReceived columns do not exist on the list yet,
       // which Graph answers with a 400. Never swallow it: the client has
       // filled in 14 pages and nobody would know.
+      // `message` is a redacted key and `err` is not (lib/logger.js). The
+      // Graph error text embeds the request path, and findOpenItemByEmail
+      // puts the client's address in its $filter, so logging it raw under
+      // `err` would print that address in plaintext. Branch on status.
       logger.error(
-        { submissionId, status: err.status, err: err.message },
+        { submissionId, status: err.status, message: err.message },
         "intake receipt failed",
       );
       await alert({
         subject: "[ALERT] Questionnaire received but not recorded",
         lines: [
-          `A questionnaire arrived but recording it failed: ${err.message}`,
+          `A questionnaire arrived but recording it failed.`,
+          `SharePoint returned: ${err.status || "no status"}.`,
           ``,
-          `If this says 400, the Client Pipeline list is probably missing the`,
+          `If that is 400, the Client Pipeline list is probably missing the`,
           `IntakeReceived and IntakeReceivedAt columns. Add them, then mark`,
           `this one by hand.`,
         ],

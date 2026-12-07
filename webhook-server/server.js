@@ -21,7 +21,13 @@ const {
   parseChatLead,
   parseJotformWebhook,
 } = require("./lib/schemas");
-const { normalizeJotformSubmission } = require("./lib/jotform");
+const {
+  normalizeJotformSubmission,
+  normalizeIntakeSubmission,
+  formIdFromUrl,
+} = require("./lib/jotform");
+const { createIntakeTokens } = require("./lib/intake-token");
+const { createIntakeReceipt } = require("./lib/intake-receipt");
 const { createClioGrowClient } = require("./lib/clio-grow");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
@@ -73,6 +79,16 @@ const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
 const INTAKE_INVITE_ENABLED = process.env.INTAKE_INVITE_ENABLED === "true";
 const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
+// Questionnaire receipt webhook. Its URL carries ?token=<this>, and it also
+// derives the key that signs the hidden lead_id (lib/intake-token.js), so no
+// separate signing variable is needed. Unset leaves the route unregistered
+// and the lead_id field omitted; matching then falls back to email.
+const JOTFORM_INTAKE_WEBHOOK_SECRET = (
+  process.env.JOTFORM_INTAKE_WEBHOOK_SECRET || ""
+).trim();
+const INTAKE_TOKENS = JOTFORM_INTAKE_WEBHOOK_SECRET
+  ? createIntakeTokens({ secret: JOTFORM_INTAKE_WEBHOOK_SECRET })
+  : null;
 // Optional: the encrypted Jotform for Social Security numbers. When set, the
 // invite links it, pre-filled like the questionnaire link.
 const INTAKE_SSN_FORM_URL = process.env.INTAKE_SSN_FORM_URL || "";
@@ -193,6 +209,11 @@ function buildDefaultClioGrowClient() {
   return createClioGrowClient({ inboxToken: CLIO_GROW_INBOX_TOKEN });
 }
 
+// One lock for every writer that touches a Client Pipeline item: the stage
+// engine and the questionnaire receipt both update the same rows, and two
+// locks would not serialize against each other.
+const PIPELINE_ITEM_LOCK = createItemLock();
+
 // Flow E stage engine — shares one Graph client across the SharePoint,
 // activity-ledger, and mail dependencies.
 function buildDefaultStageEngine(mailer) {
@@ -200,14 +221,30 @@ function buildDefaultStageEngine(mailer) {
   return createStageEngine({
     sharepointClient: createSharepointClient({ graphClient }),
     activityClient: createPipelineActivityClient({ graphClient }),
-    itemLock: createItemLock(),
+    itemLock: PIPELINE_ITEM_LOCK,
     mailer,
     michaelEmail: MICHAEL_EMAIL,
     intakeInvite: {
       enabled: INTAKE_INVITE_ENABLED,
       formUrl: INTAKE_FORM_URL,
       ssnFormUrl: INTAKE_SSN_FORM_URL,
+      tokens: INTAKE_TOKENS,
     },
+  });
+}
+
+// Questionnaire receipt. Off unless its secret is set, which is also what
+// gives the stage engine a signer for the lead_id field.
+function buildDefaultIntakeReceipt(mailer) {
+  if (!INTAKE_TOKENS) return null;
+  const graphClient = createGraphClient();
+  return createIntakeReceipt({
+    sharepoint: createSharepointClient({ graphClient }),
+    activity: createPipelineActivityClient({ graphClient }),
+    itemLock: PIPELINE_ITEM_LOCK,
+    mailer,
+    michaelEmail: MICHAEL_EMAIL,
+    tokens: INTAKE_TOKENS,
   });
 }
 
@@ -298,6 +335,9 @@ function createApp({
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
   approval = buildDefaultApproval(pipelineSync, mailer),
+  intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
+  intakeReceipt = buildDefaultIntakeReceipt(mailer),
+  intakeFormUrl = INTAKE_FORM_URL,
 } = {}) {
   const app = express();
   // Railway serves this behind a reverse proxy, so req.ip is the proxy's
@@ -311,6 +351,8 @@ function createApp({
   // Trimmed here as well as at the env read, so a secret pasted with a
   // trailing newline does not 401 every Jotform delivery.
   const jotformSecret = String(jotformWebhookSecret || "").trim();
+  const intakeSecret = String(intakeWebhookSecret || "").trim();
+  const intakeFormId = formIdFromUrl(intakeFormUrl);
 
   // `contextLabel` identifies the record and must stay free of contact
   // details, because it is logged. The lead's email is passed separately: it
@@ -1285,6 +1327,83 @@ ${rows
   // Calendly sends: { event, created_at, created_by, payload: { uri, event, invitee } }
   // Supported events: invitee.created, invitee.canceled
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // POST /webhooks/jotform-intake?token=<secret>
+  // The completed intake questionnaire. Marks its Client Pipeline row as
+  // received; the answers stay in Jotform, because the matter folder the
+  // spec wants them filed into does not exist until "Engaged (Accepted)".
+  //
+  // Registered only when the secret and a derivable form id are both present,
+  // so an unconfigured deploy exposes nothing. The 1mb limit is deliberately
+  // larger than the 100kb on /webhooks/jotform: that form is six fields, this
+  // one is 14 pages, and a 413 would discard a completed questionnaire.
+  // -------------------------------------------------------------------------
+  if (intakeSecret && intakeFormId && intakeReceipt) {
+    app.post(
+      "/webhooks/jotform-intake",
+      express.raw({ type: "multipart/form-data", limit: "1mb" }),
+      rejectBadBody,
+      async (req, res) => {
+        const log = logger.child({ scope: "jotform-intake" });
+        try {
+          const expected = Buffer.from(intakeSecret);
+          const given = Buffer.from(
+            typeof req.query.token === "string" ? req.query.token : "",
+          );
+          if (
+            given.length !== expected.length ||
+            !crypto.timingSafeEqual(given, expected)
+          ) {
+            log.warn("invalid token");
+            return res.status(401).json({ error: "Unauthorized" });
+          }
+          let fields;
+          try {
+            if (!Buffer.isBuffer(req.body)) throw new Error("not multipart");
+            const form = await new Response(req.body, {
+              headers: { "content-type": req.headers["content-type"] },
+            }).formData();
+            fields = Object.fromEntries(form);
+          } catch (err) {
+            log.warn({ reason: err.message }, "unparseable form body");
+            return res.status(400).json({ error: "Invalid request body" });
+          }
+          const parsed = parseJotformWebhook(fields);
+          if (!parsed.ok) {
+            log.error({ reason: parsed.error }, "rejected malformed payload");
+            return res.status(400).json({ error: "Invalid payload" });
+          }
+          const { formID, rawRequest, submissionID } = parsed.data;
+          if (formID !== intakeFormId) {
+            // The token matched, so this is configuration drift rather than
+            // stray traffic: the webhook is on the wrong form, or
+            // INTAKE_FORM_URL moved without the webhook following.
+            log.error(
+              { submissionId: submissionID, formId: formID },
+              "payload is not from the questionnaire form",
+            );
+            return res.status(400).json({ error: "Unknown form" });
+          }
+          const { leadToken, email } = normalizeIntakeSubmission(rawRequest);
+          // 200 even when unmatched or failed: the submission has been taken
+          // responsibility for (Michael is emailed), and a non-2xx would have
+          // Jotform redeliver it indefinitely.
+          const result = await intakeReceipt.recordIntakeReceived({
+            leadToken,
+            email,
+            submissionId: submissionID,
+          });
+          return res.json({ ok: true, outcome: result.outcome });
+        } catch (err) {
+          log.error({ err: err.message }, "handler error");
+          if (!res.headersSent) {
+            return res.status(500).json({ error: "Internal server error" });
+          }
+        }
+      },
+    );
+  }
+
   app.post("/webhooks/calendly", (req, res) => {
     const log = logger.child({ scope: "calendly" });
     let eventType;
@@ -1776,6 +1895,7 @@ if (require.main === module) {
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
         approvals: APPROVALS_CONFIGURED,
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
+        intakeWebhook: Boolean(JOTFORM_INTAKE_WEBHOOK_SECRET),
       },
       "listening",
     );

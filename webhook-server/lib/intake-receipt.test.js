@@ -17,7 +17,7 @@ function graphError(status) {
 
 function harness({
   getPipelineItem = async () => ITEM,
-  findOpenItemByEmail = async () => ITEM,
+  findOpenItemByEmail = async () => [ITEM],
   updatePipelineItem = async () => ({}),
   findSuccessByEventKey = async () => null,
 } = {}) {
@@ -87,7 +87,7 @@ test("a signed token marks its row received and records the activity once", asyn
 });
 
 test("a forged or edited token never reaches Graph by id", async () => {
-  const { receipt, calls } = harness({ findOpenItemByEmail: async () => null });
+  const { receipt, calls } = harness({ findOpenItemByEmail: async () => [] });
 
   const out = await receipt.recordIntakeReceived({
     leadToken: TOKEN_42.replace(/^42\./, "41."),
@@ -135,7 +135,7 @@ test("the duplicate check runs inside the item lock", async () => {
   const receipt = createIntakeReceipt({
     sharepoint: {
       getPipelineItem: async () => ITEM,
-      findOpenItemByEmail: async () => null,
+      findOpenItemByEmail: async () => [],
       updatePipelineItem: async () => ({}),
     },
     activity: {
@@ -196,7 +196,7 @@ test("an expired token falls back to email rather than failing", async () => {
       getPipelineItem: async () => ITEM,
       findOpenItemByEmail: async (email) => {
         calls.byEmail.push(email);
-        return ITEM;
+        return [ITEM];
       },
       updatePipelineItem: async () => ({}),
     },
@@ -238,7 +238,7 @@ test("a submission with neither a token nor an email is reported, not dropped", 
 });
 
 test("an unmatched notice carries no client contact detail", async () => {
-  const { receipt, calls } = harness({ findOpenItemByEmail: async () => null });
+  const { receipt, calls } = harness({ findOpenItemByEmail: async () => [] });
 
   await receipt.recordIntakeReceived({
     leadToken: "",
@@ -255,7 +255,7 @@ test("a token for a deleted row is unmatched rather than an error", async () => 
     getPipelineItem: async () => {
       throw graphError(404);
     },
-    findOpenItemByEmail: async () => null,
+    findOpenItemByEmail: async () => [],
   });
 
   const out = await receipt.recordIntakeReceived({
@@ -285,4 +285,102 @@ test("a 400 from the update (columns absent) is reported as failed", async () =>
   assert.equal(calls.mail.length, 1);
   assert.match(calls.mail[0].subject, /\[ALERT\]/);
   assert.match(calls.mail[0].text, /sub-9/);
+});
+
+// findOpenItemByEmail returns an array of open items, and these two pin that
+// shape: stubbing it as a bare object once hid a bug where found.id was
+// undefined and the update was aimed at item "undefined".
+test("the email fallback reads the item out of the returned list", async () => {
+  const { receipt, calls } = harness({
+    findOpenItemByEmail: async () => [ITEM],
+  });
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: "",
+    email: "jane@example.com",
+    submissionId: "sub-10",
+  });
+
+  assert.equal(out.outcome, "recorded");
+  assert.equal(calls.update[0].id, "42");
+});
+
+test("two open rows for one email are flagged, not guessed between", async () => {
+  const { receipt, calls } = harness({
+    findOpenItemByEmail: async () => [ITEM, { id: "43", fields: {} }],
+  });
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: "",
+    email: "jane@example.com",
+    submissionId: "sub-11",
+  });
+
+  assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "ambiguous");
+  assert.equal(calls.update.length, 0);
+  assert.match(calls.mail[0].subject, /\[NEEDS MANUAL ENTRY\]/);
+});
+
+// lib/logger.js redacts by key name: `message` is on the list, `err` is not.
+// The Graph error text embeds the request path, and findOpenItemByEmail puts
+// the client's address in its $filter, so the raw text must never be logged
+// under a key the redactor does not know.
+test("a Graph failure logs the status and keeps the message on a redacted key", async () => {
+  const logged = [];
+  const receipt = createIntakeReceipt({
+    sharepoint: {
+      getPipelineItem: async () => ITEM,
+      findOpenItemByEmail: async () => [],
+      updatePipelineItem: async () => {
+        throw graphError(500);
+      },
+    },
+    activity: {
+      findSuccessByEventKey: async () => null,
+      recordActivity: async () => {},
+    },
+    itemLock: { withItemLock: (id, fn) => fn() },
+    mailer: { sendEmail: async () => ({ ok: true }) },
+    michaelEmail: "michael@example.com",
+    tokens,
+    logger: {
+      info: () => {},
+      warn: () => {},
+      error: (payload, msg) => logged.push({ payload, msg }),
+    },
+  });
+
+  await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    submissionId: "sub-12",
+  });
+
+  const failure = logged.find((l) => l.msg === "intake receipt failed");
+  assert.ok(failure, "the failure was logged");
+  assert.equal(failure.payload.status, 500);
+  assert.equal("err" in failure.payload, false);
+  assert.ok("message" in failure.payload);
+});
+
+test("the failure alert carries the status rather than the raw Graph text", async () => {
+  const { receipt, calls } = harness({
+    updatePipelineItem: async () => {
+      const err = new Error(
+        "[graph] GET /sites/x/lists/y/items?$filter=fields%2FEmail%20eq%20%27jane%40example.com%27 failed: 400 bad",
+      );
+      err.status = 400;
+      throw err;
+    },
+  });
+
+  await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    submissionId: "sub-13",
+  });
+
+  const body = calls.mail[0].text;
+  assert.match(body, /400/);
+  assert.equal(body.includes("jane%40example.com"), false);
+  assert.equal(body.includes("$filter"), false);
 });

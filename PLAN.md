@@ -152,7 +152,7 @@ Branch: `feat/intake-questionnaire-webhook`. Spec: `docs/superpowers/specs/2026-
 - [x] **Task 1 — `lead_id` prefill:** the questionnaire link carries the pipeline item id, and an item whose `IntakeReceived` just became true sends no second invite.
 - [x] **Task 2 — Payload reading:** `normalizeIntakeSubmission` returns `{ leadId, email }` with a non-numeric id treated as absent; `formIdFromUrl` derives the form id from `INTAKE_FORM_URL`.
 - [x] **Task 3 — Receipt core:** `lib/intake-receipt.js` sets `IntakeReceived`/`IntakeReceivedAt` inside the injected item lock, is a no-op on duplicate delivery, and reports an unmatched or failed submission to Michael.
-- [ ] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.
+- [x] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.
 - [ ] **Verify:** `cd webhook-server && npm test` green, `npx eslint webhook-server` clean, diff limited to `webhook-server/` and docs, PR open with CI green.
 
 ## Notes
