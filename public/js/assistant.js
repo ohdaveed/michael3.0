@@ -20,7 +20,17 @@ if (legacyLink) {
     launcher.appendChild(icon);
   }
 
-  legacyLink.replaceWith(launcher);
+  // Place the launcher after #stickyCta in .sticky-dock so it stays flush at
+  // the bottom-right corner whenever #stickyCta is hidden (visibility: hidden)
+  // and matches left-to-right visual/Tab order when both controls show.
+  const dock = legacyLink.closest(".sticky-dock");
+  const stickyCta = document.getElementById("stickyCta");
+  if (dock && stickyCta && stickyCta.parentElement === dock) {
+    legacyLink.remove();
+    stickyCta.after(launcher);
+  } else {
+    legacyLink.replaceWith(launcher);
+  }
 
   let drawerInstance = null;
   let drawerLoading = null;

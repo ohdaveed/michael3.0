@@ -82,16 +82,156 @@ function countDigits(value) {
   return (value.match(/\d/g) || []).length;
 }
 
-export function mountAssistantDrawer({ launcher }) {
-  const dialog = document.createElement("section");
-  dialog.id = "siteAssistantDialog";
-  dialog.className = "assistant-drawer";
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-modal", "false");
-  dialog.setAttribute("aria-labelledby", "assistantDialogTitle");
-  dialog.hidden = true;
+function validateLeadValues({ firstName, lastName, email, phone, message }) {
+  const errors = [];
+  if (!firstName) {
+    errors.push({ key: "firstName", text: "Please enter your first name." });
+  }
+  if (!lastName) {
+    errors.push({ key: "lastName", text: "Please enter your last name." });
+  }
+  if (email && !isValidEmail(email)) {
+    errors.push({ key: "email", text: "Please enter a valid email address." });
+  }
+  if (!email && !phone) {
+    const missingContact = "Please provide an email address or phone number.";
+    errors.push({ key: "email", text: missingContact });
+    errors.push({ key: "phone", text: missingContact });
+  } else if (phone && countDigits(phone) < 7) {
+    errors.push({
+      key: "phone",
+      text: "Please enter a phone number with at least 7 digits.",
+    });
+  }
+  if (!message) {
+    errors.push({
+      key: "message",
+      text: "Please share a brief note about how Michael can help.",
+    });
+  }
+  return errors;
+}
 
-  // --- Header ---
+function createFieldGroup({
+  id,
+  name,
+  labelText,
+  type = "text",
+  autocomplete,
+  maxLength,
+  required = false,
+  helperId,
+  helperText,
+  multiline = false,
+}) {
+  const group = document.createElement("div");
+  group.className = "assistant-field";
+
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.className = "assistant-label";
+  label.textContent = labelText;
+
+  const control = multiline
+    ? document.createElement("textarea")
+    : document.createElement("input");
+  control.id = id;
+  control.name = name;
+  control.className = multiline
+    ? "assistant-input assistant-textarea"
+    : "assistant-input";
+  if (multiline) {
+    control.rows = 4;
+  } else {
+    control.type = type;
+  }
+  if (autocomplete) control.autocomplete = autocomplete;
+  if (maxLength) control.maxLength = maxLength;
+  if (required) control.required = true;
+
+  const errorEl = document.createElement("p");
+  errorEl.id = `${id}Error`;
+  errorEl.className = "assistant-field-error";
+  errorEl.hidden = true;
+
+  const base = helperId && helperText ? helperId : "";
+  control.dataset.baseDescribedBy = base;
+  if (base) {
+    control.setAttribute("aria-describedby", base);
+  }
+
+  group.append(label, control);
+  if (helperId && helperText) {
+    const helper = document.createElement("p");
+    helper.id = helperId;
+    helper.className = "assistant-helper";
+    helper.textContent = helperText;
+    group.appendChild(helper);
+  }
+  group.appendChild(errorEl);
+  return { group, control, errorEl };
+}
+
+function setFieldError(field, message) {
+  const { control, errorEl } = field;
+  const base = control.dataset.baseDescribedBy || "";
+  if (message) {
+    control.setAttribute("aria-invalid", "true");
+    control.setAttribute(
+      "aria-describedby",
+      base ? `${base} ${errorEl.id}` : errorEl.id,
+    );
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  } else {
+    control.removeAttribute("aria-invalid");
+    if (base) {
+      control.setAttribute("aria-describedby", base);
+    } else {
+      control.removeAttribute("aria-describedby");
+    }
+    errorEl.textContent = "";
+    errorEl.hidden = true;
+  }
+}
+
+function createFaqSearcher() {
+  let fuseInstance = null;
+  let loadPromise = null;
+  let loadFailed = false;
+
+  function ensureIndex() {
+    if (fuseInstance) return Promise.resolve(fuseInstance);
+    if (loadFailed) return Promise.resolve(null);
+    if (!loadPromise) {
+      loadPromise = Promise.all([
+        import("fuse.js"),
+        import("virtual:faq-index"),
+      ])
+        .then(([{ default: Fuse }, { FAQ_ENTRIES }]) => {
+          fuseInstance = new Fuse(FAQ_ENTRIES, {
+            keys: [
+              { name: "question", weight: 0.7 },
+              { name: "answer", weight: 0.3 },
+            ],
+            threshold: 0.35,
+            ignoreLocation: true,
+          });
+          return fuseInstance;
+        })
+        .catch(() => {
+          loadFailed = true;
+          loadPromise = null;
+          return null;
+        });
+    }
+    return loadPromise;
+  }
+
+  return { ensureIndex };
+}
+
+function createHeader({ onClose }) {
   const header = document.createElement("div");
   header.className = "assistant-header";
 
@@ -115,23 +255,89 @@ export function mountAssistantDrawer({ launcher }) {
   closeBtn.className = "assistant-close";
   closeBtn.setAttribute("aria-label", "Close assistant");
   closeBtn.appendChild(createCloseIcon());
+  closeBtn.addEventListener("click", onClose);
 
   header.append(headerText, closeBtn);
+  return { header, closeBtn };
+}
 
-  // --- Scrollable body ---
-  const body = document.createElement("div");
-  body.className = "assistant-body";
+function renderSearchFallback(container) {
+  container.replaceChildren();
+  const note = document.createElement("p");
+  note.className = "assistant-empty-note";
+  note.textContent = "FAQ search could not load right now.";
+  const link = document.createElement("a");
+  link.href = "faq.html";
+  link.className = "assistant-faq-link";
+  link.textContent = "Browse all FAQs";
+  container.append(note, link);
+  container.hidden = false;
+}
 
-  // --- View 1: Home ---
-  const homeView = document.createElement("div");
-  homeView.id = "assistantHomeView";
-  homeView.className = "assistant-view";
+function renderSearchMatches(container, results, query, onAskAbout) {
+  container.replaceChildren();
+  const topMatches = results.slice(0, MAX_FAQ_MATCHES);
+
+  if (topMatches.length === 0) {
+    const note = document.createElement("p");
+    note.className = "assistant-empty-note";
+    note.textContent = "No FAQ entry matched that search.";
+
+    const askBtn = document.createElement("button");
+    askBtn.type = "button";
+    askBtn.id = "assistantEmptyAskBtn";
+    askBtn.className = "btn-secondary-dark assistant-btn-secondary";
+    askBtn.textContent = "Ask Michael about this";
+    askBtn.addEventListener("click", () => onAskAbout(query));
+
+    container.append(note, askBtn);
+    container.hidden = false;
+    return;
+  }
+
+  const list = document.createElement("ul");
+  list.className = "assistant-faq-list";
+
+  for (const match of topMatches) {
+    const entry = match.item;
+    const li = document.createElement("li");
+    li.className = "assistant-faq-item";
+
+    const question = document.createElement("p");
+    question.className = "assistant-faq-question";
+    question.textContent = entry.question;
+
+    const answer = document.createElement("p");
+    answer.className = "assistant-faq-answer";
+    answer.textContent = entry.answer;
+
+    const link = document.createElement("a");
+    link.href = `faq.html#${encodeURIComponent(entry.id)}`;
+    link.className = "assistant-faq-link";
+    link.textContent = "Read full answer on FAQ page";
+
+    li.append(question, answer, link);
+    list.appendChild(li);
+  }
+
+  container.appendChild(list);
+  container.hidden = false;
+}
+
+function createHomeView({
+  searcher,
+  onSelectTopic,
+  onOpenForm,
+  onAskAboutSearch,
+}) {
+  const view = document.createElement("div");
+  view.id = "assistantHomeView";
+  view.className = "assistant-view";
 
   const disclosure = document.createElement("p");
   disclosure.className = "assistant-disclosure";
   disclosure.textContent = DISCLOSURE_TEXT;
 
-  // FAQ search block
   const searchSection = document.createElement("div");
   searchSection.className = "assistant-search-section";
 
@@ -172,20 +378,20 @@ export function mountAssistantDrawer({ launcher }) {
 
   searchSection.append(searchLabel, searchWrap, searchStatus, searchResults);
 
-  // Topics block
   const topicsSection = document.createElement("div");
   topicsSection.className = "assistant-topics-section";
 
   const topicsHeading = document.createElement("h3");
+  topicsHeading.id = "assistantTopicsHeading";
   topicsHeading.className = "assistant-section-title";
+  topicsHeading.tabIndex = -1;
   topicsHeading.textContent = "Common estate planning topics";
 
   const topicList = document.createElement("ul");
   topicList.id = "assistantTopicList";
   topicList.className = "assistant-topic-list";
 
-  const orderedTopics = getOrderedTopics(window.location.pathname);
-  for (const topic of orderedTopics) {
+  for (const topic of getOrderedTopics(window.location.pathname)) {
     const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.type = "button";
@@ -197,7 +403,7 @@ export function mountAssistantDrawer({ launcher }) {
     btn.append(span, createArrowIcon("right"));
     btn.addEventListener("click", () => {
       sendEvent("assistant_topic_select", { topic_id: topic.id });
-      showTopicView(topic);
+      onSelectTopic(topic);
     });
     li.appendChild(btn);
     topicList.appendChild(li);
@@ -205,7 +411,6 @@ export function mountAssistantDrawer({ launcher }) {
 
   topicsSection.append(topicsHeading, topicList);
 
-  // Direct CTAs on home
   const homeActions = document.createElement("div");
   homeActions.className = "assistant-actions";
 
@@ -215,82 +420,201 @@ export function mountAssistantDrawer({ launcher }) {
   homeFollowupBtn.id = "assistantHomeFollowupBtn";
   homeFollowupBtn.className = "btn-secondary-dark assistant-btn-secondary";
   homeFollowupBtn.textContent = "Have Michael follow up";
-  homeFollowupBtn.addEventListener("click", () => {
-    showFormView({ returnTo: "home", serviceCode: "NOT_SURE_OTHER" });
-  });
+  homeFollowupBtn.addEventListener("click", onOpenForm);
 
   homeActions.append(homeBookLink, homeFollowupBtn);
-  homeView.append(disclosure, searchSection, topicsSection, homeActions);
+  view.append(disclosure, searchSection, topicsSection, homeActions);
 
-  // --- View 2: Topic ---
-  const topicView = document.createElement("div");
-  topicView.id = "assistantTopicView";
-  topicView.className = "assistant-view";
-  topicView.hidden = true;
+  let searchTimer = null;
 
-  const topicBackBtn = document.createElement("button");
-  topicBackBtn.type = "button";
-  topicBackBtn.id = "assistantTopicBackBtn";
-  topicBackBtn.className = "assistant-back-btn";
-  topicBackBtn.append(
+  async function handleSearchInput() {
+    const query = searchInput.value.trim();
+    searchClearBtn.hidden = query.length === 0;
+    clearTimeout(searchTimer);
+
+    if (query.length === 0) {
+      searchResults.hidden = true;
+      searchResults.replaceChildren();
+      searchStatus.textContent = "";
+      return;
+    }
+
+    const fuse = await searcher.ensureIndex();
+    const latestQuery = searchInput.value.trim();
+    if (!latestQuery) {
+      searchResults.hidden = true;
+      searchResults.replaceChildren();
+      return;
+    }
+
+    if (!fuse) {
+      renderSearchFallback(searchResults);
+      return;
+    }
+
+    const results = fuse.search(latestQuery);
+    renderSearchMatches(searchResults, results, latestQuery, onAskAboutSearch);
+
+    searchTimer = setTimeout(() => {
+      searchStatus.textContent = `${results.length} FAQ match${results.length === 1 ? "" : "es"} found.`;
+      sendEvent("assistant_faq_search", { result_count: results.length });
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  searchInput.addEventListener("input", handleSearchInput);
+  searchClearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    handleSearchInput();
+    searchInput.focus();
+  });
+
+  return { view, searchInput, topicsHeading };
+}
+
+function createTopicView({ onBack, onFollowup }) {
+  const view = document.createElement("div");
+  view.id = "assistantTopicView";
+  view.className = "assistant-view";
+  view.hidden = true;
+
+  const backBtn = document.createElement("button");
+  backBtn.type = "button";
+  backBtn.id = "assistantTopicBackBtn";
+  backBtn.className = "assistant-back-btn";
+  backBtn.append(
     createArrowIcon("left"),
     document.createTextNode("Back to topics"),
   );
-  topicBackBtn.addEventListener("click", () => {
-    showHomeView({ focusEl: topicsHeading });
-  });
+  backBtn.addEventListener("click", onBack);
 
-  const topicTitle = document.createElement("h3");
-  topicTitle.id = "assistantTopicTitle";
-  topicTitle.className = "assistant-view-title";
-  topicTitle.tabIndex = -1;
+  const title = document.createElement("h3");
+  title.id = "assistantTopicTitle";
+  title.className = "assistant-view-title";
+  title.tabIndex = -1;
 
-  const topicSummary = document.createElement("p");
-  topicSummary.id = "assistantTopicSummary";
-  topicSummary.className = "assistant-topic-summary";
+  const summary = document.createElement("p");
+  summary.id = "assistantTopicSummary";
+  summary.className = "assistant-topic-summary";
 
-  const topicDetailsList = document.createElement("ul");
-  topicDetailsList.id = "assistantTopicDetails";
-  topicDetailsList.className = "assistant-topic-details";
+  const detailsList = document.createElement("ul");
+  detailsList.id = "assistantTopicDetails";
+  detailsList.className = "assistant-topic-details";
 
-  const topicLinksList = document.createElement("ul");
-  topicLinksList.id = "assistantTopicLinks";
-  topicLinksList.className = "assistant-topic-links";
+  const linksList = document.createElement("ul");
+  linksList.id = "assistantTopicLinks";
+  linksList.className = "assistant-topic-links";
 
-  const topicActions = document.createElement("div");
-  topicActions.id = "assistantTopicActions";
-  topicActions.className = "assistant-actions";
+  const actions = document.createElement("div");
+  actions.id = "assistantTopicActions";
+  actions.className = "assistant-actions";
 
-  topicView.append(
-    topicBackBtn,
-    topicTitle,
-    topicSummary,
-    topicDetailsList,
-    topicLinksList,
-    topicActions,
-  );
+  view.append(backBtn, title, summary, detailsList, linksList, actions);
 
-  // --- View 3: Follow-up Form ---
-  const formView = document.createElement("div");
-  formView.id = "assistantFormView";
-  formView.className = "assistant-view";
-  formView.hidden = true;
+  function render(topic) {
+    title.textContent = topic.label;
+    summary.textContent = topic.summary;
 
-  const formBackBtn = document.createElement("button");
-  formBackBtn.type = "button";
-  formBackBtn.id = "assistantFormBackBtn";
-  formBackBtn.className = "assistant-back-btn";
-  formBackBtn.append(createArrowIcon("left"), document.createTextNode("Back"));
+    detailsList.replaceChildren();
+    for (const detail of topic.details) {
+      const li = document.createElement("li");
+      li.textContent = detail;
+      detailsList.appendChild(li);
+    }
 
-  const formTitle = document.createElement("h3");
-  formTitle.id = "assistantFormTitle";
-  formTitle.className = "assistant-view-title";
-  formTitle.tabIndex = -1;
-  formTitle.textContent = "Have Michael follow up";
+    linksList.replaceChildren();
+    const secondaryLinks =
+      topic.id === "urgent-visit"
+        ? topic.links.filter((item) => item.href !== FIRM_PHONE_HREF)
+        : topic.links;
+    linksList.hidden = secondaryLinks.length === 0;
+    for (const item of secondaryLinks) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = item.href;
+      a.className = "assistant-topic-link";
+      a.textContent = item.label;
+      li.appendChild(a);
+      linksList.appendChild(li);
+    }
 
-  const formIntro = document.createElement("p");
-  formIntro.className = "assistant-form-intro";
-  formIntro.textContent = `Share a brief note and how to reach you. Michael replies within ${REPLY_TIME}.`;
+    actions.replaceChildren();
+    const followupBtn = document.createElement("button");
+    followupBtn.type = "button";
+    followupBtn.className =
+      topic.primaryAction === "form"
+        ? "btn-primary assistant-btn-primary"
+        : "btn-secondary-dark assistant-btn-secondary";
+    followupBtn.textContent = "Have Michael follow up";
+    followupBtn.addEventListener("click", () => onFollowup(topic));
+
+    if (topic.id === "urgent-visit") {
+      const phoneBtn = createPhoneLink(
+        "btn-secondary-dark assistant-btn-secondary",
+      );
+      actions.append(followupBtn, phoneBtn);
+    } else if (topic.primaryAction === "form") {
+      const bookBtn = createBookingLink(
+        "btn-secondary-dark assistant-btn-secondary",
+      );
+      actions.append(followupBtn, bookBtn);
+    } else {
+      const bookBtn = createBookingLink("btn-primary assistant-btn-primary");
+      actions.append(bookBtn, followupBtn);
+    }
+  }
+
+  return { view, title, render };
+}
+
+function renderDeliveryAlert(alertEl) {
+  alertEl.replaceChildren();
+
+  const p1 = document.createElement("p");
+  p1.textContent =
+    "Your message could not be sent right now. Your details are still saved below.";
+
+  const p2 = document.createElement("p");
+  p2.className = "assistant-alert-links";
+  p2.append("You can try again, use the ");
+
+  const contactLink = document.createElement("a");
+  contactLink.href = "contact.html#message";
+  contactLink.dataset.ctaLocation = "assistant";
+  contactLink.textContent = "contact page form";
+
+  const phoneLink = document.createElement("a");
+  phoneLink.href = FIRM_PHONE_HREF;
+  phoneLink.dataset.ctaLocation = "assistant";
+  phoneLink.textContent = FIRM_PHONE_DISPLAY;
+
+  p2.append(contactLink, ", or call ", phoneLink, ".");
+  alertEl.append(p1, p2);
+  alertEl.hidden = false;
+  alertEl.scrollIntoView({ block: "nearest" });
+}
+
+function createFormView({ onBack, onSuccess }) {
+  const view = document.createElement("div");
+  view.id = "assistantFormView";
+  view.className = "assistant-view";
+  view.hidden = true;
+
+  const backBtn = document.createElement("button");
+  backBtn.type = "button";
+  backBtn.id = "assistantFormBackBtn";
+  backBtn.className = "assistant-back-btn";
+  backBtn.append(createArrowIcon("left"), document.createTextNode("Back"));
+  backBtn.addEventListener("click", onBack);
+
+  const title = document.createElement("h3");
+  title.id = "assistantFormTitle";
+  title.className = "assistant-view-title";
+  title.tabIndex = -1;
+  title.textContent = "Have Michael follow up";
+
+  const intro = document.createElement("p");
+  intro.className = "assistant-form-intro";
+  intro.textContent = `Share a brief note and how to reach you. Michael replies within ${REPLY_TIME}.`;
 
   const leadForm = document.createElement("form");
   leadForm.id = "assistantLeadForm";
@@ -303,111 +627,59 @@ export function mountAssistantDrawer({ launcher }) {
   formAlert.setAttribute("role", "alert");
   formAlert.hidden = true;
 
-  function createFieldGroup({
-    id,
-    name,
-    labelText,
-    type = "text",
-    autocomplete,
-    maxLength,
-    required = false,
-    helperId,
-    helperText,
-    multiline = false,
-  }) {
-    const group = document.createElement("div");
-    group.className = "assistant-field";
-
-    const label = document.createElement("label");
-    label.htmlFor = id;
-    label.className = "assistant-label";
-    label.textContent = labelText;
-
-    const control = multiline
-      ? document.createElement("textarea")
-      : document.createElement("input");
-    control.id = id;
-    control.name = name;
-    control.className = multiline
-      ? "assistant-input assistant-textarea"
-      : "assistant-input";
-    if (!multiline) {
-      control.type = type;
-    } else {
-      control.rows = 4;
-    }
-    if (autocomplete) control.autocomplete = autocomplete;
-    if (maxLength) control.maxLength = maxLength;
-    if (required) control.required = true;
-
-    const errorEl = document.createElement("p");
-    errorEl.id = `${id}Error`;
-    errorEl.className = "assistant-field-error";
-    errorEl.hidden = true;
-
-    const describedBy = [];
-    if (helperId && helperText) describedBy.push(helperId);
-    control.dataset.baseDescribedBy = describedBy.join(" ");
-    if (describedBy.length > 0) {
-      control.setAttribute("aria-describedby", describedBy.join(" "));
-    }
-
-    group.append(label, control);
-
-    if (helperId && helperText) {
-      const helper = document.createElement("p");
-      helper.id = helperId;
-      helper.className = "assistant-helper";
-      helper.textContent = helperText;
-      group.appendChild(helper);
-    }
-
-    group.appendChild(errorEl);
-    return { group, control, errorEl };
-  }
-
   const nameRow = document.createElement("div");
   nameRow.className = "assistant-field-row";
 
-  const firstNameField = createFieldGroup({
-    id: "assistantFirstName",
-    name: "firstName",
-    labelText: "First name",
-    autocomplete: "given-name",
-    maxLength: 80,
-    required: true,
-  });
-  const lastNameField = createFieldGroup({
-    id: "assistantLastName",
-    name: "lastName",
-    labelText: "Last name",
-    autocomplete: "family-name",
-    maxLength: 80,
-    required: true,
-  });
-  nameRow.append(firstNameField.group, lastNameField.group);
+  const fields = {
+    firstName: createFieldGroup({
+      id: "assistantFirstName",
+      name: "firstName",
+      labelText: "First name",
+      autocomplete: "given-name",
+      maxLength: 80,
+      required: true,
+    }),
+    lastName: createFieldGroup({
+      id: "assistantLastName",
+      name: "lastName",
+      labelText: "Last name",
+      autocomplete: "family-name",
+      maxLength: 80,
+      required: true,
+    }),
+    email: createFieldGroup({
+      id: "assistantEmail",
+      name: "email",
+      labelText: "Email",
+      type: "email",
+      autocomplete: "email",
+      maxLength: 254,
+    }),
+    phone: createFieldGroup({
+      id: "assistantPhone",
+      name: "phone",
+      labelText: "Phone",
+      type: "tel",
+      autocomplete: "tel",
+      maxLength: 40,
+      helperId: "assistantContactHelp",
+      helperText: "Email or phone is required",
+    }),
+    message: createFieldGroup({
+      id: "assistantMessage",
+      name: "message",
+      labelText: "How can Michael help?",
+      maxLength: 2000,
+      required: true,
+      helperId: "assistantMessageNote",
+      helperText:
+        "Share general questions only. Please avoid confidential account or medical details.",
+      multiline: true,
+    }),
+  };
 
-  const emailField = createFieldGroup({
-    id: "assistantEmail",
-    name: "email",
-    labelText: "Email",
-    type: "email",
-    autocomplete: "email",
-    maxLength: 254,
-  });
+  nameRow.append(fields.firstName.group, fields.lastName.group);
 
-  const phoneField = createFieldGroup({
-    id: "assistantPhone",
-    name: "phone",
-    labelText: "Phone",
-    type: "tel",
-    autocomplete: "tel",
-    maxLength: 40,
-    helperId: "assistantContactHelp",
-    helperText: "Email or phone is required",
-  });
-
-  // Service select
   const serviceGroup = document.createElement("div");
   serviceGroup.className = "assistant-field";
 
@@ -430,19 +702,6 @@ export function mountAssistantDrawer({ launcher }) {
   serviceSelect.value = "NOT_SURE_OTHER";
   serviceGroup.append(serviceLabel, serviceSelect);
 
-  const messageField = createFieldGroup({
-    id: "assistantMessage",
-    name: "message",
-    labelText: "How can Michael help?",
-    maxLength: 2000,
-    required: true,
-    helperId: "assistantMessageNote",
-    helperText:
-      "Share general questions only. Please avoid confidential account or medical details.",
-    multiline: true,
-  });
-
-  // Honeypot
   const honeypotWrap = document.createElement("div");
   honeypotWrap.className = "assistant-hp";
   honeypotWrap.setAttribute("aria-hidden", "true");
@@ -468,301 +727,74 @@ export function mountAssistantDrawer({ launcher }) {
 
   leadForm.append(
     nameRow,
-    emailField.group,
-    phoneField.group,
+    fields.email.group,
+    fields.phone.group,
     serviceGroup,
-    messageField.group,
+    fields.message.group,
     honeypotWrap,
     formAlert,
     submitBtn,
   );
+  view.append(backBtn, title, intro, leadForm);
 
-  formView.append(formBackBtn, formTitle, formIntro, leadForm);
-
-  // --- View 4: Confirmation ---
-  const successView = document.createElement("div");
-  successView.id = "assistantSuccessView";
-  successView.className = "assistant-view";
-  successView.hidden = true;
-
-  const successTitle = document.createElement("h3");
-  successTitle.id = "assistantSuccessTitle";
-  successTitle.className = "assistant-view-title";
-  successTitle.tabIndex = -1;
-  successTitle.textContent = "Message sent to Michael";
-
-  const successCopy = document.createElement("p");
-  successCopy.className = "assistant-success-copy";
-  successCopy.textContent = `Thank you for reaching out. Michael has received your note and usually replies within ${REPLY_TIME}.`;
-
-  const successActions = document.createElement("div");
-  successActions.className = "assistant-actions";
-
-  const successBookLink = createBookingLink(
-    "btn-primary assistant-btn-primary",
+  fields.firstName.control.addEventListener("input", () =>
+    setFieldError(fields.firstName, ""),
   );
-  const successHomeBtn = document.createElement("button");
-  successHomeBtn.type = "button";
-  successHomeBtn.id = "assistantSuccessHomeBtn";
-  successHomeBtn.className = "btn-secondary-dark assistant-btn-secondary";
-  successHomeBtn.textContent = "Back to guide";
-  successHomeBtn.addEventListener("click", () => {
-    showHomeView({ focusEl: searchInput });
+  fields.lastName.control.addEventListener("input", () =>
+    setFieldError(fields.lastName, ""),
+  );
+  fields.email.control.addEventListener("input", () => {
+    setFieldError(fields.email, "");
+    setFieldError(fields.phone, "");
   });
-
-  successActions.append(successBookLink, successHomeBtn);
-  successView.append(successTitle, successCopy, successActions);
-
-  body.append(homeView, topicView, formView, successView);
-  dialog.append(header, body);
-
-  const dock = launcher.closest(".sticky-dock");
-  if (dock) {
-    dock.appendChild(dialog);
-  } else {
-    document.body.appendChild(dialog);
-  }
-
-  // --- State & Lazy FAQ Search ---
-  let activeTopic = null;
-  let activeTopicId = "";
-  let formReturnTarget = "home";
-  let fuseInstance = null;
-  let searchLoadPromise = null;
-  let searchLoadFailed = false;
-  let searchTimer = null;
-
-  function setFieldError(field, message) {
-    const { control, errorEl } = field;
-    const base = control.dataset.baseDescribedBy || "";
-    if (message) {
-      control.setAttribute("aria-invalid", "true");
-      control.setAttribute(
-        "aria-describedby",
-        base ? `${base} ${errorEl.id}` : errorEl.id,
-      );
-      errorEl.textContent = message;
-      errorEl.hidden = false;
-    } else {
-      control.removeAttribute("aria-invalid");
-      if (base) {
-        control.setAttribute("aria-describedby", base);
-      } else {
-        control.removeAttribute("aria-describedby");
-      }
-      errorEl.textContent = "";
-      errorEl.hidden = true;
-    }
-  }
-
-  function clearAllFieldErrors() {
-    [
-      firstNameField,
-      lastNameField,
-      emailField,
-      phoneField,
-      messageField,
-    ].forEach((field) => setFieldError(field, ""));
-  }
-
-  firstNameField.control.addEventListener("input", () =>
-    setFieldError(firstNameField, ""),
-  );
-  lastNameField.control.addEventListener("input", () =>
-    setFieldError(lastNameField, ""),
-  );
-  emailField.control.addEventListener("input", () => {
-    setFieldError(emailField, "");
-    setFieldError(phoneField, "");
+  fields.phone.control.addEventListener("input", () => {
+    setFieldError(fields.phone, "");
+    setFieldError(fields.email, "");
   });
-  phoneField.control.addEventListener("input", () => {
-    setFieldError(phoneField, "");
-    setFieldError(emailField, "");
-  });
-  messageField.control.addEventListener("input", () =>
-    setFieldError(messageField, ""),
+  fields.message.control.addEventListener("input", () =>
+    setFieldError(fields.message, ""),
   );
 
-  function setView(activeView) {
-    homeView.hidden = activeView !== homeView;
-    topicView.hidden = activeView !== topicView;
-    formView.hidden = activeView !== formView;
-    successView.hidden = activeView !== successView;
-    body.scrollTop = 0;
+  let currentTopicId = "";
+
+  function clearErrors() {
+    Object.values(fields).forEach((field) => setFieldError(field, ""));
   }
 
-  function showHomeView({ focusEl = closeBtn } = {}) {
-    setView(homeView);
-    if (focusEl && typeof focusEl.focus === "function") {
-      focusEl.focus();
-    }
-  }
-
-  function showTopicView(topic) {
-    activeTopic = topic;
-    topicTitle.textContent = topic.label;
-    topicSummary.textContent = topic.summary;
-
-    topicDetailsList.replaceChildren();
-    for (const detail of topic.details) {
-      const li = document.createElement("li");
-      li.textContent = detail;
-      topicDetailsList.appendChild(li);
-    }
-
-    topicLinksList.replaceChildren();
-    const secondaryLinks =
-      topic.id === "urgent-visit"
-        ? topic.links.filter((item) => item.href !== FIRM_PHONE_HREF)
-        : topic.links;
-    topicLinksList.hidden = secondaryLinks.length === 0;
-    for (const item of secondaryLinks) {
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = item.href;
-      a.className = "assistant-topic-link";
-      a.textContent = item.label;
-      li.appendChild(a);
-      topicLinksList.appendChild(li);
-    }
-
-    topicActions.replaceChildren();
-    const followupBtn = document.createElement("button");
-    followupBtn.type = "button";
-    followupBtn.className =
-      topic.primaryAction === "form"
-        ? "btn-primary assistant-btn-primary"
-        : "btn-secondary-dark assistant-btn-secondary";
-    followupBtn.textContent = "Have Michael follow up";
-    followupBtn.addEventListener("click", () => {
-      showFormView({
-        returnTo: "topic",
-        topicId: topic.id,
-        serviceCode: topic.serviceCode,
-      });
-    });
-
-    if (topic.id === "urgent-visit") {
-      const phoneBtn = createPhoneLink(
-        "btn-secondary-dark assistant-btn-secondary",
-      );
-      topicActions.append(followupBtn, phoneBtn);
-    } else if (topic.primaryAction === "form") {
-      const bookBtn = createBookingLink(
-        "btn-secondary-dark assistant-btn-secondary",
-      );
-      topicActions.append(followupBtn, bookBtn);
-    } else {
-      const bookBtn = createBookingLink("btn-primary assistant-btn-primary");
-      topicActions.append(bookBtn, followupBtn);
-    }
-
-    setView(topicView);
-    topicTitle.focus();
-  }
-
-  function showFormView({
-    returnTo = "home",
-    topicId = "",
-    serviceCode = "",
-    prefillMessage = "",
-  } = {}) {
-    formReturnTarget = returnTo;
-    activeTopicId = topicId;
+  function prepare({ topicId = "", serviceCode = "", prefillMessage = "" }) {
+    currentTopicId = topicId;
     if (serviceCode) {
       serviceSelect.value = serviceCode;
     }
     if (prefillMessage) {
-      messageField.control.value = prefillMessage;
+      fields.message.control.value = prefillMessage;
     }
     formAlert.hidden = true;
     formAlert.replaceChildren();
-    clearAllFieldErrors();
-    setView(formView);
-    formTitle.focus();
-  }
-
-  formBackBtn.addEventListener("click", () => {
-    if (formReturnTarget === "topic" && activeTopic) {
-      showTopicView(activeTopic);
-    } else {
-      showHomeView({ focusEl: topicsHeading });
-    }
-  });
-
-  function renderDeliveryAlert() {
-    formAlert.replaceChildren();
-
-    const p1 = document.createElement("p");
-    p1.textContent =
-      "Your message could not be sent right now. Your details are still saved below.";
-
-    const p2 = document.createElement("p");
-    p2.className = "assistant-alert-links";
-    p2.append("You can try again, use the ");
-
-    const contactLink = document.createElement("a");
-    contactLink.href = "contact.html#message";
-    contactLink.dataset.ctaLocation = "assistant";
-    contactLink.textContent = "contact page form";
-
-    const phoneLink = document.createElement("a");
-    phoneLink.href = FIRM_PHONE_HREF;
-    phoneLink.dataset.ctaLocation = "assistant";
-    phoneLink.textContent = FIRM_PHONE_DISPLAY;
-
-    p2.append(contactLink, ", or call ", phoneLink, ".");
-    formAlert.append(p1, p2);
-    formAlert.hidden = false;
-    formAlert.scrollIntoView({ block: "nearest" });
+    clearErrors();
   }
 
   leadForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    clearAllFieldErrors();
+    clearErrors();
     formAlert.hidden = true;
     formAlert.replaceChildren();
 
-    const firstName = firstNameField.control.value.trim();
-    const lastName = lastNameField.control.value.trim();
-    const email = emailField.control.value.trim();
-    const phone = phoneField.control.value.trim();
-    const message = messageField.control.value.trim();
+    const values = {
+      firstName: fields.firstName.control.value.trim(),
+      lastName: fields.lastName.control.value.trim(),
+      email: fields.email.control.value.trim(),
+      phone: fields.phone.control.value.trim(),
+      message: fields.message.control.value.trim(),
+    };
     const serviceCode = serviceSelect.value || "NOT_SURE_OTHER";
 
-    let firstInvalid = null;
-    const flag = (field, text) => {
-      setFieldError(field, text);
-      if (!firstInvalid) firstInvalid = field.control;
-    };
-
-    if (!firstName) {
-      flag(firstNameField, "Please enter your first name.");
-    }
-    if (!lastName) {
-      flag(lastNameField, "Please enter your last name.");
-    }
-    if (email && !isValidEmail(email)) {
-      flag(emailField, "Please enter a valid email address.");
-    }
-    if (!email && !phone) {
-      flag(emailField, "Please provide an email address or phone number.");
-      setFieldError(
-        phoneField,
-        "Please provide an email address or phone number.",
-      );
-    } else if (!email && countDigits(phone) < 7) {
-      flag(phoneField, "Please enter a phone number with at least 7 digits.");
-    }
-    if (!message) {
-      flag(
-        messageField,
-        "Please share a brief note about how Michael can help.",
-      );
-    }
-
-    if (firstInvalid) {
-      firstInvalid.focus();
+    const errors = validateLeadValues(values);
+    if (errors.length > 0) {
+      for (const err of errors) {
+        setFieldError(fields[err.key], err.text);
+      }
+      fields[errors[0].key].control.focus();
       return;
     }
 
@@ -770,13 +802,9 @@ export function mountAssistantDrawer({ launcher }) {
     submitBtn.textContent = "Sending...";
 
     const payload = {
-      firstName,
-      lastName,
-      email,
-      phone,
+      ...values,
       serviceCode,
-      topic: activeTopicId,
-      message,
+      topic: currentTopicId,
       referringUrl: window.location.href,
       website: honeypotInput.value,
     };
@@ -802,154 +830,160 @@ export function mountAssistantDrawer({ launcher }) {
 
       leadForm.reset();
       serviceSelect.value = "NOT_SURE_OTHER";
-      activeTopicId = "";
-      setView(successView);
-      successTitle.focus();
+      currentTopicId = "";
+      onSuccess();
     } catch {
-      renderDeliveryAlert();
+      renderDeliveryAlert(formAlert);
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Send to Michael";
     }
   });
 
-  function ensureSearchIndex() {
-    if (fuseInstance) return Promise.resolve(fuseInstance);
-    if (searchLoadFailed) return Promise.resolve(null);
-    if (!searchLoadPromise) {
-      searchLoadPromise = Promise.all([
-        import("fuse.js"),
-        import("virtual:faq-index"),
-      ])
-        .then(([{ default: Fuse }, { FAQ_ENTRIES }]) => {
-          fuseInstance = new Fuse(FAQ_ENTRIES, {
-            keys: [
-              { name: "question", weight: 0.7 },
-              { name: "answer", weight: 0.3 },
-            ],
-            threshold: 0.35,
-            ignoreLocation: true,
-          });
-          return fuseInstance;
-        })
-        .catch(() => {
-          searchLoadFailed = true;
-          searchLoadPromise = null;
-          return null;
-        });
-    }
-    return searchLoadPromise;
+  return { view, title, prepare };
+}
+
+function createSuccessView({ onDone }) {
+  const view = document.createElement("div");
+  view.id = "assistantSuccessView";
+  view.className = "assistant-view";
+  view.hidden = true;
+
+  const title = document.createElement("h3");
+  title.id = "assistantSuccessTitle";
+  title.className = "assistant-view-title";
+  title.tabIndex = -1;
+  title.textContent = "Message sent to Michael";
+
+  const copy = document.createElement("p");
+  copy.className = "assistant-success-copy";
+  copy.textContent = `Thank you for reaching out. Michael has received your note and usually replies within ${REPLY_TIME}.`;
+
+  const actions = document.createElement("div");
+  actions.className = "assistant-actions";
+
+  const bookLink = createBookingLink("btn-primary assistant-btn-primary");
+  const doneBtn = document.createElement("button");
+  doneBtn.type = "button";
+  doneBtn.id = "assistantSuccessHomeBtn";
+  doneBtn.className = "btn-secondary-dark assistant-btn-secondary";
+  doneBtn.textContent = "Back to guide";
+  doneBtn.addEventListener("click", onDone);
+
+  actions.append(bookLink, doneBtn);
+  view.append(title, copy, actions);
+  return { view, title };
+}
+
+export function mountAssistantDrawer({ launcher }) {
+  const dialog = document.createElement("section");
+  dialog.id = "siteAssistantDialog";
+  dialog.className = "assistant-drawer";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "false");
+  dialog.setAttribute("aria-labelledby", "assistantDialogTitle");
+  dialog.hidden = true;
+
+  const searcher = createFaqSearcher();
+  let activeTopic = null;
+  let formReturnTarget = "home";
+
+  const body = document.createElement("div");
+  body.className = "assistant-body";
+
+  let home;
+  let topicView;
+  let formView;
+  let successView;
+
+  function setView(activeView) {
+    home.view.hidden = activeView !== home.view;
+    topicView.view.hidden = activeView !== topicView.view;
+    formView.view.hidden = activeView !== formView.view;
+    successView.view.hidden = activeView !== successView.view;
+    body.scrollTop = 0;
   }
 
-  function renderSearchFallback() {
-    searchResults.replaceChildren();
-    const note = document.createElement("p");
-    note.className = "assistant-empty-note";
-    note.textContent = "FAQ search could not load right now.";
-    const link = document.createElement("a");
-    link.href = "faq.html";
-    link.className = "assistant-faq-link";
-    link.textContent = "Browse all FAQs";
-    searchResults.append(note, link);
-    searchResults.hidden = false;
+  function openTopic(topic) {
+    activeTopic = topic;
+    topicView.render(topic);
+    setView(topicView.view);
+    topicView.title.focus();
   }
 
-  function renderSearchMatches(results, query) {
-    searchResults.replaceChildren();
-    const topMatches = results.slice(0, MAX_FAQ_MATCHES);
-
-    if (topMatches.length === 0) {
-      const note = document.createElement("p");
-      note.className = "assistant-empty-note";
-      note.textContent = "No FAQ entry matched that search.";
-
-      const askBtn = document.createElement("button");
-      askBtn.type = "button";
-      askBtn.id = "assistantEmptyAskBtn";
-      askBtn.className = "btn-secondary-dark assistant-btn-secondary";
-      askBtn.textContent = "Ask Michael about this";
-      askBtn.addEventListener("click", () => {
-        showFormView({
-          returnTo: "home",
-          serviceCode: "NOT_SURE_OTHER",
-          prefillMessage: query,
-        });
-      });
-
-      searchResults.append(note, askBtn);
-      searchResults.hidden = false;
-      return;
-    }
-
-    const list = document.createElement("ul");
-    list.className = "assistant-faq-list";
-
-    for (const match of topMatches) {
-      const entry = match.item;
-      const li = document.createElement("li");
-      li.className = "assistant-faq-item";
-
-      const question = document.createElement("p");
-      question.className = "assistant-faq-question";
-      question.textContent = entry.question;
-
-      const answer = document.createElement("p");
-      answer.className = "assistant-faq-answer";
-      answer.textContent = entry.answer;
-
-      const link = document.createElement("a");
-      link.href = `faq.html#${encodeURIComponent(entry.id)}`;
-      link.className = "assistant-faq-link";
-      link.textContent = "Read full answer on FAQ page";
-
-      li.append(question, answer, link);
-      list.appendChild(li);
-    }
-
-    searchResults.appendChild(list);
-    searchResults.hidden = false;
+  function openForm({
+    returnTo = "home",
+    topicId = "",
+    serviceCode = "",
+    prefillMessage = "",
+  } = {}) {
+    formReturnTarget = returnTo;
+    formView.prepare({ topicId, serviceCode, prefillMessage });
+    setView(formView.view);
+    formView.title.focus();
   }
 
-  async function handleSearchInput() {
-    const query = searchInput.value.trim();
-    searchClearBtn.hidden = query.length === 0;
-    clearTimeout(searchTimer);
-
-    if (query.length === 0) {
-      searchResults.hidden = true;
-      searchResults.replaceChildren();
-      searchStatus.textContent = "";
-      return;
-    }
-
-    const fuse = await ensureSearchIndex();
-    const latestQuery = searchInput.value.trim();
-    if (!latestQuery) {
-      searchResults.hidden = true;
-      searchResults.replaceChildren();
-      return;
-    }
-
-    if (!fuse) {
-      renderSearchFallback();
-      return;
-    }
-
-    const results = fuse.search(latestQuery);
-    renderSearchMatches(results, latestQuery);
-
-    searchTimer = setTimeout(() => {
-      searchStatus.textContent = `${results.length} FAQ match${results.length === 1 ? "" : "es"} found.`;
-      sendEvent("assistant_faq_search", { result_count: results.length });
-    }, SEARCH_DEBOUNCE_MS);
-  }
-
-  searchInput.addEventListener("input", handleSearchInput);
-  searchClearBtn.addEventListener("click", () => {
-    searchInput.value = "";
-    handleSearchInput();
-    searchInput.focus();
+  const header = createHeader({
+    onClose: () => close({ restoreFocus: true }),
   });
+
+  home = createHomeView({
+    searcher,
+    onSelectTopic: openTopic,
+    onOpenForm: () =>
+      openForm({ returnTo: "home", serviceCode: "NOT_SURE_OTHER" }),
+    onAskAboutSearch: (query) =>
+      openForm({
+        returnTo: "home",
+        serviceCode: "NOT_SURE_OTHER",
+        prefillMessage: query,
+      }),
+  });
+
+  topicView = createTopicView({
+    onBack: () => {
+      setView(home.view);
+      home.topicsHeading.focus();
+    },
+    onFollowup: (topic) =>
+      openForm({
+        returnTo: "topic",
+        topicId: topic.id,
+        serviceCode: topic.serviceCode,
+      }),
+  });
+
+  formView = createFormView({
+    onBack: () => {
+      if (formReturnTarget === "topic" && activeTopic) {
+        openTopic(activeTopic);
+      } else {
+        setView(home.view);
+        home.topicsHeading.focus();
+      }
+    },
+    onSuccess: () => {
+      setView(successView.view);
+      successView.title.focus();
+    },
+  });
+
+  successView = createSuccessView({
+    onDone: () => {
+      setView(home.view);
+      home.searchInput.focus();
+    },
+  });
+
+  body.append(home.view, topicView.view, formView.view, successView.view);
+  dialog.append(header.header, body);
+
+  const dock = launcher.closest(".sticky-dock");
+  if (dock) {
+    dock.appendChild(dialog);
+  } else {
+    document.body.appendChild(dialog);
+  }
 
   function isOpen() {
     return !dialog.hidden;
@@ -963,25 +997,24 @@ export function mountAssistantDrawer({ launcher }) {
       new CustomEvent("assistant:toggle", { detail: { open: true } }),
     );
     sendEvent("assistant_open");
-    ensureSearchIndex();
-    closeBtn.focus();
+    searcher.ensureIndex();
+    header.closeBtn.focus();
   }
 
   function close({ restoreFocus = true } = {}) {
     if (dialog.hidden) return;
+    // Restore focus while #stickyMessage is still visible (before
+    // assistantOpen flips false on a phone scroll-down), so dockFocused()
+    // stays true and focus never drops to document.body.
+    if (restoreFocus) {
+      launcher.focus();
+    }
     dialog.hidden = true;
     launcher.setAttribute("aria-expanded", "false");
     document.dispatchEvent(
       new CustomEvent("assistant:toggle", { detail: { open: false } }),
     );
-    if (restoreFocus) {
-      launcher.focus();
-    }
   }
-
-  closeBtn.addEventListener("click", () => {
-    close({ restoreFocus: true });
-  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !dialog.hidden) {

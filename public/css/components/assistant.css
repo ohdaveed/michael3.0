@@ -1,5 +1,8 @@
 /* === WEBSITE ASSISTANT DRAWER === */
 /* Editorial concierge + FAQ search drawer launched from #stickyMessage. */
+.assistant-launcher {
+  cursor: pointer;
+}
 .assistant-drawer {
   position: fixed;
   right: calc(2rem + env(safe-area-inset-right, 0px));
