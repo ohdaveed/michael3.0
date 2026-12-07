@@ -218,10 +218,11 @@
 .calc-soft-cta:hover {
   color: var(--gold-text);
 }
-/* About sits above and pricing below, both on the same cream, so their
-   padding already spaces the calculator. Doubled with .pricing to outrank
-   the phone padding in responsive/new-sections.css, imported later. */
+/* Why-probate sits above on white and pricing sits below on the same cream,
+   so the calculator needs top spacing from the band edge while pricing
+   spaces the gap below. Doubled with .pricing to outrank the phone padding
+   in responsive/new-sections.css, imported later. */
 .pricing.probate-cost {
-  padding-top: 0;
+  padding-top: 5rem;
   padding-bottom: 0;
 }
