@@ -11,7 +11,7 @@ Decisions already made (2026-12-07):
 - The questionnaire stays **unencrypted**, so clients can save their progress and come back. Jotform's encrypted forms can't save and resume.
 - Social Security numbers go in a **separate encrypted form**.
 - The questionnaire email carries **both links** (option B). The server needs a new setting for the second link.
-- Michael's paper questionnaire (`AIClientQuestionnaireLehrLaw.docx`, his email of 2026-11-29) is the source. It is adapted for the web, not copied.
+- Michael's paper questionnaire is the source. It is adapted for the web, not copied. The file is `AIClientQuestionnaireLehrLaw.docx`, attached to his Gmail message "Website Development - Client Questionnaire" (2026-11-29). Wording that must be kept verbatim is quoted in this document, so the builder doesn't need the file.
 
 ## Goals
 
@@ -184,7 +184,7 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
 - [show if any child is a minor] Guardian of the person: first and second choice. Guardian of the estate: same as guardian of the person, or a different person (name, relationship).
 - Financial power of attorney agent: first and second choice. Effective: immediately, or on incapacity.
 - Health care agent: first, second and optional third choice. _Open question 1._
-- Contact details _(list)_, one row per person named above: name, address, phone, email.
+- Contact details _(list)_, one row per person named above: name, address, phone, email. Jotform can't build these rows from the names entered earlier, so the client types each name again. The help text says "one row for each person you named on this page, listed once even if they have several roles".
 
 **Page 11. Special situations.** Each topic has a yes/no that reveals its details. Topics already covered by the goals page are shown from those answers instead of being asked again.
 
@@ -211,7 +211,7 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
 
 **Page 14. Review and confirm**
 
-- Michael's certification text, verbatim from the paper form.
+- Michael's certification text, verbatim: "I/We certify that the information provided in this questionnaire is true, complete, and accurate to the best of my/our knowledge. I/We understand that this information will be used to prepare estate planning documents and that any inaccuracies may affect the validity or effectiveness of those documents."
 - Client 1 types their full name (required).
 - Client 2 types their full name [show if Client 2 shown] (required).
 - A required checkbox: "I confirm this information is true and complete to the best of my knowledge."
@@ -247,6 +247,9 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
 
 ## Server change (`webhook-server`)
 
+- **Base.** The change starts from PR #199's version of `lib/intake-invite.js`, so #199 merges first. The fallback sentence below is #199's wording.
+- **Where it runs.** `webhook-server` is deployed on Railway: the repo's `CLAUDE.md` says so, and deploys were verified there on 2026-12-07. The repo file takes precedence over the global note that says Railway is retired. `INTAKE_FORM_URL` moves to the new questionnaire's link and `INTAKE_SSN_FORM_URL` is added there. Each is set only with David's confirmation, read back, and followed by a live health check.
+- **Wiring.** `intakeInvite` in `server.js` becomes `{ enabled, formUrl, ssnFormUrl }`, and `stage-engine.js` passes `ssnUrl` into the email. There's no separate switch for the Social Security link: leaving `INTAKE_SSN_FORM_URL` unset already gives the fallback sentence.
 - **New optional setting `INTAKE_SSN_FORM_URL`.** Add it to `.env.example` and the README, and report it in the startup log as `ssnForm: <bool>`.
 - **`buildIntakeInviteEmail` takes an optional `ssnUrl`.** The caller builds it with `buildIntakeInviteUrl(INTAKE_SSN_FORM_URL, client)`, the same prefill.
   - With it, the Social Security sentence becomes: "Please do not send Social Security numbers by email. Enter them in this separate encrypted form instead:", followed by the link (a second button in HTML).
