@@ -24,6 +24,7 @@
 @import "sections/contact.css";
 @import "components/footer.css";
 @import "components/sticky-cta.css";
+@import "components/assistant.css";
 @import "sections/video-intro.css";
 @import "sections/pricing.css";
 @import "sections/case-studies.css";

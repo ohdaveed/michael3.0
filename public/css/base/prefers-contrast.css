@@ -45,4 +45,20 @@
   .quiz-question-area {
     background: var(--navy-mid);
   }
+  .assistant-drawer,
+  .assistant-topic-btn,
+  .assistant-faq-item,
+  .assistant-input,
+  .assistant-disclosure,
+  .assistant-alert {
+    border-color: var(--navy);
+  }
+  .assistant-eyebrow {
+    color: var(--white);
+  }
+  .assistant-section-title,
+  .assistant-helper,
+  .assistant-empty-note {
+    color: var(--text-dark);
+  }
 }
