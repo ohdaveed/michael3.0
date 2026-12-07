@@ -107,3 +107,36 @@ test("the email points Social Security numbers to the separate encrypted form", 
     );
   }
 });
+
+test("with ssnUrl the email links the encrypted Social Security number form", () => {
+  const ssnUrl =
+    "https://form.jotform.com/999?fulllegal%5Bfirst%5D=Jane&emailaddress=a%40b.com";
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: FORM,
+    ssnUrl,
+  });
+  const flat = text.replace(/\s+/g, " ");
+  assert.ok(text.includes(ssnUrl));
+  assert.ok(
+    flat.includes("Enter them in this separate encrypted form instead:"),
+  );
+  assert.ok(!flat.includes("Michael will ask for them separately"));
+  assert.ok(html.includes(ssnUrl.replace(/&/g, "&amp;")));
+  assert.ok(!html.includes(`href="${ssnUrl}"`));
+});
+
+test("without ssnUrl the email keeps the fallback Social Security sentence", () => {
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: FORM,
+  });
+  const flat = text.replace(/\s+/g, " ");
+  assert.ok(
+    flat.includes(
+      "Michael will ask for them separately, through an encrypted form.",
+    ),
+  );
+  assert.ok(!flat.includes("separate encrypted form instead"));
+  assert.equal((html.match(/<a /g) || []).length, 1);
+});

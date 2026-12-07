@@ -111,6 +111,7 @@ DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
 LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
+INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
 CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform, /webhooks/tally and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
@@ -153,7 +154,9 @@ way. With the flag off, or when the item has no email, he gets the original
 `PREFILL_PARAMS` must match the unique names set on the form's first-page
 fields in Jotform. The link carries personal details, so it is only ever put
 in the email to that client and is never logged. It ships **disabled** until
-Michael approves the copy.
+Michael approves the copy. When `INTAKE_SSN_FORM_URL` is also set, the
+invite links the separate encrypted Social Security number form, pre-filled
+the same way; without it, the email says Michael will send that form himself.
 
 (The `GRAPH_*`/`SHAREPOINT_*` variables that power both the SharePoint sync
 and email sending are set up in the "SharePoint Client Pipeline sync"

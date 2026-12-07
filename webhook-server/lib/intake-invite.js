@@ -36,7 +36,16 @@ function buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone }) {
   return url.toString();
 }
 
-function buildIntakeInviteEmail({ firstName, intakeUrl }) {
+function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
+  const ssnText = ssnUrl
+    ? [
+        `Please do not send Social Security numbers by email. Enter them in`,
+        `this separate encrypted form instead: ${ssnUrl}`,
+      ]
+    : [
+        `Please do not send Social Security numbers by email. Michael will`,
+        `ask for them separately, through an encrypted form.`,
+      ];
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
   const subject = "Your estate planning questionnaire from Michael Lehr";
 
@@ -52,8 +61,7 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
     `Only the questions that apply to you will appear, and approximate`,
     `numbers are fine.`,
     ``,
-    `Please do not send Social Security numbers by email. Michael will`,
-    `ask for them separately, through an encrypted form.`,
+    ...ssnText,
     ``,
     SIGN_OFF_TEXT,
   ].join("\n");
@@ -72,9 +80,20 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
   </div>
   <p style="font-size:13px;color:#6b6559">
     Only the questions that apply to you will appear, and approximate numbers
-    are fine. Please do not send Social Security numbers by email. Michael
-    will ask for them separately, through an encrypted form.
+    are fine.
   </p>
+  ${
+    ssnUrl
+      ? `<p>
+    Please do not send Social Security numbers by email. Enter them in this
+    separate encrypted form instead:
+    <a href="${escapeHtml(ssnUrl)}" style="color:#0b1d33;font-weight:600">Enter Social Security numbers (encrypted form)</a>
+  </p>`
+      : `<p style="font-size:13px;color:#6b6559">
+    Please do not send Social Security numbers by email. Michael will ask for
+    them separately, through an encrypted form.
+  </p>`
+  }
   <p style="margin-top:24px;font-size:12px;color:#9a9088">
     ${SIGN_OFF_HTML}
   </p>

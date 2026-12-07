@@ -70,15 +70,20 @@ function createStageEngine({
     });
 
     if (sendInvite) {
-      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, {
+      const client = {
         firstName: f.FirstName,
         lastName: f.LastName,
         email: clientEmail,
         phone: f.Phone,
-      });
+      };
+      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
+      const ssnUrl = intakeInvite.ssnFormUrl
+        ? buildIntakeInviteUrl(intakeInvite.ssnFormUrl, client)
+        : undefined;
       const { subject, text, html } = buildIntakeInviteEmail({
         firstName: f.FirstName,
         intakeUrl,
+        ssnUrl,
       });
       await mailer.sendEmail({ to: clientEmail, subject, text, html });
     }
