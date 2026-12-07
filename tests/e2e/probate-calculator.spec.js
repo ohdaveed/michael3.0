@@ -16,6 +16,11 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#calcCta")).toHaveText(
       "Request a consultation →",
     );
+    // Preselects the Living Trust package on the request form.
+    await expect(page.locator("#calcCta")).toHaveAttribute(
+      "href",
+      "contact.html?service=TRUST_PACKAGE#message",
+    );
   });
 
   test("uses the slider's value when the field is empty", async ({ page }) => {
