@@ -272,7 +272,23 @@ Below them, calculated with the Form Calculation widget: total liabilities. Ther
 - Page titles and field help text.
 - **Which steps the Jotform tools can do.** It isn't known whether Jotform's editing tool can set unique names, input masks, conditions, Configurable List columns, the Progress Bar widget or Skip to page. The plan starts with a throwaway test form to find out. That form is deleted afterwards. Whatever the tool can't do becomes an exact click list for David, so the plan is either "the tool builds, David patches settings" or "David follows a click list for the logic".
 
-## Verification
+## Tool capability findings (Task 1, 2026-12-07)
+
+Tested on a throwaway form (`263405717383056`). Each item was checked on the live public form, not from the tool's reply. The tool reported success for every item, including the ones that didn't change.
+
+| Capability                               | Result                                                                                       | Who does it                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Fields, page breaks, headings, help text | Appeared live in the right order                                                             | Tool                                              |
+| Configurable List widget                 | Appeared live in the right place. Columns are set inside the widget and need a by-hand check | Tool, then a check                                |
+| Phone input mask `(###) ###-####`        | New phone fields are masked by default (`[full]`)                                            | Default                                           |
+| Save and Continue Later                  | Save buttons appeared live                                                                   | Tool                                              |
+| Unique field names (prefill)             | **Unchanged**. The generated names (`q2_fullname0`) still prefill, and `fulllegal` doesn't   | By hand                                           |
+| Show/hide conditions and Skip to page    | **None reached the form**                                                                    | By hand                                           |
+| Progress Bar widget                      | **Not added**                                                                                | By hand                                           |
+| Form Calculation total                   | **Not added**                                                                                | By hand                                           |
+| Autoresponder                            | A **default autoresponder already exists** on new forms. The tool didn't change it           | By hand: check its content and remove any answers |
+
+So the plan is "the tool builds the pages and fields, and David sets names, conditions, the progress bar, totals and emails from a click list".
 
 - Each page is checked on the live public form (`form.jotform.com/<id>`) for its questions, order and conditions. Jotform's own summaries of an edit are not trusted.
 - Prefill: open each form with `?fulllegal[first]=Test&fulllegal[last]=Client&emailaddress=test@example.com&cellphone[full]=4155550100` and confirm the fields are filled.
