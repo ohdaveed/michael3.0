@@ -172,7 +172,7 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 - Create: `public/js/jotform-embed.js`
 - Delete: `public/js/tally-embed.js`. Modify `public/js/main.js` to import `jotform-embed.js` in its place.
 - Modify: `public/contact.html`. Replace the Tally iframe, fallback link and noscript link (lines ~258–320) with a Jotform iframe `data-jotform-src="https://form.jotform.com/261987912769074?form_source=lehr-law-contact&contract_version=2&page=contact"` (class `jotform-frame`), a fallback link (`page=contact-link`) and a noscript link (`page=contact-noscript`). Remove the "Book a consultation" card (~158–200) and the `tally.so` preconnect (line 76). Add a `form.jotform.com` preconnect.
-- Modify: `public/.htaccess:44` CSP. Remove `https://tally.so` from `script-src`, `connect-src`, `frame-src` and `form-action`, and `https://calendly.com` from `frame-src`. Add `https://form.jotform.com` to `frame-src`.
+- Modify: `public/.htaccess:44` CSP. Remove `https://tally.so` from `script-src`, `connect-src`, `frame-src` and `form-action`, and `https://calendly.com` from `frame-src`. Add `https://form.jotform.com` and `https://submit.jotform.com` to `frame-src` (the form posts to the submit origin inside the iframe).
 - Modify: the CSS that styles `.tally-frame` (find with `grep -rn tally-frame public/css`) → `.jotform-frame`.
 - Rewrite: `tests/e2e/send-a-message.spec.js`
 
@@ -216,7 +216,7 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 - [ ] Take Playwright screenshots of `contact.html`, the homepage and one practice page at 390 px and 1280 px, and check the console is clean.
 - [ ] Push and open the PR. Its body lists the Michael-approval items: CTA copy, lead-ack copy, acknowledgment text. Run `gh pr checks --watch`.
 - [ ] **Ask before merging** (Bluehost deploy). After the deploy, check four things:
-  - `curl -sI https://www.lehr-law.com/contact.html` returns 200 and the CSP contains `form.jotform.com`.
+  - `curl -sI https://www.lehr-law.com/contact.html` returns 200 and the CSP's `frame-src` contains both `form.jotform.com` and `submit.jotform.com` (`curl -sI https://www.lehr-law.com/contact.html | grep -io "frame-src[^;]*"`). The form posts to `submit.jotform.com` inside the iframe, so without it every submission is blocked.
   - The deployed commit matches the merged SHA.
   - The live form loads.
   - One live test submission lands on `thank-you.html` and reaches Clio Grow and Michael's inbox. Delete the test lead afterwards.

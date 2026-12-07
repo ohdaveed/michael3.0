@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import productContract from "../../public/js/product-contract.json" with { type: "json" };
 
@@ -206,4 +207,23 @@ test.describe("Thank-you page", () => {
     await page.waitForLoadState("load");
     expect(await leadEvents(page)).toHaveLength(0);
   });
+});
+
+// Neither the dev server nor `vite preview` applies public/.htaccess, so a
+// browser test never sees the production CSP. Submitting the form navigates
+// the iframe from form.jotform.com to submit.jotform.com, and the parent
+// page's frame-src governs that navigation too: without the submit origin,
+// every lead is blocked in production while every other test stays green.
+test("the production CSP frames both Jotform origins", () => {
+  const htaccess = readFileSync(
+    new URL("../../public/.htaccess", import.meta.url),
+    "utf8",
+  );
+  const frameSrc = htaccess.match(/frame-src ([^;"]*)/)?.[1].split(/\s+/);
+  expect(frameSrc).toEqual(
+    expect.arrayContaining([
+      "https://form.jotform.com",
+      "https://submit.jotform.com",
+    ]),
+  );
 });
