@@ -25,6 +25,9 @@
 // fail a test; it will quietly delete a field somewhere downstream.
 
 const { z } = require("zod");
+const contract = require("../product-contract.json");
+
+const PRODUCT_CODES = contract.products.map((p) => p.code);
 
 // --- Tally ------------------------------------------------------------------
 
@@ -130,6 +133,37 @@ const graphNotificationSchema = z.looseObject({
     .default([]),
 });
 
+// --- Website Assistant chat lead --------------------------------------------
+
+const chatLeadSchema = z
+  .looseObject({
+    firstName: z.string().trim().min(1).max(80),
+    lastName: z.string().trim().min(1).max(80),
+    message: z.string().trim().min(1).max(2000),
+    email: z
+      .string()
+      .trim()
+      .max(254)
+      .refine((v) => v === "" || z.email().safeParse(v).success, {
+        error: "Invalid email address",
+      })
+      .default(""),
+    phone: z.string().trim().max(40).default(""),
+    serviceCode: z.enum(PRODUCT_CODES).default("NOT_SURE_OTHER"),
+    topic: z.string().trim().max(120).default(""),
+    referringUrl: z.string().trim().max(500).default(""),
+    submissionId: z.string().trim().max(100).optional(),
+    website: z.string().trim().max(200).default(""),
+  })
+  .refine(
+    (data) =>
+      data.email.length > 0 || (data.phone.match(/\d/g) || []).length >= 7,
+    {
+      error:
+        "Provide an email address or a phone number with at least 7 digits",
+    },
+  );
+
 // Returns { ok: true, data } or { ok: false, error } so callers branch on a
 // value instead of try/catch — the handlers already own their error paths.
 function parse(schema, body) {
@@ -148,7 +182,9 @@ module.exports = {
   tallyWebhookSchema,
   calendlyWebhookSchema,
   graphNotificationSchema,
+  chatLeadSchema,
   parseTallyWebhook: (body) => parse(tallyWebhookSchema, body),
   parseCalendlyWebhook: (body) => parse(calendlyWebhookSchema, body),
   parseGraphNotification: (body) => parse(graphNotificationSchema, body),
+  parseChatLead: (body) => parse(chatLeadSchema, body),
 };
