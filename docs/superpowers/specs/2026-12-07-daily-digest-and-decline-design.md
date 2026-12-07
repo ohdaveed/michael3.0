@@ -1,6 +1,6 @@
 # Weekday morning digest (Flow F) and one-click decline — design
 
-Date: 2026-12-07 · Scope: `webhook-server/` (deploys to Railway) · Status: draft for approval
+Date: 2026-12-07 · Scope: `webhook-server/` (deploys to Railway) · Status: approved by David (2026-12-07); client decline email copy pending Michael's sign-off [D17]
 
 ## Why
 
@@ -182,7 +182,7 @@ Both drafts below follow `lehr-law-copy-qa` rules (plain language, Michael named
 > Thank you for contacting Lehr Law. Michael reviewed your message and is not able to take on this matter.
 >
 > _(Included when the referral box is checked:)_
-> If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service at https://www.sfbar.org/lris/.
+> If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service. You can reach them at (415) 989-1616 or https://www.sfbar.org/lris/.
 >
 > Because legal deadlines can apply to estate and probate matters, please do not wait to speak with another attorney if you need legal help.
 >
@@ -201,7 +201,7 @@ Both drafts below follow `lehr-law-copy-qa` rules (plain language, Michael named
 > Thank you for contacting Lehr Law. Michael's practice is focused on California estate planning, trust administration, and probate, so he is not able to assist with this matter.
 >
 > _(Included when the referral box is checked:)_
-> If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service at https://www.sfbar.org/lris/.
+> If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service. You can reach them at (415) 989-1616 or https://www.sfbar.org/lris/.
 >
 > Because legal deadlines can apply to estate and probate matters, please do not wait to speak with another attorney if you need legal help.
 >
@@ -257,10 +257,10 @@ The startup `listening` log adds `declines`, `declineEmail`, and `dailyDigest` b
 5. Add the decline email templates to `docs/michael-email-copy-review.md` and get Michael's sign-off **[D17]**.
 6. Set `DECLINE_EMAIL_ENABLED=true` in Railway.
 
-## Open decisions for David and Michael
+## Decisions
 
-1. **Digest schedule and quiet mornings:** Confirm `7:30 AM` Pacific, Mon–Fri, and whether quiet days should send the short "All clear" heartbeat (`DAILY_DIGEST_SEND_WHEN_EMPTY=true`) or stay silent.
-2. **Stalled-item thresholds:** Confirm `New Inquiry >= 2` business days (flagging the reply-time SLA), `Booking Link Sent > 5` business days, `Consult Held` / `Intake Under Review > 7` calendar days, and surfacing past `Consult Scheduled` items whose `ConsultEnd` has passed.
-3. **Decline email copy [D17]:** Michael to review Templates A and B, specifically the legal-deadline caution sentence and whether to include a phone number for the Bar Association of San Francisco LRIS alongside `https://www.sfbar.org/lris/`.
-4. **Rollout order for Decline:** Whether to turn on `DECLINE_ENABLED=true` (closing items silently in SharePoint) right away while Michael reviews the email copy, or turn on both flags together.
-5. **Scope of one-click Decline:** Confirm whether `Booking Link Sent` items should remain manual-only for Decline (recommended, so a client holding an active single-use link does not receive a conflicting decline email) or also allow one-click Decline.
+1. **Digest schedule and quiet mornings (decided 2026-12-07):** `7:30 AM` Pacific, Mon–Fri, with the short "All clear" heartbeat on quiet days (`DAILY_DIGEST_SEND_WHEN_EMPTY=true`).
+2. **Stalled-item thresholds (decided 2026-12-07):** `New Inquiry >= 2` business days, `Booking Link Sent > 5` business days, `Consult Held` / `Intake Under Review > 7` calendar days, and past `Consult Scheduled` items whose `ConsultEnd` has passed.
+3. **Decline email copy (LRIS phone decided 2026-12-07; copy pending Michael [D17]):** Include `(415) 989-1616` alongside `https://www.sfbar.org/lris/`. Michael still signs off on Templates A and B (including the legal-deadline caution sentence) before `DECLINE_EMAIL_ENABLED=true`.
+4. **Rollout order for Decline (decided 2026-12-07):** Enable `DECLINE_ENABLED=true` (silent SharePoint close) right away while Michael reviews the decline email copy; flip `DECLINE_EMAIL_ENABLED=true` after his sign-off.
+5. **Scope of one-click Decline (decided 2026-12-07):** Keep `Booking Link Sent` items manual-only so a client holding an active single-use booking link never receives a conflicting decline email.
