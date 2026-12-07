@@ -38,6 +38,12 @@
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    visibility 0s;
 }
 .sticky-cta:hover {
   background: var(--gold-light);

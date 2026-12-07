@@ -3,6 +3,8 @@ import { test, expect } from "./fixtures.js";
 import {
   TRUST_PACKAGE_PRICE_DISPLAY,
   TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
+  WILL_ONLY_PRICE_DISPLAY,
+  TRUST_AMENDMENT_PRICE_DISPLAY,
 } from "../../public/js/pricing.js";
 import { REPLY_TIME } from "../../public/js/reply-time.js";
 
@@ -16,7 +18,10 @@ const PAGES_WITHOUT_ASSISTANT = [
 const BLOCKED_THIRD_PARTY_HOST =
   /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com/;
 
-function trackErrors(page, { allowChatLeadNetworkError = false } = {}) {
+function trackErrors(
+  page,
+  { allowChatLeadNetworkError = false, allowFaqIndexError = false } = {},
+) {
   const pageErrors = [];
   const consoleErrors = [];
 
@@ -26,6 +31,8 @@ function trackErrors(page, { allowChatLeadNetworkError = false } = {}) {
     const url = msg.location()?.url || "";
     if (BLOCKED_THIRD_PARTY_HOST.test(url)) return;
     if (allowChatLeadNetworkError && url.includes("/api/chat-lead")) return;
+    if (allowFaqIndexError && /virtual:faq-index|_virtual_faq-index/.test(url))
+      return;
     consoleErrors.push(`${msg.text()} (${url || "unknown"})`);
   });
 
@@ -154,16 +161,47 @@ test.describe("Website assistant", () => {
     await expect(page.locator("#assistantTopicDetails")).toContainText(
       TRUST_PACKAGE_COUPLE_PRICE_DISPLAY,
     );
+    await expect(page.locator("#assistantTopicDetails")).toContainText(
+      WILL_ONLY_PRICE_DISPLAY,
+    );
+    await expect(page.locator("#assistantTopicDetails")).toContainText(
+      TRUST_AMENDMENT_PRICE_DISPLAY,
+    );
+    await expect(page.locator("#assistantTopicDetails")).not.toContainText(
+      /starting at \$[0-9,]+\+/i,
+    );
 
     await page.locator("#assistantTopicBackBtn").click();
     await page
       .locator('#assistantTopicList button[data-topic-id="fees"]')
       .click();
+    await expect(page.locator("#assistantTopicSummary")).toContainText(
+      `usually replies to messages within ${REPLY_TIME}`,
+    );
+    await expect(page.locator("#assistantTopicDetails")).not.toContainText(
+      /starting at \$[0-9,]+\+/i,
+    );
     await expect(
       page.locator(
         '#assistantTopicLinks a[href="services.html#which-service"]',
       ),
     ).toBeVisible();
+
+    await page.locator("#assistantTopicBackBtn").click();
+    await page
+      .locator('#assistantTopicList button[data-topic-id="existing-plan"]')
+      .click();
+    await expect(page.locator("#assistantTopicDetails")).toContainText(
+      TRUST_AMENDMENT_PRICE_DISPLAY,
+    );
+    await expect(page.locator("#assistantTopicDetails")).not.toContainText(
+      /start(?:ing)? at \$[0-9,]+\+/i,
+    );
+    await expect(page.locator("#assistantTopicDetails")).toContainText(
+      new RegExp(
+        `Trust amendments \\(${TRUST_AMENDMENT_PRICE_DISPLAY.replace(/[+$]/g, "\\$&")}\\) [a-z]+`,
+      ),
+    );
 
     expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
   });
@@ -195,6 +233,36 @@ test.describe("Website assistant", () => {
       "zzzznonexistent",
     );
 
+    await page.locator("#assistantFormBackBtn").click();
+    await page
+      .locator('#assistantTopicList button[data-topic-id="planning"]')
+      .click();
+    await page.locator("#assistantTopicActions button").click();
+    await expect(page.locator("#assistantFormView")).toBeVisible();
+    await expect(page.locator("#assistantMessage")).toHaveValue("");
+
+    expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
+  });
+
+  test("announces search fallback status in #assistantFaqStatus when FAQ index fails to load", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page, { allowFaqIndexError: true });
+    await page.route(/virtual:faq-index|_virtual_faq-index/, (route) =>
+      route.abort("failed"),
+    );
+
+    await page.goto("/index.html");
+    await page.locator("#stickyMessage").click();
+    await page.locator("#assistantFaqSearch").fill("living trust");
+
+    await expect(page.locator("#assistantFaqResults")).toContainText(
+      "FAQ search could not load right now.",
+    );
+    await expect(page.locator("#assistantFaqStatus")).toHaveText(
+      "FAQ search could not load right now.",
+    );
+
     expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
   });
 
@@ -220,6 +288,9 @@ test.describe("Website assistant", () => {
       .click();
     await page.locator("#assistantTopicActions button").click();
     await expect(page.locator("#assistantFormView")).toBeVisible();
+    await expect(page.locator(".assistant-form-intro")).toContainText(
+      `usually replies within ${REPLY_TIME}`,
+    );
 
     await page.locator("#assistantFirstName").fill("Jane");
     await page.locator("#assistantLastName").fill("Doe");
@@ -266,7 +337,9 @@ test.describe("Website assistant", () => {
 
     const serializedDataLayer = await page.evaluate(() =>
       JSON.stringify(
-        (window.dataLayer || []).map((entry) => Array.from(entry)),
+        (window.dataLayer || []).map((entry) =>
+          typeof entry?.length === "number" ? Array.from(entry) : entry,
+        ),
       ),
     );
     for (const pii of [
@@ -279,21 +352,81 @@ test.describe("Website assistant", () => {
       expect(serializedDataLayer).not.toContain(pii);
     }
 
+    await page.locator("#assistantCloseBtn").click();
+    await expect(page.locator("#siteAssistantDialog")).toBeHidden();
+    await page.locator("#stickyMessage").click();
+    await expect(page.locator("#assistantHomeView")).toBeVisible();
+    await expect(successView).toBeHidden();
+
+    await page.locator("#assistantHomeFollowupBtn").click();
+    await expect(page.locator("#assistantFirstName")).toHaveValue("");
+    await expect(page.locator("#assistantMessage")).toHaveValue("");
+    await expect(page.locator("#assistantService")).toHaveValue(
+      "NOT_SURE_OTHER",
+    );
+
     expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
   });
 
-  test("preserves form inputs, re-enables submit, and shows fallback alert links on 502 error", async ({
+  test("clamps referringUrl to 500 characters when query parameters make window.location.href longer", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    let capturedBody = null;
+    await page.route("**/api/chat-lead", async (route) => {
+      capturedBody = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, submissionId: "test-long-url" }),
+      });
+    });
+
+    await page.goto("/index.html");
+    const longQuery = `?utm_campaign=${"a".repeat(520)}`;
+    await page.evaluate(
+      (suffix) => window.history.replaceState(null, "", `/index.html${suffix}`),
+      longQuery,
+    );
+
+    await page.locator("#stickyMessage").click();
+    await page.locator("#assistantHomeFollowupBtn").click();
+    await page.locator("#assistantFirstName").fill("Jordan");
+    await page.locator("#assistantLastName").fill("Lee");
+    await page.locator("#assistantEmail").fill("jordan@example.com");
+    await page
+      .locator("#assistantMessage")
+      .fill("Question from a campaign link.");
+    await page.locator("#assistantSubmitBtn").click();
+
+    await expect(page.locator("#assistantSuccessView")).toBeVisible();
+    expect(capturedBody.referringUrl.length).toBeLessThanOrEqual(500);
+    expect(capturedBody.referringUrl).toBe(
+      new URL("/index.html", page.url()).href,
+    );
+
+    expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
+  });
+
+  test("preserves form inputs, prevents double submit with aria-disabled, focuses alert, and shows fallback links on 502 error", async ({
     page,
   }) => {
     const errors = trackErrors(page, { allowChatLeadNetworkError: true });
     await mockTally(page);
-    await page.route("**/api/chat-lead", (route) =>
-      route.fulfill({
+    let requestCount = 0;
+    let releaseRequest;
+    const gate = new Promise((resolve) => {
+      releaseRequest = resolve;
+    });
+    await page.route("**/api/chat-lead", async (route) => {
+      requestCount += 1;
+      await gate;
+      await route.fulfill({
         status: 502,
         contentType: "application/json",
         body: JSON.stringify({ ok: false, error: "Upstream unavailable" }),
-      }),
-    );
+      });
+    });
 
     await page.goto("/index.html");
     await page.locator("#stickyMessage").click();
@@ -310,11 +443,22 @@ test.describe("Website assistant", () => {
 
     const submitBtn = page.locator("#assistantSubmitBtn");
     await submitBtn.click();
+    await expect(submitBtn).toHaveAttribute("aria-disabled", "true");
+    await expect(submitBtn).toHaveJSProperty("disabled", false);
+    await expect(submitBtn).toBeFocused();
+    await page.keyboard.press("Enter");
+    await submitBtn.evaluate((btn) => btn.click());
+    expect(requestCount).toBe(1);
+
+    releaseRequest();
 
     const alert = page.locator("#assistantFormAlert");
     await expect(alert).toBeVisible();
     await expect(alert).toHaveAttribute("role", "alert");
+    await expect(alert).toHaveAttribute("tabindex", "-1");
+    await expect(alert).toBeFocused();
     await expect(submitBtn).toBeEnabled();
+    await expect(submitBtn).not.toHaveAttribute("aria-disabled", "true");
     await expect(submitBtn).toHaveText("Send to Michael");
 
     await expect(page.locator("#assistantFirstName")).toHaveValue("Alex");
@@ -364,7 +508,9 @@ test.describe("Website assistant", () => {
     const alert = page.locator("#assistantFormAlert");
     await expect(alert).toBeVisible();
     await expect(alert).toHaveAttribute("role", "alert");
+    await expect(alert).toBeFocused();
     await expect(submitBtn).toBeEnabled();
+    await expect(submitBtn).not.toHaveAttribute("aria-disabled", "true");
     await expect(page.locator("#assistantFirstName")).toHaveValue("Sam");
     await expect(page.locator("#assistantLastName")).toHaveValue("Chen");
     await expect(page.locator("#assistantPhone")).toHaveValue("(415) 555-0188");
@@ -377,10 +523,17 @@ test.describe("Website assistant", () => {
     expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
   });
 
-  test("fits mobile 375x812 without overflow, keeps buttons >= 44px, ignores scroll, and closes on Escape with focus restored", async ({
+  test("fits mobile 375x812 without overflow, keeps all visible buttons >= 44px, hides covered launcher, ignores scroll, and closes on Escape with focus restored", async ({
     page,
   }) => {
     const errors = trackErrors(page);
+    await page.route("**/api/chat-lead", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, submissionId: "mobile-1" }),
+      }),
+    );
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/index.html");
 
@@ -390,6 +543,11 @@ test.describe("Website assistant", () => {
 
     const dialog = page.locator("#siteAssistantDialog");
     await expect(dialog).toBeVisible();
+    await expect(launcher).toBeHidden();
+
+    await page.locator("#assistantCloseBtn").focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(launcher).not.toBeFocused();
 
     const fitsViewport = () =>
       page.evaluate(
@@ -397,20 +555,45 @@ test.describe("Website assistant", () => {
           document.documentElement.scrollWidth <=
           document.documentElement.clientWidth,
       );
+    const fitsDialog = () =>
+      dialog.evaluate((el) => el.scrollWidth <= el.clientWidth);
 
     expect(await fitsViewport()).toBe(true);
+    expect(await fitsDialog()).toBe(true);
     expect(await collectShortVisibleButtons(dialog)).toEqual([]);
+
+    await page.locator("#assistantFaqSearch").fill("zzzznonexistent");
+    await expect(page.locator("#assistantFaqClear")).toBeVisible();
+    await expect(page.locator("#assistantEmptyAskBtn")).toBeVisible();
+    expect(await fitsViewport()).toBe(true);
+    expect(await fitsDialog()).toBe(true);
+    expect(await collectShortVisibleButtons(dialog)).toEqual([]);
+    await page.locator("#assistantFaqClear").click();
 
     await page
       .locator('#assistantTopicList button[data-topic-id="planning"]')
       .click();
     await expect(page.locator("#assistantTopicView")).toBeVisible();
     expect(await fitsViewport()).toBe(true);
+    expect(await fitsDialog()).toBe(true);
     expect(await collectShortVisibleButtons(dialog)).toEqual([]);
 
     await page.locator("#assistantTopicActions button").click();
     await expect(page.locator("#assistantFormView")).toBeVisible();
     expect(await fitsViewport()).toBe(true);
+    expect(await fitsDialog()).toBe(true);
+    expect(await collectShortVisibleButtons(dialog)).toEqual([]);
+
+    await page.locator("#assistantFirstName").fill("Taylor");
+    await page.locator("#assistantLastName").fill("Ng");
+    await page.locator("#assistantEmail").fill("taylor@example.com");
+    await page.locator("#assistantMessage").fill("Mobile follow-up test.");
+    await page.locator("#assistantSubmitBtn").click();
+
+    await expect(page.locator("#assistantSuccessView")).toBeVisible();
+    await expect(page.locator("#assistantSuccessHomeBtn")).toBeVisible();
+    expect(await fitsViewport()).toBe(true);
+    expect(await fitsDialog()).toBe(true);
     expect(await collectShortVisibleButtons(dialog)).toEqual([]);
 
     await page.evaluate(async () => {
@@ -421,26 +604,113 @@ test.describe("Website assistant", () => {
     });
     await expect(dialog).toBeVisible();
 
-    await page.evaluate(async () => {
-      window.scrollBy({ top: -100, behavior: "instant" });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(launcher).toBeFocused();
+    await expect(launcher).toHaveClass(/visible/);
+    await expect(launcher).toBeVisible();
+    await expect(launcher).toHaveAttribute("aria-expanded", "false");
+
+    await launcher.blur();
+    await expect(launcher).not.toHaveClass(/visible/);
+
+    expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
+  });
+
+  test("keeps focus on #stickyMessage when closing via Escape over .footer-bottom on desktop and mobile", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto("/index.html");
+
+    const launcher = page.locator("#stickyMessage");
+    await launcher.click();
+    const dialog = page.locator("#siteAssistantDialog");
+    await expect(dialog).toBeVisible();
+
+    await page.locator(".footer-bottom").evaluate(async (el) => {
+      el.scrollIntoView({ behavior: "instant" });
       await new Promise((r) =>
         requestAnimationFrame(() => requestAnimationFrame(r)),
       );
     });
+    await expect(page.locator(".footer-bottom")).toBeInViewport();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(launcher).toBeFocused();
+    await expect(launcher).toHaveClass(/visible/);
+    await expect(launcher).toBeVisible();
+
+    await launcher.blur();
+    await expect(launcher).not.toHaveClass(/visible/);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(launcher).toHaveClass(/visible/);
+    await launcher.click();
+    await expect(dialog).toBeVisible();
+
+    await page.locator(".footer-bottom").evaluate(async (el) => {
+      el.scrollIntoView({ behavior: "instant" });
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      );
+    });
+    await expect(page.locator(".footer-bottom")).toBeInViewport();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(launcher).toBeFocused();
+    await expect(launcher).toHaveClass(/visible/);
+    await expect(launcher).toBeVisible();
+
+    await launcher.blur();
+    await expect(launcher).not.toHaveClass(/visible/);
+
+    expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
+  });
+
+  test("closes only the mobile nav drawer on Escape when both nav and assistant drawers are open", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/index.html");
+
+    const launcher = page.locator("#stickyMessage");
+    await launcher.click();
+    const dialog = page.locator("#siteAssistantDialog");
+    await expect(dialog).toBeVisible();
+
+    const mobileToggle = page.locator(".mobile-toggle");
+    const navLinks = page.locator(".nav-links");
+    await mobileToggle.click();
+    await expect(navLinks).toHaveClass(/open/);
+
+    await page.keyboard.press("Escape");
+    await expect(navLinks).not.toHaveClass(/open/);
+    await expect(mobileToggle).toBeFocused();
     await expect(dialog).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(launcher).toBeFocused();
-    await expect(launcher).toHaveAttribute("aria-expanded", "false");
 
     expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });
   });
 
-  test("passes axe-core WCAG 2.1 AA scan with drawer open in home, topic, and form views", async ({
+  test("passes axe-core WCAG 2.1 AA scan across home, topic, form, validation error, and success views", async ({
     page,
   }) => {
     const errors = trackErrors(page);
+    await page.route("**/api/chat-lead", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, submissionId: "axe-1" }),
+      }),
+    );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/index.html");
 
@@ -468,6 +738,19 @@ test.describe("Website assistant", () => {
 
     await page.locator("#assistantTopicActions button").click();
     await expect(page.locator("#assistantFormView")).toBeVisible();
+    expect(await scanViolations()).toEqual([]);
+
+    await page.locator("#assistantSubmitBtn").click();
+    await expect(page.locator("#assistantFirstNameError")).toBeVisible();
+    expect(await scanViolations()).toEqual([]);
+
+    await page.locator("#assistantFirstName").fill("Morgan");
+    await page.locator("#assistantLastName").fill("Patel");
+    await page.locator("#assistantEmail").fill("morgan@example.com");
+    await page.locator("#assistantMessage").fill("Accessibility scan note.");
+    await page.locator("#assistantSubmitBtn").click();
+
+    await expect(page.locator("#assistantSuccessView")).toBeVisible();
     expect(await scanViolations()).toEqual([]);
 
     expect(errors).toEqual({ pageErrors: [], consoleErrors: [] });

@@ -34,8 +34,8 @@ export const ASSISTANT_TOPICS = [
     details: [
       `Complete Living Trust Package starting at ${TRUST_PACKAGE_PRICE_DISPLAY} for an individual or ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for a couple.`,
       "Package includes a revocable living trust, pour-over will, power of attorney, health care directive, HIPAA releases, and one California deed.",
-      `Standalone options starting at ${WILL_ONLY_PRICE_DISPLAY} for a will, ${POA_PRICE_DISPLAY} for a power of attorney, or ${AHCD_PRICE_DISPLAY} for a health care directive.`,
-      `Trust amendments starting at ${TRUST_AMENDMENT_PRICE_DISPLAY} help update an existing California plan.`,
+      `Standalone options include a will (${WILL_ONLY_PRICE_DISPLAY}), a power of attorney (${POA_PRICE_DISPLAY}), or a health care directive (${AHCD_PRICE_DISPLAY}).`,
+      `Trust amendments (${TRUST_AMENDMENT_PRICE_DISPLAY}) help update an existing California plan.`,
     ],
     links: [
       { label: "See estate planning packages", href: "services.html" },
@@ -50,12 +50,12 @@ export const ASSISTANT_TOPICS = [
     id: "fees",
     label: "Fees, timeline, and consultations",
     serviceCode: "TRUST_PACKAGE",
-    summary: `Complimentary ${CONSULT_MINUTES}-minute consultations are held by ${MEETING_OPTIONS}, and Michael replies to messages within ${REPLY_TIME}.`,
+    summary: `Complimentary ${CONSULT_MINUTES}-minute consultations are held by ${MEETING_OPTIONS}, and Michael usually replies to messages within ${REPLY_TIME}.`,
     details: [
       `Your ${CONSULT_MINUTES}-minute consultation is remote by ${MEETING_OPTIONS}, with evening and weekend times available at no extra charge.`,
-      `Living Trust packages start at ${TRUST_PACKAGE_PRICE_DISPLAY} for individuals or ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for couples, with standalone documents starting at ${AHCD_PRICE_DISPLAY}.`,
+      `Living Trust packages start at ${TRUST_PACKAGE_PRICE_DISPLAY} for individuals or ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for couples, with standalone documents at ${AHCD_PRICE_DISPLAY}.`,
       "You receive a written fee outline up front before any drafting work begins.",
-      `If you send a message instead of booking, Michael replies within ${REPLY_TIME}.`,
+      `If you send a message instead of booking, Michael usually replies within ${REPLY_TIME}.`,
     ],
     links: [
       {
@@ -97,7 +97,7 @@ export const ASSISTANT_TOPICS = [
     summary:
       "Major life events like marriage, children, property purchases, or out-of-state moves are common reasons to review an older trust.",
     details: [
-      `Trust amendments start at ${TRUST_AMENDMENT_PRICE_DISPLAY} for targeted updates to an existing California revocable living trust.`,
+      `Trust amendments (${TRUST_AMENDMENT_PRICE_DISPLAY}) provide targeted updates to an existing California revocable living trust.`,
       "A full trust restatement may fit older or multi-change trusts, with a consultation required before quoting fees.",
       "Michael can also review whether current deeds and financial accounts are properly titled in your trust.",
     ],

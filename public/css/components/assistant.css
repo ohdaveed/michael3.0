@@ -470,6 +470,15 @@
   text-align: center;
   border-radius: 0;
 }
+.assistant-btn-primary[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+  box-shadow: none;
+}
+.assistant-btn-primary[aria-disabled="true"]:hover {
+  background: var(--gold);
+}
 
 @media (max-width: 768px) {
   .assistant-drawer {
@@ -479,6 +488,11 @@
 }
 
 @media (max-width: 600px) {
+  .sticky-dock.assistant-open > .sticky-cta {
+    visibility: hidden;
+    pointer-events: none;
+    transition: none;
+  }
   .assistant-drawer {
     left: 0;
     right: 0;

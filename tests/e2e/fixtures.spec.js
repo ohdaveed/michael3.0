@@ -32,14 +32,16 @@ test.describe("Shared third-party-blocking fixture", () => {
       ).catch(() => {}),
     );
 
-    expect(
-      failedRequests.some(
-        (req) =>
-          req.hostname ===
-            "webhook-server-production-a5dd89ec.up.railway.app" &&
-          req.errorText === "net::ERR_FAILED",
-      ),
-    ).toBe(true);
+    await expect
+      .poll(() =>
+        failedRequests.some(
+          (req) =>
+            req.hostname ===
+              "webhook-server-production-a5dd89ec.up.railway.app" &&
+            req.errorText === "net::ERR_FAILED",
+        ),
+      )
+      .toBe(true);
   });
 
   test("does not block same-origin requests", async ({ page }) => {

@@ -55,7 +55,8 @@ if (stickyCta) {
     const blockedOnPhone = phone.matches && scrollingDown && !dockFocused();
     const show =
       pastFold && onScreen.size === 0 && !blockedOnPhone && !assistantOpen;
-    const showLauncher = (!hidesDock.size && !blockedOnPhone) || assistantOpen;
+    const showLauncher =
+      (!hidesDock.size && !blockedOnPhone) || assistantOpen || dockFocused();
     stickyCta.classList.toggle("visible", show);
     if (stickyMessage) stickyMessage.classList.toggle("visible", showLauncher);
   };

@@ -261,7 +261,7 @@ function createHeader({ onClose }) {
   return { header, closeBtn };
 }
 
-function renderSearchFallback(container) {
+function renderSearchFallback(container, statusEl) {
   container.replaceChildren();
   const note = document.createElement("p");
   note.className = "assistant-empty-note";
@@ -272,6 +272,9 @@ function renderSearchFallback(container) {
   link.textContent = "Browse all FAQs";
   container.append(note, link);
   container.hidden = false;
+  if (statusEl) {
+    statusEl.textContent = "FAQ search could not load right now.";
+  }
 }
 
 function renderSearchMatches(container, results, query, onAskAbout) {
@@ -442,19 +445,23 @@ function createHomeView({
     const fuse = await searcher.ensureIndex();
     const latestQuery = searchInput.value.trim();
     if (!latestQuery) {
+      clearTimeout(searchTimer);
       searchResults.hidden = true;
       searchResults.replaceChildren();
+      searchStatus.textContent = "";
       return;
     }
 
     if (!fuse) {
-      renderSearchFallback(searchResults);
+      clearTimeout(searchTimer);
+      renderSearchFallback(searchResults, searchStatus);
       return;
     }
 
     const results = fuse.search(latestQuery);
     renderSearchMatches(searchResults, results, latestQuery, onAskAboutSearch);
 
+    clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       searchStatus.textContent = `${results.length} FAQ match${results.length === 1 ? "" : "es"} found.`;
       sendEvent("assistant_faq_search", { result_count: results.length });
@@ -591,6 +598,7 @@ function renderDeliveryAlert(alertEl) {
   alertEl.append(p1, p2);
   alertEl.hidden = false;
   alertEl.scrollIntoView({ block: "nearest" });
+  alertEl.focus();
 }
 
 function createFormView({ onBack, onSuccess }) {
@@ -614,7 +622,7 @@ function createFormView({ onBack, onSuccess }) {
 
   const intro = document.createElement("p");
   intro.className = "assistant-form-intro";
-  intro.textContent = `Share a brief note and how to reach you. Michael replies within ${REPLY_TIME}.`;
+  intro.textContent = `Share a brief note and how to reach you. Michael usually replies within ${REPLY_TIME}.`;
 
   const leadForm = document.createElement("form");
   leadForm.id = "assistantLeadForm";
@@ -625,6 +633,7 @@ function createFormView({ onBack, onSuccess }) {
   formAlert.id = "assistantFormAlert";
   formAlert.className = "assistant-alert";
   formAlert.setAttribute("role", "alert");
+  formAlert.tabIndex = -1;
   formAlert.hidden = true;
 
   const nameRow = document.createElement("div");
@@ -751,14 +760,19 @@ function createFormView({ onBack, onSuccess }) {
     setFieldError(fields.phone, "");
     setFieldError(fields.email, "");
   });
-  fields.message.control.addEventListener("input", () =>
-    setFieldError(fields.message, ""),
-  );
+  fields.message.control.addEventListener("input", () => {
+    messagePrefilled = false;
+    setFieldError(fields.message, "");
+  });
 
   let currentTopicId = "";
+  let isSubmitting = false;
+  let messagePrefilled = false;
 
-  function clearErrors() {
+  function clearFeedback() {
     Object.values(fields).forEach((field) => setFieldError(field, ""));
+    formAlert.hidden = true;
+    formAlert.replaceChildren();
   }
 
   function prepare({ topicId = "", serviceCode = "", prefillMessage = "" }) {
@@ -768,17 +782,26 @@ function createFormView({ onBack, onSuccess }) {
     }
     if (prefillMessage) {
       fields.message.control.value = prefillMessage;
+      messagePrefilled = true;
+    } else if (messagePrefilled) {
+      fields.message.control.value = "";
+      messagePrefilled = false;
     }
-    formAlert.hidden = true;
-    formAlert.replaceChildren();
-    clearErrors();
+    clearFeedback();
+  }
+
+  function reset() {
+    leadForm.reset();
+    serviceSelect.value = "NOT_SURE_OTHER";
+    currentTopicId = "";
+    messagePrefilled = false;
+    clearFeedback();
   }
 
   leadForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    clearErrors();
-    formAlert.hidden = true;
-    formAlert.replaceChildren();
+    if (isSubmitting) return;
+    clearFeedback();
 
     const values = {
       firstName: fields.firstName.control.value.trim(),
@@ -798,14 +821,20 @@ function createFormView({ onBack, onSuccess }) {
       return;
     }
 
-    submitBtn.disabled = true;
+    isSubmitting = true;
+    submitBtn.setAttribute("aria-disabled", "true");
     submitBtn.textContent = "Sending...";
+
+    const referringUrl =
+      window.location.href.length <= 500
+        ? window.location.href
+        : (window.location.origin + window.location.pathname).slice(0, 500);
 
     const payload = {
       ...values,
       serviceCode,
       topic: currentTopicId,
-      referringUrl: window.location.href,
+      referringUrl,
       website: honeypotInput.value,
     };
 
@@ -828,19 +857,18 @@ function createFormView({ onBack, onSuccess }) {
         service_code: serviceCode,
       });
 
-      leadForm.reset();
-      serviceSelect.value = "NOT_SURE_OTHER";
-      currentTopicId = "";
+      reset();
       onSuccess();
     } catch {
       renderDeliveryAlert(formAlert);
     } finally {
-      submitBtn.disabled = false;
+      isSubmitting = false;
+      submitBtn.removeAttribute("aria-disabled");
       submitBtn.textContent = "Send to Michael";
     }
   });
 
-  return { view, title, prepare };
+  return { view, title, prepare, reset };
 }
 
 function createSuccessView({ onDone }) {
@@ -991,7 +1019,15 @@ export function mountAssistantDrawer({ launcher }) {
 
   function open() {
     if (!dialog.hidden) return;
+    const wasSuccess = !successView.view.hidden;
     dialog.hidden = false;
+    if (wasSuccess) {
+      activeTopic = null;
+      formReturnTarget = "home";
+      formView.reset();
+      setView(home.view);
+    }
+    dock?.classList.add("assistant-open");
     launcher.setAttribute("aria-expanded", "true");
     document.dispatchEvent(
       new CustomEvent("assistant:toggle", { detail: { open: true } }),
@@ -1003,9 +1039,11 @@ export function mountAssistantDrawer({ launcher }) {
 
   function close({ restoreFocus = true } = {}) {
     if (dialog.hidden) return;
-    // Restore focus while #stickyMessage is still visible (before
-    // assistantOpen flips false on a phone scroll-down), so dockFocused()
-    // stays true and focus never drops to document.body.
+    // Remove .assistant-open before restoring focus so the launcher is
+    // visible at <= 600px; keep dialog open and assistantOpen true until
+    // after launcher.focus() so dockFocused() stays true on phone
+    // scroll-down and over [data-hides-sticky-cta] sections.
+    dock?.classList.remove("assistant-open");
     if (restoreFocus) {
       launcher.focus();
     }
@@ -1016,12 +1054,17 @@ export function mountAssistantDrawer({ launcher }) {
     );
   }
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !dialog.hidden) {
-      event.preventDefault();
-      close({ restoreFocus: true });
-    }
-  });
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape" && !dialog.hidden) {
+        if (document.querySelector(".nav-links.open")) return;
+        event.preventDefault();
+        close({ restoreFocus: true });
+      }
+    },
+    true,
+  );
 
   return { open, close, isOpen };
 }
