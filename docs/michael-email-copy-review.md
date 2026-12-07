@@ -14,6 +14,8 @@ Four emails go to people who contact the firm. They are drafted but switched off
 >
 > If your matter is a good fit, Michael will email you a link to choose a consultation time.
 >
+> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+>
 > Sending a message does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
 > Lehr Law · Estate Planning · San Francisco
@@ -34,6 +36,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > What happens next: {link to the What to Expect page}
 >
+> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+>
 > Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
 > Lehr Law · Estate Planning · San Francisco
@@ -49,6 +53,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 > {Choose a consultation time: single-use booking link}
 >
 > This link is just for you and works once. If none of the times suit you, reply to this email.
+>
+> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
 >
 > Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
@@ -72,6 +78,13 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 ## Questions
 
+Michael approved questions 1 to 7 on 2026-12-07. Two of those answers still need action before email 2 is switched on:
+
+- **Question 2:** turn on the questionnaire's encryption setting, or take "private and encrypted" out of email 2.
+- **Question 3:** confirm whether Social Security numbers are collected in person or in the form, and finish Jotform's authentication step if it's the form.
+
+Question 8 was added after that review and is still open.
+
 1. **Reply time.** The acknowledgment says "usually replies within two business days", matching the site. Is that the promise you want to make?
 2. **Encryption claim.** The invitation says the questionnaire is "private and encrypted". The questionnaire's encryption setting is not on yet. It will be turned on before this email is enabled. If it is not, this sentence has to come out.
 3. **Social Security numbers.** The invitation says you collect them in person, but the questionnaire itself asks for them. Which is right? If it is in person, the question should come out of the form. If it is online, the email should say so. Either way, Jotform will not let a form ask for Social Security numbers until you complete its authentication step. You should already have an email from Jotform asking you to verify; please find it (check spam) and follow it, or tell me and I will help you resend it.
@@ -79,3 +92,4 @@ A request whose only service is the Complete Living Trust Package gets this vers
 5. **Attorney-client note.** Does the "does not create an attorney-client relationship" sentence say what you want it to?
 6. **Automatic booking for the trust package.** Email 1a sends a booking link without your review when someone asks only about the Complete Living Trust Package. You would see the request after the link has gone out. Is that what you want, or should every request wait for your Approve click?
 7. **Replies.** Emails 1a and 1b say "If none of the times suit you, reply to this email." Replies come to your inbox. Is that how you want people to ask for another time?
+8. **Fee note.** Emails 1, 1a and 1b now say: "The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins." It uses only what the site already says. If nothing is paid until the fee agreement is signed, the emails could add "Nothing is due until you sign it." Is that right?

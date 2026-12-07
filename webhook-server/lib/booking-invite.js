@@ -6,6 +6,7 @@
 const { escapeHtml } = require("./html");
 const {
   bookingButtonHtml,
+  FEE_NOTE,
   noRelationshipNote,
   signOffHtml,
   SIGN_OFF_TEXT,
@@ -26,6 +27,8 @@ function buildBookingInviteEmail({ firstName, bookingUrl }) {
     ``,
     `This link is just for you and works once. If none of the times suit`,
     `you, reply to this email.`,
+    ``,
+    ...FEE_NOTE,
     ``,
     ...noRelationshipNote(ACTION),
     ``,

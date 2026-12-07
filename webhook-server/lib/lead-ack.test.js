@@ -128,3 +128,33 @@ test("buildLeadAckEmail escapes the bookingUrl in html", () => {
   assert.ok(html.includes("x=1&amp;y=&quot;2&quot;"));
   assert.ok(!html.includes('y="2"'));
 });
+
+test("every consultation email says the consultation is complimentary and a fee agreement comes first", () => {
+  const { buildBookingInviteEmail } = require("./booking-invite");
+  const emails = [
+    buildLeadAckEmail({ firstName: "Jane", service: "Will Only" }),
+    buildLeadAckEmail({
+      firstName: "Jane",
+      bookingUrl: "https://calendly.com/d/x",
+    }),
+    buildBookingInviteEmail({
+      firstName: "Jane",
+      bookingUrl: "https://calendly.com/d/x",
+    }),
+  ];
+  for (const { text, html } of emails) {
+    for (const body of [text, html]) {
+      const flat = body.replace(/\s+/g, " ");
+      assert.ok(
+        flat.includes(
+          "The consultation is complimentary, and there's no obligation to go further.",
+        ),
+      );
+      assert.ok(
+        flat.includes(
+          "he'll give you a written fee agreement before any work begins.",
+        ),
+      );
+    }
+  }
+});
