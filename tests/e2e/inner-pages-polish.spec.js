@@ -374,10 +374,6 @@ test.describe("Later-life planning stays within Michael's practice", () => {
     await expect(callout).toContainText("power of attorney");
     await expect(callout).toContainText("advance health care directive");
 
-    await page.goto("/index.html");
-    await expect(page.locator(".parent-note")).toContainText(
-      "advance health care directive",
-    );
     for (const path of ["/index.html", "/services.html", "/faq.html"]) {
       await page.goto(path);
       await expect(page.locator('a[href*="elder-law"]'), path).toHaveCount(0);

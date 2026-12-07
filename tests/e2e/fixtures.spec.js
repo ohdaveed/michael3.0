@@ -10,6 +10,10 @@ test.describe("Shared third-party-blocking fixture", () => {
     });
 
     await page.goto("/index.html");
+    // The chat embed only loads once the visitor is past the first screen.
+    await page.evaluate(() =>
+      window.scrollTo({ top: window.innerHeight * 2, behavior: "instant" }),
+    );
     // This spec asserts the third-party requests were blocked, so it has to
     // wait for the network to settle before inspecting the failed list.
     // eslint-disable-next-line playwright/no-networkidle

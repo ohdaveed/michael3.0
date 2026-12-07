@@ -73,9 +73,6 @@ textarea:focus-visible {
   .hero-content {
     animation: none !important;
   }
-  .custom-cursor {
-    display: none !important;
-  }
   .doc-card,
   .practice-card,
   .case-card {

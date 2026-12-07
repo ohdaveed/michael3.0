@@ -563,6 +563,64 @@
         </div>
       </section>
 
+      <!-- ESTATE READINESS QUIZ -->
+      <section class="quiz-section" id="quiz" aria-labelledby="quiz-heading">
+        <div class="container">
+          <div class="quiz-wrapper">
+            <div class="quiz-header">
+              <h2
+                class="section-title animate delay-1 center-text"
+                id="quiz-heading"
+              >
+                Is Your Estate Ready?
+              </h2>
+              <p class="quiz-intro animate delay-2">
+                A few quick questions show what your plan already covers and
+                what to look at next.
+              </p>
+            </div>
+            <div class="quiz-body">
+              <div class="quiz-start-view" id="quizStartView">
+                <button type="button" class="btn-primary" id="quizStartBtn">
+                  Start the Check →
+                </button>
+              </div>
+              <div class="quiz-questions-view" id="quizQuestionsView" hidden>
+                <div
+                  class="quiz-progress-track"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                  id="quizProgress"
+                >
+                  <div class="quiz-progress-fill" id="quizProgressFill"></div>
+                </div>
+                <p
+                  class="quiz-progress-label"
+                  id="quizProgressLabel"
+                  aria-live="polite"
+                >
+                  Question progress
+                </p>
+                <div
+                  class="quiz-question-area"
+                  id="quizQuestionArea"
+                  aria-live="polite"
+                ></div>
+              </div>
+              <div
+                class="quiz-result-view"
+                id="quizResultView"
+                data-hides-sticky-cta
+                hidden
+                aria-live="polite"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="cta-banner" aria-labelledby="schedule-heading">
         <div class="container">
           <div class="cta-content">

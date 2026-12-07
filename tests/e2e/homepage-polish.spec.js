@@ -257,3 +257,60 @@ test("the hero portrait's fallback src has the 3:4 shape it declares", async ({
   });
   expect(ratio).toBeCloseTo(1200 / 1600, 3);
 });
+
+// 2026-12-06 design review: the portrait sat flush left on phones, leaving
+// a dead gutter on the right of the hero.
+test("on a phone the hero portrait is centred", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const portrait = await box(page, ".hero-portrait");
+  const centre = portrait.x + portrait.width / 2;
+  expect(Math.abs(centre - 375 / 2)).toBeLessThanOrEqual(2);
+});
+
+// A jump straight to a section (anchor link, fast scroll) used to show an
+// empty band for over a second while every element faded up in turn.
+test("a jump to a mid-page section shows its content within half a second", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/index.html");
+  await page.locator("#pricing").evaluate((el) => {
+    el.scrollIntoView({ behavior: "instant" });
+  });
+  // Everything on screen settles within 500ms of the jump.
+  await expect(async () => {
+    const opacities = await page
+      .locator("#pricing .animate")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.top < innerHeight && r.bottom > 0;
+          })
+          .map((el) => Number(getComputedStyle(el).opacity)),
+      );
+    expect(opacities.length).toBeGreaterThan(0);
+    for (const o of opacities) expect(o).toBeGreaterThan(0.95);
+  }).toPass({ timeout: 500, intervals: [50] });
+});
+
+test("no custom cursor follows the pointer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/index.html");
+  await page.mouse.move(300, 300);
+  await page.mouse.move(400, 350);
+  await expect(page.locator(".custom-cursor")).toHaveCount(0);
+});
+
+// The figures are composites, so the heading doesn't call them cases.
+test("the results highlights call the composites scenarios", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const heading = page.locator(".results-highlights h2");
+  await expect(heading).toHaveText("Three Scenarios, in Numbers");
+  await expect(page.locator(".results-highlights")).toContainText(
+    "Composite examples",
+  );
+});

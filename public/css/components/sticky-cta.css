@@ -47,14 +47,14 @@
 .sticky-cta svg {
   flex-shrink: 0;
 }
-/* The Clio Grow chat iframe pins itself to the same corner and takes pointer
-   events, so left alone it covers the dock and swallows clicks on the
-   booking pill. Lift it clear of the 52px dock. !important beats the inline
-   position the embed script sets. */
-iframe[src*="cliogrow.com/chat"] {
-  bottom: calc(
-    2rem + 52px + 0.75rem + env(safe-area-inset-bottom, 0px)
-  ) !important;
+/* Above 768px the fixed #nav keeps its phone number and booking button on
+   screen, so the dock would only repeat them. It also leaves the corner to
+   the Clio Grow chat, which loads only at these widths (see the chat
+   script in partials/head-analytics.html), so the two never overlap. */
+@media (min-width: 769px) {
+  .sticky-dock {
+    display: none;
+  }
 }
 /* Secondary door: navy with a gold ring, so gold fill stays reserved for
    booking. */

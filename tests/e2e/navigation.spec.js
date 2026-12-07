@@ -153,7 +153,7 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
     await expect(page.locator(".nav-links")).toHaveClass(/open/);
     await expect(page.locator("main")).toHaveAttribute("inert", "");
 
-    // Cross the 1240px breakpoint in css/responsive/general.css. The menu is
+    // Cross the 1024px breakpoint in css/responsive/general.css. The menu is
     // no longer reachable — the toggle is display:none above it — so if the
     // open state is not torn down, `inert` on main/footer and the locked body
     // scroll strand the desktop page with no way to recover.
@@ -177,7 +177,7 @@ test.describe("Mobile menu across the responsive breakpoint", () => {
 });
 
 test.describe("Header navigation fits without horizontal overflow", () => {
-  const VIEWPORTS = [769, 900, 1025, 1240, 1241, 1280, 1440];
+  const VIEWPORTS = [769, 900, 1024, 1025, 1133, 1180, 1240, 1241, 1280, 1440];
 
   for (const path of ["/contact.html", "/index.html"]) {
     test(`${path} nav fits within viewport across desktop and tablet widths`, async ({
@@ -191,11 +191,14 @@ test.describe("Header navigation fits without horizontal overflow", () => {
         const metrics = await page.evaluate(() => {
           const container = document.querySelector("#nav .container");
           const cta = document.querySelector("#nav .nav-cta");
+          const box = container.getBoundingClientRect();
           return {
             innerWidth: window.innerWidth,
             scrollWidth: container.scrollWidth,
             clientWidth: container.clientWidth,
             ctaRight: cta.getBoundingClientRect().right,
+            contentRight:
+              box.right - parseFloat(getComputedStyle(container).paddingRight),
           };
         });
 
@@ -207,8 +210,14 @@ test.describe("Header navigation fits without horizontal overflow", () => {
           metrics.ctaRight,
           `${path} at ${width}px: .nav-cta clips right edge`,
         ).toBeLessThanOrEqual(metrics.innerWidth);
+        // Flex items overflowing into the padding don't raise scrollWidth,
+        // so check the CTA stays inside the content box too.
+        expect(
+          metrics.ctaRight,
+          `${path} at ${width}px: .nav-cta runs into the container padding`,
+        ).toBeLessThanOrEqual(metrics.contentRight + 1);
 
-        const isCollapsed = width <= 1240;
+        const isCollapsed = width <= 1024;
         await expect(page.locator(".mobile-toggle")).toBeVisible({
           visible: isCollapsed,
         });

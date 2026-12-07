@@ -72,7 +72,8 @@ test.describe("Sticky consultation CTA", () => {
   });
 
   test("does not cover the quiz result's actions", async ({ page }) => {
-    await page.goto("/index.html");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/estate-planning.html");
     const stickyCta = page.locator("#stickyCta");
 
     await page.locator("#quizStartBtn").click();
@@ -110,14 +111,28 @@ test.describe("Sticky consultation CTA", () => {
     await expect(stickyCta).not.toHaveClass(/visible/);
   });
 
-  test("does not hide on scroll down at desktop width", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test("does not hide on scroll down at tablet width", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto("/index.html");
     const stickyCta = page.locator("#stickyCta");
 
     await scrollToSection(page, "#about");
     await scrollByY(page, 200);
-    await expect(stickyCta).toHaveClass(/visible/);
+    await expect(stickyCta).toBeVisible();
+  });
+
+  // Above 768px the fixed nav bar keeps the booking button on screen, so a
+  // second floating one only added to the pile of calls to action.
+  test("is not shown above 768px, where the nav bar carries the booking button", async ({
+    page,
+  }) => {
+    for (const width of [769, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/index.html");
+      await scrollToSection(page, "#about");
+      await expect(page.locator("#nav .nav-cta")).toBeVisible();
+      await expect(page.locator(".sticky-dock"), `${width}px`).toBeHidden();
+    }
   });
 
   // On a phone the dock sat over body copy mid-scroll, so it gets out of
@@ -197,7 +212,7 @@ test.describe("Sticky consultation CTA", () => {
     }) => {
       const stickyCta = page.locator("#stickyCta");
 
-      await page.setViewportSize({ width: 1024, height: 812 });
+      await page.setViewportSize({ width: 768, height: 812 });
       await scrollToSection(page, "#about");
       await scrollByY(page, 200);
       await expect(stickyCta).toHaveClass(/visible/);
@@ -228,14 +243,14 @@ test.describe("Sticky consultation CTA", () => {
       await expect(stickyCta).not.toHaveClass(/visible/);
     });
 
-    test("reappears when the viewport widens to desktop", async ({ page }) => {
+    test("reappears when the viewport widens to a tablet", async ({ page }) => {
       const stickyCta = page.locator("#stickyCta");
 
       await revealDock(page);
       await scrollByY(page, 200);
       await expect(stickyCta).not.toHaveClass(/visible/);
 
-      await page.setViewportSize({ width: 1024, height: 812 });
+      await page.setViewportSize({ width: 768, height: 812 });
       await expect(stickyCta).toHaveClass(/visible/);
     });
   });

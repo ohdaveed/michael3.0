@@ -32,20 +32,34 @@
 .js .animate {
   opacity: 0;
 }
+/* A short, small rise: a long fade with stacked delays left a jump to a
+   section (anchor link, fast scroll) looking blank for over a second.
+   scroll-reveal.js also starts it just before the element enters the
+   viewport, so ordinary scrolling never meets an empty band. */
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .animate.visible {
-  animation: fadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: revealUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .animate.visible.delay-1 {
-  animation-delay: 0.15s;
+  animation-delay: 0.06s;
 }
 .animate.visible.delay-2 {
-  animation-delay: 0.3s;
+  animation-delay: 0.12s;
 }
 .animate.visible.delay-3 {
-  animation-delay: 0.45s;
+  animation-delay: 0.18s;
 }
 .animate.visible.delay-4 {
-  animation-delay: 0.6s;
+  animation-delay: 0.24s;
 }
 
 /* Above-the-fold heroes fade in from CSS alone. Waiting for scroll-reveal.js

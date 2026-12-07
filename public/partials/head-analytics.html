@@ -35,19 +35,39 @@
 <!-- Clio Grow website chat -->
 <script>
   (function (growSubdomain) {
-    var script = document.createElement("script");
+    // Phones get the sticky dock's message button instead: there the chat
+    // avatar and its greeting covered the hero button and the price list.
+    // Matches the 768px breakpoint where .nav-actions hides and the dock
+    // takes over (css/components/sticky-cta.css).
+    if (window.matchMedia("(max-width: 768px)").matches) return;
 
-    script.async = true;
-    script.type = "text/javascript";
-    script.crossOrigin = "anonymous";
-    script.src = "https://grow.clio.com/chat/grow-embed.js";
+    var loaded = false;
+    function loadChat() {
+      if (loaded) return;
+      loaded = true;
+      window.removeEventListener("scroll", onScroll);
 
-    script.onload = function GrowChatbotInit() {
-      if (typeof GrowChatbot !== "undefined") {
-        GrowChatbot.init({ growSubdomain: growSubdomain });
-      }
-    };
+      var script = document.createElement("script");
+      script.async = true;
+      script.type = "text/javascript";
+      script.crossOrigin = "anonymous";
+      script.src = "https://grow.clio.com/chat/grow-embed.js";
+      script.onload = function GrowChatbotInit() {
+        if (typeof GrowChatbot !== "undefined") {
+          GrowChatbot.init({ growSubdomain: growSubdomain });
+        }
+      };
+      document.head.appendChild(script);
+    }
 
-    document.head.appendChild(script);
+    // Load once the visitor is past the first screen, so the floating
+    // avatar never sits over the hero (on the homepage, over Michael's
+    // portrait) before they have read who does the work.
+    function onScroll() {
+      if (window.scrollY > window.innerHeight * 0.75) loadChat();
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // A reload or an anchor link can open the page already scrolled down.
+    window.addEventListener("load", onScroll);
   })("https://lehr-law.cliogrow.com/");
 </script>

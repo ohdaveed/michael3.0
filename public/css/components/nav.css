@@ -38,8 +38,9 @@
   justify-content: space-between;
   align-items: center;
   /* With .nav-links' gap, sized so logo + links + actions fit inside the
-     1200px .container. Widening either pushes the CTA past the container. */
-  gap: 2rem;
+     1200px .container's padding (2rem left them 2px into it). Widening
+     either pushes the CTA past the container. */
+  gap: 1.75rem;
 }
 .nav-logo {
   display: flex;

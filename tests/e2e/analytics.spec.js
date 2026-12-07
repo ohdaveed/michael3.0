@@ -128,6 +128,8 @@ test.describe("book_consult_click from the sticky pill and the fallback", () => 
   test("sticky pill on a page without the calendar opens Calendly", async ({
     page,
   }) => {
+    // The dock shows at 768px and below; the nav bar carries booking above.
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto("/services.html");
     // Past the funding checklist, which hides the pill while it is on
     // screen, and clear of any booking button; the page has no #book.
@@ -146,6 +148,8 @@ test.describe("book_consult_click from the sticky pill and the fallback", () => 
   test("sticky pill on the homepage scrolls to the calendar", async ({
     page,
   }) => {
+    // The dock shows at 768px and below; the nav bar carries booking above.
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto("/index.html");
     const sticky = page.locator("#stickyCta");
     await expect(sticky).toHaveAttribute("href", "#book");
@@ -312,17 +316,17 @@ test.describe("estate quiz GA4 events", () => {
   test("quiz_start fires once per start, with the page only", async ({
     page,
   }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
     await expect.poll(() => eventsNamed(page, "quiz_start")).toHaveLength(1);
     const [params] = await eventsNamed(page, "quiz_start");
-    expect(params).toEqual({ page_path: "/index.html" });
+    expect(params).toEqual({ page_path: "/estate-planning.html" });
   });
 
   test("quiz_complete sends the gap count and nothing about the answers", async ({
     page,
   }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
     // "No" to the first question skips the plan-review follow-ups.
     await answerAll(page, "no");
@@ -338,11 +342,11 @@ test.describe("estate quiz GA4 events", () => {
     ]);
     expect(params.gap_count).toBe(gapItems);
     expect(params.question_count).toBeGreaterThanOrEqual(gapItems);
-    expect(params.page_path).toBe("/index.html");
+    expect(params.page_path).toBe("/estate-planning.html");
   });
 
   test("an all-yes run reports zero gaps", async ({ page }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
     await answerAll(page, "yes");
     await expect.poll(() => eventsNamed(page, "quiz_complete")).toHaveLength(1);
@@ -354,7 +358,7 @@ test.describe("estate quiz GA4 events", () => {
     page,
   }) => {
     await page.context().route(/calendly\.com/, (route) => route.abort());
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
     await answerAll(page, "no");
     const [popup] = await Promise.all([

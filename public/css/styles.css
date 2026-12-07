@@ -19,7 +19,6 @@
 @import "sections/practices.css";
 @import "sections/probate-fees.css";
 @import "sections/funded.css";
-@import "sections/parent-note.css";
 @import "sections/cta-banner.css";
 @import "sections/contact.css";
 @import "components/footer.css";
@@ -46,6 +45,5 @@
 @import "components/thank-you-hero.css";
 @import "base/prefers-contrast.css";
 @import "base/reduced-transparency.css";
-@import "components/custom-cursor.css";
 @import "components/section-transition-dividers.css";
 @import "base/print.css";

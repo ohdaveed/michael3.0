@@ -1,11 +1,30 @@
 /* === RESPONSIVE === */
 /* Three-zone nav: logo | 6 page links | phone + CTA.
-   Page links collapse to hamburger at 1240px;
+   Page links collapse to hamburger at 1024px;
    action area (phone + CTA) hides below 768px.
-   The full row needs about 1140px of viewport (see the gaps in
-   components/nav.css); keep the breakpoint in step with mobileNavQuery
-   in js/nav.js. */
-@media (max-width: 1240px) {
+   The full row needs about 1200px of viewport at the gaps in
+   components/nav.css. From 1025px to 1240px (iPad landscape, small
+   laptops) it fits by dropping the bar's phone number, which the hero and
+   footer still show, and tightening the gaps. Keep the breakpoint in step
+   with mobileNavQuery in js/nav.js. */
+@media (min-width: 1025px) and (max-width: 1240px) {
+  #nav .container {
+    gap: 1.25rem;
+  }
+  .nav-links {
+    gap: 0.9rem;
+  }
+  .nav-links a {
+    letter-spacing: 0.04em;
+  }
+  #nav .nav-tel {
+    display: none;
+  }
+  #nav .nav-cta {
+    padding: 0.55rem 1rem;
+  }
+}
+@media (max-width: 1024px) {
   .nav-links {
     display: none;
   }
@@ -77,9 +96,14 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
   }
+  /* Centred: left-aligned, the 240px portrait left a dead gutter on the
+     right of the band. */
   .hero-portrait {
-    justify-self: start;
+    justify-self: center;
     max-width: 240px;
+  }
+  .hero-portrait-caption {
+    text-align: center;
   }
   .hero-portrait::before {
     top: -12px;
@@ -98,13 +122,9 @@
   .about-credentials [aria-hidden="true"] {
     display: none;
   }
-  .funded-grid,
-  .parent-note-inner {
+  .funded-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
-  }
-  .parent-note {
-    padding: 4rem 0;
   }
   .practices-grid {
     grid-template-columns: 1fr;
@@ -166,10 +186,6 @@
     right: calc(1rem + env(safe-area-inset-right, 0px));
     gap: 0.5rem;
   }
-  /* 80px matches the offset Clio's embed already uses on phones. */
-  iframe[src*="cliogrow.com/chat"] {
-    bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
-  }
   .sticky-cta {
     padding: 0.85rem 1.25rem;
     font-size: 0.85rem;
@@ -203,9 +219,11 @@
     flex: 1 1 360px;
     min-width: 0;
   }
+  /* Auto margins centre it once it wraps below the text. */
   .hero-portrait {
     flex: 0 0 220px;
     max-width: 220px;
+    margin-inline: auto;
   }
 }
 @media (max-width: 480px) {

@@ -88,8 +88,6 @@ test.describe("Homepage", () => {
       "pricing",
       "funded",
       "results-highlights",
-      "quiz",
-      "parent-note",
       "book",
     ]);
   });

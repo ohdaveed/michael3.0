@@ -1,7 +1,7 @@
 import { navLinks } from "./nav.js";
 
-// Only wire up hover-driven polish (underline sweep, card tilt, custom
-// cursor) for mice/trackpads — touch devices have no meaningful "cursor
+// Only wire up hover-driven polish (underline sweep, card tilt) for
+// mice/trackpads — touch devices have no meaningful "cursor
 // position" and prefers-reduced-motion users opted out of decorative motion.
 const supportsHoverPolish =
   window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
@@ -57,49 +57,4 @@ if (supportsHoverPolish) {
       card.style.transform = "";
     });
   });
-}
-
-// === CUSTOM GOLD-RING CURSOR (dark sections only) ===
-if (supportsHoverPolish) {
-  const darkSections = document.querySelectorAll(
-    ".hero, .practices, .cta-banner, .quiz-section, .results-highlights, #nav",
-  );
-
-  if (darkSections.length) {
-    const ring = document.createElement("div");
-    ring.className = "custom-cursor";
-    ring.setAttribute("aria-hidden", "true");
-    document.body.appendChild(ring);
-
-    let rafId = null;
-    function moveRing(x, y) {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        ring.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-        rafId = null;
-      });
-    }
-
-    document.addEventListener("mousemove", (e) => {
-      moveRing(e.clientX, e.clientY);
-    });
-
-    darkSections.forEach((section) => {
-      section.addEventListener("mouseenter", () =>
-        ring.classList.add("visible"),
-      );
-      section.addEventListener("mouseleave", () =>
-        ring.classList.remove("visible"),
-      );
-    });
-
-    document
-      .querySelectorAll(
-        ".hero a, .hero button, .practices a, .practices button, .practice-card, .cta-banner a, .cta-banner button, .quiz-section a, .quiz-section button, .results-highlights a, .results-highlights button, #nav a, #nav button",
-      )
-      .forEach((el) => {
-        el.addEventListener("mouseenter", () => ring.classList.add("hover"));
-        el.addEventListener("mouseleave", () => ring.classList.remove("hover"));
-      });
-  }
 }

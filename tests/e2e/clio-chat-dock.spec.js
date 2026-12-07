@@ -1,10 +1,11 @@
 import { test, expect } from "./fixtures.js";
 
-// The Clio Grow embed pins its chat iframe to the bottom-right corner
-// (bottom: 20px on desktop), right on top of the sticky booking dock. The
-// iframe takes pointer events, so without an offset the "Book a
-// consultation" pill cannot be clicked. The stub reproduces Clio's inline
-// styles so the test fails if the offset in sticky-cta.css is lost.
+// The Clio Grow embed pins its chat iframe to the bottom-right corner, the
+// same corner as the sticky booking dock, and the iframe takes pointer
+// events. They used to be stacked one above the other, which still put the
+// chat avatar over the hero button and the price list on phones. Now each
+// owns the corner at different widths: the chat above 768px, the dock at
+// 768px and below. The stub reproduces Clio's inline styles.
 const STUB_EMBED = `
   window.GrowChatbot = {
     init() {
@@ -19,50 +20,53 @@ const STUB_EMBED = `
   };
 `;
 
-for (const viewport of [
-  { name: "desktop", width: 1440, height: 900 },
-  { name: "phone", width: 390, height: 844 },
-]) {
-  test(`chat avatar sits above the booking dock on ${viewport.name}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.route("https://grow.clio.com/chat/grow-embed.js", (route) =>
-      route.fulfill({
-        contentType: "application/javascript",
-        body: STUB_EMBED,
-      }),
+const scrollByY = (page, dy) =>
+  page.evaluate(async (d) => {
+    window.scrollBy({ top: d, behavior: "instant" });
+    await new Promise((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(r)),
     );
-    await page.route("https://lehr-law.cliogrow.com/**", (route) =>
-      route.fulfill({ contentType: "text/html", body: "<html></html>" }),
-    );
+  }, dy);
 
-    await page.goto("/index.html");
-    const chat = page.locator('iframe[src*="cliogrow.com/chat"]');
-    await expect(chat).toHaveCount(1);
+test.beforeEach(async ({ page }) => {
+  await page.route("https://grow.clio.com/chat/grow-embed.js", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: STUB_EMBED }),
+  );
+  await page.route("https://lehr-law.cliogrow.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<html></html>" }),
+  );
+});
 
-    // Past the fold, then a short scroll up: phones show the dock only on
-    // an upward scroll; desktop shows it either way.
-    for (const dy of [1400, 200, -50]) {
-      await page.evaluate(async (d) => {
-        window.scrollBy({ top: d, behavior: "instant" });
-        await new Promise((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(r)),
-        );
-      }, dy);
-    }
-    const pill = page.locator("#stickyCta");
-    await expect(pill).toHaveClass(/visible/);
+test("on desktop the chat has the corner and the dock stays hidden", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/index.html");
+  await scrollByY(page, 1400);
 
-    const pillBox = await pill.boundingBox();
-    const chatBox = await chat.boundingBox();
-    expect(chatBox.y + chatBox.height).toBeLessThanOrEqual(pillBox.y);
+  await expect(page.locator('iframe[src*="cliogrow.com/chat"]')).toHaveCount(1);
+  await expect(page.locator(".sticky-dock")).toBeHidden();
+  await expect(page.locator("#stickyCta")).toBeHidden();
+});
 
-    // Clicks on the pill reach the pill, not the chat iframe.
-    const hit = await page.evaluate(
-      ([x, y]) => !!document.elementFromPoint(x, y)?.closest("#stickyCta"),
-      [pillBox.x + pillBox.width - 12, pillBox.y + pillBox.height / 2],
-    );
-    expect(hit).toBe(true);
-  });
-}
+test("on a phone the dock has the corner and there is no chat to cover it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html");
+  // Past the fold, then a short scroll up: phones show the dock only on an
+  // upward scroll.
+  for (const dy of [1400, 200, -50]) await scrollByY(page, dy);
+
+  const pill = page.locator("#stickyCta");
+  await expect(pill).toBeVisible();
+  await expect(page.locator('iframe[src*="cliogrow.com/chat"]')).toHaveCount(0);
+
+  // Clicks on the pill reach the pill.
+  const box = await pill.boundingBox();
+  const hit = await page.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x, y)?.closest("#stickyCta"),
+    [box.x + box.width - 12, box.y + box.height / 2],
+  );
+  expect(hit).toBe(true);
+});

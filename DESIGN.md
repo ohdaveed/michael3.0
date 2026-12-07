@@ -95,7 +95,7 @@ Base `1rem = 16px`. Common steps: `0.25rem` (4px), `0.5rem` (8px), `0.75rem` (12
 - **`0px` (sharp)** — Default for buttons (`.btn-primary`, `.btn-secondary`, `.btn-secondary-dark`, `.nav-cta`), cards, contact inputs, badges, and callouts.
 - **`4px`** — `.skip-link`, `.mobile-toggle`, `.driver-popover` and `.driver-popover-btn` (onboarding tour).
 - **`50px` (pill)** — `.sticky-cta` floating pill only.
-- **`50%` (circle)** — `.process-step-number span` (`70×70`), range slider thumb (`18×18`), `.custom-cursor`.
+- **`50%` (circle)** — `.process-step-number span` (`70×70`), range slider thumb (`18×18`).
 
 ### Borders & Hairlines
 
@@ -122,12 +122,12 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
 - **Secondary button — light bg (`.btn-secondary-dark`)** — Defined in `buttons.css`: transparent fill, `--navy` text, `1px solid var(--navy)`. Hover: `--navy` fill, `--white` text. Active: `scale(0.96)`.
 - **Nav CTA (`.nav-cta`)** — Gold outline (`1px solid var(--gold)`), `--gold` text, `0.55rem 1.4rem`, `0.8rem` uppercase. Hover: `--gold` fill, `--navy` text.
 - **Quiet text link (`.btn-text`)** — Unbordered `0.95rem` `500` link (`--gold-text`, hover `--navy-mid`; on dark `.result-card` it is `--gold` at `0.85rem`, hover `--gold-light`); `.quiz-retake-btn` is muted translucent white on navy. Prose links inside `.page-hero p a` and `.breadcrumb-nav a` always carry an underline. No destructive button exists.
-- **Sticky floating CTA (`.sticky-cta`)** — Fixed bottom-right pill (`border-radius: 50px`, safe-area inset aware, `z-index: 999`), `--gold` fill, `--navy` text, hidden until `.visible` fades/slides it in.
+- **Sticky floating CTA (`.sticky-cta`)** — Fixed bottom-right pill (`border-radius: 50px`, safe-area inset aware, `z-index: 999`), `--gold` fill, `--navy` text, hidden until `.visible` fades/slides it in. Shown at `<=768px` only: above that the fixed `#nav` carries the phone number and booking button, and the corner belongs to the Clio Grow chat, which loads only above `768px` and only once the visitor scrolls past the first screen.
 - **Booking widget & CTA (`.contact-book-card`, `.booking-widget`, `.btn-booking`, `.booking-trust`)** — Used on `contact.html` (`.contact-book-card`) and `thank-you.html` (`.thank-you-booking` / `.booking-widget`): white card (sharp `0px` corners, `1px solid var(--gold-a20)`, subtle shadow), large `--gold` `.btn-booking` (sharp `0px` corners, `1rem 2.5rem` on thank-you / `1rem 1.5rem` full-width in `.contact-book-card`, `0.95rem` uppercase with `0.08em` tracking; `0.85rem` on `<=480px`), and `.booking-trust` list (`0.75rem`, `--stone`).
 - **Interactive inputs & embeds** — Contact intake uses an embedded Tally iframe (`tally-embed.js`) under `.form-intro-heading` (`Fraunces` `1.5rem`) with `.form-note` noscript fallback. Active native inputs: `.faq-search-wrapper input` (`--cream-light`, sharp corners, left icon, right clear button; focus switches to `--white` + `0 0 0 3px var(--gold-muted)`); `.calc-input-wrapper` (`--cream-light` + `$` prefix, `:focus-within` gold border) paired with `.calc-slider` (`44px`-tall hit area drawing a `4px` track, `24px` `--gold` circular thumb) and `.calc-error` (`--error`).
 - **Cards (light sections)** — Sharp `1px` border (`--gold-a12`, `--gold-muted`, or `rgba(11, 29, 51, 0.1)`), `--cream-light` on white sections (`.doc-card`, `.case-card`, `.faq-item`) or `--white` on cream sections (`.pricing-card`, `.process-step`, `.funding-checklist-widget`). Hover brightens border to `--gold-a30`, adds subtle lift/shadow, and reveals a `3px` gold left accent on `.doc-card`.
 - **Cards (dark sections)** — `.practice-card` (clickable `<a>`) and `.result-card`: `rgba(255, 255, 255, 0.03)` fill, `1px solid var(--white-a06)`, `2.5rem 2rem` padding. Hover: `--white-a06` fill, `--gold-a20` border, `translateY(-4px)`, and `2px` `--gold` top bar grows `0 → 100%`.
-- **Navigation (`#nav`, `.section-subnav`, `.breadcrumb-nav`, `footer`)** — Fixed top bar (`z-index: 1000`) with frosted dark glass (`#nav.nav-solid` on light-hero pages so top-of-page contrast holds), Fraunces wordmark + `logo-mark.svg`, uppercase links with center-expanding `1px` gold hover underline, and `44×44` `.mobile-toggle` opening `.nav-links.open` drawer at `<=1240px`. Inner pages add sticky `.section-subnav` (`top: 64px`, `z-index: 500`, active bottom `2px solid var(--gold)`) and underlined `.breadcrumb-nav` inside `.page-hero`.
+- **Navigation (`#nav`, `.section-subnav`, `.breadcrumb-nav`, `footer`)** — Fixed top bar (`z-index: 1000`) with frosted dark glass (`#nav.nav-solid` on light-hero pages so top-of-page contrast holds), Fraunces wordmark + `logo-mark.svg`, uppercase links with center-expanding `1px` gold hover underline, and `44×44` `.mobile-toggle` opening `.nav-links.open` drawer at `<=1024px` (from `1025px` to `1240px` the bar drops `.nav-tel` and tightens its gaps to fit). Inner pages add sticky `.section-subnav` (`top: 64px`, `z-index: 500`, active bottom `2px solid var(--gold)`) and underlined `.breadcrumb-nav` inside `.page-hero`.
 - **Lists, Tables & Accordions** — `.faq-item` accordion (`.active` expands `max-height: 1000px`, rotates chevron `180deg`); `.comparison-table`, `.pricing-list`, and `.calc-output` use full-width flex rows with right-aligned Fraunces figures; `.funding-checklist-list` uses `18×18` checkboxes (`accent-color: var(--gold-text)`), gold progress bar, and line-through checked text; `.process-steps` uses `70×70` circular step badges that fill `--gold` on `.reached`.
 - **Badges & Eyebrows** — `.section-label` / `.hero-label` (uppercase eyebrow with leading `30px`/`40px` `1px` gold rule), `.pricing-badge` (sharp top-right `--gold` corner tag), `.case-tag` (`--gold-a08` rectangular chip with `1px` gold border).
 - **Onboarding Popover (`.driver-popover`)** — Driver.js tour popover styled in dark navy with `1px solid var(--gold)` border and `4px` radius. No general modal dialog component exists.
@@ -145,11 +145,12 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
   - 4-column: `repeat(4, 1fr)` (Why Choose).
   - Timeline row: `80px 1fr` (Process steps).
 - **Breakpoints (desktop-first `max-width`):**
-  - `1240px` — `.nav-links` hides and `.mobile-toggle` shows (the full nav row needs about 1140px; `mobileNavQuery` in `js/nav.js` matches it).
+  - `1240px` — the nav bar hides `.nav-tel` and tightens its gaps (the full row needs about 1200px), down to `1025px`.
+  - `1024px` — `.nav-links` hides and `.mobile-toggle` shows (`mobileNavQuery` in `js/nav.js` matches it).
   - `1024px` — 3-col and 4-col grids drop to 2-col (`.practices-grid`, `.why-grid`) or 1-col (`.results-grid`, `.pricing-grid`, `.video-grid`, `.process-step`, `.case-body`, `.about-benefits`). Stacked `.about-benefits` caps at `40em`, matching `.about-lead`.
   - `768px` — `.nav-actions` (phone + CTA) hides; remaining 2-col grids stack to `1fr`; `.calc-input-row`, `.quiz-options`, `.footer-top` stack; `.hero-deco` and `.trust-divider` hide; `.about-credentials` items stack one per line and their middot separators hide.
   - `480px` — `.container` padding `1.15rem`; smaller hero/section title clamps; `min-height: 44px` on buttons; full-width stacked `.next-steps-actions`; compact `.sticky-cta` and `.case-card`.
-- **Z-index scale:** `10001` `.skip-link` · `9999` `.custom-cursor` · `1000` `#nav` · `999` `.sticky-cta` · `500` `.section-subnav` · `1–3` local stacking only.
+- **Z-index scale:** `10001` `.skip-link` · `1000` `#nav` · `999` `.sticky-cta` · `500` `.section-subnav` · `1–3` local stacking only.
 
 ---
 

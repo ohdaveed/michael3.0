@@ -6,7 +6,7 @@ test.describe("Estate readiness quiz", () => {
   test("with no plan, skips the follow-ups and lists next steps", async ({
     page,
   }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
 
     await page.locator("#quizStartBtn").click();
     await expect(page.locator("#quizQuestionsView")).toBeVisible();
@@ -54,7 +54,7 @@ test.describe("Estate readiness quiz", () => {
   });
 
   test("with a plan, asks whether the trust is funded", async ({ page }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
 
     await page.getByRole("button", { name: /^yes/i }).click(); // plan
@@ -76,7 +76,7 @@ test.describe("Estate readiness quiz", () => {
   test("Back returns to the previous question with its answer marked", async ({
     page,
   }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
     await expect(page.locator("#quizBackBtn")).toHaveCount(0);
 
@@ -93,7 +93,7 @@ test.describe("Estate readiness quiz", () => {
   test("doesn't count the dependents question when it doesn't apply", async ({
     page,
   }) => {
-    await page.goto("/index.html");
+    await page.goto("/estate-planning.html");
     await page.locator("#quizStartBtn").click();
     for (let i = 1; i <= 4; i++) {
       await page.getByRole("button", { name: /^yes/i }).click();
