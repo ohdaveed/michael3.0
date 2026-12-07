@@ -17,3 +17,67 @@ Michael, logged in as himself:
 
 5. **Encrypt.** Settings → Form Settings → Encrypt Form Data. Choose the access code and keep it in your own password manager. A lost code can't be recovered.
 6. **Test.** Submit once with the name "Test Client", email `test@example.com` and the number `000-00-0000`. Check the mask accepted it and that the submission opens with your code. Then delete that submission.
+
+## Form 1: Lehr Law Estate Planning Questionnaire
+
+Form: [builder](https://www.jotform.com/build/263405479823060) · [public](https://form.jotform.com/263405479823060)
+
+All 14 pages and their fields are built, in the spec's order. Save and Continue Later is on. Everything below is by hand.
+
+### 1. Unique names (prefill depends on these)
+
+Field → Advanced → Field Details → Unique Name:
+
+| Field (page 3)  | Now         | Change to      |
+| --------------- | ----------- | -------------- |
+| Full legal name | `fullLegal` | `fulllegal`    |
+| Email           | `email`     | `emailaddress` |
+| Cell phone      | `cellPhone` | `cellphone`    |
+
+Then open `https://form.jotform.com/263405479823060?fulllegal[first]=Test&fulllegal[last]=Client&emailaddress=test@example.com&cellphone[full]=4155550100` and check all three fields are filled.
+
+### 2. Skip a page
+
+Settings → Conditions → Skip To / Hide a Page: skip the page "Your spouse or partner" unless "Is your spouse or partner planning with you?" is Yes.
+
+### 3. Show/hide conditions
+
+Settings → Conditions → Show/Hide Field. "Show B if A" means B is hidden otherwise.
+
+| Page | Show                                                                                                              | If                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 3    | "Date and place of marriage or registration", the prenup question, "Is your spouse or partner planning with you?" | Marital status is Married **or** Registered domestic partner                                                      |
+| 3    | "Former spouse or partner's name…"                                                                                | "Have you been married or in a registered domestic partnership before?" is Yes                                    |
+| 4    | "Spouse or partner's home address" and county                                                                     | "Same home address as you?" is No                                                                                 |
+| 4    | "Their former spouse or partner's name…"                                                                          | the spouse's prior-marriage question is Yes                                                                       |
+| 5    | "Your children", "under 18?", "special needs?", "children from a prior relationship?"                             | "Do you have children?" is Yes                                                                                    |
+| 5    | "Your grandchildren"                                                                                              | "Do you have grandchildren?" is Yes                                                                               |
+| 5    | "Describe the other dependents you support"                                                                       | "Do you support any other dependents?" is Yes                                                                     |
+| 5    | "Any concerns about providing for children from different relationships?"                                         | "children from a prior relationship?" is Yes **or** either prior-marriage question is Yes                         |
+| 6    | "When were they signed?" and "What would you like to do with them?"                                               | the documents checklist is filled **and** does not contain "None of these"                                        |
+| 7    | "Business interests"                                                                                              | goals contain "Business succession" **or** "Do you own a business?" is Yes                                        |
+| 9    | "When should your children receive their share?"                                                                  | "Do you have children?" is Yes                                                                                    |
+| 9    | "At what age?"                                                                                                    | the previous answer is "Outright at a set age" **or** "Held in trust until a set age…"                            |
+| 9    | "If in stages: what percentages, at what ages?"                                                                   | the previous answer is "In stages"                                                                                |
+| 9    | "Specific gifts"                                                                                                  | "Do you want to leave specific gifts…?" is Yes                                                                    |
+| 9    | "Charitable gifts"                                                                                                | goals contain "Charitable giving" **or** "Do you want to leave gifts to charity?" is Yes                          |
+| 9    | "Please explain"                                                                                                  | "Do you want to leave anyone out…?" is Yes                                                                        |
+| 10   | both guardian questions and "Who should manage your minor children's money?"                                      | "Are any of your children under 18?" is Yes                                                                       |
+| 10   | "Co-trustee's name, if any"                                                                                       | "How should the successor trustee serve?" is "With a co-trustee"                                                  |
+| 11   | the three special-needs questions                                                                                 | goals contain "Provide for a family member with special needs" **or** "Does any child have special needs?" is Yes |
+| 11   | "Pets: type and names…"                                                                                           | goals contain "Provide for pets"                                                                                  |
+| 11   | "Describe those gifts"                                                                                            | the gift tax question is Yes                                                                                      |
+| 11   | "Which states?"                                                                                                   | "Do you own real estate outside California?" is Yes                                                               |
+| 11   | "Describe the assets or beneficiaries outside the U.S."                                                           | either outside-the-U.S. question is Yes                                                                           |
+| 11   | "How and to whom should the firearms be transferred?"                                                             | "Do you own firearms?" is Yes                                                                                     |
+| 14   | "Spouse or partner: type your full name" (also make it **required**)                                              | "Is your spouse or partner planning with you?" is Yes                                                             |
+
+### 4. Widgets and settings
+
+- **Progress Bar** widget at the top of page 1 (Add Element → Widgets → "Progress Bar").
+- **Total debts** on page 8: add a Form Calculation widget after "Other debts" that adds the nine debt fields.
+- **List columns**: open each Configurable List and check its columns match the spec (pages 5, 7, 9, 10, 12).
+- **Notification** (Settings → Emails): sends to Michael's address from Jotform's default sender.
+- **Autoresponder**: Jotform adds one by default. Edit it to say "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" followed by the Edit Link field, and **remove every answer** from it.
+- **Thank You page**: check it reads "Thank you. Michael will review your answers and be in touch."
+- **Accessibility** (Settings → Form Settings → Show More Options → Form Accessibility): turn on, then fix or note what it flags.

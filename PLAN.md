@@ -138,7 +138,7 @@ Branch: `docs/client-questionnaire-spec`. Spec: `docs/superpowers/specs/2026-12-
 - [ ] **Task 1:** the spec lists which Jotform settings the tools can set and which are by hand; the throwaway test form is deleted.
 - [x] **Task 2:** the SSN form exists (`263405216042042`) with its notice live. Jotform's AI refused the SSN fields, so they, the field names, the condition and encryption are on the click list in `docs/jotform-questionnaire-setup.md`.
 - [x] **Task 3:** questionnaire pages 1 to 7 are on the live form (`263405479823060`), in spec order. List columns are checked in Task 5.
-- [ ] **Task 4:** pages 8 to 14, every condition and skip, and the settings match the spec live; the click list is in `docs/jotform-questionnaire-setup.md`.
-- [ ] **Task 5:** prefill, both persona walk-throughs and save-and-resume pass live; the timed run is recorded here; test data is deleted.
+- [x] **Task 4:** pages 8 to 14 are live in spec order. Conditions, skip, progress bar, total, emails and field names did not take through the tool and are on the click list in `docs/jotform-questionnaire-setup.md`.
+- [ ] **Task 5** (blocked until David finishes the click list): prefill, both persona walk-throughs and save-and-resume pass live; the timed run is recorded here; test data is deleted.
 - [ ] **Task 6** (after PR #199 merges): the questionnaire email links the SSN form when `INTAKE_SSN_FORM_URL` is set, and `npm test` and ESLint pass.
 - [ ] **Task 7:** the time estimate, review doc and handoff docs are updated; the PR is open with CI green; merge and Railway settings wait for David.
