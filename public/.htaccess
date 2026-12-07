@@ -41,7 +41,10 @@ ErrorDocument 404 /404.html
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
   # Baseline CSP allowing self-hosted assets plus GA4, Calendly, and Tally.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tally.so; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://tally.so; frame-src 'self' https://calendly.com https://tally.so; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://tally.so"
+  # GA4 also sends hits to analytics.google.com, www.google.com and
+  # stats.g.doubleclick.net (fetch, with an image-beacon fallback); without
+  # them in connect-src and img-src the browser blocks those hits.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tally.so; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com; font-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com https://tally.so; frame-src 'self' https://calendly.com https://tally.so; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://tally.so"
 </IfModule>
 
 # Text compression
