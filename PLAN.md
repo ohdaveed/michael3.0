@@ -154,7 +154,7 @@ Branch: `feat/intake-questionnaire-webhook`. Spec: `docs/superpowers/specs/2026-
 - [x] **Task 3 — Receipt core:** `lib/intake-receipt.js` sets `IntakeReceived`/`IntakeReceivedAt` inside the injected item lock, is a no-op on duplicate delivery, and reports an unmatched or failed submission to Michael.
 - [x] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.
 - [x] **Task 5 — No matching by email:** only a verified token can name a row; a missing, expired or forged one, and a submitted address that does not equal the row's, are emailed to Michael for manual entry. See the spec's 2026-12-07 amendment.
-- [x] **Verify:** `cd webhook-server && npm test` green, `npx eslint webhook-server` clean, diff limited to `webhook-server/` and docs, PR open with CI green.
+- [x] **Verify:** 339/339 tests pass, `npx eslint webhook-server` and `npm run format:check` clean, diff limited to `webhook-server/`, `docs/` and this file. PR #206 is open; its `webhook-server` and GitGuardian checks passed and the site `check` job was still running at hand-off.
 
 ## Notes
 
