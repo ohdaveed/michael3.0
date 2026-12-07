@@ -96,8 +96,11 @@ test("a forged or edited token never reaches Graph by id", async () => {
   });
 
   assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "invalid-token");
   assert.deepEqual(calls.lookup, []);
+  assert.deepEqual(calls.byEmail, []);
   assert.equal(calls.update.length, 0);
+  assert.equal(calls.mail.length, 1);
 });
 
 test("a token for one row submitted with another client's email is refused", async () => {
@@ -122,6 +125,7 @@ test("a duplicate delivery writes nothing", async () => {
 
   const out = await receipt.recordIntakeReceived({
     leadToken: TOKEN_42,
+    email: "jane@example.com",
     submissionId: "sub-1",
   });
 
@@ -160,13 +164,17 @@ test("the duplicate check runs inside the item lock", async () => {
 
   await receipt.recordIntakeReceived({
     leadToken: TOKEN_42,
+    email: "jane@example.com",
     submissionId: "sub-1",
   });
 
   assert.deepEqual(order, ["lock", "key-check", "unlock"]);
 });
 
-test("without a token it falls back to a lookup by email", async () => {
+// The questionnaire is a public form, so an address alone is not authority to
+// write: anyone who knows a client's email could otherwise mark that client's
+// intake received. These three pin that only a verified token can.
+test("an email address alone never marks a row, however well it matches", async () => {
   const { receipt, calls } = harness();
 
   const out = await receipt.recordIntakeReceived({
@@ -175,12 +183,44 @@ test("without a token it falls back to a lookup by email", async () => {
     submissionId: "sub-4",
   });
 
-  assert.equal(out.outcome, "recorded");
-  assert.deepEqual(calls.byEmail, ["jane@example.com"]);
-  assert.equal(calls.lock[0], "42");
+  assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "no-token");
+  assert.deepEqual(calls.byEmail, []);
+  assert.equal(calls.update.length, 0);
+  assert.equal(calls.mail.length, 1);
 });
 
-test("an expired token falls back to email rather than failing", async () => {
+test("a valid token with no submitted email is refused", async () => {
+  const { receipt, calls } = harness();
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    email: "",
+    submissionId: "sub-14",
+  });
+
+  assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "email-mismatch");
+  assert.equal(calls.update.length, 0);
+});
+
+test("a valid token whose row holds no email is refused", async () => {
+  const { receipt, calls } = harness({
+    getPipelineItem: async () => ({ id: "42", fields: {} }),
+  });
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    email: "jane@example.com",
+    submissionId: "sub-15",
+  });
+
+  assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "email-mismatch");
+  assert.equal(calls.update.length, 0);
+});
+
+test("an expired token is refused rather than falling back to email", async () => {
   let clock = 1_000_000_000_000;
   const shortLived = createIntakeTokens({
     secret: "test-intake-secret",
@@ -190,7 +230,7 @@ test("an expired token falls back to email rather than failing", async () => {
   const stale = shortLived.format("42");
   clock += 61_000;
 
-  const calls = { byEmail: [] };
+  const calls = { byEmail: [], update: [] };
   const receipt = createIntakeReceipt({
     sharepoint: {
       getPipelineItem: async () => ITEM,
@@ -198,7 +238,10 @@ test("an expired token falls back to email rather than failing", async () => {
         calls.byEmail.push(email);
         return [ITEM];
       },
-      updatePipelineItem: async () => ({}),
+      updatePipelineItem: async (id) => {
+        calls.update.push(id);
+        return {};
+      },
     },
     activity: {
       findSuccessByEventKey: async () => null,
@@ -216,8 +259,9 @@ test("an expired token falls back to email rather than failing", async () => {
     submissionId: "sub-5",
   });
 
-  assert.equal(out.outcome, "recorded");
-  assert.deepEqual(calls.byEmail, ["jane@example.com"]);
+  assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "invalid-token");
+  assert.deepEqual(calls.byEmail, []);
 });
 
 test("a submission with neither a token nor an email is reported, not dropped", async () => {
@@ -277,6 +321,7 @@ test("a 400 from the update (columns absent) is reported as failed", async () =>
 
   const out = await receipt.recordIntakeReceived({
     leadToken: TOKEN_42,
+    email: "jane@example.com",
     submissionId: "sub-9",
   });
 
@@ -287,45 +332,9 @@ test("a 400 from the update (columns absent) is reported as failed", async () =>
   assert.match(calls.mail[0].text, /sub-9/);
 });
 
-// findOpenItemByEmail returns an array of open items, and these two pin that
-// shape: stubbing it as a bare object once hid a bug where found.id was
-// undefined and the update was aimed at item "undefined".
-test("the email fallback reads the item out of the returned list", async () => {
-  const { receipt, calls } = harness({
-    findOpenItemByEmail: async () => [ITEM],
-  });
-
-  const out = await receipt.recordIntakeReceived({
-    leadToken: "",
-    email: "jane@example.com",
-    submissionId: "sub-10",
-  });
-
-  assert.equal(out.outcome, "recorded");
-  assert.equal(calls.update[0].id, "42");
-});
-
-test("two open rows for one email are flagged, not guessed between", async () => {
-  const { receipt, calls } = harness({
-    findOpenItemByEmail: async () => [ITEM, { id: "43", fields: {} }],
-  });
-
-  const out = await receipt.recordIntakeReceived({
-    leadToken: "",
-    email: "jane@example.com",
-    submissionId: "sub-11",
-  });
-
-  assert.equal(out.outcome, "unmatched");
-  assert.equal(out.reason, "ambiguous");
-  assert.equal(calls.update.length, 0);
-  assert.match(calls.mail[0].subject, /\[NEEDS MANUAL ENTRY\]/);
-});
-
 // lib/logger.js redacts by key name: `message` is on the list, `err` is not.
-// The Graph error text embeds the request path, and findOpenItemByEmail puts
-// the client's address in its $filter, so the raw text must never be logged
-// under a key the redactor does not know.
+// The Graph error text embeds the request path and the response body, so the
+// raw text must never be logged under a key the redactor does not know.
 test("a Graph failure logs the status and keeps the message on a redacted key", async () => {
   const logged = [];
   const receipt = createIntakeReceipt({
@@ -353,6 +362,7 @@ test("a Graph failure logs the status and keeps the message on a redacted key", 
 
   await receipt.recordIntakeReceived({
     leadToken: TOKEN_42,
+    email: "jane@example.com",
     submissionId: "sub-12",
   });
 
@@ -361,6 +371,20 @@ test("a Graph failure logs the status and keeps the message on a redacted key", 
   assert.equal(failure.payload.status, 500);
   assert.equal("err" in failure.payload, false);
   assert.ok("message" in failure.payload);
+});
+
+test("tokens are required, because without them nothing can match", () => {
+  assert.throws(
+    () =>
+      createIntakeReceipt({
+        sharepoint: {},
+        activity: {},
+        itemLock: { withItemLock: (id, fn) => fn() },
+        mailer: {},
+        michaelEmail: "michael@example.com",
+      }),
+    /intake tokens/,
+  );
 });
 
 test("the failure alert carries the status rather than the raw Graph text", async () => {
@@ -376,6 +400,7 @@ test("the failure alert carries the status rather than the raw Graph text", asyn
 
   await receipt.recordIntakeReceived({
     leadToken: TOKEN_42,
+    email: "jane@example.com",
     submissionId: "sub-13",
   });
 

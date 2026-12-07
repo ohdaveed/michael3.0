@@ -153,10 +153,13 @@ Branch: `feat/intake-questionnaire-webhook`. Spec: `docs/superpowers/specs/2026-
 - [x] **Task 2 — Payload reading:** `normalizeIntakeSubmission` returns `{ leadId, email }` with a non-numeric id treated as absent; `formIdFromUrl` derives the form id from `INTAKE_FORM_URL`.
 - [x] **Task 3 — Receipt core:** `lib/intake-receipt.js` sets `IntakeReceived`/`IntakeReceivedAt` inside the injected item lock, is a no-op on duplicate delivery, and reports an unmatched or failed submission to Michael.
 - [x] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.
-- [ ] **Verify:** `cd webhook-server && npm test` green, `npx eslint webhook-server` clean, diff limited to `webhook-server/` and docs, PR open with CI green.
+- [x] **Task 5 — No matching by email:** only a verified token can name a row; a missing, expired or forged one, and a submitted address that does not equal the row's, are emailed to Michael for manual entry. See the spec's 2026-12-07 amendment.
+- [x] **Verify:** `cd webhook-server && npm test` green, `npx eslint webhook-server` clean, diff limited to `webhook-server/` and docs, PR open with CI green.
 
 ## Notes
 
 - Before turning it on: add the hidden `lead_id` field and the webhook URL to form `263405479823060`, **create the `IntakeReceived` and `IntakeReceivedAt` columns on the Client Pipeline list** (§4.1 lists them; code and README never mention them), and set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway.
 - Filing into `01 Intake` is deliberately out of scope: Flow E creates the client folder only at `Engaged (Accepted)`, while the questionnaire goes out at `Consult Held`.
 - `michael3.0-general-contact` also edits `server.js`. Merge `main` in rather than rebasing.
+- The approved design's email fallback was dropped for security, which narrows it: see the spec's 2026-12-07 amendment. `docs/client-pipeline.md` §5 still describes the fallback and is not edited here.
+- Set `JOTFORM_INTAKE_WEBHOOK_SECRET` no later than `INTAKE_INVITE_ENABLED`: an invite sent before the secret exists carries no `lead_id`, and its submission becomes a manual entry.

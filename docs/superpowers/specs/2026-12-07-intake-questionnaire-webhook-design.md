@@ -82,7 +82,6 @@ folder." This builds the first two thirds of that sentence.
 ## Left to the builder
 
 - The exact activity `Action` string and whether it reuses an existing one.
-- Whether the email lookup filters by stage.
 - Response codes for a bad token and a malformed body, matching the sibling routes.
 
 ## Manual steps, not in this repo
@@ -93,3 +92,17 @@ folder." This builds the first two thirds of that sentence.
 4. Set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway, read back, then a live health check.
 
 A Graph failure other than a 404 returns `failed`, logs at error and alerts Michael with the submission id, so a questionnaire is never lost without a record. Missing columns surface that way rather than silently.
+
+## Amendment, 2026-12-07: no matching by email address
+
+This design, and §5 of `docs/client-pipeline.md` before it, said to fall back to matching on the submitted email address when the hidden `lead_id` is missing or unusable. **That fallback is not built, and the implementation refuses such a submission instead.**
+
+The questionnaire is a public form, so an email address reaching it is not evidence of anything. Anybody who knew a client's address could submit the form as that client and mark their row received, which stops Flow G's nudges and shows Michael a false "intake done". That is the harm signing `lead_id` exists to prevent, so leaving the address path open would have made the signature decorative. A background security review raised it on the first commit.
+
+What changed:
+
+- Only a token whose signature verifies can name a row. A missing, expired or forged token is emailed to Michael for manual entry.
+- The email check fails closed: the submitted address must be present and must equal the one the row holds. A row that was sent an invite has an address by construction.
+- The email check is not protection against a forwarded link, since the prefilled address travels in the same URL as the token. It catches a submission that does not belong to the row the token names.
+
+The cost is that a submission without a usable token needs Michael to tick the box himself. Nothing is lost: that path already emails him. `docs/client-pipeline.md` §5 still describes the fallback and wants reconciling separately.

@@ -34,11 +34,13 @@
 ### Task 1: `lead_id` prefill on the invite URL
 
 **Files:**
+
 - Modify: `webhook-server/lib/intake-invite.js` (`PREFILL_PARAMS`, `buildIntakeInviteUrl`)
 - Modify: `webhook-server/lib/stage-engine.js` (pass `pipelineItemId: item.id` at both `buildIntakeInviteUrl` call sites)
 - Test: `webhook-server/lib/intake-invite.test.js`, `webhook-server/lib/stage-engine.test.js`
 
 **Interfaces:**
+
 - Consumes: nothing.
 - Produces: `buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone, pipelineItemId })` sets `lead_id` when `pipelineItemId` is given and leaves the URL otherwise unchanged.
 
@@ -46,12 +48,16 @@
 
 ```js
 test("buildIntakeInviteUrl carries the pipeline item id as lead_id", () => {
-  const url = new URL(buildIntakeInviteUrl("https://form.jotform.com/1", { pipelineItemId: 42 }));
+  const url = new URL(
+    buildIntakeInviteUrl("https://form.jotform.com/1", { pipelineItemId: 42 }),
+  );
   assert.equal(url.searchParams.get("lead_id"), "42");
 });
 
 test("buildIntakeInviteUrl omits lead_id when no item id is given", () => {
-  const url = new URL(buildIntakeInviteUrl("https://form.jotform.com/1", { email: "a@b.com" }));
+  const url = new URL(
+    buildIntakeInviteUrl("https://form.jotform.com/1", { email: "a@b.com" }),
+  );
   assert.equal(url.searchParams.has("lead_id"), false);
 });
 ```
@@ -93,10 +99,12 @@ git commit -m "feat(webhook-server): carry the pipeline item id into the questio
 ### Task 2: Read `lead_id` and email from a questionnaire payload
 
 **Files:**
+
 - Modify: `webhook-server/lib/jotform.js`
 - Test: `webhook-server/lib/jotform.test.js`
 
 **Interfaces:**
+
 - Consumes: the existing module-private `indexByName(rawRequest)`.
 - Produces: `normalizeIntakeSubmission(rawRequest)` returning `{ leadId, email }`, where `leadId` is a positive integer or `null`, and `email` is a trimmed string or `""`; and `formIdFromUrl(url)` returning the numeric id in the URL path or `""`.
 
@@ -104,12 +112,18 @@ git commit -m "feat(webhook-server): carry the pipeline item id into the questio
 
 ```js
 test("normalizeIntakeSubmission reads lead_id and email", () => {
-  const out = normalizeIntakeSubmission({ q7_lead_id: "42", q3_emailaddress: " a@b.com " });
+  const out = normalizeIntakeSubmission({
+    q7_lead_id: "42",
+    q3_emailaddress: " a@b.com ",
+  });
   assert.deepEqual(out, { leadId: 42, email: "a@b.com" });
 });
 
 test("normalizeIntakeSubmission treats a non-numeric lead_id as absent", () => {
-  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "../../etc" }).leadId, null);
+  assert.equal(
+    normalizeIntakeSubmission({ q7_lead_id: "../../etc" }).leadId,
+    null,
+  );
 });
 
 test("normalizeIntakeSubmission tolerates a payload with neither field", () => {
@@ -117,7 +131,10 @@ test("normalizeIntakeSubmission tolerates a payload with neither field", () => {
 });
 
 test("formIdFromUrl reads the id out of a questionnaire link", () => {
-  assert.equal(formIdFromUrl("https://form.jotform.com/263405479823060"), "263405479823060");
+  assert.equal(
+    formIdFromUrl("https://form.jotform.com/263405479823060"),
+    "263405479823060",
+  );
   assert.equal(formIdFromUrl("not a url"), "");
 });
 ```
@@ -148,10 +165,12 @@ git commit -m "feat(webhook-server): read lead_id and email from a questionnaire
 ### Task 3: The receipt core
 
 **Files:**
+
 - Create: `webhook-server/lib/intake-receipt.js`
 - Test: `webhook-server/lib/intake-receipt.test.js`
 
 **Interfaces:**
+
 - Consumes: `createSharepointClient()` (`getPipelineItem`, `findOpenItemByEmail`, `updatePipelineItem`), `createPipelineActivityClient()` (`findSuccessByEventKey`, `recordActivity`), `createItemLock()` (`withItemLock`), `mailer.sendEmail`.
 - Produces: `createIntakeReceipt({ sharepoint, activity, itemLock, mailer, michaelEmail, logger })` returning `{ recordIntakeReceived({ leadId, email, submissionId }) }`, which resolves to `{ outcome }` where `outcome` is one of `"recorded"`, `"duplicate"`, `"unmatched"`, `"failed"`.
 
@@ -169,7 +188,8 @@ Stub every collaborator. Cover, one test each:
 // returns "recorded": sets IntakeReceived true + IntakeReceivedAt ISO, records activity once
 // returns "duplicate" when findSuccessByEventKey resolves truthy: no update, no second activity row
 // returns "unmatched" with no leadId and no email: emails michaelEmail, subject contains "[NEEDS MANUAL ENTRY]"
-// falls back to findOpenItemByEmail when leadId is null but email is set
+// returns "unmatched" when the email is set but the token is missing or unusable (see the spec's
+//   2026-12-07 amendment: there is no lookup by email address)
 // an unmatched notice contains no client email in its body
 // getPipelineItem rejecting with err.status 404 yields "unmatched", not a throw
 // updatePipelineItem rejecting with err.status 400 (columns absent) yields "failed", logs at
@@ -216,11 +236,13 @@ git commit -m "feat(webhook-server): record questionnaire receipt on the pipelin
 ### Task 4: The route
 
 **Files:**
+
 - Modify: `webhook-server/server.js`, `webhook-server/.env.example`, `webhook-server/README.md`
 - Modify: `docs/intake-form-handoff.md` (manual Jotform and SharePoint steps)
 - Test: `webhook-server/server.test.js`
 
 **Interfaces:**
+
 - Consumes: `createIntakeReceipt` from Task 3, `normalizeIntakeSubmission` and `formIdFromUrl` from Task 2, the existing `parseJotformWebhook`, `rejectBadBody` and `webhookLimiter`.
 - Produces: `POST /webhooks/jotform-intake?token=<secret>`.
 

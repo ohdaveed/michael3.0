@@ -71,6 +71,9 @@ Four steps are outside this repo and none of them is done:
 4. Set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway, read it back, then check the
    health endpoint.
 
-Until step 1 is done, matching falls back to the submitted email address, which
-cannot tell apart two open rows for the same person; that case is emailed to
-Michael rather than guessed.
+Order matters: set the secret (step 4) no later than `INTAKE_INVITE_ENABLED`,
+and do step 1 before relying on the webhook. Until the hidden field exists no
+submission can be matched, because a signed token is the only thing that
+identifies a row and an email address on its own is not accepted as one. Each
+unmatched submission is emailed to Michael for manual entry rather than
+dropped.

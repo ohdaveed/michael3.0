@@ -82,7 +82,9 @@ const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
 // Questionnaire receipt webhook. Its URL carries ?token=<this>, and it also
 // derives the key that signs the hidden lead_id (lib/intake-token.js), so no
 // separate signing variable is needed. Unset leaves the route unregistered
-// and the lead_id field omitted; matching then falls back to email.
+// and the lead_id field omitted. Set it no later than INTAKE_INVITE_ENABLED:
+// an invite sent before it exists carries no lead_id, so its submission
+// becomes a manual entry.
 const JOTFORM_INTAKE_WEBHOOK_SECRET = (
   process.env.JOTFORM_INTAKE_WEBHOOK_SECRET || ""
 ).trim();
