@@ -19,7 +19,9 @@ const {
   parseCalendlyWebhook,
   parseGraphNotification,
   parseChatLead,
+  parseJotformWebhook,
 } = require("./lib/schemas");
+const { normalizeJotformSubmission } = require("./lib/jotform");
 const { createClioGrowClient } = require("./lib/clio-grow");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
@@ -42,16 +44,18 @@ const CALENDLY_SIGNING_KEY = process.env.CALENDLY_WEBHOOK_SIGNING_KEY || "";
 // (Power Automate HTTP trigger, Relay.app, Zapier catch-hook, etc.)
 const DOWNSTREAM_URL = process.env.DOWNSTREAM_URL || "";
 const TALLY_FORM_ID = process.env.TALLY_FORM_ID || "4ax92A";
+// Jotform consultation request form. Jotform cannot sign its webhooks, so the
+// webhook URL carries ?token=<JOTFORM_WEBHOOK_SECRET>; the route rejects
+// everything (401) while the secret is unset.
+const JOTFORM_FORM_ID = process.env.JOTFORM_FORM_ID || "261987912769074";
+const JOTFORM_WEBHOOK_SECRET = (
+  process.env.JOTFORM_WEBHOOK_SECRET || ""
+).trim();
 // Client-facing acknowledgment email (client-pipeline.md Flow D step 5).
 // Off by default: the template copy needs Michael's approval [D17] before
 // it goes in front of leads — set LEAD_ACK_ENABLED=true in Railway once
 // approved.
 const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
-// Keep in sync with public/js/booking-url.js (the site's single source of
-// truth for the booking destination).
-const BOOKING_URL =
-  process.env.BOOKING_URL ||
-  "https://calendly.com/lehrlaw/estate-planning-consultation";
 // Client-facing intake questionnaire invitation, sent on "Consult Held".
 // Off by default: the email copy needs Michael's approval first. Both vars
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
@@ -62,8 +66,8 @@ const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
 // route itself rejects everything (401) while the clientState is unset.
 const GRAPH_CLIENT_STATE = process.env.GRAPH_SUBSCRIPTION_CLIENT_STATE || "";
 const GRAPH_NOTIFICATION_URL = process.env.GRAPH_NOTIFICATION_URL || "";
-// Website Assistant (POST /api/chat-lead)
-const CLIO_GROW_INBOX_TOKEN = process.env.CLIO_GROW_INBOX_TOKEN || "";
+// Website Assistant (POST /api/chat-lead) & Tally -> Clio Grow
+const CLIO_GROW_INBOX_TOKEN = (process.env.CLIO_GROW_INBOX_TOKEN || "").trim();
 const CHAT_ALLOWED_ORIGINS =
   (process.env.CHAT_ALLOWED_ORIGINS || "").trim() || "https://www.lehr-law.com";
 const CHAT_SHAREPOINT_SYNC = process.env.CHAT_SHAREPOINT_SYNC !== "false";
@@ -227,10 +231,10 @@ function createApp({
   mailer = buildDefaultMailer(),
   clioGrowClient = buildDefaultClioGrowClient(),
   leadAckEnabled = LEAD_ACK_ENABLED,
-  bookingUrl = BOOKING_URL,
   stageEngine = null,
   graphClientState = GRAPH_CLIENT_STATE,
   calendlySigningKey = CALENDLY_SIGNING_KEY,
+  jotformWebhookSecret = JOTFORM_WEBHOOK_SECRET,
   chatSharepointSync = CHAT_SHAREPOINT_SYNC,
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
@@ -244,6 +248,9 @@ function createApp({
   // spoof the header and evade the limit entirely.
   app.set("trust proxy", 1);
   const engine = stageEngine || buildDefaultStageEngine(mailer);
+  // Trimmed here as well as at the env read, so a secret pasted with a
+  // trailing newline does not 401 every Jotform delivery.
+  const jotformSecret = String(jotformWebhookSecret || "").trim();
 
   // `contextLabel` identifies the record and must stay free of contact
   // details, because it is logged. The lead's email is passed separately: it
@@ -282,6 +289,374 @@ function createApp({
         ].join("\n"),
       });
       return { ok: false, error: err.message };
+    }
+  }
+
+  async function submitClioGrowSafely({
+    log,
+    submissionId,
+    firstName,
+    lastName,
+    email,
+    phone,
+    message,
+    referringUrl,
+    source,
+  }) {
+    try {
+      const result = await clioGrowClient.submitLead({
+        firstName,
+        lastName,
+        email,
+        phone,
+        message,
+        referringUrl,
+        source,
+      });
+      return {
+        ok: true,
+        skipped: Boolean(result && result.skipped),
+        status: result && result.status ? result.status : null,
+        error: null,
+      };
+    } catch (err) {
+      const status = err && typeof err.status === "number" ? err.status : null;
+      // Omit raw upstream error body from logs to avoid leaking echoed PII.
+      log.error({ submissionId, status }, "clio grow delivery failed");
+      const rawMsg = err && err.message ? err.message : String(err);
+      const safeError = CLIO_GROW_INBOX_TOKEN
+        ? rawMsg.split(CLIO_GROW_INBOX_TOKEN).join("[redacted]")
+        : rawMsg;
+      return { ok: false, skipped: false, status, error: safeError };
+    }
+  }
+
+  async function sendClioGrowFailureAlert({
+    log,
+    submissionId,
+    who,
+    firstName,
+    lastName,
+    email,
+    phone,
+    serviceLabel,
+    status,
+    error,
+    notificationSent,
+  }) {
+    const footerText = notificationSent
+      ? "Check Railway logs. No data was lost — the email notification for this lead already sent."
+      : "The email notification for this lead also failed, so this alert may be the only record of it. Check Railway logs.";
+    const emailDisplay = email || "(not provided)";
+    const phoneDisplay = phone || "(not provided)";
+    const emailCell = email
+      ? `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`
+      : `(not provided)`;
+    const statusDisplay = String(status || "unknown");
+    const errorDisplay = error || "Unknown error";
+    const alertHtml = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#c62828">Clio Grow sync failed</h2>
+  <p style="color:#0b1d33">Clio Grow Lead Inbox sync failed for <strong>${escapeHtml(who)}</strong>.</p>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px">${emailCell}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Status</td>
+        <td style="padding:8px">${escapeHtml(statusDisplay)}</td></tr>
+  </table>
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c62828">
+    <strong>Error:</strong><br/><br/>
+    ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    ${escapeHtml(footerText)}
+  </p>
+</div>`;
+    try {
+      await mailer.sendEmail({
+        to: MICHAEL_EMAIL,
+        subject: singleLine(`[ALERT] Clio Grow sync failed — ${who}`),
+        text: [
+          `Clio Grow Lead Inbox sync failed for: ${who}`,
+          ``,
+          `Name:    ${firstName} ${lastName}`,
+          `Email:   ${emailDisplay}`,
+          `Phone:   ${phoneDisplay}`,
+          `Service: ${serviceLabel}`,
+          `Status:  ${statusDisplay}`,
+          ``,
+          `Error: ${errorDisplay}`,
+          ``,
+          footerText,
+        ].join("\n"),
+        html: alertHtml,
+      });
+    } catch (err) {
+      log.error(
+        { submissionId, err: err && err.message ? err.message : String(err) },
+        "clio grow alert email failed",
+      );
+    }
+  }
+
+  // Sent only for Jotform rejections after the token matched: the sender is
+  // Jotform itself, so the rejection means the form's settings drifted and
+  // every later consultation request will be lost the same way. Built from a
+  // payload that failed validation, so it carries config values only (IDs,
+  // form_source), never an answer from rawRequest.
+  async function sendJotformRejectionAlert({
+    log,
+    reason,
+    submissionId,
+    formId,
+    formSource,
+  }) {
+    const show = (value, fallback) =>
+      value === undefined || value === null || value === ""
+        ? fallback
+        : singleLine(String(value)).slice(0, 200);
+    const rows = [
+      ["Reason", reason],
+      ["Submission ID", show(submissionId, "(unknown)")],
+      ["Received formID", show(formId, "(missing)")],
+      ["Expected formID", JOTFORM_FORM_ID],
+    ];
+    if (formSource !== undefined) {
+      rows.push(
+        ["Received form_source", show(formSource, "(missing)")],
+        ["Expected form_source", "lehr-law-contact"],
+      );
+    }
+    const hint =
+      "Check the Jotform form's settings (form ID, webhook URL, form_source hidden field). Until they match, consultation requests are rejected and reach neither Clio Grow nor this inbox.";
+    const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#c62828">Jotform webhook rejected a submission</h2>
+  <table style="width:100%;border-collapse:collapse">
+${rows
+  .map(
+    ([key, value]) =>
+      `    <tr><td style="padding:8px;color:#6b6559;width:170px">${escapeHtml(key)}</td>
+        <td style="padding:8px">${escapeHtml(value)}</td></tr>`,
+  )
+  .join("\n")}
+  </table>
+  <p style="margin-top:20px;color:#0b1d33">${escapeHtml(hint)}</p>
+</div>`;
+    try {
+      const result = await mailer.sendEmail({
+        to: MICHAEL_EMAIL,
+        subject: singleLine(`[ALERT] Jotform submission rejected — ${reason}`),
+        text: [
+          `The Jotform webhook rejected a submission: ${reason}.`,
+          ``,
+          ...rows.map(([key, value]) => `${key}: ${value}`),
+          ``,
+          hint,
+        ].join("\n"),
+        html,
+      });
+      if (!result || !result.ok) {
+        log.error({ submissionId, reason }, "jotform rejection alert failed");
+      }
+    } catch (err) {
+      log.error(
+        {
+          submissionId,
+          reason,
+          err: err && err.message ? err.message : String(err),
+        },
+        "jotform rejection alert failed",
+      );
+    }
+  }
+
+  // Shared background work for a contact-form lead (Tally or Jotform), run
+  // after the webhook has already been answered: pipeline sync → Michael's
+  // notification (+ optional lead ack) → Clio Grow (skipped for duplicates)
+  // → downstream → Clio failure alert. `extraLines` are form-specific
+  // "Label: value" lines appended to Michael's email and the Clio message.
+  async function processContactLead({
+    log,
+    source,
+    submissionId,
+    formId,
+    firstName,
+    lastName,
+    email,
+    rawPhone,
+    service,
+    message,
+    page,
+    contractVersion,
+    extraLines,
+    clioSource,
+  }) {
+    const phone = rawPhone || "(not provided)";
+    const label = `${source === "jotform" ? "Jotform" : "Tally"} submission ${submissionId}`;
+
+    const syncResult = await syncPipelineSafely(
+      () =>
+        pipelineSync.syncTallyMessage({
+          submissionId,
+          firstName,
+          lastName,
+          email,
+          phone,
+          service,
+        }),
+      label,
+      email,
+    );
+
+    const subjectPrefix =
+      syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
+    const subject = singleLine(
+      `${subjectPrefix}New message from ${firstName} ${lastName} — ${service}`,
+    );
+    const text = [
+      `New contact form submission via lehr-law.com`,
+      ``,
+      `Name:    ${firstName} ${lastName}`,
+      `Email:   ${email}`,
+      `Phone:   ${phone}`,
+      `Service: ${service}`,
+      ...extraLines,
+      ``,
+      `Message:`,
+      message,
+      ``,
+      `---`,
+      `Submission ID: ${submissionId}`,
+      `Form: ${formId} (contract v${contractVersion}, page: ${page})`,
+      `Received: ${new Date().toISOString()}`,
+    ].join("\n");
+
+    const extraHtml = extraLines.length
+      ? `
+  <p style="margin-top:20px;color:#0b1d33">
+    ${extraLines.map((line) => escapeHtml(line)).join("<br/>\n    ")}
+  </p>`
+      : "";
+    const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#0b1d33">New contact form submission</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phone)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(service)}</td></tr>
+  </table>${extraHtml}
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
+    <strong>Message:</strong><br/><br/>
+    ${escapeHtml(message).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    Submission ID: ${escapeHtml(submissionId)} &middot; Received: ${new Date().toISOString()}
+  </p>
+</div>`;
+
+    // Acknowledgment to the lead (Flow D step 5): "received, here's what
+    // happens next". Sent regardless of the sync outcome
+    // — the message was received either way — but never for payloads that
+    // failed validation (those 400'd in the route and no acknowledgment is
+    // sent). mailer.sendEmail catches its own failures, so a bad lead
+    // address can't break Michael's notification.
+    const sends = [
+      Promise.resolve()
+        .then(() =>
+          mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
+        )
+        .catch((err) => ({
+          ok: false,
+          error: err && err.message ? err.message : String(err),
+        })),
+    ];
+    if (leadAckEnabled && email.includes("@")) {
+      sends.push(
+        mailer.sendEmail({
+          to: email,
+          ...buildLeadAckEmail({ firstName, service }),
+        }),
+      );
+    }
+
+    const clioMessageLines = [`Service: ${service}`, ...extraLines];
+    if (page) clioMessageLines.push(`Page: ${page}`);
+    if (message) clioMessageLines.push("", message);
+    const clioMessage = clioMessageLines.join("\n");
+    const clioReferringUrl =
+      safeHttpsUrl(page) || "https://www.lehr-law.com/contact.html";
+
+    const [clioRes, notificationRes] = await Promise.all([
+      syncResult.action !== "no-op-duplicate"
+        ? submitClioGrowSafely({
+            log,
+            submissionId,
+            firstName,
+            lastName,
+            email,
+            phone: rawPhone,
+            message: clioMessage,
+            referringUrl: clioReferringUrl,
+            source: clioSource,
+          })
+        : Promise.resolve(null),
+      ...sends,
+      forwardDownstream({
+        source,
+        submissionId,
+        formId,
+        contractVersion,
+        firstName,
+        lastName,
+        email,
+        phone,
+        service,
+        message,
+        page,
+        receivedAt: new Date().toISOString(),
+      }),
+    ]);
+
+    const notificationSent = Boolean(notificationRes && notificationRes.ok);
+    // A null clioRes means the pipeline saw a duplicate, so Clio Grow already
+    // received this lead the first time round.
+    const clioDelivered =
+      clioRes === null || Boolean(clioRes.ok && !clioRes.skipped);
+    if (!notificationSent && !clioDelivered) {
+      log.error({ submissionId }, "all contact lead delivery targets failed");
+    }
+
+    if (clioRes && !clioRes.ok) {
+      const who = email ? `${label} <${email}>` : label;
+      await sendClioGrowFailureAlert({
+        log,
+        submissionId,
+        who,
+        firstName,
+        lastName,
+        email,
+        phone,
+        serviceLabel: service,
+        status: clioRes.status,
+        error: clioRes.error,
+        notificationSent,
+      });
     }
   }
 
@@ -358,7 +733,9 @@ function createApp({
   // express.json rejects malformed JSON and oversized bodies by passing an
   // error here. Answer with the status it determined (400 / 413) instead of
   // letting Express's default handler emit an HTML 500 to a webhook sender.
-  app.use((err, req, res, next) => {
+  // Named so a route-level body parser (the Jotform route's express.raw) can
+  // reuse it: Express only routes an error to handlers mounted after it.
+  function rejectBadBody(err, req, res, next) {
     if (!err) return next();
     const status = err.status || err.statusCode || 400;
     logger.warn(
@@ -367,7 +744,8 @@ function createApp({
     );
     if (res.headersSent) return next(err);
     return res.status(status).json({ error: "Invalid request body" });
-  });
+  }
+  app.use(rejectBadBody);
 
   // -------------------------------------------------------------------------
   // Health check
@@ -414,7 +792,7 @@ function createApp({
       const firstName = fields["First name"] || "";
       const lastName = fields["Last name"] || "";
       const email = fields["Email"] || "";
-      const phone = fields["Phone"] || "(not provided)";
+      const rawPhone = fields["Phone"] || "";
       const service = fields["Service needed"] || "(not specified)";
       const message = fields["Message"] || "";
       const page = fields["page"] || "";
@@ -430,108 +808,26 @@ function createApp({
       // Respond immediately — Tally closes the connection ~10s after sending
       // the webhook, well before a SharePoint sync or an email send could
       // complete. Everything below continues in the background; failures
-      // there are caught internally (syncPipelineSafely, mailer.sendEmail)
-      // and can never turn into an HTTP error after this point.
+      // there are caught internally (processContactLead) and can never turn
+      // into an HTTP error after this point.
       res.json({ ok: true, submissionId });
 
-      (async () => {
-        const syncResult = await syncPipelineSafely(
-          () =>
-            pipelineSync.syncTallyMessage({
-              submissionId,
-              firstName,
-              lastName,
-              email,
-              phone,
-              service,
-            }),
-          `Tally submission ${submissionId}`,
-          email,
-        );
-
-        const subjectPrefix =
-          syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
-        const subject = singleLine(
-          `${subjectPrefix}New message from ${firstName} ${lastName} — ${service}`,
-        );
-        const text = [
-          `New contact form submission via lehr-law.com`,
-          ``,
-          `Name:    ${firstName} ${lastName}`,
-          `Email:   ${email}`,
-          `Phone:   ${phone}`,
-          `Service: ${service}`,
-          ``,
-          `Message:`,
-          message,
-          ``,
-          `---`,
-          `Submission ID: ${submissionId}`,
-          `Form: ${formId} (contract v${contractVersion}, page: ${page})`,
-          `Received: ${new Date().toISOString()}`,
-        ].join("\n");
-
-        const html = `
-<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#0b1d33">New contact form submission</h2>
-  <table style="width:100%;border-collapse:collapse">
-    <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
-        <td style="padding:8px;font-weight:600">${escapeHtml(firstName)} ${escapeHtml(lastName)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Email</td>
-        <td style="padding:8px"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
-    <tr><td style="padding:8px;color:#6b6559">Phone</td>
-        <td style="padding:8px">${escapeHtml(phone)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Service</td>
-        <td style="padding:8px">${escapeHtml(service)}</td></tr>
-  </table>
-  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
-    <strong>Message:</strong><br/><br/>
-    ${escapeHtml(message).replace(/\n/g, "<br/>")}
-  </div>
-  <p style="margin-top:20px;font-size:12px;color:#9a9088">
-    Submission ID: ${escapeHtml(submissionId)} &middot; Received: ${new Date().toISOString()}
-  </p>
-</div>`;
-
-        // Acknowledgment to the lead (Flow D step 5): "received, here's
-        // what happens next" + the booking link. Sent regardless of the
-        // sync outcome — the message was received either way — but never
-        // for payloads that failed validation (those 400'd above and no
-        // acknowledgment is sent). mailer.sendEmail catches its own
-        // failures, so a bad lead address can't break Michael's
-        // notification.
-        const sends = [
-          mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
-        ];
-        if (leadAckEnabled && email.includes("@")) {
-          sends.push(
-            mailer.sendEmail({
-              to: email,
-              ...buildLeadAckEmail({ firstName, service, bookingUrl }),
-            }),
-          );
-        }
-
-        await Promise.all([
-          ...sends,
-          forwardDownstream({
-            source: "tally",
-            submissionId,
-            formId,
-            contractVersion,
-            firstName,
-            lastName,
-            email,
-            phone,
-            service,
-            message,
-            page,
-            receivedAt: new Date().toISOString(),
-          }),
-        ]);
-      })().catch((err) => {
+      processContactLead({
+        log,
+        source: "tally",
+        submissionId,
+        formId,
+        firstName,
+        lastName,
+        email,
+        rawPhone,
+        service,
+        message,
+        page,
+        contractVersion,
+        extraLines: [],
+        clioSource: "Website Contact Form",
+      }).catch((err) => {
         log.error(
           { submissionId, err: err.message },
           "background processing failed",
@@ -544,6 +840,154 @@ function createApp({
       }
     }
   });
+
+  // -------------------------------------------------------------------------
+  // POST /webhooks/jotform?token=<secret>
+  // Jotform sends multipart/form-data: formID, submissionID, and rawRequest
+  // (a JSON string of every answer, keyed q<id>_<uniqueName>).
+  // -------------------------------------------------------------------------
+  app.post(
+    "/webhooks/jotform",
+    express.raw({ type: "multipart/form-data", limit: "100kb" }),
+    rejectBadBody,
+    async (req, res) => {
+      const log = logger.child({ scope: "jotform" });
+      let submissionId;
+      try {
+        if (!jotformSecret) {
+          log.error("JOTFORM_WEBHOOK_SECRET not configured");
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const token = req.query.token;
+        const expected = Buffer.from(jotformSecret);
+        const given = Buffer.from(typeof token === "string" ? token : "");
+        if (
+          given.length !== expected.length ||
+          !crypto.timingSafeEqual(given, expected)
+        ) {
+          log.warn("invalid token");
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+
+        let fields;
+        try {
+          if (!Buffer.isBuffer(req.body)) throw new Error("not multipart");
+          const form = await new Response(req.body, {
+            headers: { "content-type": req.headers["content-type"] },
+          }).formData();
+          fields = Object.fromEntries(form);
+        } catch (err) {
+          log.warn({ reason: err.message }, "unparseable form body");
+          return res.status(400).json({ error: "Invalid request body" });
+        }
+
+        // From here on the token matched, so a rejection is configuration
+        // drift on Jotform's side rather than stray traffic: log at error
+        // and alert Michael, after answering, because later leads will fail
+        // the same way.
+        const parsed = parseJotformWebhook(fields);
+        if (!parsed.ok) {
+          log.error({ reason: parsed.error }, "rejected malformed payload");
+          res.status(400).json({ error: "Invalid payload" });
+          sendJotformRejectionAlert({
+            log,
+            reason: "malformed payload",
+            submissionId:
+              typeof fields.submissionID === "string"
+                ? fields.submissionID
+                : undefined,
+            formId:
+              typeof fields.formID === "string" ? fields.formID : undefined,
+          });
+          return;
+        }
+        const { formID, rawRequest } = parsed.data;
+        submissionId = parsed.data.submissionID;
+
+        if (formID !== JOTFORM_FORM_ID) {
+          log.error({ submissionId, formId: formID }, "unknown formID");
+          res.status(400).json({ error: "Unknown form" });
+          sendJotformRejectionAlert({
+            log,
+            reason: "unknown formID",
+            submissionId,
+            formId: formID,
+          });
+          return;
+        }
+
+        const lead = normalizeJotformSubmission(rawRequest);
+        if (lead.formSource !== "lehr-law-contact") {
+          log.error(
+            { submissionId, formSource: lead.formSource },
+            "unexpected form_source",
+          );
+          res.status(400).json({ error: "Invalid form_source" });
+          sendJotformRejectionAlert({
+            log,
+            reason: "form_source mismatch",
+            submissionId,
+            formId: formID,
+            formSource: lead.formSource,
+          });
+          return;
+        }
+
+        // Contact details sit under keys lib/logger.js redacts.
+        log.info(
+          {
+            submissionId,
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            email: lead.email,
+          },
+          "submission received",
+        );
+
+        const extraLines = [];
+        if (lead.spouseName) {
+          extraLines.push(`Spouse/partner: ${lead.spouseName}`);
+        }
+        if (lead.meetingFormat) {
+          extraLines.push(`Meeting format: ${lead.meetingFormat}`);
+        }
+        if (lead.leadSource) extraLines.push(`Lead source: ${lead.leadSource}`);
+        if (lead.serviceLabels.length) {
+          extraLines.push(`Services: ${lead.serviceLabels.join(", ")}`);
+        }
+
+        // Respond before the slow work, as for Tally.
+        res.json({ ok: true, submissionId });
+
+        processContactLead({
+          log,
+          source: "jotform",
+          submissionId,
+          formId: formID,
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          email: lead.email,
+          rawPhone: lead.phone,
+          service: lead.service,
+          message: lead.notes,
+          page: lead.page,
+          contractVersion: lead.contractVersion,
+          extraLines,
+          clioSource: "Website Consultation Request",
+        }).catch((err) => {
+          log.error(
+            { submissionId, err: err.message },
+            "background processing failed",
+          );
+        });
+      } catch (err) {
+        log.error({ submissionId, err: err.message }, "handler error");
+        if (!res.headersSent) {
+          res.status(500).json({ error: "Internal server error" });
+        }
+      }
+    },
+  );
 
   // -------------------------------------------------------------------------
   // POST /webhooks/calendly
@@ -951,39 +1395,19 @@ function createApp({
         }
       };
 
-      const submitClioSafely = async () => {
-        try {
-          const result = await clioGrowClient.submitLead({
-            firstName: body.firstName,
-            lastName: body.lastName,
-            email: body.email,
-            phone: body.phone,
-            message: formattedMessage,
-            referringUrl,
-            source: "Website Assistant",
-          });
-          return {
-            ok: true,
-            skipped: Boolean(result && result.skipped),
-            status: result && result.status ? result.status : null,
-            error: null,
-          };
-        } catch (err) {
-          const status =
-            err && typeof err.status === "number" ? err.status : null;
-          // Omit raw upstream error body from logs to avoid leaking echoed PII.
-          log.error({ submissionId, status }, "clio grow delivery failed");
-          const rawMsg = err && err.message ? err.message : String(err);
-          const safeError = CLIO_GROW_INBOX_TOKEN
-            ? rawMsg.split(CLIO_GROW_INBOX_TOKEN).join("[redacted]")
-            : rawMsg;
-          return { ok: false, skipped: false, status, error: safeError };
-        }
-      };
-
       const [emailRes, clioRes] = await Promise.all([
         sendLeadEmail(),
-        submitClioSafely(),
+        submitClioGrowSafely({
+          log,
+          submissionId,
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          phone: body.phone,
+          message: formattedMessage,
+          referringUrl,
+          source: "Website Assistant",
+        }),
         chatSharepointSync
           ? syncPipelineSafely(
               () =>
@@ -1009,52 +1433,18 @@ function createApp({
         const who = body.email
           ? `Chat lead ${submissionId} <${body.email}>`
           : `Chat lead ${submissionId}`;
-        const statusDisplay = String(clioRes.status || "unknown");
-        const errorDisplay = clioRes.error || "Unknown error";
-        const alertHtml = `
-<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#c62828">Clio Grow sync failed</h2>
-  <p style="color:#0b1d33">Clio Grow Lead Inbox sync failed for <strong>${escapeHtml(who)}</strong>.</p>
-  <table style="width:100%;border-collapse:collapse">
-    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
-        <td style="padding:8px;font-weight:600">${escapeHtml(body.firstName)} ${escapeHtml(body.lastName)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Email</td>
-        <td style="padding:8px">${emailCell}</td></tr>
-    <tr><td style="padding:8px;color:#6b6559">Phone</td>
-        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
-    <tr style="background:#f5f0e8">
-        <td style="padding:8px;color:#6b6559">Service</td>
-        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
-    <tr><td style="padding:8px;color:#6b6559">Status</td>
-        <td style="padding:8px">${escapeHtml(statusDisplay)}</td></tr>
-  </table>
-  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c62828">
-    <strong>Error:</strong><br/><br/>
-    ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
-  </div>
-  <p style="margin-top:20px;font-size:12px;color:#9a9088">
-    Check Railway logs. No data was lost &mdash; the email notification for this lead already sent.
-  </p>
-</div>`;
-        await mailer.sendEmail({
-          to: MICHAEL_EMAIL,
-          subject: singleLine(`[ALERT] Clio Grow sync failed — ${who}`),
-          text: [
-            `Clio Grow Lead Inbox sync failed for: ${who}`,
-            ``,
-            `Name:    ${body.firstName} ${body.lastName}`,
-            `Email:   ${emailDisplay}`,
-            `Phone:   ${phoneDisplay}`,
-            `Service: ${serviceLabel}`,
-            `Status:  ${statusDisplay}`,
-            ``,
-            `Error: ${errorDisplay}`,
-            ``,
-            `Check Railway logs. No data was lost — the email notification for`,
-            `this lead already sent.`,
-          ].join("\n"),
-          html: alertHtml,
+        await sendClioGrowFailureAlert({
+          log,
+          submissionId,
+          who,
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          phone: body.phone,
+          serviceLabel,
+          status: clioRes.status,
+          error: clioRes.error,
+          notificationSent: emailOk,
         });
       }
 
@@ -1091,6 +1481,7 @@ if (require.main === module) {
         leadAck: LEAD_ACK_ENABLED,
         downstream: Boolean(DOWNSTREAM_URL),
         clioGrow: Boolean(CLIO_GROW_INBOX_TOKEN),
+        jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
       },
       "listening",

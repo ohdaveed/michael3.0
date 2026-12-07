@@ -13,6 +13,9 @@ function fakePipelineSync(overrides = {}) {
     syncTallyMessage: async (input) => {
       calls.tally.push(input);
       if (overrides.tallyThrows) throw new Error("sync failed");
+      if (overrides.tallyDuplicate) {
+        return { ok: true, action: "no-op-duplicate", itemId: "1" };
+      }
       if (overrides.tallyFlagsMultiple) {
         return { ok: true, action: "flagged-multiple", itemId: "x" };
       }
@@ -236,16 +239,12 @@ test("POST /webhooks/tally sends the lead an acknowledgment when leadAckEnabled 
       const ack = mailer.calls.find((c) => c.to === "jane@example.com");
       assert.ok(ack, "expected an email to the lead");
       assert.ok(ack.text.includes("what-to-expect.html"));
-      assert.ok(ack.text.includes("https://calendly.example/consult"));
-      assert.ok(ack.html.includes("https://calendly.example/consult"));
+      assert.ok(!/calendly|book a free consultation/i.test(ack.text));
+      assert.ok(!/calendly|book a free consultation/i.test(ack.html));
       const michael = mailer.calls.find((c) => c.to !== "jane@example.com");
       assert.ok(michael, "Michael's notification must still send");
     },
-    {
-      mailer,
-      leadAckEnabled: true,
-      bookingUrl: "https://calendly.example/consult",
-    },
+    { mailer, leadAckEnabled: true },
   );
 });
 
@@ -290,6 +289,152 @@ test("POST /webhooks/tally skips the lead acknowledgment when the submission has
       assert.equal(mailer.calls.length, 1);
     },
     { mailer, leadAckEnabled: true },
+  );
+});
+
+test("POST /webhooks/tally submits lead to Clio Grow with source Website Contact Form and blank phone when omitted", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clioRequests = [];
+  const clioGrowClient = createClioGrowClient({
+    inboxToken: "tally-clio-secret",
+    retryDelayMs: 0,
+    fetchImpl: async (url, init) => {
+      clioRequests.push({ url, body: JSON.parse(init.body) });
+      return { ok: true, status: 201, text: async () => "" };
+    },
+  });
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => clioRequests.length === 1 && mailer.calls.length === 1);
+
+      assert.equal(clioRequests[0].url, "https://grow.clio.com/inbox_leads");
+      assert.equal(clioRequests[0].body.inbox_lead_token, "tally-clio-secret");
+      assert.deepEqual(clioRequests[0].body.inbox_lead, {
+        from_first: "Jane",
+        from_last: "Doe",
+        from_email: "jane@example.com",
+        from_phone: "415-555-0100",
+        from_message: "Service: Will Only\nPage: contact\n\nTest message.",
+        referring_url: "https://www.lehr-law.com/contact.html",
+        from_source: "Website Contact Form",
+      });
+
+      const noPhoneBody = JSON.parse(JSON.stringify(TALLY_BODY));
+      noPhoneBody.data.submissionId = "test-no-phone";
+      noPhoneBody.data.fields = noPhoneBody.data.fields.filter(
+        (f) => f.label !== "Phone",
+      );
+      const res2 = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(noPhoneBody),
+      });
+      assert.equal(res2.status, 200);
+      await until(() => clioRequests.length === 2);
+      assert.equal(clioRequests[1].body.inbox_lead.from_phone, "");
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /webhooks/tally skips Clio Grow when SharePoint reports no-op-duplicate", async () => {
+  const sync = fakePipelineSync({ tallyDuplicate: true });
+  const mailer = fakeMailer();
+  const clioGrowClient = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length === 1);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.equal(clioGrowClient.calls.length, 0);
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /webhooks/tally still emails Michael and sends escaped HTML alert when Clio Grow fails", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clioGrowClient = createClioGrowClient({
+    inboxToken: "super-secret-tally-token",
+    retryDelayMs: 0,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+      text: async () =>
+        "<html><body><b>503 Bad Gateway</b> token super-secret-tally-token</body></html>",
+    }),
+  });
+
+  const xssBody = JSON.parse(JSON.stringify(TALLY_BODY));
+  xssBody.data.fields = xssBody.data.fields.map((f) =>
+    f.label === "First name" ? { ...f, value: "Jane <script>" } : f,
+  );
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(xssBody),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 2);
+
+      const leadEmail = mailer.calls.find((c) =>
+        c.subject.startsWith("New message from"),
+      );
+      const alertEmail = mailer.calls.find((c) =>
+        c.subject.startsWith("[ALERT] Clio Grow sync failed"),
+      );
+      assert.ok(leadEmail, "Michael's Tally email must send");
+      assert.ok(alertEmail, "Clio Grow alert email must send");
+      assert.ok(alertEmail.html, "alert email must include escaped HTML");
+      assert.ok(alertEmail.html.includes("Jane &lt;script&gt;"));
+      assert.ok(alertEmail.html.includes("&lt;b&gt;503 Bad Gateway&lt;/b&gt;"));
+      assert.equal(alertEmail.html.includes("<script>"), false);
+      assert.equal(alertEmail.html.includes("super-secret-tally-token"), false);
+      assert.equal(alertEmail.text.includes("super-secret-tally-token"), false);
+    },
+    { mailer, clioGrowClient },
+  );
+});
+
+test("POST /webhooks/tally still submits to Clio Grow when SharePoint sync throws", async () => {
+  const sync = fakePipelineSync({ tallyThrows: true });
+  const mailer = fakeMailer();
+  const clioGrowClient = fakeClioGrowClient();
+
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 200);
+      await until(() => clioGrowClient.calls.length === 1);
+      assert.equal(clioGrowClient.calls[0].source, "Website Contact Form");
+    },
+    { mailer, clioGrowClient },
   );
 });
 
@@ -1248,4 +1393,444 @@ test("POST /api/chat-lead rate limits bursts after configured chatRateLimit", as
     },
     { chatRateLimit: 2 },
   );
+});
+
+// ---------------------------------------------------------------------------
+// POST /webhooks/jotform
+// ---------------------------------------------------------------------------
+const JOTFORM_RAW = require("./lib/fixtures/jotform-raw-request.json");
+const JOTFORM_SECRET = "test-jotform-secret";
+const JOTFORM_FORM_ID = "261987912769074";
+
+function jotformForm({ formID = JOTFORM_FORM_ID, raw = {} } = {}) {
+  const form = new FormData();
+  form.set("formID", formID);
+  form.set("submissionID", "jf-001");
+  form.set("rawRequest", JSON.stringify({ ...JOTFORM_RAW, ...raw }));
+  return form;
+}
+
+function postJotform(base, body, token = JOTFORM_SECRET, headers = {}) {
+  const query = token === null ? "" : `?token=${encodeURIComponent(token)}`;
+  return fetch(`${base}/webhooks/jotform${query}`, {
+    method: "POST",
+    headers,
+    body,
+  });
+}
+
+test("POST /webhooks/jotform with a valid token syncs, emails Michael and submits to Clio Grow", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm());
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { ok: true, submissionId: "jf-001" });
+      await until(() => mailer.calls.length >= 1 && clio.calls.length >= 1);
+
+      assert.equal(sync.calls.tally.length, 1);
+      assert.equal(sync.calls.tally[0].email, "test.person@example.invalid");
+      assert.equal(sync.calls.tally[0].service, "Will Only");
+
+      const michael = mailer.calls[0];
+      assert.ok(michael.text.includes("Spouse/partner: Sample Spouse"));
+      assert.ok(michael.text.includes("Meeting format: Video call"));
+      assert.ok(michael.text.includes("Lead source: Search engine"));
+      assert.ok(
+        michael.text.includes(
+          "Services: Will Only, Something not in the contract",
+        ),
+      );
+      assert.ok(michael.html.includes("Meeting format: Video call"));
+
+      assert.equal(clio.calls[0].source, "Website Consultation Request");
+      assert.equal(clio.calls[0].phone, "(415) 555-0100");
+      assert.ok(
+        clio.calls[0].message.includes("Spouse/partner: Sample Spouse"),
+      );
+      assert.ok(clio.calls[0].message.includes("Fake note for testing."));
+    },
+    { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform rejects a wrong token with 401", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      for (const token of ["wrong-token-value-x", "short", null]) {
+        const res = await postJotform(base, jotformForm(), token);
+        assert.equal(res.status, 401, `token ${token}`);
+      }
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform rejects every request with 401 when the secret is unset", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      for (const token of ["", "anything", null]) {
+        const res = await postJotform(base, jotformForm(), token);
+        assert.equal(res.status, 401);
+      }
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { jotformWebhookSecret: "" },
+  );
+});
+
+test("POST /webhooks/jotform rejects an unknown formID with 400", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm({ formID: "999" }));
+      assert.equal(res.status, 400);
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform rejects a wrong form_source with 400", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q11_form_source: "somewhere-else" } }),
+      );
+      assert.equal(res.status, 400);
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform returns 400 JSON for a non-multipart or malformed body", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const plain = await postJotform(base, "garbage", JOTFORM_SECRET, {
+        "Content-Type": "text/plain",
+      });
+      assert.equal(plain.status, 400);
+      assert.ok((await plain.json()).error);
+
+      const broken = await postJotform(base, "garbage", JOTFORM_SECRET, {
+        "Content-Type": "multipart/form-data; boundary=nope",
+      });
+      assert.equal(broken.status, 400);
+      assert.ok((await broken.json()).error);
+
+      const noRaw = new FormData();
+      noRaw.set("formID", JOTFORM_FORM_ID);
+      noRaw.set("submissionID", "jf-001");
+      const missing = await postJotform(base, noRaw);
+      assert.equal(missing.status, 400);
+      assert.ok((await missing.json()).error);
+
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform returns 413 JSON for an oversized body", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q10_notes: "x".repeat(120 * 1024) } }),
+      );
+      assert.equal(res.status, 413);
+      assert.ok((await res.json()).error);
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform skips Clio Grow when the pipeline reports no-op-duplicate", async () => {
+  const sync = fakePipelineSync({ tallyDuplicate: true });
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm());
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(sync.calls.tally.length, 1);
+      assert.equal(clio.calls.length, 0);
+    },
+    { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform emails a Clio Grow failure alert with HTML-escaped values", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const clio = fakeClioGrowClient({ throws: true, status: 500 });
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q7_spouseName: "<b>x</b>" } }),
+      );
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 2);
+
+      const alert = mailer.calls.find((c) =>
+        c.subject.includes("Clio Grow sync failed"),
+      );
+      assert.ok(alert, "expected a Clio Grow failure alert");
+      assert.ok(alert.subject.includes("Jotform submission jf-001"));
+      for (const call of mailer.calls) {
+        assert.ok(!(call.html || "").includes("<b>x</b>"));
+      }
+      const michael = mailer.calls.find((c) => c !== alert);
+      assert.ok(michael.html.includes("Spouse/partner: &lt;b&gt;x&lt;/b&gt;"));
+    },
+    { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+// Contact values from the fixture: none of them may appear in a rejection
+// alert, which is built from a payload that failed validation.
+const JOTFORM_PII = [
+  JOTFORM_RAW.q3_fullName.first,
+  JOTFORM_RAW.q3_fullName.last,
+  JOTFORM_RAW.q4_email,
+  JOTFORM_RAW.q5_phoneNumber.full,
+];
+
+function assertNoJotformPii(call) {
+  const blob = `${call.subject}\n${call.text || ""}\n${call.html || ""}`;
+  for (const value of JOTFORM_PII) {
+    assert.ok(!blob.includes(value), `alert leaked "${value}"`);
+  }
+}
+
+// Wraps the shared logger's child() so a test can see the error lines a
+// route writes, then restores it.
+async function captureErrorLogs(fn) {
+  const { logger } = require("./lib/logger");
+  const errors = [];
+  const originalChild = logger.child;
+  logger.child = function (...args) {
+    const child = originalChild.apply(this, args);
+    const originalError = child.error.bind(child);
+    child.error = (...logArgs) => {
+      errors.push(logArgs);
+      return originalError(...logArgs);
+    };
+    return child;
+  };
+  try {
+    await fn(errors);
+  } finally {
+    logger.child = originalChild;
+  }
+}
+
+test("POST /webhooks/jotform alerts Michael, without contact details, when a token-valid payload is malformed", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const form = new FormData();
+      form.set("submissionID", "jf-001");
+      form.set("rawRequest", JSON.stringify(JOTFORM_RAW));
+      const res = await postJotform(base, form);
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      const alert = mailer.calls[0];
+      assert.equal(alert.to, "michael@lehr-law.com");
+      assert.ok(alert.subject.includes("malformed payload"));
+      assert.ok(alert.text.includes("jf-001"));
+      assert.ok(alert.text.includes("Jotform form's settings"));
+      assertNoJotformPii(alert);
+      assert.equal(sync.calls.tally.length, 0);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform alerts Michael, without contact details, on an unknown formID", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm({ formID: "999" }));
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      const alert = mailer.calls[0];
+      assert.equal(alert.to, "michael@lehr-law.com");
+      assert.ok(alert.subject.includes("unknown formID"));
+      assert.ok(alert.text.includes("999"));
+      assert.ok(alert.text.includes("jf-001"));
+      assert.ok(alert.html.includes("999"));
+      assertNoJotformPii(alert);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform alerts Michael, without contact details, on a form_source mismatch", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q11_form_source: "somewhere-else" } }),
+      );
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      const alert = mailer.calls[0];
+      assert.equal(alert.to, "michael@lehr-law.com");
+      assert.ok(alert.subject.includes("form_source mismatch"));
+      assert.ok(alert.text.includes("somewhere-else"));
+      assert.ok(alert.text.includes("jf-001"));
+      assertNoJotformPii(alert);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform sends no alert for a bad token or an unparseable body", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      const bad = await postJotform(
+        base,
+        jotformForm({ formID: "999" }),
+        "wrong-token-value-x",
+      );
+      assert.equal(bad.status, 401);
+      const plain = await postJotform(base, "garbage", JOTFORM_SECRET, {
+        "Content-Type": "text/plain",
+      });
+      assert.equal(plain.status, 400);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(mailer.calls.length, 0);
+    },
+    { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("POST /webhooks/jotform accepts the trimmed token when the secret has a trailing newline", async () => {
+  const sync = fakePipelineSync();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await postJotform(base, jotformForm());
+      assert.equal(res.status, 200);
+    },
+    { jotformWebhookSecret: `${JOTFORM_SECRET}\n` },
+  );
+});
+
+test("Clio Grow failure alert says the notification also failed, and logs total delivery failure, when Michael's email failed", async () => {
+  await captureErrorLogs(async (errors) => {
+    const sync = fakePipelineSync();
+    const mailer = fakeMailer({ ok: false });
+    const clio = fakeClioGrowClient({ throws: true, status: 500 });
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await postJotform(base, jotformForm());
+        assert.equal(res.status, 200);
+        await until(() =>
+          errors.some(
+            (args) => args[1] === "all contact lead delivery targets failed",
+          ),
+        );
+        const total = errors.find(
+          (args) => args[1] === "all contact lead delivery targets failed",
+        );
+        assert.deepEqual(total[0], { submissionId: "jf-001" });
+        const alert = mailer.calls.find((c) =>
+          c.subject.includes("Clio Grow sync failed"),
+        );
+        assert.ok(alert, "expected a Clio Grow failure alert");
+        for (const body of [alert.text, alert.html]) {
+          assert.ok(!body.includes("already sent"));
+          assert.ok(body.includes("notification for this lead also failed"));
+        }
+      },
+      { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  });
+});
+
+test("Clio Grow failure alert says the notification already sent when Michael's email succeeded", async () => {
+  await captureErrorLogs(async (errors) => {
+    const sync = fakePipelineSync();
+    const mailer = fakeMailer();
+    const clio = fakeClioGrowClient({ throws: true, status: 500 });
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await postJotform(base, jotformForm());
+        assert.equal(res.status, 200);
+        await until(() =>
+          mailer.calls.some((c) => c.subject.includes("Clio Grow sync failed")),
+        );
+        const alert = mailer.calls.find((c) =>
+          c.subject.includes("Clio Grow sync failed"),
+        );
+        assert.ok(alert.text.includes("already sent"));
+        assert.ok(alert.html.includes("already sent"));
+        assert.ok(
+          !errors.some(
+            (args) => args[1] === "all contact lead delivery targets failed",
+          ),
+        );
+      },
+      { mailer, clioGrowClient: clio, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  });
+});
+
+test("a duplicate lead with a failed notification email is not logged as a total delivery failure", async () => {
+  await captureErrorLogs(async (errors) => {
+    const sync = fakePipelineSync({ tallyDuplicate: true });
+    const mailer = fakeMailer({ ok: false });
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await postJotform(base, jotformForm());
+        assert.equal(res.status, 200);
+        await until(() => mailer.calls.length >= 1);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        assert.ok(
+          !errors.some(
+            (args) => args[1] === "all contact lead delivery targets failed",
+          ),
+        );
+      },
+      { mailer, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  });
 });
