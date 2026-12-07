@@ -219,7 +219,7 @@ Expected: FAIL, 404 on the new path.
 
 - [ ] **Step 3: Register the route**
 
-Copy the token comparison (`crypto.timingSafeEqual` over equal-length buffers), `express.raw({ type: "multipart/form-data", limit: "100kb" })`, `rejectBadBody` and the `formData()` parse from `/webhooks/jotform`. Guard the whole registration behind `JOTFORM_INTAKE_SECRET` being set, as `/approve` is. Compare `formID` against a new `INTAKE_FORM_ID` env var; reject a mismatch with 400.
+Copy the token comparison (`crypto.timingSafeEqual` over equal-length buffers), `express.raw({ type: "multipart/form-data", limit: "100kb" })`, `rejectBadBody` and the `formData()` parse from `/webhooks/jotform`. Guard the whole registration behind `JOTFORM_INTAKE_WEBHOOK_SECRET` being set, as `/approve` is. Compare `formID` against a new `INTAKE_FORM_ID` env var; reject a mismatch with 400.
 
 - [ ] **Step 4: Report it in the startup log**
 
