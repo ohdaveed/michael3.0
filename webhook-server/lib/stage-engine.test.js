@@ -460,3 +460,16 @@ test("the SSN link leaves out a missing phone rather than sending 'undefined'", 
   assert.ok(!ssn.includes("cellphone"));
   assert.ok(!ssn.includes("undefined"));
 });
+
+test("a malformed SSN form URL falls back to the plain sentence and still sends the invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: "form.jotform.com/999" },
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(result.action, "processed");
+  assert.equal(mail.calls.length, 2);
+  const flat = mail.calls[1].text.replace(/\s+/g, " ");
+  assert.ok(flat.includes("Michael will ask for them separately"));
+});

@@ -1775,7 +1775,7 @@ if (require.main === module) {
         jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
         approvals: APPROVALS_CONFIGURED,
-        ssnForm: Boolean(INTAKE_SSN_FORM_URL),
+        ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
       },
       "listening",
     );

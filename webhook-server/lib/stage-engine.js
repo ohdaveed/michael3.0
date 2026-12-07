@@ -14,6 +14,7 @@ const {
   buildIntakeInviteUrl,
   buildIntakeInviteEmail,
 } = require("./intake-invite");
+const { safeHttpsUrl } = require("./html");
 
 function buildEventKey(itemId, fields) {
   return `${itemId}|${fields.Stage}|${fields.TimelineVersion ?? 0}`;
@@ -30,6 +31,9 @@ function createStageEngine({
   intakeInvite = {},
 }) {
   const inviteActive = Boolean(intakeInvite.enabled && intakeInvite.formUrl);
+  // Optional, so a malformed value falls back to the plain sentence rather
+  // than failing the whole invite.
+  const ssnFormUrl = safeHttpsUrl(intakeInvite.ssnFormUrl);
 
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
@@ -77,8 +81,8 @@ function createStageEngine({
         phone: f.Phone,
       };
       const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
-      const ssnUrl = intakeInvite.ssnFormUrl
-        ? buildIntakeInviteUrl(intakeInvite.ssnFormUrl, client)
+      const ssnUrl = ssnFormUrl
+        ? buildIntakeInviteUrl(ssnFormUrl, client)
         : undefined;
       const { subject, text, html } = buildIntakeInviteEmail({
         firstName: f.FirstName,

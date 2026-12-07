@@ -16,7 +16,8 @@ David:
 Michael, logged in as himself:
 
 5. **Encrypt.** Settings → Form Settings → Encrypt Form Data. Choose the access code and keep it in your own password manager. A lost code can't be recovered.
-6. **Test.** Submit once with the name "Test Client", email `test@example.com` and the number `000-00-0000`. Check the mask accepted it and that the submission opens with your code. Then delete that submission.
+6. **Check prefill still works once encrypted.** Jotform does not document it. Open `https://form.jotform.com/263405216042042?fulllegal[first]=Test&fulllegal[last]=Client&emailaddress=test@example.com` and check the name and email are filled. If they are not, tell David: the email then needs to say "enter your name and email".
+7. **Test.** Submit once with the name "Test Client", email `test@example.com` and the number `000-00-0000`. Check the mask accepted it and that the submission opens with your code. Then delete that submission.
 
 ## Form 1: Lehr Law Estate Planning Questionnaire
 
