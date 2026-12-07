@@ -114,9 +114,31 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     }
   }
 
+  async function listOpenPipelineItems() {
+    const closedFilter = CLOSED_STAGES.map(
+      (s) => `fields/Stage ne '${s}'`,
+    ).join(" and ");
+    const encodedFilter = encodeURIComponent(closedFilter);
+    const items = [];
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}&$top=200`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return items;
+      }
+    }
+  }
+
   return {
     findOpenItemByEmail,
     findItemByCalendlyEventUri,
+    listOpenPipelineItems,
     createPipelineItem,
     getPipelineItem,
     updatePipelineItem,
@@ -124,4 +146,4 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
   };
 }
 
-module.exports = { createSharepointClient };
+module.exports = { createSharepointClient, CLOSED_STAGES };

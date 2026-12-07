@@ -21,6 +21,8 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
 | GET    | `/approve/:itemId`         | One-click approval: confirmation page (sends nothing)                      |
 | POST   | `/approve/:itemId`         | One-click approval: sends the client a single-use booking link, once       |
+| GET    | `/decline/:itemId`         | One-click decline: confirmation form (sends nothing)                       |
+| POST   | `/decline/:itemId`         | One-click decline: closes item in SharePoint and optionally emails client  |
 
 - `POST /webhooks/tally` — Tally contact form (`4ax92A`) submission. Validates
   the payload (`lib/schemas.js`), emails Michael (and optionally sends the lead
@@ -435,6 +437,51 @@ Before turning it on, add the `Booking Link Sent` stage and the
 columns to the Client Pipeline list, and get Michael's sign-off on the two client
 emails (`lib/lead-ack.js` with a booking link, `lib/booking-invite.js`). The
 startup log's `approvals` flag shows whether the feature is on.
+
+---
+
+## One-click decline
+
+New-lead emails and the morning digest include a secondary **Decline / Not a fit**
+link beside **Approve** when `DECLINE_ENABLED=true`, `APPROVAL_SIGNING_SECRET`,
+and `PUBLIC_BASE_URL` are set. It uses domain-separated HMAC tokens
+(`decline:<itemId>.<exp>`) so Approve and Decline links cannot be replayed
+across routes.
+
+- `GET /decline/:itemId` shows the client's name and service with reason radio
+  buttons (`Outside practice area`, `Not a fit`, `At capacity`, `Conflict of interest`,
+  `Close silently`) and an optional Bar Association of San Francisco LRIS
+  referral checkbox. Nothing is sent or written on `GET`.
+- `POST /decline/:itemId` runs under the shared per-item lock (`lib/pipeline-item-lock.js`),
+  sets `Stage` (`Not a Fit` or `Declined`), `PreviousStage`, `ClosedReason`, and
+  `StageChangedAt` in SharePoint, and writes a `lead:declined` row in
+  `Pipeline Activity` (when `SHAREPOINT_ACTIVITY_LIST_ID` is set).
+- Client-facing decline emails (`lib/decline-email.js`) stay disabled until
+  `DECLINE_EMAIL_ENABLED=true` is set after Michael approves the copy **[D17]**.
+
+---
+
+## Weekday morning digest (Flow F)
+
+When `DAILY_DIGEST_ENABLED=true` and `SHAREPOINT_ACTIVITY_LIST_ID` are set,
+`lib/daily-digest.js` checks every 5 minutes and sends one digest email to
+`MICHAEL_EMAIL` on weekday mornings (`DAILY_DIGEST_TIME`, default `07:30`
+`America/Los_Angeles`, with a noon cutoff). It records `digest:YYYY-MM-DD` in
+`Pipeline Activity` so Railway restarts never send a duplicate digest.
+
+Test against live SharePoint lists from `webhook-server/`:
+
+```bash
+node scripts/send-digest.js --dry-run          # prints counts + text body
+node scripts/send-digest.js --send             # emails MICHAEL_EMAIL once
+node scripts/send-digest.js --send --record    # also records digest:YYYY-MM-DD
+```
+
+Set `DAILY_DIGEST_SEND_WHEN_EMPTY=false` to skip sending the "All clear" heartbeat
+on quiet mornings. Before turning it on, confirm `Stage` is indexed on
+`Client Pipeline`, `PipelineItem` lookup is optional on `Pipeline Activity`, and
+`EventKey`/`EventTimestamp` are indexed on `Pipeline Activity`. Design:
+`docs/superpowers/specs/2026-12-07-daily-digest-and-decline-design.md`.
 
 ---
 

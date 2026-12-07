@@ -25,6 +25,8 @@ const FIELDS = {
   errorDetails: "ErrorDetails",
 };
 
+const GRAPH_ORIGIN = "https://graph.microsoft.com/v1.0";
+
 function createPipelineActivityClient({
   graphClient = createGraphClient(),
   siteId = process.env.SHAREPOINT_SITE_ID,
@@ -44,34 +46,73 @@ function createPipelineActivityClient({
     return (data.value || [])[0] || null;
   }
 
+  async function listRecentFailedActivities(sinceIso) {
+    const escapedSince = String(sinceIso).replace(/'/g, "''");
+    const filterValue = `fields/${FIELDS.outcome} eq 'Failed' and fields/${FIELDS.eventTimestamp} ge '${escapedSince}'`;
+    const encodedFilter = encodeURIComponent(filterValue);
+    const items = [];
+    let path = `/sites/${siteId}/lists/${listId}/items?expand=fields&$filter=${encodedFilter}&$top=200`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        break;
+      }
+    }
+    return items.sort((a, b) => {
+      const ta = Date.parse(
+        (a.fields && a.fields[FIELDS.eventTimestamp]) || "",
+      );
+      const tb = Date.parse(
+        (b.fields && b.fields[FIELDS.eventTimestamp]) || "",
+      );
+      return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+    });
+  }
+
   async function recordActivity({
-    pipelineItemId,
+    pipelineItemId = null,
     eventType,
     eventKey,
     summary,
     outcome,
     errorDetails = "",
+    actorOrFlow = "stage-engine",
   }) {
+    const fields = {
+      [FIELDS.title]: summary,
+      [FIELDS.eventType]: eventType,
+      [FIELDS.eventSource]: "webhook-server",
+      [FIELDS.eventTimestamp]: new Date().toISOString(),
+      [FIELDS.actorOrFlow]: actorOrFlow,
+      [FIELDS.eventKey]: eventKey,
+      [FIELDS.summary]: summary,
+      [FIELDS.outcome]: outcome,
+      [FIELDS.errorDetails]: errorDetails,
+    };
+    if (
+      pipelineItemId !== null &&
+      pipelineItemId !== undefined &&
+      pipelineItemId !== ""
+    ) {
+      fields[FIELDS.pipelineItemId] = Number(pipelineItemId);
+    }
     return graphClient.graphFetch(`/sites/${siteId}/lists/${listId}/items`, {
       method: "POST",
-      body: JSON.stringify({
-        fields: {
-          [FIELDS.title]: summary,
-          [FIELDS.pipelineItemId]: Number(pipelineItemId),
-          [FIELDS.eventType]: eventType,
-          [FIELDS.eventSource]: "webhook-server",
-          [FIELDS.eventTimestamp]: new Date().toISOString(),
-          [FIELDS.actorOrFlow]: "stage-engine",
-          [FIELDS.eventKey]: eventKey,
-          [FIELDS.summary]: summary,
-          [FIELDS.outcome]: outcome,
-          [FIELDS.errorDetails]: errorDetails,
-        },
-      }),
+      body: JSON.stringify({ fields }),
     });
   }
 
-  return { findSuccessByEventKey, recordActivity };
+  return {
+    findSuccessByEventKey,
+    listRecentFailedActivities,
+    recordActivity,
+  };
 }
 
 module.exports = { createPipelineActivityClient };

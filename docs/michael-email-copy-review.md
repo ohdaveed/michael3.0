@@ -78,6 +78,42 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Lehr Law · Estate Planning · San Francisco
 
+## 3. Decline email (sent when you click Decline / Not a fit)
+
+Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so the email never mentions a conflict. The referral paragraph is included when the referral checkbox stays checked.
+
+### Template A — General decline (Conflict, At capacity, Not a fit)
+
+**Subject:** Your inquiry to Michael Lehr
+
+> Hi {first name},
+>
+> Thank you for contacting Lehr Law. Michael reviewed your message and is not able to take on this matter.
+>
+> If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service. You can reach them at (415) 989-1616 or https://www.sfbar.org/lris/.
+>
+> Because legal deadlines can apply to estate and probate matters, please do not wait to speak with another attorney if you need legal help.
+>
+> This message does not create an attorney-client relationship, and Michael has not given legal advice on your situation.
+>
+> Lehr Law · Estate Planning · San Francisco
+
+### Template B — Outside practice area
+
+**Subject:** Your inquiry to Michael Lehr
+
+> Hi {first name},
+>
+> Thank you for contacting Lehr Law. Michael's practice is focused on California estate planning, trust administration, and probate, so he is not able to assist with this matter.
+>
+> If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service. You can reach them at (415) 989-1616 or https://www.sfbar.org/lris/.
+>
+> Because legal deadlines can apply to estate and probate matters, please do not wait to speak with another attorney if you need legal help.
+>
+> This message does not create an attorney-client relationship, and Michael has not given legal advice on your situation.
+>
+> Lehr Law · Estate Planning · San Francisco
+
 ## Questions
 
 Michael approved questions 1 to 7 on 2026-12-07. Questions 2 and 3 were settled together:
@@ -105,3 +141,4 @@ Question 8 was added after that review and is still open.
 11. **Health care agent.** You dropped the health care preferences section, but the questionnaire still asks who your clients want as health care agent (first, second and optional third choice). Keep it?
 12. **Encrypted form link.** The invitation now links the encrypted Social Security number form directly (see email 2). Is that how you want to collect them?
 13. **Confirmation email to the client.** After they submit, Jotform sends: "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" with a link to edit their answers. It contains none of their answers. Is that wording right?
+14. **Decline email templates.** Do Templates A and B (including the legal-deadline caution sentence and the Bar Association of San Francisco LRIS phone number `(415) 989-1616` and link) say what you want before we enable `DECLINE_EMAIL_ENABLED`?

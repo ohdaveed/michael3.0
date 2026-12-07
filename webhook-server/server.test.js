@@ -2420,3 +2420,324 @@ test("already-sent pages tell Michael to send any new link by hand", async () =>
     { approval: h.approval },
   );
 });
+
+// ---------------------------------------------------------------------------
+// One-click decline: /decline/:itemId and Decline link in Michael's email
+// ---------------------------------------------------------------------------
+const { createLeadDecline } = require("./lib/lead-decline");
+const { createBookingApproval } = require("./lib/booking-approval");
+const { createItemLock } = require("./lib/pipeline-item-lock");
+
+function declineHarness({
+  lead = APPROVAL_LEAD,
+  emailEnabled = true,
+  withApproval = true,
+} = {}) {
+  const state = { lead: lead ? { ...lead } : null };
+  const mailer = fakeMailer();
+  const itemLock = createItemLock();
+  const sync = {
+    ...fakePipelineSync(),
+    getLeadForApproval: async () => (state.lead ? { ...state.lead } : null),
+    recordBookingLinkSent: async (_id, info) => {
+      state.lead.bookingLinkSentAt = info.at;
+      state.lead.bookingLinkSentBy = info.by;
+      if (state.lead.stage === "New Inquiry") {
+        state.lead.stage = "Booking Link Sent";
+      }
+    },
+    recordLeadDeclined: async (_id, info) => {
+      state.lead.stage = info.stage;
+      state.lead.closedReason = info.closedReason;
+      state.lead.stageChangedAt = info.at;
+    },
+  };
+  const declineTokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    action: "decline",
+  });
+  const approveTokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    action: "approve",
+  });
+  const decline = {
+    tokens: declineTokens,
+    baseUrl: "http://example.test",
+    emailEnabled,
+    leadDecline: createLeadDecline({
+      pipelineSync: sync,
+      mailer,
+      alertTo: "michael@example.com",
+      emailEnabled,
+      itemLock,
+    }),
+  };
+  const approval = withApproval
+    ? {
+        tokens: approveTokens,
+        baseUrl: "http://example.test",
+        bookingApproval: createBookingApproval({
+          pipelineSync: sync,
+          calendly: {
+            createSingleUseLink: async () => "https://calendly.com/d/once",
+          },
+          mailer,
+          alertTo: "michael@example.com",
+          itemLock,
+        }),
+      }
+    : null;
+  return {
+    state,
+    mailer,
+    sync,
+    decline,
+    approval,
+    declineTokens,
+    approveTokens,
+  };
+}
+
+function declinePath(tokens, itemId = "1") {
+  const { exp, sig } = tokens.sign(itemId);
+  return `/decline/${itemId}?exp=${exp}&sig=${sig}`;
+}
+
+test("GET /decline/:id shows confirmation form without mutating or emailing", async () => {
+  const h = declineHarness({ emailEnabled: true });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(h.declineTokens));
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      const body = await res.text();
+      assert.ok(body.includes("&lt;i&gt;Jane&lt;/i&gt; Doe"));
+      assert.ok(!body.includes("jane@example.com"));
+      assert.ok(body.includes('<form method="post"'));
+      assert.ok(body.includes('name="includeReferral"'));
+      assert.equal(h.mailer.calls.length, 0);
+      assert.equal(h.state.lead.stage, "New Inquiry");
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("POST /decline/:id emails client when DECLINE_EMAIL_ENABLED=true and closes once", async () => {
+  const h = declineHarness({ emailEnabled: true });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const path = declinePath(h.declineTokens);
+      const res = await fetch(base + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=outside-practice-area&includeReferral=1",
+      });
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      const body = await res.text();
+      assert.match(body, /Request closed/);
+      assert.equal(h.state.lead.stage, "Not a Fit");
+      assert.equal(h.state.lead.closedReason, "Outside practice area");
+      assert.equal(h.mailer.calls.length, 1);
+      assert.equal(h.mailer.calls[0].to, "jane@example.com");
+      assert.ok(h.mailer.calls[0].text.includes("(415) 989-1616"));
+
+      // Second POST is idempotent and does not email again
+      const second = await fetch(base + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=not-a-fit",
+      });
+      assert.equal(second.status, 200);
+      assert.match(await second.text(), /Already closed/);
+      assert.equal(h.mailer.calls.length, 1);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("POST /decline/:id with emailEnabled=false or reason=silent closes without emailing", async () => {
+  for (const cfg of [
+    { emailEnabled: false, body: "reason=not-a-fit" },
+    { emailEnabled: true, body: "reason=silent" },
+  ]) {
+    const h = declineHarness({ emailEnabled: cfg.emailEnabled });
+    await withServer(
+      h.sync,
+      async (base) => {
+        const res = await fetch(base + declinePath(h.declineTokens), {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: cfg.body,
+        });
+        assert.equal(res.status, 200);
+        assert.match(await res.text(), /without emailing the client/);
+        assert.equal(h.mailer.calls.length, 0);
+      },
+      { approval: h.approval, decline: h.decline },
+    );
+  }
+});
+
+test("POST /decline/:id rejects missing/invalid reason with 400", async () => {
+  const h = declineHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(h.declineTokens), {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=bogus",
+      });
+      assert.equal(res.status, 400);
+      assert.match(await res.text(), /Choose a reason/);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("cross-action token replay is rejected (approve token on /decline, decline token on /approve)", async () => {
+  const h = declineHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const approveTok = h.approveTokens.sign("1");
+      const declineTok = h.declineTokens.sign("1");
+
+      const r1 = await fetch(
+        `${base}/decline/1?exp=${approveTok.exp}&sig=${approveTok.sig}`,
+      );
+      assert.equal(r1.status, 403);
+
+      const r2 = await fetch(
+        `${base}/approve/1?exp=${declineTok.exp}&sig=${declineTok.sig}`,
+      );
+      assert.equal(r2.status, 403);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("decline routes reject bad sig (403), expired sig (410), missing item (404), and already-approved item (409)", async () => {
+  const h = declineHarness();
+  const expiredTokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    now: () => 0,
+    action: "decline",
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const { exp } = h.declineTokens.sign("1");
+      const bad = await fetch(
+        `${base}/decline/1?exp=${exp}&sig=${"0".repeat(64)}`,
+      );
+      assert.equal(bad.status, 403);
+
+      const expired = await fetch(base + declinePath(expiredTokens));
+      assert.equal(expired.status, 410);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+
+  const missingH = declineHarness({ lead: null });
+  await withServer(
+    missingH.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(missingH.declineTokens));
+      assert.equal(res.status, 404);
+    },
+    { approval: missingH.approval, decline: missingH.decline },
+  );
+
+  const bookedH = declineHarness({
+    lead: {
+      ...APPROVAL_LEAD,
+      stage: "Booking Link Sent",
+      bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
+    },
+  });
+  await withServer(
+    bookedH.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(bookedH.declineTokens));
+      assert.equal(res.status, 409);
+      assert.match(await res.text(), /Booking link already sent/);
+    },
+    { approval: bookedH.approval, decline: bookedH.decline },
+  );
+});
+
+test("concurrent POST /approve/:id and POST /decline/:id serialize so client receives only one email", async () => {
+  const h = declineHarness({ emailEnabled: true });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const [aRes, dRes] = await Promise.all([
+        fetch(base + approvePath(h.approveTokens), { method: "POST" }),
+        fetch(base + declinePath(h.declineTokens), {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "reason=not-a-fit",
+        }),
+      ]);
+      assert.ok([200, 409].includes(aRes.status));
+      assert.ok([200, 409].includes(dRes.status));
+      assert.notEqual(aRes.status, dRes.status);
+      assert.equal(h.mailer.calls.length, 1);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("new-lead email includes both Approve and Decline links, and auto-approved request omits both", async () => {
+  const h = declineHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      await until(() =>
+        h.mailer.calls.some((m) => m.subject.includes("New message")),
+      );
+      const michael = h.mailer.calls.find((m) =>
+        m.subject.includes("New message"),
+      );
+      assert.ok(michael.text.includes("http://example.test/approve/1?"));
+      assert.ok(michael.text.includes("http://example.test/decline/1?"));
+      assert.ok(michael.html.includes("Approve and send booking link"));
+      assert.ok(michael.html.includes("Decline / Not a fit"));
+    },
+    { mailer: h.mailer, approval: h.approval, decline: h.decline },
+  );
+
+  // Auto-settled Jotform TRUST_PACKAGE omits both buttons
+  const autoH = declineHarness();
+  const auto = autoHarness(autoH.mailer, { status: "sent" });
+  await withServer(
+    autoH.sync,
+    async (base) => {
+      await postJotform(base, jotformForm({ raw: { q6_services: [TRUST] } }));
+      await until(() =>
+        autoH.mailer.calls.some((m) => m.subject.includes("New message")),
+      );
+      const michael = autoH.mailer.calls.find((m) =>
+        m.subject.includes("New message"),
+      );
+      assert.ok(!michael.text.includes("/approve/"));
+      assert.ok(!michael.text.includes("/decline/"));
+    },
+    {
+      mailer: autoH.mailer,
+      jotformWebhookSecret: JOTFORM_SECRET,
+      leadAckEnabled: true,
+      approval: auto.approval,
+      decline: autoH.decline,
+    },
+  );
+});

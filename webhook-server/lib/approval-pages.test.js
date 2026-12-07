@@ -4,6 +4,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const {
   renderConfirmPage,
+  renderDeclineConfirmPage,
   renderResultPage,
   buildApprovalNotice,
 } = require("./approval-pages");
@@ -105,4 +106,53 @@ test("approval notice for a wrong-stage lead names the stage and has no approve 
   assert.ok(joined.includes('"Engaged (Accepted)"'));
   assert.ok(joined.includes("not sent"));
   assert.ok(!html.includes("/approve/"));
+});
+
+test("approval notice includes secondary Decline button when declineUrl is provided", () => {
+  const approveUrl = "https://x.up.railway.app/approve/9?exp=1&sig=ab";
+  const declineUrl = "https://x.up.railway.app/decline/9?exp=1&sig=cd";
+  const { text, html } = buildApprovalNotice({ approveUrl, declineUrl });
+  assert.ok(text.some((l) => l.includes(approveUrl)));
+  assert.ok(text.some((l) => l.includes(`Decline / Not a fit: ${declineUrl}`)));
+  assert.ok(
+    html.includes('href="https://x.up.railway.app/approve/9?exp=1&amp;sig=ab"'),
+  );
+  assert.ok(
+    html.includes('href="https://x.up.railway.app/decline/9?exp=1&amp;sig=cd"'),
+  );
+});
+
+test("approval notice omits Decline link when auto-settled", () => {
+  const declineUrl = "https://x.up.railway.app/decline/9?exp=1&sig=cd";
+  const { text, html } = buildApprovalNotice({
+    approveUrl: null,
+    declineUrl,
+    auto: { status: "sent" },
+  });
+  assert.ok(!text.join("\n").includes("/decline/"));
+  assert.ok(!html.includes("/decline/"));
+});
+
+test("decline confirm page escapes name/service, omits email, and toggles referral notice", () => {
+  const htmlOff = renderDeclineConfirmPage({
+    lead: LEAD,
+    action: "/decline/9?exp=1&sig=cd",
+    emailEnabled: false,
+  });
+  assert.ok(htmlOff.includes('<meta name="robots" content="noindex">'));
+  assert.ok(htmlOff.includes("&lt;i&gt;Jane&lt;/i&gt; Doe"));
+  assert.ok(htmlOff.includes("Will &amp; Trust"));
+  assert.ok(!htmlOff.includes("jane@example.com"));
+  assert.ok(htmlOff.includes("Automatic decline emails are off"));
+  assert.ok(!htmlOff.includes("includeReferral"));
+  assert.match(htmlOff, /value="outside-practice-area"/);
+  assert.match(htmlOff, /value="silent"/);
+
+  const htmlOn = renderDeclineConfirmPage({
+    lead: LEAD,
+    action: "/decline/9?exp=1&sig=cd",
+    emailEnabled: true,
+  });
+  assert.ok(htmlOn.includes('name="includeReferral"'));
+  assert.ok(!htmlOn.includes("Automatic decline emails are off"));
 });

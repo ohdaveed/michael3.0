@@ -210,6 +210,9 @@ function createPipelineSync({ sharepointClient }) {
       stage: f.Stage || "",
       bookingLinkSentAt: f.BookingLinkSentAt || null,
       bookingLinkSentBy: f.BookingLinkSentBy || null,
+      closedReason: f.ClosedReason || null,
+      stageChangedAt: f.StageChangedAt || null,
+      webUrl: item.webUrl || null,
     };
   }
 
@@ -224,6 +227,17 @@ function createPipelineSync({ sharepointClient }) {
     await sharepointClient.updatePipelineItem(itemId, fields);
   }
 
+  // Sets PreviousStage = stage in the same PATCH so Flow E treats this
+  // update as a self-update no-op.
+  async function recordLeadDeclined(itemId, { stage, closedReason, at }) {
+    await sharepointClient.updatePipelineItem(itemId, {
+      Stage: stage,
+      PreviousStage: stage,
+      ClosedReason: closedReason,
+      StageChangedAt: at,
+    });
+  }
+
   return {
     syncTallyMessage,
     syncCalendlyBooking,
@@ -231,6 +245,7 @@ function createPipelineSync({ sharepointClient }) {
     syncChatLead,
     getLeadForApproval,
     recordBookingLinkSent,
+    recordLeadDeclined,
   };
 }
 

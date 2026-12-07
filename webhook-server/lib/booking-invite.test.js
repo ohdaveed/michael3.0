@@ -11,7 +11,10 @@ test("buildBookingInviteEmail contains the booking URL in text and an escaped hr
     firstName: "Jane",
     bookingUrl: 'https://calendly.com/d/a?x=1&y="2"',
   });
-  assert.equal(subject, "Choose a time for your consultation with Michael Lehr");
+  assert.equal(
+    subject,
+    "Choose a time for your consultation with Michael Lehr",
+  );
   assert.ok(text.includes('https://calendly.com/d/a?x=1&y="2"'));
   assert.ok(
     html.includes('href="https://calendly.com/d/a?x=1&amp;y=&quot;2&quot;"'),
