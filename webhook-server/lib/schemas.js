@@ -164,6 +164,29 @@ const chatLeadSchema = z
     },
   );
 
+// --- Jotform webhook ---------------------------------------------------------
+
+// Jotform posts multipart form fields; rawRequest is a JSON string of the
+// answers. A non-JSON string becomes a validation issue rather than a throw.
+const jotformWebhookSchema = z.looseObject({
+  formID: z.string().min(1),
+  submissionID: z.string().min(1),
+  rawRequest: z
+    .string()
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value);
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          message: "rawRequest is not valid JSON",
+        });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.looseObject({})),
+});
+
 // Returns { ok: true, data } or { ok: false, error } so callers branch on a
 // value instead of try/catch — the handlers already own their error paths.
 function parse(schema, body) {
@@ -183,8 +206,10 @@ module.exports = {
   calendlyWebhookSchema,
   graphNotificationSchema,
   chatLeadSchema,
+  jotformWebhookSchema,
   parseTallyWebhook: (body) => parse(tallyWebhookSchema, body),
   parseCalendlyWebhook: (body) => parse(calendlyWebhookSchema, body),
   parseGraphNotification: (body) => parse(graphNotificationSchema, body),
   parseChatLead: (body) => parse(chatLeadSchema, body),
+  parseJotformWebhook: (body) => parse(jotformWebhookSchema, body),
 };
