@@ -9,11 +9,11 @@ import productContract from "../../public/js/product-contract.json" with { type:
 // origin as https://tally.so so postMessage origin checks in
 // js/tally-embed.js still behave exactly as they do in production.
 
+const BLOCKED_THIRD_PARTY =
+  /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com|webhook-server-production-a5dd89ec\.up\.railway\.app/;
+
 async function mockTally(page) {
-  await page.route(
-    /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com|grow\.clio\.com|cliogrow\.com/,
-    (route) => route.abort(),
-  );
+  await page.route(BLOCKED_THIRD_PARTY, (route) => route.abort());
 
   await page.route("https://tally.so/widgets/embed.js", (route) =>
     route.fulfill({
@@ -133,10 +133,7 @@ test.describe("Contact page — send a message", () => {
 
 test.describe("Thank-you page", () => {
   test("is reachable directly and excluded from indexing", async ({ page }) => {
-    await page.route(
-      /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com|grow\.clio\.com|cliogrow\.com/,
-      (route) => route.abort(),
-    );
+    await page.route(BLOCKED_THIRD_PARTY, (route) => route.abort());
     const response = await page.goto("/thank-you.html");
     expect(response.status()).toBe(200);
     await expect(page).toHaveTitle(/Message Received/);
