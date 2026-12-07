@@ -109,6 +109,9 @@
   outline: 2px solid var(--gold-text);
   outline-offset: 3px;
 }
+.form-note--intro {
+  margin: -0.5rem 0 1.25rem;
+}
 .form-note--fallback {
   margin-top: 1rem;
 }

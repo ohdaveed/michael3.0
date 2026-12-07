@@ -216,11 +216,20 @@ test("the page closes with one consultation request, after the parent note", asy
   await page.goto("/index.html");
   const closing = page.locator("main > section").last();
   await expect(closing).toHaveId("request");
-  const links = closing.locator("a");
-  await expect(links).toHaveCount(1);
-  await expect(links).toHaveAttribute("href", "contact.html#message");
-  await expect(links).toHaveAttribute("data-cta", "request-consult");
-  await expect(links).toHaveText("Request a consultation →");
+  const request = closing.locator("a[data-cta='request-consult']");
+  await expect(request).toHaveCount(1);
+  await expect(request).toHaveAttribute("href", "contact.html#message");
+  await expect(request).toHaveText("Request a consultation →");
+});
+
+test("the closing section gives non-consultation visitors Michael's email", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const email = page.locator("#request .cta-alt-contact a");
+  await expect(email).toHaveCount(1);
+  await expect(email).toHaveAttribute("href", "mailto:michael@lehr-law.com");
+  await expect(email).toHaveAttribute("data-cta", "email");
 });
 
 test("the calculator offers one request button, not a second message link", async ({
