@@ -112,6 +112,7 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
+JOTFORM_INTAKE_WEBHOOK_SECRET (optional; enables POST /webhooks/jotform-intake and signs the lead_id field)
 CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform, /webhooks/tally and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
@@ -405,6 +406,61 @@ The consultation request form (`261987912769074`) posts to
 The token lives in the URL, so treat the full URL as a secret: paste it into
 Jotform's settings only, never into chat, docs, or screenshots. To rotate,
 change the Railway variable and the Jotform webhook URL together.
+
+## Configure the questionnaire webhook
+
+`POST /webhooks/jotform-intake` marks a Client Pipeline row as having received
+its intake questionnaire. The answers stay in Jotform: the matter folder
+`docs/client-pipeline.md` wants them filed into is not created until
+`Engaged (Accepted)`, several stages after the questionnaire goes out.
+
+The route is not registered unless `JOTFORM_INTAKE_WEBHOOK_SECRET` is set and
+`INTAKE_FORM_URL` yields a form id, so an unconfigured deploy exposes nothing.
+
+1. Generate a secret with `openssl rand -hex 32` and set it in Railway as
+   `JOTFORM_INTAKE_WEBHOOK_SECRET`. Never commit it. The same value derives the
+   key that signs the hidden `lead_id` field, so there is no second secret.
+2. On the questionnaire form, add a **hidden field with the unique name
+   `lead_id`**. Without it no submission can be matched to a row, because an
+   email address on its own is not accepted as authority to write (see below),
+   so each one is emailed to Michael for manual entry. Set the secret no later
+   than `INTAKE_INVITE_ENABLED`: an invite sent before the secret exists
+   carries no `lead_id`.
+3. In Jotform, open that form, then **Settings -> Integrations -> Webhooks**:
+
+   ```
+   https://<railway-host>/webhooks/jotform-intake?token=<JOTFORM_INTAKE_WEBHOOK_SECRET>
+   ```
+
+4. **Add the `IntakeReceived` (Yes/No) and `IntakeReceivedAt` (Date and time)
+   columns to the Client Pipeline list.** `docs/client-pipeline.md` §4.1 lists
+   them, but they have never been created, and without them every write fails
+   with a 400. Michael is emailed when that happens rather than the submission
+   being lost, but nothing is recorded until the columns exist.
+
+The token lives in the URL, so treat the full URL as a secret: paste it into
+Jotform's settings only, never into chat, docs, or screenshots. To rotate,
+change the Railway variable and the Jotform webhook URL together. Rotating it
+also invalidates every `lead_id` already sent out, so questionnaires already in
+flight become manual entries.
+
+`lead_id` is signed rather than a bare item id, because the value passes
+through the client's browser and SharePoint item ids are sequential: an
+editable one would let a client mark another client's intake as received. The
+signing key is derived from this secret and is deliberately not shared with
+`APPROVAL_SIGNING_SECRET`, since `/approve` signs the same message shape and
+emails a booking link.
+
+**A valid token is the only thing that can identify a row.** There is no lookup
+by email address, although `docs/client-pipeline.md` §5 describes one. Matching
+on an address alone would mean anybody who knows a client's email could submit
+the public questionnaire and mark that client's intake received, which stops
+Flow G's nudges and shows Michael a false "intake done". That is the same harm
+signing the field prevents. The submitted email must also match the one the row
+holds, and a missing address on either side is refused. That check is not
+protection against a forwarded link, since the prefilled address travels in the
+same URL as the token; it catches a submission that does not belong to the row
+the token names.
 
 ## One-click approval and booking links
 
