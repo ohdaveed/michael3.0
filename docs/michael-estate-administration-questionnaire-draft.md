@@ -21,7 +21,8 @@ Draft for Michael's review, 2026-12-07. Nothing here is built in Jotform yet.
 - **Names only.** People are listed by name and relationship. Michael collects addresses after the engagement.
 - **No medical or lawsuit questions.** Medical bills, Medi-Cal and lawsuits are out.
 
-The two questions marked **[Michael]** still need his call before this is built.
+- **No bond or independent-administration question.** Clients rarely know, and Michael reads the will.
+- **The client's goals are asked** in one text box on page 9.
 
 ## How it would be sent
 
@@ -80,7 +81,6 @@ Text only:
     - has the successor trustee started acting? (Yes / No)
     - has anyone sent the beneficiaries and heirs a written notice that the trust is now irrevocable? (Yes, date sent / No / Not sure)
 - Who prepared the will or trust, if you know (attorney or firm).
-- **[Michael]** Ask whether the will waives bond and allows independent administration? Clients rarely know, and Michael will read the will anyway. Proposed: leave it out.
 
 ### Page 5. Family _(DE-111 items 5 to 8)_
 
@@ -147,7 +147,7 @@ Help text: "Approximate values are fine. Tell us how each item was titled if you
   - bills or deadlines due soon;
   - other.
 - Do you expect any disagreement among family members or beneficiaries, or a challenge to the will or trust? (Yes / No / Not sure) [show if yes or not sure]: describe.
-- **[Michael]** Ask about the client's own goals, such as selling the house or distributing quickly? Proposed: one text box, "What would you like to happen, and by when?"
+- What would you like to happen, and by when? For example, selling the house or distributing the estate quickly. (text)
 
 ### Page 10. Anything else and confirm
 
@@ -156,6 +156,4 @@ Help text: "Approximate values are fine. Tell us how each item was titled if you
 
 ## Questions for Michael
 
-1. **Bond and independent administration** (page 4). The will may say whether the executor must post a bond and whether they can act without court approval for each step. Should the form ask the client? Clients rarely know, and Michael reads the will anyway. Proposed: leave it out.
-2. **The client's goals** (page 9). Should the form ask what the client wants to happen and by when, such as selling the house or distributing quickly? Proposed: one text box.
-3. Anything from his own probate intake checklist that's missing here?
+1. Anything from your own probate intake checklist that's missing here?
