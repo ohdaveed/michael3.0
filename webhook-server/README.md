@@ -89,7 +89,6 @@ CALENDLY_WEBHOOK_SIGNING_KEY   <required for Calendly — see below>
 TALLY_FORM_ID         4ax92A
 DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
 LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
-BOOKING_URL           (optional — defaults to the Calendly consultation page)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/tally and /api/chat-lead>
@@ -114,8 +113,8 @@ failing, or email failing while `CLIO_GROW_INBOX_TOKEN` is unset) returns `502`.
 **Lead acknowledgment email.** When `LEAD_ACK_ENABLED=true`, every valid
 Tally contact-form submission also sends the lead an acknowledgment from
 `MICHAEL_EMAIL` — "received, here's what happens next" with links to the
-what-to-expect page and the booking page (`BOOKING_URL`; keep it in sync
-with `public/js/booking-url.js` if overridden). This is Flow D step 5 of
+what-to-expect page. It carries no booking link: Michael reviews each
+request and emails a scheduling link only if the matter is a good fit. This is Flow D step 5 of
 `docs/client-pipeline.md`. It ships **disabled** because the template copy
 in `lib/lead-ack.js` needs Michael's approval (decision **[D17]**) before
 it goes in front of prospects — flip the variable on in Railway once he
