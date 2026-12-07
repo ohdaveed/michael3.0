@@ -189,24 +189,57 @@ test.describe("Sticky consultation CTA", () => {
       await expect(stickyCta).not.toHaveClass(/visible/);
     });
 
+    // Crossing the breakpoint at 768 -> 767 rather than 1024 -> 375. Every CSS
+    // media query sits at 768px, so both widths get the same stacked layout and
+    // the page does not reflow; only js/sticky-cta.js changes behaviour, since
+    // its matchMedia is "(max-width: 767px)". A wider jump re-lays out the page
+    // under the preserved scroll position, landing the viewport on whichever
+    // section happens to be there -- so the test would be asserting where the
+    // sections fall, not that the direction state resets.
     test("narrowing to a phone after scrolling down on desktop keeps it shown", async ({
       page,
     }) => {
       const stickyCta = page.locator("#stickyCta");
+      const docHeight = () =>
+        page.evaluate(() => document.documentElement.scrollHeight);
+      // The pill also hides whenever an in-page request button is on screen,
+      // which would mask the behaviour under test.
+      const ctasOnScreen = () =>
+        page.evaluate(
+          () =>
+            [
+              ...document.querySelectorAll(
+                'main [data-cta="request-consult"], [data-hides-sticky-cta]',
+              ),
+            ].filter((el) => {
+              const box = el.getBoundingClientRect();
+              return box.bottom > 0 && box.top < window.innerHeight;
+            }).length,
+        );
 
-      await page.setViewportSize({ width: 1024, height: 812 });
+      await page.setViewportSize({ width: 768, height: 812 });
       await scrollToSection(page, "#about");
       await scrollByY(page, 200);
+      const heightBefore = await docHeight();
+      expect(await ctasOnScreen()).toBe(0);
       await expect(stickyCta).toHaveClass(/visible/);
 
       // A desktop scroll down is not a phone scroll down.
-      await page.setViewportSize({ width: 375, height: 812 });
-      await expect(page.locator("#about")).toBeInViewport();
+      await page.setViewportSize({ width: 767, height: 812 });
+      // One pixel narrower rewraps some text by a pixel or two. The reflow this
+      // guard is here to catch -- a jump to a different layout -- moved the page
+      // height by thousands.
+      expect(Math.abs((await docHeight()) - heightBefore)).toBeLessThan(5);
+      expect(await ctasOnScreen()).toBe(0);
       await expect(stickyCta).toHaveClass(/visible/);
 
       // ...but a phone scroll down after that still hides it.
       await scrollByY(page, 200);
       await expect(stickyCta).not.toHaveClass(/visible/);
+
+      // And a scroll up brings it back.
+      await scrollByY(page, -120);
+      await expect(stickyCta).toHaveClass(/visible/);
     });
 
     test("stays shown while one of its own links has keyboard focus", async ({
