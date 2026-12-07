@@ -36,8 +36,20 @@ function noRelationshipNote(action) {
   ];
 }
 
+// Wording taken from the site (process.html, estate-planning.html), which
+// already promises a complimentary consultation and a written fee agreement
+// before any work. Payment timing is Michael's to state, so it is left out.
+const FEE_NOTE = [
+  `The consultation is complimentary, and there's no obligation to go further.`,
+  `If you decide to work with Michael, he'll give you a written fee agreement`,
+  `before any work begins.`,
+];
+
 function signOffHtml(action) {
   return `
+  <p>
+    ${FEE_NOTE.join("\n    ")}
+  </p>
   <p style="font-size:13px;color:#6b6559">
     ${noRelationshipNote(action).join("\n    ")}
   </p>
@@ -71,6 +83,8 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
       `you, reply to this email.`,
       ``,
       `What happens next: ${WHAT_TO_EXPECT_URL}`,
+      ``,
+      ...FEE_NOTE,
       ``,
       ...noRelationshipNote(action),
       ``,
@@ -111,6 +125,8 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
     `If your matter is a good fit, Michael will email you a link to choose a`,
     `consultation time.`,
     ``,
+    ...FEE_NOTE,
+    ``,
     ...noRelationshipNote(action),
     ``,
     SIGN_OFF_TEXT,
@@ -147,6 +163,7 @@ function bookingButtonHtml(bookingUrl) {
 module.exports = {
   buildLeadAckEmail,
   bookingButtonHtml,
+  FEE_NOTE,
   noRelationshipNote,
   signOffHtml,
   SIGN_OFF_TEXT,
