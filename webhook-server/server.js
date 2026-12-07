@@ -19,7 +19,9 @@ const {
   parseCalendlyWebhook,
   parseGraphNotification,
   parseChatLead,
+  parseJotformWebhook,
 } = require("./lib/schemas");
+const { normalizeJotformSubmission } = require("./lib/jotform");
 const { createClioGrowClient } = require("./lib/clio-grow");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
@@ -42,6 +44,11 @@ const CALENDLY_SIGNING_KEY = process.env.CALENDLY_WEBHOOK_SIGNING_KEY || "";
 // (Power Automate HTTP trigger, Relay.app, Zapier catch-hook, etc.)
 const DOWNSTREAM_URL = process.env.DOWNSTREAM_URL || "";
 const TALLY_FORM_ID = process.env.TALLY_FORM_ID || "4ax92A";
+// Jotform consultation request form. Jotform cannot sign its webhooks, so the
+// webhook URL carries ?token=<JOTFORM_WEBHOOK_SECRET>; the route rejects
+// everything (401) while the secret is unset.
+const JOTFORM_FORM_ID = process.env.JOTFORM_FORM_ID || "261987912769074";
+const JOTFORM_WEBHOOK_SECRET = process.env.JOTFORM_WEBHOOK_SECRET || "";
 // Client-facing acknowledgment email (client-pipeline.md Flow D step 5).
 // Off by default: the template copy needs Michael's approval [D17] before
 // it goes in front of leads — set LEAD_ACK_ENABLED=true in Railway once
@@ -231,6 +238,7 @@ function createApp({
   stageEngine = null,
   graphClientState = GRAPH_CLIENT_STATE,
   calendlySigningKey = CALENDLY_SIGNING_KEY,
+  jotformWebhookSecret = JOTFORM_WEBHOOK_SECRET,
   chatSharepointSync = CHAT_SHAREPOINT_SYNC,
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
@@ -634,7 +642,9 @@ function createApp({
   // express.json rejects malformed JSON and oversized bodies by passing an
   // error here. Answer with the status it determined (400 / 413) instead of
   // letting Express's default handler emit an HTML 500 to a webhook sender.
-  app.use((err, req, res, next) => {
+  // Named so a route-level body parser (the Jotform route's express.raw) can
+  // reuse it: Express only routes an error to handlers mounted after it.
+  function rejectBadBody(err, req, res, next) {
     if (!err) return next();
     const status = err.status || err.statusCode || 400;
     logger.warn(
@@ -643,7 +653,8 @@ function createApp({
     );
     if (res.headersSent) return next(err);
     return res.status(status).json({ error: "Invalid request body" });
-  });
+  }
+  app.use(rejectBadBody);
 
   // -------------------------------------------------------------------------
   // Health check
@@ -738,6 +749,121 @@ function createApp({
       }
     }
   });
+
+  // -------------------------------------------------------------------------
+  // POST /webhooks/jotform?token=<secret>
+  // Jotform sends multipart/form-data: formID, submissionID, and rawRequest
+  // (a JSON string of every answer, keyed q<id>_<uniqueName>).
+  // -------------------------------------------------------------------------
+  app.post(
+    "/webhooks/jotform",
+    express.raw({ type: "multipart/form-data", limit: "100kb" }),
+    rejectBadBody,
+    async (req, res) => {
+      const log = logger.child({ scope: "jotform" });
+      let submissionId;
+      try {
+        if (!jotformWebhookSecret) {
+          log.error("JOTFORM_WEBHOOK_SECRET not configured");
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const token = req.query.token;
+        const expected = Buffer.from(jotformWebhookSecret);
+        const given = Buffer.from(typeof token === "string" ? token : "");
+        if (
+          given.length !== expected.length ||
+          !crypto.timingSafeEqual(given, expected)
+        ) {
+          log.warn("invalid token");
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+
+        let fields;
+        try {
+          if (!Buffer.isBuffer(req.body)) throw new Error("not multipart");
+          const form = await new Response(req.body, {
+            headers: { "content-type": req.headers["content-type"] },
+          }).formData();
+          fields = Object.fromEntries(form);
+        } catch (err) {
+          log.warn({ reason: err.message }, "unparseable form body");
+          return res.status(400).json({ error: "Invalid request body" });
+        }
+
+        const parsed = parseJotformWebhook(fields);
+        if (!parsed.ok) {
+          log.warn({ reason: parsed.error }, "rejected malformed payload");
+          return res.status(400).json({ error: "Invalid payload" });
+        }
+        const { formID, rawRequest } = parsed.data;
+        submissionId = parsed.data.submissionID;
+
+        if (formID !== JOTFORM_FORM_ID) {
+          log.warn({ formId: formID }, "unknown formID");
+          return res.status(400).json({ error: "Unknown form" });
+        }
+
+        const lead = normalizeJotformSubmission(rawRequest);
+        if (lead.formSource !== "lehr-law-contact") {
+          log.warn({ formSource: lead.formSource }, "unexpected form_source");
+          return res.status(400).json({ error: "Invalid form_source" });
+        }
+
+        // Contact details sit under keys lib/logger.js redacts.
+        log.info(
+          {
+            submissionId,
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            email: lead.email,
+          },
+          "submission received",
+        );
+
+        const extraLines = [];
+        if (lead.spouseName) {
+          extraLines.push(`Spouse/partner: ${lead.spouseName}`);
+        }
+        if (lead.meetingFormat) {
+          extraLines.push(`Meeting format: ${lead.meetingFormat}`);
+        }
+        if (lead.leadSource) extraLines.push(`Lead source: ${lead.leadSource}`);
+        if (lead.serviceLabels.length) {
+          extraLines.push(`Services: ${lead.serviceLabels.join(", ")}`);
+        }
+
+        // Respond before the slow work, as for Tally.
+        res.json({ ok: true, submissionId });
+
+        processContactLead({
+          log,
+          source: "jotform",
+          submissionId,
+          formId: formID,
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          email: lead.email,
+          rawPhone: lead.phone,
+          service: lead.service,
+          message: lead.notes,
+          page: lead.page,
+          contractVersion: lead.contractVersion,
+          extraLines,
+          clioSource: "Website Consultation Request",
+        }).catch((err) => {
+          log.error(
+            { submissionId, err: err.message },
+            "background processing failed",
+          );
+        });
+      } catch (err) {
+        log.error({ submissionId, err: err.message }, "handler error");
+        if (!res.headersSent) {
+          res.status(500).json({ error: "Internal server error" });
+        }
+      }
+    },
+  );
 
   // -------------------------------------------------------------------------
   // POST /webhooks/calendly
