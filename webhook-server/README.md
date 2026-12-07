@@ -19,6 +19,8 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | POST   | `/webhooks/jotform`        | Jotform consultation request submission                                    |
 | POST   | `/webhooks/calendly`       | Calendly invitee.created / invitee.canceled                                |
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
+| GET    | `/approve/:itemId`         | One-click approval: confirmation page (sends nothing)                      |
+| POST   | `/approve/:itemId`         | One-click approval: sends the client a single-use booking link, once       |
 
 - `POST /webhooks/tally` — Tally contact form (`4ax92A`) submission. Validates
   the payload (`lib/schemas.js`), emails Michael (and optionally sends the lead
@@ -400,6 +402,33 @@ The consultation request form (`261987912769074`) posts to
 The token lives in the URL, so treat the full URL as a secret: paste it into
 Jotform's settings only, never into chat, docs, or screenshots. To rotate,
 change the Railway variable and the Jotform webhook URL together.
+
+## One-click approval and booking links
+
+Michael's new-lead email carries an **Approve** button. It opens
+`/approve/:itemId` (a confirmation page; mail scanners open links, so GET
+never sends anything), and confirming there emails the client a single-use
+Calendly link. A Jotform request whose only service is the Complete Living
+Trust Package gets that link automatically, inside the acknowledgment email.
+Either way the pipeline item gets `BookingLinkSentAt` / `BookingLinkSentBy`
+and moves from `New Inquiry` to `Booking Link Sent`, and no lead is ever
+sent a second link. Design:
+`docs/superpowers/specs/2026-12-07-one-click-approval-design.md`.
+
+The feature is off until all four Railway variables are set:
+
+| Variable                  | Value                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `CALENDLY_API_TOKEN`      | Calendly personal access token (Integrations → API & Webhooks)                         |
+| `CALENDLY_EVENT_TYPE_URI` | The consultation event type, `https://api.calendly.com/event_types/<uuid>`             |
+| `APPROVAL_SIGNING_SECRET` | `openssl rand -hex 32`; rotating it invalidates every Approve link already sent        |
+| `PUBLIC_BASE_URL`         | This service's public origin, e.g. `https://<railway-host>`, used in the Approve links |
+
+Before turning it on, add the `Booking Link Sent` stage and the
+`BookingLinkSentAt` (date/time) and `BookingLinkSentBy` (choice: Michael, Auto)
+columns to the Client Pipeline list, and get Michael's sign-off on the two client
+emails (`lib/lead-ack.js` with a booking link, `lib/booking-invite.js`). The
+startup log's `approvals` flag shows whether the feature is on.
 
 ---
 

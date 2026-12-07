@@ -1834,3 +1834,247 @@ test("a duplicate lead with a failed notification email is not logged as a total
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// One-click approval: /approve/:itemId and the Approve link in Michael's email
+// ---------------------------------------------------------------------------
+const { createApprovalTokens } = require("./lib/approval-token");
+
+const APPROVAL_LEAD = {
+  itemId: "1",
+  firstName: "<i>Jane</i>",
+  lastName: "Doe",
+  email: "jane@example.com",
+  service: "Will Only",
+  stage: "New Inquiry",
+  bookingLinkSentAt: null,
+  bookingLinkSentBy: null,
+};
+
+function approvalHarness({ lead = APPROVAL_LEAD, result, now } = {}) {
+  const tokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    ...(now ? { now } : {}),
+  });
+  const sendCalls = [];
+  const bookingApproval = {
+    sendBookingLink: async (itemId, options) => {
+      sendCalls.push({ itemId, ...options });
+      return result || { status: "sent", lead, sentAt: "2026-12-07T18:00:00.000Z" };
+    },
+  };
+  const sync = {
+    ...fakePipelineSync(),
+    getLeadForApproval: async () => (lead ? { ...lead } : null),
+  };
+  return {
+    tokens,
+    sendCalls,
+    sync,
+    approval: { tokens, baseUrl: "http://example.test", bookingApproval },
+  };
+}
+
+function approvePath(tokens, itemId = "1") {
+  const { exp, sig } = tokens.sign(itemId);
+  return `/approve/${itemId}?exp=${exp}&sig=${sig}`;
+}
+
+function assertPrivateHeaders(res) {
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+}
+
+test("GET /approve/:id with a valid sig shows the confirm page and does not send", async () => {
+  const h = approvalHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens));
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      const body = await res.text();
+      assert.ok(body.includes("&lt;i&gt;Jane&lt;/i&gt; Doe"));
+      assert.ok(body.includes('<form method="post"'));
+      assert.equal(h.sendCalls.length, 0);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("GET /approve/:id for a lead already sent shows when, with no form", async () => {
+  const h = approvalHarness({
+    lead: { ...APPROVAL_LEAD, bookingLinkSentAt: "2026-12-06T10:00:00.000Z", bookingLinkSentBy: "Auto" },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const body = await (await fetch(base + approvePath(h.tokens))).text();
+      assert.ok(body.includes("2026-12-06T10:00:00.000Z"));
+      assert.ok(!body.includes("<form"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("POST /approve/:id with a valid sig sends with by Michael", async () => {
+  const h = approvalHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens), { method: "POST" });
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      assert.match(await res.text(), /Booking link sent/);
+      assert.equal(h.sendCalls.length, 1);
+      assert.equal(h.sendCalls[0].itemId, "1");
+      assert.equal(h.sendCalls[0].by, "Michael");
+      const email = h.sendCalls[0].buildEmail(APPROVAL_LEAD, "https://calendly.com/d/x");
+      assert.equal(email.to, "jane@example.com");
+      assert.equal(email.subject, "Book your consultation — Lehr Law");
+      assert.ok(email.text.includes("https://calendly.com/d/x"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("second POST /approve/:id shows already sent", async () => {
+  const h = approvalHarness({
+    result: { status: "already-sent", lead: APPROVAL_LEAD, sentAt: "2026-12-06T10:00:00.000Z", sentBy: "Michael" },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens), { method: "POST" });
+      assert.equal(res.status, 200);
+      const body = await res.text();
+      assert.match(body, /already sent/i);
+      assert.ok(body.includes("2026-12-06T10:00:00.000Z"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("POST /approve/:id reports a failed send with 502 so Michael can retry", async () => {
+  const h = approvalHarness({ result: { status: "failed", lead: APPROVAL_LEAD, stage: "calendly" } });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens), { method: "POST" });
+      assert.equal(res.status, 502);
+      assert.match(await res.text(), /try again/i);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("approve routes reject a bad sig with 403 and an expired one with 410, revealing nothing", async () => {
+  const h = approvalHarness();
+  const old = createApprovalTokens({ secret: "test-approval-secret", now: () => 0 });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const { exp } = h.tokens.sign("1");
+      for (const method of ["GET", "POST"]) {
+        const bad = await fetch(`${base}/approve/1?exp=${exp}&sig=${"0".repeat(64)}`, { method });
+        assert.equal(bad.status, 403);
+        assertPrivateHeaders(bad);
+        assert.ok(!(await bad.text()).includes("Jane"));
+
+        const expired = await fetch(base + approvePath(old), { method });
+        assert.equal(expired.status, 410);
+        assert.ok(!(await expired.text()).includes("Jane"));
+      }
+      assert.equal(h.sendCalls.length, 0);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("GET /approve/:id for a deleted item returns 404", async () => {
+  const h = approvalHarness({ lead: null });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens));
+      assert.equal(res.status, 404);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("approve routes 404 when approval is not configured", async () => {
+  const h = approvalHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens));
+      assert.equal(res.status, 404);
+    },
+    { approval: null },
+  );
+});
+
+test("new-lead email to Michael carries a signed Approve link when sync created an item", async () => {
+  const h = approvalHarness();
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      await until(() => mailer.calls.length >= 1);
+      const michael = mailer.calls[0];
+      const match = michael.text.match(/http:\/\/example\.test\/approve\/1\?exp=(\d+)&sig=([0-9a-f]+)/);
+      assert.ok(match, "approve link in text body");
+      assert.equal(h.tokens.verify("1", match[1], match[2]), "ok");
+      assert.ok(michael.html.includes(`href="http://example.test/approve/1?exp=${match[1]}&amp;sig=${match[2]}"`));
+    },
+    { mailer, approval: h.approval },
+  );
+});
+
+test("no Approve link for flagged-multiple or a failed sync; Michael is told to send it by hand", async () => {
+  for (const overrides of [{ tallyFlagsMultiple: true }, { tallyThrows: true }]) {
+    const h = approvalHarness();
+    const mailer = fakeMailer();
+    await withServer(
+      fakePipelineSync(overrides),
+      async (base) => {
+        await fetch(`${base}/webhooks/tally`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(TALLY_BODY),
+        });
+        await until(() => mailer.calls.some((m) => m.subject.includes("New message")));
+        const michael = mailer.calls.find((m) => m.subject.includes("New message"));
+        assert.ok(!michael.text.includes("/approve/"));
+        assert.ok(michael.text.includes("send the booking link by hand"));
+      },
+      { mailer, approval: h.approval },
+    );
+  }
+});
+
+test("with approval off, Michael's email has no booking-link block", async () => {
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      await until(() => mailer.calls.length >= 1);
+      const michael = mailer.calls[0];
+      assert.ok(!/booking link/i.test(michael.text));
+      assert.ok(!/booking link/i.test(michael.html));
+    },
+    { mailer, approval: null },
+  );
+});
