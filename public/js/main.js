@@ -6,6 +6,7 @@ import "./scroll-reveal.js";
 import "./analytics.js";
 import "./scroll-depth.js";
 import "./nav.js";
+import "./assistant.js";
 import "./sticky-cta.js";
 import "./decorative-icons.js";
 import "./smooth-scroll.js";

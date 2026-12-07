@@ -38,6 +38,12 @@
   opacity: 1;
   transform: translateY(0);
   visibility: visible;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    visibility 0s;
 }
 .sticky-cta:hover {
   background: var(--gold-light);
@@ -46,15 +52,6 @@
 }
 .sticky-cta svg {
   flex-shrink: 0;
-}
-/* The Clio Grow chat iframe pins itself to the same corner and takes pointer
-   events, so left alone it covers the dock and swallows clicks on the
-   booking pill. Lift it clear of the 52px dock. !important beats the inline
-   position the embed script sets. */
-iframe[src*="cliogrow.com/chat"] {
-  bottom: calc(
-    2rem + 52px + 0.75rem + env(safe-area-inset-bottom, 0px)
-  ) !important;
 }
 /* Secondary door: navy with a gold ring, so gold fill stays reserved for
    booking. */

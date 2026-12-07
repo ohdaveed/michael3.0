@@ -5,8 +5,6 @@ import {
 } from "./hooks.js";
 
 const stickyCta = document.getElementById("stickyCta");
-// The round "send a message" button shares the pill's show/hide rule.
-const stickyMessage = document.getElementById("stickyMessage");
 
 // On a page with the on-page calendar (index.html #book), the pill and the
 // nav's booking links scroll there like the page's other booking buttons.
@@ -33,10 +31,15 @@ if (document.getElementById("book")) {
 
 if (stickyCta) {
   let pastFold = false;
+  let assistantOpen = false;
   // In-page booking buttons (and anything marked data-hides-sticky-cta, such
   // as the quiz result) currently on screen. While any is visible the pill
   // would duplicate it or sit on top of it, so it stays hidden.
   const onScreen = new Set();
+  // Only elements marked data-hides-sticky-cta (footer legal links, quiz
+  // result, booking section, checklist) hide the assistant launcher; hero
+  // booking buttons leave the launcher reachable above the fold.
+  const hidesDock = new Set();
   // On a phone the floating dock sat over body copy while people read, so
   // below 768px it slides away while scrolling down and returns on any
   // scroll up. Desktop keeps it in place.
@@ -48,20 +51,34 @@ if (stickyCta) {
   const dockFocused = () => Boolean(dock?.matches(":focus-within"));
 
   const update = () => {
+    const stickyMessage = document.getElementById("stickyMessage");
+    const blockedOnPhone = phone.matches && scrollingDown && !dockFocused();
     const show =
-      pastFold &&
-      onScreen.size === 0 &&
-      !(phone.matches && scrollingDown && !dockFocused());
+      pastFold && onScreen.size === 0 && !blockedOnPhone && !assistantOpen;
+    const showLauncher =
+      (!hidesDock.size && !blockedOnPhone) || assistantOpen || dockFocused();
     stickyCta.classList.toggle("visible", show);
-    if (stickyMessage) stickyMessage.classList.toggle("visible", show);
+    if (stickyMessage) stickyMessage.classList.toggle("visible", showLauncher);
   };
+
+  document.addEventListener("assistant:toggle", (e) => {
+    assistantOpen = Boolean(e.detail?.open);
+    update();
+  });
 
   useIntersectionObserver(
     'main [data-cta="book-consult"], [data-hides-sticky-cta]',
     (entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) onScreen.add(entry.target);
-        else onScreen.delete(entry.target);
+        if (entry.isIntersecting) {
+          onScreen.add(entry.target);
+          if (entry.target.hasAttribute("data-hides-sticky-cta")) {
+            hidesDock.add(entry.target);
+          }
+        } else {
+          onScreen.delete(entry.target);
+          hidesDock.delete(entry.target);
+        }
       });
       update();
     },

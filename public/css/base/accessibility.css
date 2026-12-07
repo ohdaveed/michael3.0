@@ -82,7 +82,13 @@ textarea:focus-visible {
     transform: none !important;
   }
   .process-timeline-fill,
-  .process-step-number span {
+  .process-step-number span,
+  .assistant-drawer,
+  .assistant-drawer * {
     transition: none !important;
+  }
+  .assistant-drawer,
+  .assistant-drawer * {
+    animation: none !important;
   }
 }
