@@ -43,16 +43,22 @@ Decisions already made (2026-12-07):
 **Settings**
 
 - Title: "Lehr Law Estate Planning Questionnaire".
-- One section per page, with a progress bar.
-- Save and Continue Later: **on**. Encryption: **off**.
+- Classic layout (not Cards): one section per page with page titles, and the Progress Bar widget, which only works in Classic. Pages that don't apply are skipped with "Skip to page" conditions. Fields on skipped pages are left out of the submission.
+- Save and Continue Later: **on**. Encryption: **off**. Clients have to click Save (there's no autosave), choose "Skip Create an Account", and get the draft link by email. Jotform deletes drafts not submitted within 2 months. The welcome page says both. Michael can see unfinished drafts under Tables → Incomplete Submissions. Jotform sends no reminders, so he follows up himself.
 - No Social Security number fields, no file uploads, no account or policy numbers.
-- New-submission notification to Michael's email. No autoresponder.
+- New-submission notification to Michael's email, sent from Jotform's default sender. A lehr-law.com From address would need Jotform's SMTP setup, or DMARC may quarantine it once it tightens (issue #88).
+- Autoresponder to the client: thank-you text plus Jotform's edit link, so they can correct their answers. It contains **no answers**, because the form isn't encrypted and email isn't a safe place for them.
+- Form Accessibility setting on (WCAG 2.1 AA check). Anything it flags is fixed or noted.
 - The Thank You page reads: "Thank you. Michael will review your answers and be in touch."
 - **Prefill.** These unique field names must match `PREFILL_PARAMS` in `webhook-server/lib/intake-invite.js`:
   - Client 1 full legal name: a full-name field, unique name `fulllegal` (receives `fulllegal[first]`, `fulllegal[last]`);
   - Client 1 email: `emailaddress`;
-  - Client 1 cell phone: a phone field, unique name `cellphone` (receives `cellphone[full]`).
-- Conditions are written as _[show if …]_. Lists marked _(list)_ start with one row and an "add another" option (Jotform's configurable list, or repeated groups if the list widget can't do it).
+  - Client 1 cell phone: a phone field, unique name `cellphone`, with **Input Mask on** (`(###) ###-####`). Only masked phone fields take `cellphone[full]`. Unmasked ones split into `[area]` and `[phone]`.
+- Conditions are written as _[show if …]_. Lists marked _(list)_ use Jotform's Configurable List: one default row, no row limit, and rows added with "add another".
+- **Jotform limits that shaped this design** (research of 2026-12-07, from Jotform's help pages and staff answers):
+  - Conditions can't read a value inside a list row, and nothing inside a row can be shown or hidden. Every condition therefore reads a top-level question, and every column in a list row is always visible.
+  - A list column can't be summed on the form, so there's no total of assets.
+  - Lists are stored as one text block in Tables and exports. Michael reads them in the submission view or a Grid Listing report.
 
 **Page 1. Welcome.** Text only:
 
@@ -117,14 +123,14 @@ Then a "Notes or special concerns" text box.
   - date of birth;
   - relationship (biological, adopted, stepchild);
   - parent(s): Client 1, Client 2, both, other;
-  - city and state;
-  - minor (yes/no);
-  - special needs (yes/no, with detail).
+  - city and state.
+- [show if children = yes] "Are any of your children under 18?" (yes/no). This drives the guardian questions.
+- [show if children = yes] "Does any child have special needs?" (yes/no). This drives the special needs section.
 - Grandchildren (yes/no). [show if yes] _(list)_: name, date of birth.
 - Parents, for each client [Client 2 rows only if Client 2 shown]: mother and father, each with name, living (yes/no), and date of death if not.
 - Siblings _(list)_ for each client: name.
 - Other dependents you support (yes/no). [show if yes]: describe.
-- Blended family [show if any child is a stepchild, a child's parent is "other", or either client had a prior marriage]: "Any concerns about providing for children from different relationships?" (text). This replaces paper Section X.C.
+- "Do either of you have children from a prior relationship?" (yes/no). Blended family [show if yes, or either client had a prior marriage]: "Any concerns about providing for children from different relationships?" (text). This replaces paper Section X.C.
 
 **Page 6. Existing estate planning documents**
 
@@ -148,7 +154,7 @@ Then a "Notes or special concerns" text box.
 - Business interests [show if business succession goal, or "Do you own a business?" = yes] _(list)_: name, entity type, ownership %, and whether there is a buy-sell or operating agreement.
 - Vehicles and valuable personal property _(list)_: description, approximate value.
 - Digital and other assets: text.
-- Total estimated assets: calculated, if Jotform can sum list rows. Otherwise it is left out.
+- No asset total, since list columns can't be summed. Michael totals the figures himself.
 
 **Page 8. Liabilities.** Each item is an approximate amount:
 
@@ -162,7 +168,7 @@ Then a "Notes or special concerns" text box.
 - taxes owed;
 - other.
 
-Below them, calculated: total liabilities, and net worth (if total assets exists).
+Below them, calculated with the Form Calculation widget: total liabilities. There's no net worth, because there's no asset total.
 
 **Page 9. Who receives your estate**
 
@@ -181,14 +187,14 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
 - Executor: first and second choice.
 - Initial trustee(s): Client 1, Client 2, both, other.
 - Successor trustee: first and second choice. Then: serve alone, serve with a co-trustee (name), or be followed by a professional trustee.
-- [show if any child is a minor] Guardian of the person: first and second choice. Guardian of the estate: same as guardian of the person, or a different person (name, relationship).
+- [show if any children under 18 = yes] Guardian of the person: first and second choice. Guardian of the estate: same as guardian of the person, or a different person (name, relationship).
 - Financial power of attorney agent: first and second choice. Effective: immediately, or on incapacity.
 - Health care agent: first, second and optional third choice. _Open question 1._
 - Contact details _(list)_, one row per person named above: name, address, phone, email. Jotform can't build these rows from the names entered earlier, so the client types each name again. The help text says "one row for each person you named on this page, listed once even if they have several roles".
 
 **Page 11. Special situations.** Each topic has a yes/no that reveals its details. Topics already covered by the goals page are shown from those answers instead of being asked again.
 
-- Special needs [show if special-needs goal, or a child marked special needs]:
+- Special needs [show if special-needs goal, or any child with special needs = yes]:
   - name;
   - relationship;
   - benefits received (SSI, Medi-Cal, etc.);
@@ -240,7 +246,9 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
   - "Is your spouse or partner planning with you?" (yes/no). [show if yes]: Client 2 full name, Client 2 Social Security number.
 - Children's numbers: not collected unless Michael asks for them. _Open question 3._
 - Settings:
-  - encryption **on**, with the access code set by Michael himself;
+  - encryption **on**. **Michael turns it on himself, logged in to the account that owns the form**, and stores the access code in his own password manager. Only someone with the code can read submissions. Jotform can't recover a lost code, and changing it doesn't unlock earlier submissions;
+  - Save and Continue Later isn't available on encrypted forms, which suits a form this short;
+  - Jotform permits Social Security numbers on any plan when the form uses SSL and encryption. HIPAA mode is not used: it needs a Gold or Enterprise plan with a BAA, and it disables edit links;
   - new-submission notification to Michael (Jotform sends it without the answers);
   - no autoresponder, no integrations.
 - Using the same unique names as Form 1 lets the server prefill both links with the same code.
@@ -261,14 +269,14 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
 
 ## Left to the builder
 
-- Jotform widget choices (configurable list or repeated groups), page titles, and field help text.
-- Leaving out the asset total if Jotform can't sum list rows.
-- Settings the Jotform tools can't reach (unique names, save-and-continue, progress bar, encryption) are listed for David to set by hand in the editor, with exact values.
+- Page titles and field help text.
+- **Which steps the Jotform tools can do.** It isn't known whether Jotform's editing tool can set unique names, input masks, conditions, Configurable List columns, the Progress Bar widget or Skip to page. The plan starts with a throwaway test form to find out. That form is deleted afterwards. Whatever the tool can't do becomes an exact click list for David, so the plan is either "the tool builds, David patches settings" or "David follows a click list for the logic".
 
 ## Verification
 
 - Each page is checked on the live public form (`form.jotform.com/<id>`) for its questions, order and conditions. Jotform's own summaries of an edit are not trusted.
 - Prefill: open each form with `?fulllegal[first]=Test&fulllegal[last]=Client&emailaddress=test@example.com&cellphone[full]=4155550100` and confirm the fields are filled.
+- Prefill is also tested on the encrypted form, and the `###-##-####` mask with encryption on. Neither is documented by Jotform.
 - A full test submission of each form, timed. The test submissions are deleted afterwards.
 - Michael reviews both forms before `INTAKE_INVITE_ENABLED` is turned on.
 
@@ -277,3 +285,4 @@ Below them, calculated: total liabilities, and net worth (if total assets exists
 1. **Health care agent.** Paper Section VIII.E names health care agents. With Section IX dropped, should the agent nomination also move to the separate health care questionnaire? (Default: keep it here.)
 2. **Gift question wording** (statement of law, for Michael): the wording on page 11.
 3. **Children's Social Security numbers** (for Michael): needed or not. (Default: not collected.)
+4. **Which Jotform account owns the forms.** It has to be an account Michael logs in to, because he turns on encryption for Form 2 and holds its code. (Default: the account that holds the live contact form, `261987912769074`.)
