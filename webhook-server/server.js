@@ -147,6 +147,13 @@ async function forwardDownstream(payload) {
 // existing notification email has already been sent by this point, so no
 // data is lost on a sync failure.
 // ---------------------------------------------------------------------------
+// Requests whose only service is this one get their booking link without
+// waiting for Michael. Looked up by code so a label edit can't silently
+// disable or widen the rule.
+const AUTO_APPROVE_LABEL = productContract.products.find(
+  (p) => p.code === "TRUST_PACKAGE",
+).label;
+
 function buildDefaultApproval(pipelineSync, mailer) {
   if (!APPROVALS_CONFIGURED) return null;
   return {
@@ -545,6 +552,7 @@ ${rows
     contractVersion,
     extraLines,
     clioSource,
+    serviceLabels = [],
   }) {
     const phone = rawPhone || "(not provided)";
     const label = `${source === "jotform" ? "Jotform" : "Tally"} submission ${submissionId}`;
@@ -574,7 +582,43 @@ ${rows
             approval.tokens.sign(syncResult.itemId),
           )
         : null;
-    const notice = approval ? buildApprovalNotice({ approveUrl }) : null;
+    // Auto-approval: Jotform only, exactly the trust package, one pipeline
+    // item to record against, and only while the acknowledgment email is
+    // enabled, because the booking link travels inside it.
+    let auto = null;
+    const autoEligible =
+      source === "jotform" &&
+      approveUrl &&
+      leadAckEnabled &&
+      email.includes("@") &&
+      serviceLabels.length === 1 &&
+      serviceLabels[0] === AUTO_APPROVE_LABEL;
+    if (autoEligible) {
+      try {
+        auto = await approval.bookingApproval.sendBookingLink(
+          syncResult.itemId,
+          {
+            by: "Auto",
+            buildEmail: (lead, bookingUrl) => ({
+              to: lead.email,
+              ...buildLeadAckEmail({ firstName, service, bookingUrl }),
+            }),
+          },
+        );
+      } catch (err) {
+        log.error(
+          { submissionId, itemId: syncResult.itemId, err: err.message },
+          "automatic booking link failed",
+        );
+        auto = { status: "failed" };
+      }
+    }
+    const autoDone =
+      auto !== null &&
+      (auto.status === "sent" || auto.status === "already-sent");
+    const notice = approval
+      ? buildApprovalNotice({ approveUrl: autoDone ? null : approveUrl, auto })
+      : null;
 
     const subjectPrefix =
       syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
@@ -646,7 +690,7 @@ ${rows
           error: err && err.message ? err.message : String(err),
         })),
     ];
-    if (leadAckEnabled && email.includes("@")) {
+    if (leadAckEnabled && email.includes("@") && !autoDone) {
       sends.push(
         mailer.sendEmail({
           to: email,
@@ -1188,6 +1232,7 @@ ${rows
           contractVersion: lead.contractVersion,
           extraLines,
           clioSource: "Website Consultation Request",
+          serviceLabels: lead.serviceLabels,
         }).catch((err) => {
           log.error(
             { submissionId, err: err.message },

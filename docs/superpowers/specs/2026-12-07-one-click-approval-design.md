@@ -119,7 +119,9 @@ Client books → /webhooks/calendly invitee.created (existing)
 
 ### Auto rule
 
-- Applies to the Jotform source only. `processContactLead` gains an optional
+- Applies to the Jotform source only. It also requires `LEAD_ACK_ENABLED=true`: the link travels inside the
+  acknowledgment email, so while that copy is switched off, the request gets
+  the Approve button instead. `processContactLead` gains an optional
   `serviceLabels` argument; the Jotform route passes `lead.serviceLabels`.
 - Matches when `serviceLabels` has exactly one entry, equal to the
   `TRUST_PACKAGE` label from `product-contract.json` (looked up by code, not a
@@ -135,8 +137,9 @@ Client books → /webhooks/calendly invitee.created (existing)
 - New `lib/calendly-api.js`: `createSingleUseLink()` →
   `POST https://api.calendly.com/scheduling_links`
   `{ max_event_count: 1, owner: CALENDLY_EVENT_TYPE_URI, owner_type: "EventType" }`,
-  bearer `CALENDLY_API_TOKEN`; returns `resource.booking_url`. Retries
-  429/5xx with backoff, like `graphFetch`, and attaches `err.status`.
+  bearer `CALENDLY_API_TOKEN`; returns `resource.booking_url`. Retries 429 only, honouring `Retry-After`, and attaches `err.status`. A 5xx
+  is not retried: the POST may already have created a link, and a retry could
+  create a second one (the reasoning `graph-client.js` uses).
 
 ### Emails
 
@@ -174,8 +177,8 @@ New Railway variables, also added to `.env.example` and `webhook-server/README.m
 | `PUBLIC_BASE_URL`         | The service's public origin, used to build approval links              |
 
 If any are unset, the feature turns itself off: no Approve button, no auto-send,
-today's behaviour. The health check reports which of them are configured,
-like `calendlySigning`.
+today's behaviour. The startup `listening` log reports `approvals: true|false`, alongside
+`calendlySigning` and the other flags; the `/` health response is unchanged.
 
 ### Tests (colocated, `node --test`)
 

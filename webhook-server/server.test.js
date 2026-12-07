@@ -2078,3 +2078,154 @@ test("with approval off, Michael's email has no booking-link block", async () =>
     { mailer, approval: null },
   );
 });
+
+// ---------------------------------------------------------------------------
+// Auto-send for Jotform requests whose only service is the trust package
+// ---------------------------------------------------------------------------
+const TRUST = "Complete Living Trust Package";
+const AUTO_URL = "https://calendly.com/d/auto-123";
+
+// A bookingApproval fake that really sends through the given mailer, so the
+// client email the server builds can be inspected.
+function autoHarness(mailer, { status = "sent" } = {}) {
+  const tokens = createApprovalTokens({ secret: "test-approval-secret" });
+  const sendCalls = [];
+  const bookingApproval = {
+    sendBookingLink: async (itemId, options) => {
+      sendCalls.push({ itemId, by: options.by });
+      const lead = { ...APPROVAL_LEAD, email: "test.person@example.invalid" };
+      if (status === "sent") {
+        await mailer.sendEmail(options.buildEmail(lead, AUTO_URL));
+        return { status, lead, sentAt: "2026-12-07T18:00:00.000Z" };
+      }
+      if (status === "already-sent") {
+        return { status, lead, sentAt: "2026-12-06T10:00:00.000Z", sentBy: "Auto" };
+      }
+      return { status, lead, stage: "calendly" };
+    },
+  };
+  return {
+    sendCalls,
+    approval: { tokens, baseUrl: "http://example.test", bookingApproval },
+  };
+}
+
+async function runJotform({ services, syncOverrides = {}, status, approvalOn = true, leadAck = true }) {
+  const mailer = fakeMailer();
+  const h = autoHarness(mailer, { status });
+  await withServer(
+    fakePipelineSync(syncOverrides),
+    async (base) => {
+      const res = await postJotform(base, jotformForm({ raw: { q6_services: services } }));
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.some((m) => /New message/.test(m.subject)));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    },
+    {
+      mailer,
+      jotformWebhookSecret: JOTFORM_SECRET,
+      leadAckEnabled: leadAck,
+      approval: approvalOn ? h.approval : null,
+    },
+  );
+  const michael = mailer.calls.find((m) => /New message/.test(m.subject));
+  const client = mailer.calls.filter((m) => m.to === "test.person@example.invalid");
+  return { michael, client, sendCalls: h.sendCalls };
+}
+
+test("trust-package-only Jotform request gets one email with the booking link", async () => {
+  const { michael, client, sendCalls } = await runJotform({ services: [TRUST] });
+  assert.equal(sendCalls.length, 1);
+  assert.equal(sendCalls[0].by, "Auto");
+  assert.equal(client.length, 1);
+  assert.ok(client[0].text.includes(AUTO_URL));
+  assert.equal(client[0].subject, "Your message was received — Lehr Law");
+  assert.ok(michael.text.includes("sent automatically"));
+  assert.ok(!michael.text.includes("/approve/"));
+});
+
+test("trust package plus another service gets the plain ack and an Approve link", async () => {
+  const { michael, client, sendCalls } = await runJotform({ services: [TRUST, "Will Only"] });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("another single service gets the plain ack and an Approve link", async () => {
+  const { michael, client, sendCalls } = await runJotform({ services: ["Will Only"] });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("trust-package-only but flagged-multiple: plain ack, no Approve link, send by hand", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    syncOverrides: { tallyFlagsMultiple: true },
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(!michael.text.includes("/approve/"));
+  assert.ok(michael.text.includes("send the booking link by hand"));
+});
+
+test("trust-package-only but the sync throws: plain ack, no auto-send", async () => {
+  const { client, sendCalls } = await runJotform({
+    services: [TRUST],
+    syncOverrides: { tallyThrows: true },
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+});
+
+test("trust-package-only and the automatic send fails: plain ack, Approve link plus alert", async () => {
+  const { michael, client, sendCalls } = await runJotform({ services: [TRUST], status: "failed" });
+  assert.equal(sendCalls.length, 1);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(michael.text.includes("could not be sent automatically"));
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("trust-package-only and already sent: no second client email", async () => {
+  const { michael, client } = await runJotform({ services: [TRUST], status: "already-sent" });
+  assert.equal(client.length, 0);
+  assert.ok(michael.text.includes("already sent on 2026-12-06T10:00:00.000Z"));
+});
+
+test("Tally request for the trust package is never auto-sent", async () => {
+  const mailer = fakeMailer();
+  const h = autoHarness(mailer);
+  const body = structuredClone(TALLY_BODY);
+  body.data.fields.find((f) => f.label === "Service needed").value = TRUST;
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      await until(() => mailer.calls.length >= 2);
+    },
+    { mailer, leadAckEnabled: true, approval: h.approval },
+  );
+  assert.equal(h.sendCalls.length, 0);
+});
+
+test("trust-package-only with approval off behaves as before", async () => {
+  const { michael, client, sendCalls } = await runJotform({ services: [TRUST], approvalOn: false });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!/booking link/i.test(michael.text));
+});
+
+test("trust-package-only with the lead acknowledgment disabled is not auto-sent", async () => {
+  const { michael, client, sendCalls } = await runJotform({ services: [TRUST], leadAck: false });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 0);
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});

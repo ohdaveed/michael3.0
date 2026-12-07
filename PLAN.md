@@ -121,7 +121,7 @@ Branch: `feat/one-click-approval`. Spec: `docs/superpowers/specs/2026-12-07-one-
 - [x] **Task 4 — Client emails:** ack with optional booking link (unchanged without it) and the booking-invite email; copy marked as draft for Michael.
 - [x] **Task 5 — Send-once core:** `lib/booking-approval.js`; concurrent approvals send one email; failures record nothing.
 - [x] **Task 6 — Approve routes:** GET confirm page sends nothing, POST sends; Approve link in Michael's email; feature off when env is missing.
-- [ ] **Task 7 — Auto-send:** Jotform requests for exactly the Complete Living Trust Package get one email with the link; every other case falls back to Approve.
+- [x] **Task 7 — Auto-send:** Jotform requests for exactly the Complete Living Trust Package get one email with the link; every other case falls back to Approve.
 - [ ] **Task 8 — Verify and PR:** `webhook-server` `npm test` and root `npm run check` green; diff limited to `webhook-server/` and docs; PR opened, not merged.
 
 ## Notes
