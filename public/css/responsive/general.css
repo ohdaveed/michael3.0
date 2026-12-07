@@ -44,6 +44,11 @@
   .process-step-number {
     justify-content: flex-start;
   }
+  /* The badge column is gone here, so the closing note lines up with the
+     step cards instead of indenting past them. */
+  .process-closing {
+    margin-left: 0;
+  }
 }
 @media (max-width: 768px) {
   .nav-actions {
