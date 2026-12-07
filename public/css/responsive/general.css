@@ -129,6 +129,11 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
+  .contact-details-column,
+  .contact-form-column {
+    grid-column: auto;
+    grid-row: auto;
+  }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
   .footer-top {

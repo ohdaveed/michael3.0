@@ -217,6 +217,35 @@ test("Results case title sits beside the outcome box on desktop, under it on a p
 
 // Contact review fixes.
 
+test("the request form comes before Direct Contact on a phone and stays on the right on desktop", async ({
+  page,
+}) => {
+  const boxes = () =>
+    page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const form = box(".contact-form-column");
+      const details = box(".contact-details-column");
+      return {
+        formTop: form.top,
+        formLeft: form.left,
+        detailsTop: details.top,
+        detailsLeft: details.left,
+      };
+    });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/contact.html");
+  let b = await boxes();
+  expect(b.formTop).toBeLessThan(b.detailsTop);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/contact.html");
+  b = await boxes();
+  expect(b.formLeft).toBeGreaterThan(b.detailsLeft);
+  expect(Math.abs(b.formTop - b.detailsTop)).toBeLessThan(2);
+});
+
 test("the message frame fills the form column without horizontal scroll", async ({
   page,
 }) => {

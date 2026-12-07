@@ -22,6 +22,17 @@
   gap: 4rem;
   align-items: start;
 }
+/* The form comes first in the source so it leads on phones, where the grid
+   stacks (responsive/general.css). Side by side, Direct Contact stays on the
+   left and the form on the right. */
+.contact-details-column {
+  grid-column: 1;
+  grid-row: 1;
+}
+.contact-form-column {
+  grid-column: 2;
+  grid-row: 1;
+}
 .contact-info-heading {
   font-family: var(--serif);
   font-size: 1.5rem;
