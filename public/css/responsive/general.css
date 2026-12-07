@@ -171,6 +171,14 @@
     padding: 0.85rem 1.25rem;
     font-size: 0.85rem;
   }
+  /* The full CTA label makes the pill 358px of a 375px viewport (and 408px of
+     481px), so it stops being the bottom-right pill DESIGN.md specifies and
+     starts covering content. Dropping one word keeps the visible wording a
+     prefix of the label used everywhere else, and the accessible name follows
+     the visible text. */
+  .sticky-cta-qualifier {
+    display: none;
+  }
   .video-grid {
     grid-template-columns: 1fr;
   }

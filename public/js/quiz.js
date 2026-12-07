@@ -204,7 +204,7 @@ import { sendEvent } from "./analytics.js";
 
     const actionsHtml =
       '<div class="quiz-result-actions">' +
-      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a consultation →</a>' +
+      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a complimentary consultation →</a>' +
       "</div>";
 
     resultView.className =

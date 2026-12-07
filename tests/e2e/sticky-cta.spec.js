@@ -66,7 +66,7 @@ test.describe("Sticky consultation CTA", () => {
     await scrollToSection(page, "#about");
     await expect(stickyCta).toHaveClass(/visible/);
 
-    // The pricing card's own "Request a consultation" button.
+    // The pricing card's own "Request a complimentary consultation" button.
     await scrollToSection(page, '#pricing [data-cta="request-consult"]');
     await expect(stickyCta).not.toHaveClass(/visible/);
   });

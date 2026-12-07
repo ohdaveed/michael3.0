@@ -39,7 +39,7 @@ test("the nav button requests a consultation through the contact form", async ({
 }) => {
   await page.goto("/index.html");
   const cta = page.locator("#nav .nav-cta");
-  await expect(cta).toHaveText("Request a consultation");
+  await expect(cta).toHaveText("Request a complimentary consultation");
   await expect(cta).toHaveAttribute("href", "contact.html#message");
   await expect(cta).not.toHaveAttribute("target", /.+/);
   await expect(page.locator("#book")).toHaveCount(0);

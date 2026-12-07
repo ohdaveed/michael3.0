@@ -19,12 +19,12 @@ test.describe("Nav consultation links", () => {
         await expect(cta).not.toHaveAttribute("target", /.*/);
         // WCAG 2.5.3 Label in Name: visible text is the accessible name.
         await expect(cta).not.toHaveAttribute("aria-label", /.*/);
-        await expect(cta).toHaveText("Request a consultation");
+        await expect(cta).toHaveText("Request a complimentary consultation");
       }
       // The drawer copy is display:none at this width, so only the bar's
       // link has a computed name.
       await expect(page.locator(".nav-actions .nav-cta")).toHaveAccessibleName(
-        "Request a consultation",
+        "Request a complimentary consultation",
       );
     });
   }
