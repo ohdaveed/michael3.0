@@ -8,6 +8,7 @@ const {
   parseCalendlyWebhook,
   parseGraphNotification,
   parseChatLead,
+  parseJotformWebhook,
 } = require("./schemas");
 
 // --- Tally ------------------------------------------------------------------
@@ -305,4 +306,44 @@ test("parseChatLead rejects missing contact info, short phone, invalid serviceCo
   );
 
   assert.equal(parseChatLead(null).ok, false);
+});
+
+// --- Jotform ----------------------------------------------------------------
+
+test("parseJotformWebhook accepts formID, submissionID and a JSON rawRequest", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    submissionID: "2",
+    rawRequest: JSON.stringify({ q3_email: "a@b.co" }),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.rawRequest.q3_email, "a@b.co");
+});
+
+test("parseJotformWebhook rejects a rawRequest that is not JSON", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    submissionID: "2",
+    rawRequest: "{oops",
+  });
+  assert.equal(result.ok, false);
+});
+
+test("parseJotformWebhook rejects a missing submissionID", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    rawRequest: "{}",
+  });
+  assert.equal(result.ok, false);
+});
+
+test("parseJotformWebhook keeps unknown top-level keys", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    submissionID: "2",
+    rawRequest: "{}",
+    pretty: "Email:a@b.co",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.pretty, "Email:a@b.co");
 });

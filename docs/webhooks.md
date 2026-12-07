@@ -17,6 +17,7 @@ This document provides setup instructions for configuring deployment status noti
    - [Integrating with Zapier](#integrating-with-zapier)
    - [Connecting to Clio (Legal CRM)](#connecting-to-clio-legal-crm)
    - [Setting up Slack Notifications](#setting-up-slack-notifications)
+3. [Jotform Consultation Request Webhook](#3-jotform-consultation-request-webhook)
 
 ---
 
@@ -105,6 +106,10 @@ Relay.app has a **native Tally trigger**, so no webhook plumbing is needed:
 
 ### Connecting to Clio (Legal CRM)
 
+**Direct webhook integration (active on Railway):** Tally contact form (`4ax92A`) submissions pointed at `https://<your-railway-url>/webhooks/tally` are automatically forwarded server-to-server to Clio Grow's Lead Inbox API (`POST https://grow.clio.com/inbox_leads`) with `from_source: "Website Contact Form"` whenever `CLIO_GROW_INBOX_TOKEN` is configured in Railway. Duplicate redeliveries matched by `TallySubmissionID` in SharePoint are skipped, and Clio Grow outages trigger an `[ALERT] Clio Grow sync failed` email without failing Tally's `200 OK` webhook response.
+
+**Alternative via Zapier or Relay.app (optional):**
+
 1. **Prerequisites:** a Clio account and a Zapier or Relay.app workflow triggered by the Tally form (above).
 2. Add a **Clio** (or **Clio Grow**) action — e.g., **Create Person Contact** or **Create Lead** — and authenticate.
 3. Map the Tally fields to Clio:
@@ -121,3 +126,21 @@ Tally has a native Slack integration: in the form's **Integrations** tab, connec
 
 > [!NOTE]
 > The previous Web3Forms integration is retired. If the old Web3Forms access key is still active in its dashboard, revoke it — the form no longer references it, but the key itself remains usable server-side until revoked.
+
+---
+
+## 3. Jotform Consultation Request Webhook
+
+The Jotform consultation request form (`261987912769074`) is delivered to the `webhook-server` endpoint `POST /webhooks/jotform` (see [webhook-server/README.md](../webhook-server/README.md)). Jotform cannot sign webhook requests, so authentication is a shared secret in the URL.
+
+1. Generate a secret with `openssl rand -hex 32` and set it in Railway as `JOTFORM_WEBHOOK_SECRET` (optionally `JOTFORM_FORM_ID`; it defaults to `261987912769074`). Never commit it. With the variable unset, every request gets `401`.
+2. In Jotform, open the form and go to **Settings → Integrations → Webhooks**.
+3. Add the webhook URL:
+   ```
+   https://<railway-host>/webhooks/jotform?token=<JOTFORM_WEBHOOK_SECRET>
+   ```
+4. Submit a test entry. The server accepts it only when `formID` matches and the hidden field `form_source` is `lehr-law-contact` (hidden-field defaults: `form_source=lehr-law-contact`, `contract_version=2`, `page=contact`; the website AI agent submits with `page=ai-agent`).
+
+A valid submission follows the same path as a Tally one: SharePoint pipeline sync, Michael's notification email, the Clio Grow Lead Inbox (source `"Website Consultation Request"`), and the optional `DOWNSTREAM_URL` forward. A Clio Grow failure emails Michael an `[ALERT] Clio Grow sync failed` notice. Jotform submission IDs are stored in the SharePoint column `TallySubmissionID`, so duplicate deliveries are detected (the column name is historical).
+
+The token is part of the URL, so treat the full URL as a secret: enter it in Jotform's settings only, never in chat, docs, or screenshots.
