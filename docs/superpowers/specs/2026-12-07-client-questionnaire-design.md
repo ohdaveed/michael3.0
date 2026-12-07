@@ -1,0 +1,276 @@
+# Client questionnaire and Social Security number form: design
+
+Date: 2026-12-07. Status: draft for David's approval. Copy and legal content need Michael's sign-off before either form goes to a client.
+
+## Why
+
+Clients get the estate planning questionnaire after their consultation. When Michael moves a Client Pipeline item to "Consult Held", `webhook-server` emails them a prefilled link. The form that link was meant for (Jotform `263358336012049`) no longer exists ("Form is missing"). It was also unfinished, and it put Social Security numbers in an unencrypted form.
+
+Decisions already made (2026-12-07):
+
+- The questionnaire stays **unencrypted**, so clients can save their progress and come back. Jotform's encrypted forms can't save and resume.
+- Social Security numbers go in a **separate encrypted form**.
+- The questionnaire email carries **both links** (option B). The server needs a new setting for the second link.
+- Michael's paper questionnaire (`AIClientQuestionnaireLehrLaw.docx`, his email of 2026-11-29) is the source. It is adapted for the web, not copied.
+
+## Goals
+
+- A client can finish the questionnaire in one or more sittings without help.
+- Clients see only the questions that apply to them.
+- Michael gets the same information the paper form collected, minus what was dropped below.
+- No Social Security number, and no account or policy number, sits in the unencrypted form.
+
+## Non-goals
+
+- Document uploads (statements, deeds, policies). They are handled separately.
+- Health care preferences (paper Section IX). Michael has a separate Advance Health Care Directive questionnaire.
+- Sending questionnaire answers into SharePoint, Clio or anywhere else. Answers stay in Jotform.
+- Changing when the email is sent ("Consult Held") or who approves it.
+
+## Anti-goals
+
+- A form that reads like the paper one, with "write N/A" and fixed empty slots.
+- Any claim in the email that isn't true of the built form ("only the questions that apply to you", the time estimate, "save your progress").
+
+## Approaches considered
+
+- **A. Jotform's AI builds the form from Michael's document.** This is the fastest first draft. It copies the paper layout we decided to change, and Jotform's editing tool has silently failed on large edits before.
+- **B. Spec first, then build section by section.** _(Chosen by David.)_ This document is the spec. The form is created from it one page at a time, and each page is checked on the live public form.
+- **C. Spec, then a person builds it by hand in Jotform's editor.** This gives the most control, but it costs hours, and no logged-in browser is available to Claude.
+
+## Form 1: Estate planning questionnaire
+
+**Settings**
+
+- Title: "Lehr Law Estate Planning Questionnaire".
+- One section per page, with a progress bar.
+- Save and Continue Later: **on**. Encryption: **off**.
+- No Social Security number fields, no file uploads, no account or policy numbers.
+- New-submission notification to Michael's email. No autoresponder.
+- The Thank You page reads: "Thank you. Michael will review your answers and be in touch."
+- **Prefill.** These unique field names must match `PREFILL_PARAMS` in `webhook-server/lib/intake-invite.js`:
+  - Client 1 full legal name: a full-name field, unique name `fulllegal` (receives `fulllegal[first]`, `fulllegal[last]`);
+  - Client 1 email: `emailaddress`;
+  - Client 1 cell phone: a phone field, unique name `cellphone` (receives `cellphone[full]`).
+- Conditions are written as _[show if …]_. Lists marked _(list)_ start with one row and an "add another" option (Jotform's configurable list, or repeated groups if the list widget can't do it).
+
+**Page 1. Welcome.** Text only:
+
+- what the questionnaire covers;
+- that only questions that apply will appear;
+- that approximate figures are fine;
+- that progress can be saved;
+- not to enter Social Security numbers here (they go in the separate encrypted form).
+
+**Page 2. Your goals.** A checkbox list. These answers drive later conditions:
+
+- provide for spouse/partner and children;
+- avoid probate;
+- minimize estate taxes;
+- protect assets from creditors;
+- plan for incapacity;
+- provide for a family member with special needs;
+- charitable giving;
+- business succession;
+- provide for pets;
+- other (text).
+
+Then a "Notes or special concerns" text box.
+
+**Page 3. About you (Client 1)**
+
+- Basics:
+  - full legal name _(prefill)_;
+  - preferred name;
+  - date of birth;
+  - place of birth (city/state/country);
+  - citizenship.
+- Contact:
+  - home address;
+  - county of residence;
+  - cell phone _(prefill)_;
+  - other phone;
+  - email _(prefill)_.
+- Work:
+  - occupation;
+  - employer.
+- Marital status: single, married, registered domestic partner, divorced, widowed, separated.
+  - [show if married or registered domestic partner]:
+    - date and place of marriage or registration;
+    - prenuptial or postnuptial agreement (yes/no);
+    - "Is your spouse/partner planning with you?" (yes/no).
+- Prior marriage or domestic partnership (yes/no).
+  - [show if yes]: former spouse/partner's name, date of marriage, and date and method of ending it.
+
+**Page 4. Your spouse or partner (Client 2).** [show if planning together = yes]
+
+- Basics: full legal name, preferred name, date of birth, place of birth, citizenship.
+- "Same address as you?" (yes/no). [show if no]: address and county.
+- Contact: cell phone, email.
+- Work: occupation, employer.
+- Prior marriage or partnership (yes/no). [show if yes]: details.
+
+**Page 5. Family**
+
+- Children (yes/no). [show if yes] _(list)_, one row per child:
+  - full legal name;
+  - date of birth;
+  - relationship (biological, adopted, stepchild);
+  - parent(s): Client 1, Client 2, both, other;
+  - city and state;
+  - minor (yes/no);
+  - special needs (yes/no, with detail).
+- Grandchildren (yes/no). [show if yes] _(list)_: name, date of birth.
+- Parents, for each client [Client 2 rows only if Client 2 shown]: mother and father, each with name, living (yes/no), and date of death if not.
+- Siblings _(list)_ for each client: name.
+- Other dependents you support (yes/no). [show if yes]: describe.
+- Blended family [show if any child is a stepchild, a child's parent is "other", or either client had a prior marriage]: "Any concerns about providing for children from different relationships?" (text). This replaces paper Section X.C.
+
+**Page 6. Existing estate planning documents**
+
+- Which do you have? A checkbox list:
+  - will;
+  - trust;
+  - Advance Health Care Directive or health care power of attorney;
+  - durable power of attorney for finances;
+  - HIPAA authorization;
+  - other (text).
+- [show if any]:
+  - "When were they signed? (approximate)" (text);
+  - preferred next step: revoke and replace all, amend existing, decide after review.
+
+**Page 7. Assets (approximate values)**
+
+- Real property _(list)_: address, approximate value, mortgage balance, and how title is held (Client 1, Client 2, joint, community property, separate property, trust, other).
+- Bank and investment accounts _(list)_: institution, type, approximate value, owner, and whether a beneficiary is named.
+- Retirement accounts _(list)_: institution, type, approximate value, owner, and primary and contingent beneficiaries.
+- Life insurance _(list)_: company, death benefit, cash value, owner, insured, and beneficiaries.
+- Business interests [show if business succession goal, or "Do you own a business?" = yes] _(list)_: name, entity type, ownership %, and whether there is a buy-sell or operating agreement.
+- Vehicles and valuable personal property _(list)_: description, approximate value.
+- Digital and other assets: text.
+- Total estimated assets: calculated, if Jotform can sum list rows. Otherwise it is left out.
+
+**Page 8. Liabilities.** Each item is an approximate amount:
+
+- mortgages not listed above;
+- home equity loans;
+- credit cards;
+- auto loans;
+- student loans;
+- business loans;
+- personal loans;
+- taxes owed;
+- other.
+
+Below them, calculated: total liabilities, and net worth (if total assets exists).
+
+**Page 9. Who receives your estate**
+
+- Primary plan: all to surviving spouse/partner; to children equally; other (describe).
+- [show if children = yes] When should children receive their share? One of:
+  - outright at an age (18, 21, 25, 30, other);
+  - in stages (text: percentages and ages);
+  - held in trust until an age, with trustee discretion for health, education, maintenance and support.
+- Contingent beneficiaries: to their children per stirpes; to surviving beneficiaries equally; other (describe).
+- Specific gifts (yes/no). [show if yes] _(list)_: item or amount, recipient.
+- Charitable gifts [show if charitable giving goal, or yes/no = yes] _(list)_: charity, amount or percentage.
+- Disinheritance (yes/no). [show if yes]: explain. Keep Michael's note: "California law provides certain protections for spouses and registered domestic partners."
+
+**Page 10. People you trust with roles.** For each role, ask **name and relationship only**. A list at the end collects contact details once per person (item 7 of the review).
+
+- Executor: first and second choice.
+- Initial trustee(s): Client 1, Client 2, both, other.
+- Successor trustee: first and second choice. Then: serve alone, serve with a co-trustee (name), or be followed by a professional trustee.
+- [show if any child is a minor] Guardian of the person: first and second choice. Guardian of the estate: same as guardian of the person, or a different person (name, relationship).
+- Financial power of attorney agent: first and second choice. Effective: immediately, or on incapacity.
+- Health care agent: first, second and optional third choice. _Open question 1._
+- Contact details _(list)_, one row per person named above: name, address, phone, email.
+
+**Page 11. Special situations.** Each topic has a yes/no that reveals its details. Topics already covered by the goals page are shown from those answers instead of being asked again.
+
+- Special needs [show if special-needs goal, or a child marked special needs]:
+  - name;
+  - relationship;
+  - benefits received (SSI, Medi-Cal, etc.);
+  - special needs trust: yes, no, or discuss with Michael.
+- Pets [show if pets goal]: type and name(s), proposed caretaker, amount to set aside.
+- Taxes:
+  - concerns about estate taxes (yes/no/unsure);
+  - want to discuss strategies (yes/no);
+  - large gifts: "Have you ever given one person more than the annual gift tax exclusion in a single year (for 2026, $19,000), or filed a federal gift tax return (Form 709)?" (yes/no). [show if yes]: describe. _Open question 2._
+- Privacy: is privacy about your estate a concern (yes/no). The paper's probate question is dropped, because it's on the goals page.
+- Real property outside California (yes/no). [show if yes]: states.
+- Assets outside the U.S. (yes/no) and beneficiaries who aren't U.S. citizens or residents (yes/no). [show if yes]: describe.
+- Firearms (yes/no). [show if yes]: how and to whom they should be transferred.
+- Family relationships or conflicts Michael should know about: text.
+- Other wishes or instructions: text.
+
+**Page 12. Your advisors** _(list)_: role (CPA, financial advisor, insurance agent, other attorney), name, firm, phone, email. For "other attorney", also the area of practice.
+
+**Page 13. Anything else?** Text.
+
+**Page 14. Review and confirm**
+
+- Michael's certification text, verbatim from the paper form.
+- Client 1 types their full name (required).
+- Client 2 types their full name [show if Client 2 shown] (required).
+- A required checkbox: "I confirm this information is true and complete to the best of my knowledge."
+
+**Dropped from the paper form**
+
+- Social Security numbers (they move to Form 2).
+- Section IX, health care preferences.
+- The document checklist and "please provide a copy".
+- Office Use Only.
+- The Client Name(s)/Matter Type/Date Submitted box.
+- "How did you hear about our firm?"
+- "Write N/A", "attach a separate sheet" and "return by a secure method".
+- Work phones.
+- Policy numbers.
+- The repeated probate, special-needs and blended-family questions.
+
+## Form 2: Social Security numbers (encrypted)
+
+- Title: "Lehr Law: Social Security Numbers".
+- Fields:
+  - an intro line: "This form is encrypted. Only Michael can read your answers.";
+  - Client 1 full name (`fulllegal`, prefilled);
+  - Client 1 email (`emailaddress`, prefilled, so Michael can match the submission);
+  - Client 1 Social Security number (masked `###-##-####`, required);
+  - "Is your spouse or partner planning with you?" (yes/no). [show if yes]: Client 2 full name, Client 2 Social Security number.
+- Children's numbers: not collected unless Michael asks for them. _Open question 3._
+- Settings:
+  - encryption **on**, with the access code set by Michael himself;
+  - new-submission notification to Michael (Jotform sends it without the answers);
+  - no autoresponder, no integrations.
+- Using the same unique names as Form 1 lets the server prefill both links with the same code.
+
+## Server change (`webhook-server`)
+
+- **New optional setting `INTAKE_SSN_FORM_URL`.** Add it to `.env.example` and the README, and report it in the startup log as `ssnForm: <bool>`.
+- **`buildIntakeInviteEmail` takes an optional `ssnUrl`.** The caller builds it with `buildIntakeInviteUrl(INTAKE_SSN_FORM_URL, client)`, the same prefill.
+  - With it, the Social Security sentence becomes: "Please do not send Social Security numbers by email. Enter them in this separate encrypted form instead:", followed by the link (a second button in HTML).
+  - Without it, the current sentence stays: "Michael will ask for them separately, through an encrypted form."
+- **The prefilled link carries the client's name and email.** Like the questionnaire link, it goes only into the email to that client and is never logged.
+- **Time estimate.** "It takes about 20-30 minutes" is updated after timing a real run-through of the built form.
+- **Tests.** The email has both links when `ssnUrl` is set and the fallback sentence when it isn't. The links are escaped in HTML.
+- **Branching.** This lands after PR #199 merges, because both change `lib/intake-invite.js`.
+
+## Left to the builder
+
+- Jotform widget choices (configurable list or repeated groups), page titles, and field help text.
+- Leaving out the asset total if Jotform can't sum list rows.
+- Settings the Jotform tools can't reach (unique names, save-and-continue, progress bar, encryption) are listed for David to set by hand in the editor, with exact values.
+
+## Verification
+
+- Each page is checked on the live public form (`form.jotform.com/<id>`) for its questions, order and conditions. Jotform's own summaries of an edit are not trusted.
+- Prefill: open each form with `?fulllegal[first]=Test&fulllegal[last]=Client&emailaddress=test@example.com&cellphone[full]=4155550100` and confirm the fields are filled.
+- A full test submission of each form, timed. The test submissions are deleted afterwards.
+- Michael reviews both forms before `INTAKE_INVITE_ENABLED` is turned on.
+
+## Open questions
+
+1. **Health care agent.** Paper Section VIII.E names health care agents. With Section IX dropped, should the agent nomination also move to the separate health care questionnaire? (Default: keep it here.)
+2. **Gift question wording** (statement of law, for Michael): the wording on page 11.
+3. **Children's Social Security numbers** (for Michael): needed or not. (Default: not collected.)
