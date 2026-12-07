@@ -14,6 +14,8 @@ Four emails go to people who contact the firm. They are drafted but switched off
 >
 > If your matter is a good fit, Michael will email you a link to choose a consultation time.
 >
+> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+>
 > Sending a message does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
 > Lehr Law · Estate Planning · San Francisco
@@ -34,6 +36,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > What happens next: {link to the What to Expect page}
 >
+> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+>
 > Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
 > Lehr Law · Estate Planning · San Francisco
@@ -50,6 +54,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > This link is just for you and works once. If none of the times suit you, reply to this email.
 >
+> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+>
 > Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
 >
 > Lehr Law · Estate Planning · San Francisco
@@ -64,13 +70,25 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Start here: {link, with name, email and phone prefilled}
 >
-> The questionnaire is private and encrypted, and only the questions that apply to you will appear. Approximate numbers are fine.
+> Only the questions that apply to you will appear, and approximate numbers are fine.
 >
-> Please do not send Social Security numbers by email. Michael will collect those with you in person.
+> Please do not send Social Security numbers by email. Michael will ask for them separately, through an encrypted form.
 >
 > Lehr Law · Estate Planning · San Francisco
 
 ## Questions
+
+Michael approved questions 1 to 7 on 2026-12-07. Questions 2 and 3 were settled together:
+
+- The questionnaire stays unencrypted, so clients can still save their progress and come back. Jotform's encrypted forms can't save and resume. Email 2 no longer says "private and encrypted".
+- Social Security numbers go in a separate encrypted form, not the questionnaire. Email 2 says Michael will ask for them that way, rather than in person.
+
+Before email 2 is switched on, someone still has to do two things in Jotform:
+
+- remove the Social Security number fields from the questionnaire;
+- build the separate encrypted form. Michael finished Jotform's authentication step on 2026-12-07, so a form can now ask for Social Security numbers.
+
+Question 8 was added after that review and is still open.
 
 1. **Reply time.** The acknowledgment says "usually replies within two business days", matching the site. Is that the promise you want to make?
 2. **Encryption claim.** The invitation says the questionnaire is "private and encrypted". The questionnaire's encryption setting is not on yet. It will be turned on before this email is enabled. If it is not, this sentence has to come out.
@@ -79,3 +97,4 @@ A request whose only service is the Complete Living Trust Package gets this vers
 5. **Attorney-client note.** Does the "does not create an attorney-client relationship" sentence say what you want it to?
 6. **Automatic booking for the trust package.** Email 1a sends a booking link without your review when someone asks only about the Complete Living Trust Package. You would see the request after the link has gone out. Is that what you want, or should every request wait for your Approve click?
 7. **Replies.** Emails 1a and 1b say "If none of the times suit you, reply to this email." Replies come to your inbox. Is that how you want people to ask for another time?
+8. **Fee note.** Emails 1, 1a and 1b now say: "The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins." It uses only what the site already says. If nothing is paid until the fee agreement is signed, the emails could add "Nothing is due until you sign it." Is that right?

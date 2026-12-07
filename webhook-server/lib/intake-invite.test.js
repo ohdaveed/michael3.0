@@ -88,3 +88,22 @@ test("the email uses no em dashes and shares the sign-off with the other client 
     html.includes("Lehr Law &middot; Estate Planning &middot; San Francisco"),
   );
 });
+
+test("the email points Social Security numbers to the separate encrypted form", () => {
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: "https://form.jotform.com/123",
+  });
+  for (const body of [text, html]) {
+    const flat = body.replace(/\s+/g, " ");
+    // The questionnaire itself is not encrypted, so it keeps save-and-resume.
+    assert.ok(!flat.includes("private and encrypted"));
+    assert.ok(!flat.includes("in person"));
+    assert.ok(flat.includes("save your progress and come back to it"));
+    assert.ok(
+      flat.includes(
+        "Michael will ask for them separately, through an encrypted form.",
+      ),
+    );
+  }
+});

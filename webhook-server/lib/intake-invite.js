@@ -49,11 +49,11 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
     ``,
     `Start here: ${intakeUrl}`,
     ``,
-    `The questionnaire is private and encrypted, and only the questions`,
-    `that apply to you will appear. Approximate numbers are fine.`,
+    `Only the questions that apply to you will appear, and approximate`,
+    `numbers are fine.`,
     ``,
     `Please do not send Social Security numbers by email. Michael will`,
-    `collect those with you in person.`,
+    `ask for them separately, through an encrypted form.`,
     ``,
     SIGN_OFF_TEXT,
   ].join("\n");
@@ -71,10 +71,9 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
     <a href="${escapeHtml(intakeUrl)}" style="color:#0b1d33;font-weight:600">Start your questionnaire</a>
   </div>
   <p style="font-size:13px;color:#6b6559">
-    The questionnaire is private and encrypted, and only the questions that
-    apply to you will appear. Approximate numbers are fine. Please do not
-    send Social Security numbers by email. Michael will collect those with
-    you in person.
+    Only the questions that apply to you will appear, and approximate numbers
+    are fine. Please do not send Social Security numbers by email. Michael
+    will ask for them separately, through an encrypted form.
   </p>
   <p style="margin-top:24px;font-size:12px;color:#9a9088">
     ${SIGN_OFF_HTML}
