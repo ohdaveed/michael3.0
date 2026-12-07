@@ -1,6 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeJotformSubmission } = require("./jotform");
+const {
+  normalizeJotformSubmission,
+  normalizeIntakeSubmission,
+  formIdFromUrl,
+} = require("./jotform");
 const fixture = require("./fixtures/jotform-raw-request.json");
 const contract = require("../product-contract.json");
 
@@ -52,4 +56,34 @@ test("missing optional fields become empty strings", () => {
   assert.equal(out.spouseName, "");
   assert.equal(out.phone, "");
   assert.deepEqual(out.serviceLabels, []);
+});
+
+// --- questionnaire submissions (/webhooks/jotform-intake) ---
+
+test("normalizeIntakeSubmission reads lead_id and email", () => {
+  const out = normalizeIntakeSubmission({
+    q7_lead_id: "42",
+    q3_emailaddress: " a@b.com ",
+  });
+  assert.deepEqual(out, { leadId: 42, email: "a@b.com" });
+});
+
+test("normalizeIntakeSubmission treats a non-numeric lead_id as absent", () => {
+  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "../../etc" }).leadId, null);
+  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "-3" }).leadId, null);
+  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "" }).leadId, null);
+});
+
+test("normalizeIntakeSubmission tolerates a payload with neither field", () => {
+  assert.deepEqual(normalizeIntakeSubmission({}), { leadId: null, email: "" });
+  assert.deepEqual(normalizeIntakeSubmission(null), { leadId: null, email: "" });
+});
+
+test("formIdFromUrl reads the id out of a questionnaire link", () => {
+  assert.equal(
+    formIdFromUrl("https://form.jotform.com/263405479823060"),
+    "263405479823060",
+  );
+  assert.equal(formIdFromUrl("not a url"), "");
+  assert.equal(formIdFromUrl(""), "");
 });
