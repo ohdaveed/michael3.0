@@ -166,6 +166,10 @@
     right: calc(1rem + env(safe-area-inset-right, 0px));
     gap: 0.5rem;
   }
+  /* 80px matches the offset Clio's embed already uses on phones. */
+  iframe[src*="cliogrow.com/chat"] {
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
   .sticky-cta {
     padding: 0.85rem 1.25rem;
     font-size: 0.85rem;

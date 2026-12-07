@@ -1,8 +1,9 @@
 // Lehr Law — Webhook Server
-// Receives Tally contact form submissions and Calendly booking events,
-// validates payloads, emails Michael, optionally forwards to a downstream
-// URL, and syncs prospective-matter data into the SharePoint Client
-// Pipeline list via Microsoft Graph.
+// Receives Tally contact form submissions, Calendly booking events, Website
+// Assistant chat leads, and Microsoft Graph change notifications: validates
+// payloads, emails Michael, forwards chat leads to Clio Grow, optionally
+// forwards webhooks to a downstream URL, and syncs prospective-matter data
+// into the SharePoint Client Pipeline list via Microsoft Graph.
 //
 // Deploy to Railway (railway.app) — see README.md for full setup.
 
@@ -17,7 +18,10 @@ const {
   parseTallyWebhook,
   parseCalendlyWebhook,
   parseGraphNotification,
+  parseChatLead,
 } = require("./lib/schemas");
+const { createClioGrowClient } = require("./lib/clio-grow");
+const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
 const { createSharepointClient } = require("./lib/sharepoint");
 const { createPipelineSync } = require("./lib/pipeline-sync");
@@ -58,6 +62,25 @@ const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
 // route itself rejects everything (401) while the clientState is unset.
 const GRAPH_CLIENT_STATE = process.env.GRAPH_SUBSCRIPTION_CLIENT_STATE || "";
 const GRAPH_NOTIFICATION_URL = process.env.GRAPH_NOTIFICATION_URL || "";
+// Website Assistant (POST /api/chat-lead)
+const CLIO_GROW_INBOX_TOKEN = process.env.CLIO_GROW_INBOX_TOKEN || "";
+const CHAT_ALLOWED_ORIGINS =
+  (process.env.CHAT_ALLOWED_ORIGINS || "").trim() || "https://www.lehr-law.com";
+const CHAT_SHAREPOINT_SYNC = process.env.CHAT_SHAREPOINT_SYNC !== "false";
+
+const SERVICE_LABELS = new Map(
+  productContract.products.map((p) => [p.code, p.label]),
+);
+
+function parseAllowedOrigins(value) {
+  if (Array.isArray(value)) {
+    return value.map((s) => String(s).trim()).filter(Boolean);
+  }
+  return String(value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 // ---------------------------------------------------------------------------
 // Downstream forwarding (optional)
@@ -105,6 +128,10 @@ function buildDefaultPipelineSync() {
 // application permission).
 function buildDefaultMailer() {
   return createMailer({ fromMailbox: MICHAEL_EMAIL });
+}
+
+function buildDefaultClioGrowClient() {
+  return createClioGrowClient({ inboxToken: CLIO_GROW_INBOX_TOKEN });
 }
 
 // Flow E stage engine — shares one Graph client across the SharePoint,
@@ -198,11 +225,15 @@ function validateGraphClientState(notifications, expected) {
 function createApp({
   pipelineSync = buildDefaultPipelineSync(),
   mailer = buildDefaultMailer(),
+  clioGrowClient = buildDefaultClioGrowClient(),
   leadAckEnabled = LEAD_ACK_ENABLED,
   bookingUrl = BOOKING_URL,
   stageEngine = null,
   graphClientState = GRAPH_CLIENT_STATE,
   calendlySigningKey = CALENDLY_SIGNING_KEY,
+  chatSharepointSync = CHAT_SHAREPOINT_SYNC,
+  chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
+  chatRateLimit = 10,
 } = {}) {
   const app = express();
   // Railway serves this behind a reverse proxy, so req.ip is the proxy's
@@ -269,6 +300,42 @@ function createApp({
   // that skip the budget entirely. Scoped to /webhooks so the health check
   // stays unlimited; Railway probes it continuously.
   app.use("/webhooks", webhookLimiter);
+
+  const allowedChatOrigins = parseAllowedOrigins(chatAllowedOrigins);
+  const allowAllChatOrigins = allowedChatOrigins.includes("*");
+
+  function chatCorsMiddleware(req, res, next) {
+    const origin = req.headers.origin;
+    const isAllowed =
+      allowAllChatOrigins ||
+      (Boolean(origin) && allowedChatOrigins.includes(origin));
+
+    res.setHeader("Vary", "Origin");
+    if (!isAllowed) {
+      return res.status(403).json({ error: "Origin not allowed" });
+    }
+
+    res.setHeader("Access-Control-Allow-Origin", origin || "*");
+    if (req.method === "OPTIONS") {
+      res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      return res.status(204).end();
+    }
+    return next();
+  }
+
+  // Strict per-IP rate limit for the public browser-facing chat lead endpoint.
+  // Mounted after CORS (so allowed OPTIONS preflights do not burn POST quota,
+  // and 429 responses carry CORS headers) and before express.json.
+  const chatLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: chatRateLimit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "Too many requests" },
+  });
+  app.use("/api/chat-lead", chatCorsMiddleware);
+  app.use("/api/chat-lead", chatLimiter);
 
   // express.json rather than a hand-rolled parser, for the `limit`: the
   // previous version concatenated request chunks into a string with no size
@@ -762,6 +829,249 @@ function createApp({
     }
   });
 
+  // -------------------------------------------------------------------------
+  // POST /api/chat-lead
+  // Website Assistant guided concierge lead submission.
+  // Runs all delivery steps before answering so a total outage surfaces as
+  // 502 and the browser keeps the visitor's inputs intact.
+  // -------------------------------------------------------------------------
+  app.post("/api/chat-lead", async (req, res) => {
+    const log = logger.child({ scope: "chat-lead" });
+    try {
+      const parsed = parseChatLead(req.body);
+      if (!parsed.ok) {
+        log.warn({ reason: parsed.error }, "rejected malformed payload");
+        return res.status(400).json({ error: "Invalid payload" });
+      }
+      const body = parsed.data;
+      const submissionId = body.submissionId || crypto.randomUUID();
+
+      if (body.website.trim()) {
+        log.info({ action: "honeypot" }, "honeypot triggered");
+        return res.json({ ok: true, submissionId });
+      }
+
+      const serviceLabel =
+        SERVICE_LABELS.get(body.serviceCode) || "Not sure yet / another need";
+      const referringUrl =
+        safeHttpsUrl(body.referringUrl) || "https://www.lehr-law.com/";
+
+      // firstName/lastName/email are redacted by lib/logger.js.
+      log.info(
+        {
+          submissionId,
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          serviceCode: body.serviceCode,
+        },
+        "chat lead received",
+      );
+
+      const emailDisplay = body.email || "(not provided)";
+      const phoneDisplay = body.phone || "(not provided)";
+      const topicDisplay = body.topic || "(none)";
+      const receivedAt = new Date().toISOString();
+
+      const subject = singleLine(
+        `[Website Assistant] New lead from ${body.firstName} ${body.lastName} — ${serviceLabel}`,
+      );
+      const text = [
+        `New Website Assistant inquiry via lehr-law.com`,
+        ``,
+        `Name:          ${body.firstName} ${body.lastName}`,
+        `Email:         ${emailDisplay}`,
+        `Phone:         ${phoneDisplay}`,
+        `Service:       ${serviceLabel}`,
+        `Topic:         ${topicDisplay}`,
+        `Referring URL: ${referringUrl}`,
+        ``,
+        `Message:`,
+        body.message,
+        ``,
+        `---`,
+        `Submission ID: ${submissionId}`,
+        `Received: ${receivedAt}`,
+      ].join("\n");
+
+      const emailCell = body.email
+        ? `<a href="mailto:${escapeHtml(body.email)}">${escapeHtml(body.email)}</a>`
+        : `(not provided)`;
+      const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#0b1d33">New Website Assistant inquiry</h2>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(body.firstName)} ${escapeHtml(body.lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px">${emailCell}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Topic</td>
+        <td style="padding:8px">${escapeHtml(topicDisplay)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Page</td>
+        <td style="padding:8px"><a href="${escapeHtml(referringUrl)}">${escapeHtml(referringUrl)}</a></td></tr>
+  </table>
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
+    <strong>Message:</strong><br/><br/>
+    ${escapeHtml(body.message).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    Submission ID: ${escapeHtml(submissionId)} &middot; Received: ${receivedAt}
+  </p>
+</div>`;
+
+      const messageLines = [`Service: ${serviceLabel}`];
+      if (body.topic) {
+        messageLines.push(`Topic: ${body.topic}`);
+      }
+      messageLines.push("", body.message);
+      const formattedMessage = messageLines.join("\n");
+
+      const sendLeadEmail = async () => {
+        try {
+          const result = await mailer.sendEmail({
+            to: MICHAEL_EMAIL,
+            subject,
+            text,
+            html,
+          });
+          return result && typeof result === "object"
+            ? result
+            : { ok: false, error: "invalid mailer response" };
+        } catch (err) {
+          const error = err && err.message ? err.message : String(err);
+          log.error({ submissionId, err: error }, "lead email failed");
+          return { ok: false, error };
+        }
+      };
+
+      const submitClioSafely = async () => {
+        try {
+          const result = await clioGrowClient.submitLead({
+            firstName: body.firstName,
+            lastName: body.lastName,
+            email: body.email,
+            phone: body.phone,
+            message: formattedMessage,
+            referringUrl,
+            source: "Website Assistant",
+          });
+          return {
+            ok: true,
+            skipped: Boolean(result && result.skipped),
+            status: result && result.status ? result.status : null,
+            error: null,
+          };
+        } catch (err) {
+          const status =
+            err && typeof err.status === "number" ? err.status : null;
+          // Omit raw upstream error body from logs to avoid leaking echoed PII.
+          log.error({ submissionId, status }, "clio grow delivery failed");
+          const rawMsg = err && err.message ? err.message : String(err);
+          const safeError = CLIO_GROW_INBOX_TOKEN
+            ? rawMsg.split(CLIO_GROW_INBOX_TOKEN).join("[redacted]")
+            : rawMsg;
+          return { ok: false, skipped: false, status, error: safeError };
+        }
+      };
+
+      const [emailRes, clioRes] = await Promise.all([
+        sendLeadEmail(),
+        submitClioSafely(),
+        chatSharepointSync
+          ? syncPipelineSafely(
+              () =>
+                pipelineSync.syncChatLead({
+                  submissionId,
+                  firstName: body.firstName,
+                  lastName: body.lastName,
+                  email: body.email,
+                  phone: body.phone,
+                  service: serviceLabel,
+                  topic: body.topic,
+                }),
+              `Chat lead ${submissionId}`,
+              body.email,
+            )
+          : Promise.resolve(null),
+      ]);
+
+      const emailOk = Boolean(emailRes && emailRes.ok);
+      const clioDelivered = Boolean(clioRes && clioRes.ok && !clioRes.skipped);
+
+      if (!clioRes.ok && emailOk) {
+        const who = body.email
+          ? `Chat lead ${submissionId} <${body.email}>`
+          : `Chat lead ${submissionId}`;
+        const statusDisplay = String(clioRes.status || "unknown");
+        const errorDisplay = clioRes.error || "Unknown error";
+        const alertHtml = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto">
+  <h2 style="color:#c62828">Clio Grow sync failed</h2>
+  <p style="color:#0b1d33">Clio Grow Lead Inbox sync failed for <strong>${escapeHtml(who)}</strong>.</p>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><td style="padding:8px;color:#6b6559;width:110px">Name</td>
+        <td style="padding:8px;font-weight:600">${escapeHtml(body.firstName)} ${escapeHtml(body.lastName)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Email</td>
+        <td style="padding:8px">${emailCell}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Phone</td>
+        <td style="padding:8px">${escapeHtml(phoneDisplay)}</td></tr>
+    <tr style="background:#f5f0e8">
+        <td style="padding:8px;color:#6b6559">Service</td>
+        <td style="padding:8px">${escapeHtml(serviceLabel)}</td></tr>
+    <tr><td style="padding:8px;color:#6b6559">Status</td>
+        <td style="padding:8px">${escapeHtml(statusDisplay)}</td></tr>
+  </table>
+  <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c62828">
+    <strong>Error:</strong><br/><br/>
+    ${escapeHtml(errorDisplay).replace(/\n/g, "<br/>")}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#9a9088">
+    Check Railway logs. No data was lost &mdash; the email notification for this lead already sent.
+  </p>
+</div>`;
+        await mailer.sendEmail({
+          to: MICHAEL_EMAIL,
+          subject: singleLine(`[ALERT] Clio Grow sync failed — ${who}`),
+          text: [
+            `Clio Grow Lead Inbox sync failed for: ${who}`,
+            ``,
+            `Name:    ${body.firstName} ${body.lastName}`,
+            `Email:   ${emailDisplay}`,
+            `Phone:   ${phoneDisplay}`,
+            `Service: ${serviceLabel}`,
+            `Status:  ${statusDisplay}`,
+            ``,
+            `Error: ${errorDisplay}`,
+            ``,
+            `Check Railway logs. No data was lost — the email notification for`,
+            `this lead already sent.`,
+          ].join("\n"),
+          html: alertHtml,
+        });
+      }
+
+      if (!emailOk && !clioDelivered) {
+        log.error({ submissionId }, "all chat lead delivery targets failed");
+        return res.status(502).json({ error: "Delivery failed" });
+      }
+
+      return res.json({ ok: true, submissionId });
+    } catch (err) {
+      log.error({ err: err.message }, "handler error");
+      if (!res.headersSent) {
+        return res.status(500).json({ error: "Internal server error" });
+      }
+    }
+  });
+
   return app;
 }
 
@@ -780,6 +1090,8 @@ if (require.main === module) {
         calendlySigning: Boolean(CALENDLY_SIGNING_KEY),
         leadAck: LEAD_ACK_ENABLED,
         downstream: Boolean(DOWNSTREAM_URL),
+        clioGrow: Boolean(CLIO_GROW_INBOX_TOKEN),
+        chatSharepointSync: CHAT_SHAREPOINT_SYNC,
       },
       "listening",
     );
