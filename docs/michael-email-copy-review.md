@@ -56,7 +56,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 ## 2. Questionnaire invitation (sent when you mark a client "Consult Held")
 
-**Subject:** Your estate planning questionnaire — Lehr Law
+**Subject:** Your estate planning questionnaire from Michael Lehr
 
 > Hi {first name},
 >
@@ -68,7 +68,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Please do not send Social Security numbers by email. Michael will collect those with you in person.
 >
-> Lehr Law — Estate Planning, San Francisco
+> Lehr Law · Estate Planning · San Francisco
 
 ## Questions
 

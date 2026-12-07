@@ -72,3 +72,19 @@ test("the email never asks for Social Security numbers", () => {
   });
   assert.match(text, /do not send Social Security numbers/i);
 });
+
+test("the email uses no em dashes and shares the sign-off with the other client emails", () => {
+  const { subject, text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: "https://form.jotform.com/123",
+  });
+  for (const part of [subject, text, html]) {
+    assert.ok(!part.includes("—"));
+    assert.ok(!part.includes("&mdash;"));
+  }
+  assert.equal(subject, "Your estate planning questionnaire from Michael Lehr");
+  assert.ok(text.endsWith("Lehr Law · Estate Planning · San Francisco"));
+  assert.ok(
+    html.includes("Lehr Law &middot; Estate Planning &middot; San Francisco"),
+  );
+});
