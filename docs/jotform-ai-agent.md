@@ -32,7 +32,7 @@ The agent writes to the same form, so a chat lead and a form lead reach Michael 
 **About the firm**
 
 - The Law Office of Michael Lehr is an estate planning practice in San Francisco. Michael Lehr is the attorney.
-- Office: One Sansome Street, Suite A1063, San Francisco. Most consultations are virtual (Zoom, Microsoft Teams or phone). In-person meetings at the office are available on request.
+- Office: One Sansome Street, Suite 1400, San Francisco. Consultations are remote only: phone, Zoom, or Microsoft Teams.
 - Phone: (415) 800-1795.
 - Practice areas: living trusts and wills, powers of attorney, advance health care directives, trust amendments, probate administration, trust administration, and elder law.
 - The first consultation is complimentary.
@@ -72,7 +72,7 @@ The agent writes to the same form, so a chat lead and a form lead reach Michael 
 This is not part of the current plan. It becomes its own task in Part B once the agent is approved.
 
 - The agent widget loads a Jotform script, so the site CSP in `public/.htaccess` needs that script's origins added. Check them in the embed code; don't guess.
-- Load it from a module in `public/js/` that `main.js` imports, the same way `tally-embed.js` is loaded. Don't paste an inline snippet into each page.
+- Load it from a module in `public/js/` that `main.js` imports, the same way `jotform-embed.js` is loaded. Don't paste an inline snippet into each page.
 - Check that it doesn't cover the sticky dock on mobile. The Clio chat widget had this problem (PR #184).
 - Analytics: the agent's submissions arrive through the same webhook, but `generate_lead` only fires from the embedded form. Decide whether chat leads need their own GA4 event before go-live.
 
