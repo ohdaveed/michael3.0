@@ -145,8 +145,8 @@ test("the package card has no ribbon repeating its title", async ({ page }) => {
   await expect(page.locator(".pricing-badge")).toHaveCount(0);
 });
 
-// Gold italic accent kept for the opening heading only.
-test("only the hero heading carries the gold italic accent", async ({
+// Gold italic accent kept for the opening and closing headings only.
+test("only the hero and closing headings carry the gold italic accent", async ({
   page,
 }) => {
   await page.goto("/index.html");
@@ -158,7 +158,7 @@ test("only the hero heading carries the gold italic accent", async ({
         return sec.id || sec.classList[0];
       }),
   );
-  expect(accented).toEqual(["hero"]);
+  expect(accented).toEqual(["hero", "request"]);
 });
 
 test("every case card leads with a figure, and their links line up", async ({
@@ -208,4 +208,25 @@ test("the hero portrait's fallback src has the 3:4 shape it declares", async ({
     return probe.naturalWidth / probe.naturalHeight;
   });
   expect(ratio).toBeCloseTo(1200 / 1600, 3);
+});
+
+test("the page closes with one consultation request, after the parent note", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const closing = page.locator("main > section").last();
+  await expect(closing).toHaveId("request");
+  const links = closing.locator("a");
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute("href", "contact.html#message");
+  await expect(links).toHaveAttribute("data-cta", "request-consult");
+  await expect(links).toHaveText("Request a consultation →");
+});
+
+test("the calculator offers one request button, not a second message link", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const calc = page.locator("#calcCta").locator("..");
+  await expect(calc.locator('a[href*="contact.html"]')).toHaveCount(1);
 });

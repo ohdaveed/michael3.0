@@ -90,6 +90,7 @@ test.describe("Homepage", () => {
       "results-highlights",
       "quiz",
       "parent-note",
+      "request",
     ]);
   });
 });

@@ -115,7 +115,7 @@ Things that break silently if only one side is changed:
 - `docs/webhooks.md` — external webhook and CI/CD notification setup (deploy notifications, Tally → Relay.app/Zapier/Clio, Slack).
 - `docs/superpowers/plans/` and `docs/superpowers/specs/` — dated design and implementation docs for larger efforts. Check for an existing one before designing new webhook-server work.
 - `docs/audit/`, `docs/hours/` (+ `scripts/hours/calculate_hours.py`) — a past multi-agent site audit and billable-hours reporting.
-- `README.md` — human-facing setup: local dev, Tally/Calendly/GA4 configuration, Bluehost FTP one-time setup, launch checklist.
+- `README.md` — human-facing setup: local dev, Jotform request form/GA4 configuration, Bluehost FTP one-time setup, launch checklist.
 
 ## Design system
 
