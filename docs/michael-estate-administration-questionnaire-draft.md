@@ -12,7 +12,7 @@ Draft for Michael's review, 2026-12-07. Nothing here is built in Jotform yet.
   - the estimated value of the estate;
   - who survived the decedent, including a spouse who died before them;
   - each heir's name, relationship, age and address.
-  The section headings below name the DE-111 item they serve.
+    The section headings below name the DE-111 item they serve.
 - **Probate Code § 16061.7.** The trustee's notice to beneficiaries and heirs after a settlor dies. Section 4 collects what that notice needs.
 
 Michael decides what stays. The questions marked **[Michael]** need his call before this is built.
