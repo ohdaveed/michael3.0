@@ -42,11 +42,11 @@
 
 No code. Done when a test submission's `rawRequest` (Jotform → Settings → Integrations → Webhooks, or the submission's API view) shows these unique names. Save the sample JSON with the PII replaced as `webhook-server/lib/fixtures/jotform-raw-request.json`.
 
-- [ ] Set field unique names (Properties → Advanced → Field Details): `fullName`, `email`, `phoneNumber`, `services`, `spouseName`, `meetingFormat`, `leadSource`, `notes`.
-- [ ] Rename the "How can we help you?" options to the nine `product-contract.json` labels, in contract order.
-- [ ] Add hidden fields with unique names `form_source`, `contract_version`, `page`.
-- [ ] Settings → Thank You Page → redirect to `https://www.lehr-law.com/thank-you.html`.
-- [ ] Replace the form's share image with `https://www.lehr-law.com/images/og-card.jpg`.
+- [x] Set field unique names (Properties → Advanced → Field Details): `fullName`, `email`, `phoneNumber`, `services`, `spouseName`, `meetingFormat`, `leadSource`, `notes`.
+- [x] Rename the "How can we help you?" options to the nine `product-contract.json` labels, in contract order.
+- [x] Add hidden fields with unique names `form_source`, `contract_version`, `page`.
+- [x] Settings → Thank You Page → redirect to `https://www.lehr-law.com/thank-you.html`.
+- [x] Replace the form's share image with `https://www.lehr-law.com/images/og-card.jpg`.
 
 ### Task 1: Jotform payload schema
 
@@ -59,15 +59,15 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 
 - Produces: `parseJotformWebhook(fields: Record<string,string>) → { ok: true, data: { formID: string, submissionID: string, rawRequest: object } } | { ok: false, error: string }`. `rawRequest` arrives as a JSON string. The schema parses it, so a non-JSON string is a validation error, not a throw. `z.looseObject` throughout.
 
-- [ ] **Step 1: Write failing tests** in `schemas.test.js`:
+- [x] **Step 1: Write failing tests** in `schemas.test.js`:
   - `parseJotformWebhook accepts formID, submissionID and a JSON rawRequest`: `ok === true`, `data.rawRequest.q3_email === "a@b.co"`.
   - `parseJotformWebhook rejects a rawRequest that is not JSON`: `{ formID: "1", submissionID: "2", rawRequest: "{oops" }` → `ok === false`.
   - `parseJotformWebhook rejects a missing submissionID`: `ok === false`.
   - `parseJotformWebhook keeps unknown top-level keys`: `data.pretty` survives.
-- [ ] **Step 2:** `cd webhook-server && node --test lib/schemas.test.js`. Expect FAIL (`parseJotformWebhook is not a function`).
-- [ ] **Step 3:** Implement with `z.string().transform` + `JSON.parse` in a try/catch that calls `ctx.addIssue`, piped into `z.looseObject({})`. Export it beside `parseTallyWebhook`.
-- [ ] **Step 4:** Re-run. Expect PASS.
-- [ ] **Step 5:** `git commit -m "feat(webhook-server): add Jotform webhook payload schema"`
+- [x] **Step 2:** `cd webhook-server && node --test lib/schemas.test.js`. Expect FAIL (`parseJotformWebhook is not a function`).
+- [x] **Step 3:** Implement with `z.string().transform` + `JSON.parse` in a try/catch that calls `ctx.addIssue`, piped into `z.looseObject({})`. Export it beside `parseTallyWebhook`.
+- [x] **Step 4:** Re-run. Expect PASS.
+- [x] **Step 5:** `git commit -m "feat(webhook-server): add Jotform webhook payload schema"`
 
 ### Task 2: Normalize a Jotform submission
 
@@ -82,15 +82,15 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 - Produces: `normalizeJotformSubmission(rawRequest: object) → { firstName, lastName, email, phone, serviceLabels: string[], service: string, spouseName, meetingFormat, leadSource, notes, formSource, contractVersion, page }`. Every value is a string except `serviceLabels`, and a missing value is `""`. Exception: `service` is the first selected label found in `product-contract.json`, or `"(not specified)"` when none matches.
 - Key lookup: Jotform prefixes each key with `q<id>_`. Match on the suffix after the first `_` against the unique names from Task 0, so a reordered question (new qid) doesn't break the mapping. `fullName` is `{ first, last }`. `phoneNumber` is `{ full }` or a string. `services` is a string array (or a newline-joined string, so accept both).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `maps the fixture to normalized fields`: assert every field against the fixture's (fake) values. `service` equals the first contract label in the fixture.
   - `matches keys by unique-name suffix regardless of qid`: `{ q99_email: "x@y.z" }` → `email === "x@y.z"`.
   - `service falls back to "(not specified)" when no label is in the contract`: `services: ["Something new"]` → `service === "(not specified)"`, `serviceLabels` deep-equals `["Something new"]`.
   - `missing optional fields become empty strings`: `{}` → `spouseName === ""`, `phone === ""`, `serviceLabels` deep-equals `[]`.
-- [ ] **Step 2:** `node --test lib/jotform.test.js`. Expect FAIL (module not found).
-- [ ] **Step 3:** Implement `normalizeJotformSubmission` in `lib/jotform.js`. Read the contract with `require("../product-contract.json")`.
-- [ ] **Step 4:** Re-run. Expect PASS.
-- [ ] **Step 5:** `git commit -m "feat(webhook-server): normalize Jotform submissions to lead fields"`
+- [x] **Step 2:** `node --test lib/jotform.test.js`. Expect FAIL (module not found).
+- [x] **Step 3:** Implement `normalizeJotformSubmission` in `lib/jotform.js`. Read the contract with `require("../product-contract.json")`.
+- [x] **Step 4:** Re-run. Expect PASS.
+- [x] **Step 5:** `git commit -m "feat(webhook-server): normalize Jotform submissions to lead fields"`
 
 ### Task 3: `POST /webhooks/jotform` route
 
@@ -113,7 +113,7 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
   6. `formSource !== "lehr-law-contact"` → 400
   7. otherwise respond `200 { ok: true, submissionId }`, then run `processContactLead` in the background.
 
-- [ ] **Step 1: Write failing tests** (follow the existing Tally tests' `createApp` + mock pattern; build the multipart body with `new FormData()` and `fetch`):
+- [x] **Step 1: Write failing tests** (follow the existing Tally tests' `createApp` + mock pattern; build the multipart body with `new FormData()` and `fetch`):
   - `POST /webhooks/jotform with a valid token syncs, emails Michael and submits to Clio Grow`: 200. `syncTallyMessage` was called with the fixture's email. The Michael email text contains `Meeting format:` and `Spouse/partner:`. `submitLead` was called with `source: "Website Consultation Request"`.
   - `rejects a wrong token with 401` and `rejects every request with 401 when the secret is unset`.
   - `rejects an unknown formID with 400` and `rejects a wrong form_source with 400`.
@@ -121,10 +121,10 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
   - `skips Clio Grow when the pipeline reports no-op-duplicate`: mock `syncTallyMessage` → `{ action: "no-op-duplicate" }`, so `submitLead` is not called.
   - `emails a Clio Grow failure alert with HTML-escaped values`: `submitLead` throws `{ status: 500 }` and spouse name is `<b>x</b>`. The alert email is sent, and no email HTML contains `<b>x</b>` unescaped.
   - Keep every existing `/webhooks/tally` test passing unchanged (regression for the extraction).
-- [ ] **Step 2:** `node --test server.test.js`. Expect the new tests to FAIL with 404.
-- [ ] **Step 3:** Extract `processContactLead`, re-point the Tally route at it, then add the Jotform route and the redact key.
-- [ ] **Step 4:** `npm test` (all lib + server tests). Expect PASS.
-- [ ] **Step 5:** `git commit -m "feat(webhook-server): accept Jotform consultation requests at /webhooks/jotform"`
+- [x] **Step 2:** `node --test server.test.js`. Expect the new tests to FAIL with 404.
+- [x] **Step 3:** Extract `processContactLead`, re-point the Tally route at it, then add the Jotform route and the redact key.
+- [x] **Step 4:** `npm test` (all lib + server tests). Expect PASS.
+- [x] **Step 5:** `git commit -m "feat(webhook-server): accept Jotform consultation requests at /webhooks/jotform"`
 
 ### Task 4: Lead acknowledgment stops offering direct booking
 
@@ -134,23 +134,23 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 - Modify: `webhook-server/server.js` (stop passing `bookingUrl`. Remove the `BOOKING_URL` env read if nothing else uses it.)
 - Test: `webhook-server/lib/lead-ack.test.js`
 
-- [ ] **Step 1: Failing test** `lead-ack email contains no booking link`: `buildLeadAckEmail({ firstName: "A", service: "Will Only" })`. Neither `text` nor `html` matches `/calendly|book a free consultation/i`.
-- [ ] **Step 2:** `node --test lib/lead-ack.test.js`. Expect FAIL.
-- [ ] **Step 3:** Edit the copy. Keep the existing `REPLY_TIME` parity test green.
-- [ ] **Step 4:** `npm test`. Expect PASS.
-- [ ] **Step 5:** `git commit -m "fix(webhook-server): stop offering direct booking in the lead acknowledgment"`
+- [x] **Step 1: Failing test** `lead-ack email contains no booking link`: `buildLeadAckEmail({ firstName: "A", service: "Will Only" })`. Neither `text` nor `html` matches `/calendly|book a free consultation/i`.
+- [x] **Step 2:** `node --test lib/lead-ack.test.js`. Expect FAIL.
+- [x] **Step 3:** Edit the copy. Keep the existing `REPLY_TIME` parity test green.
+- [x] **Step 4:** `npm test`. Expect PASS.
+- [x] **Step 5:** `git commit -m "fix(webhook-server): stop offering direct booking in the lead acknowledgment"`
 
 ### Task 5: Docs, PR, deploy and live verification
 
 **Files:** `webhook-server/README.md`, `webhook-server/.env.example`, `docs/webhooks.md` (the endpoint, `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_FORM_ID`, webhook URL format `https://<railway-host>/webhooks/jotform?token=<secret>`).
 
-- [ ] Confirm the Jotform plan's monthly submission and Sign caps cover expected volume (David, Jotform → Settings → Usage). Record the numbers in the PR body.
-- [ ] Update the three docs and commit `docs(webhook-server): document the Jotform webhook`.
-- [ ] Push. Retitle #188 to `feat(webhook-server): relay Jotform and Tally leads to Clio Grow` and update its body. Run `gh pr checks 188 --watch` until green.
-- [ ] **Ask before setting** `JOTFORM_WEBHOOK_SECRET` (generated with `openssl rand -hex 32`, never echoed) in Railway. Read it back by presence/length only.
-- [ ] **Ask before merging** (Railway redeploy). Merge, then `curl -s https://<railway-host>/` → `{"ok":true,...}`.
-- [ ] Set the Jotform webhook URL (David, by hand). Send one test submission with a test identity. Confirm all three: Railway logs show `submission received` with redacted fields, Michael's inbox gets the notification, and the Clio Grow Lead Inbox shows the lead. Then delete the test lead in Clio Grow.
-- [ ] Clean up the branch and worktree per `CLAUDE.md`.
+- [x] Confirm the Jotform plan's monthly submission and Sign caps cover expected volume (David, Jotform → Settings → Usage). Record the numbers in the PR body.
+- [x] Update the three docs and commit `docs(webhook-server): document the Jotform webhook`.
+- [x] Push. Retitle #188 to `feat(webhook-server): relay Jotform and Tally leads to Clio Grow` and update its body. Run `gh pr checks 188 --watch` until green.
+- [x] **Ask before setting** `JOTFORM_WEBHOOK_SECRET` (generated with `openssl rand -hex 32`, never echoed) in Railway. Read it back by presence/length only.
+- [x] **Ask before merging** (Railway redeploy). Merge, then `curl -s https://<railway-host>/` → `{"ok":true,...}`.
+- [x] Set the Jotform webhook URL (David, by hand). Send one test submission with a test identity. Confirm all three: Railway logs show `submission received` with redacted fields, Michael's inbox gets the notification, and the Clio Grow Lead Inbox shows the lead. Then delete the test lead in Clio Grow.
+- [x] Clean up the branch and worktree per `CLAUDE.md`.
 
 ---
 
@@ -160,10 +160,10 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 
 ### Task 6: Spike — how the Jotform iframe behaves (throwaway)
 
-- [ ] Write a scratch page in the session scratchpad (not the repo) that iframes `https://form.jotform.com/261987912769074`. Open it with Playwright, log every `message` event's `origin` and `data`, submit a test entry, and record:
+- [x] Write a scratch page in the session scratchpad (not the repo) that iframes `https://form.jotform.com/261987912769074`. Open it with Playwright, log every `message` event's `origin` and `data`, submit a test entry, and record:
   1. the height message format (expected `"setHeight:<px>:<formID>"`)
   2. whether the Thank You redirect loads `thank-you.html` **inside** the iframe.
-- [ ] Append the findings to the bottom of this plan under **Spike findings** and commit them. If (2) is false, stop and bring it back to the user before Task 7.
+- [x] Append the findings to the bottom of this plan under **Spike findings** and commit them. If (2) is false, stop and bring it back to the user before Task 7.
 
 ### Task 7: Embed Jotform on contact.html
 
@@ -185,17 +185,17 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
   - Detects submission on the iframe `load` event: reading `iframe.contentWindow.location.pathname` throws while cross-origin and succeeds once the frame reaches same-origin `/thank-you.html`. When that happens, send `generate_lead` (`method: "contact_form"`, `event_callback`, `event_timeout: 800`, plus a `setTimeout` 1000 fallback, as today) and then `window.location.assign` the thank-you URL at top level.
 - Drop `contact_form_page_view` (Tally-only event). Note its removal in the PR body.
 
-- [ ] **Step 1: Rewrite the spec** with failing tests. Route `https://form.jotform.com/**` to a stub page:
+- [x] **Step 1: Rewrite the spec** with failing tests. Route `https://form.jotform.com/**` to a stub page:
   - `embeds the Jotform form with hidden fields and no service prefill by default`: `src` contains `form_source=lehr-law-contact` and `page=contact`, and does not contain `services=`.
   - `translates ?service=WILL_ONLY into services=Will%20Only`.
   - `resizes the iframe on a setHeight message from form.jotform.com and ignores other origins`.
   - `navigates to thank-you.html and fires generate_lead when the frame reaches the thank-you page`: stub the iframe navigating to `/thank-you.html`, assert top-level URL and a `generate_lead` gtag call.
   - `fallback and noscript links point at the hosted Jotform form` (Review Focus 5).
   - `contact page has no Calendly link or booking card`.
-- [ ] **Step 2:** `npx playwright test tests/e2e/send-a-message.spec.js`. Expect FAIL.
-- [ ] **Step 3:** Implement the files above.
-- [ ] **Step 4:** Re-run the spec, then `npx playwright test tests/e2e/accessibility.spec.js`. Expect PASS.
-- [ ] **Step 5:** `git commit -m "feat(contact): replace the Tally form with the Jotform consultation request"`
+- [x] **Step 2:** `npx playwright test tests/e2e/send-a-message.spec.js`. Expect FAIL.
+- [x] **Step 3:** Implement the files above.
+- [x] **Step 4:** Re-run the spec, then `npx playwright test tests/e2e/accessibility.spec.js`. Expect PASS.
+- [x] **Step 5:** `git commit -m "feat(contact): replace the Tally form with the Jotform consultation request"`
 
 ### Task 8: Remove self-booking sitewide
 
@@ -205,11 +205,11 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 - `thank-you.html`: replace the "Book a Complimentary Consultation" block with a line saying Michael will review and email next steps. The wording goes through copy QA.
 - `booking-confirmed.html` and `prep-questionnaire.js` stay unchanged.
 
-- [ ] **Step 1: Failing test** in `consultation-wording.spec.js`: `no built page links to calendly.com or says "Book a"`. For each page in the existing page list, assert `a[href*="calendly.com"]` has count 0 and the main text doesn't match `/\bbook (a|your) (free |complimentary )?consult/i`. Exempt `booking-confirmed.html` from the text check.
-- [ ] **Step 2:** Run it. Expect FAIL on many pages.
-- [ ] **Step 3:** Make the edits. Run the `lehr-law-copy-qa` checklist and antislop-copywriting over the changed copy.
-- [ ] **Step 4:** `npm run check && npm run test:e2e && npm run build && node scripts/verify-dist.mjs`. Expect all green, and `grep -rn "calendly.com\|BOOKING_URL" dist public` to print nothing except `booking-confirmed.html` references, if any.
-- [ ] **Step 5:** `git commit -m "feat(site): replace self-booking CTAs with consultation requests"`
+- [x] **Step 1: Failing test** in `consultation-wording.spec.js`: `no built page links to calendly.com or says "Book a"`. For each page in the existing page list, assert `a[href*="calendly.com"]` has count 0 and the main text doesn't match `/\bbook (a|your) (free |complimentary )?consult/i`. Exempt `booking-confirmed.html` from the text check.
+- [x] **Step 2:** Run it. Expect FAIL on many pages.
+- [x] **Step 3:** Make the edits. Run the `lehr-law-copy-qa` checklist and antislop-copywriting over the changed copy.
+- [x] **Step 4:** `npm run check && npm run test:e2e && npm run build && node scripts/verify-dist.mjs`. Expect all green, and `grep -rn "calendly.com\|BOOKING_URL" dist public` to print nothing except `booking-confirmed.html` references, if any.
+- [x] **Step 5:** `git commit -m "feat(site): replace self-booking CTAs with consultation requests"`
 
 ### Task 9: Ship PR 2 and verify live
 
