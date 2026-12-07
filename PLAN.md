@@ -149,7 +149,7 @@ Branch: `docs/client-questionnaire-spec`. Spec: `docs/superpowers/specs/2026-12-
 
 Branch: `feat/intake-questionnaire-webhook`. Spec: `docs/superpowers/specs/2026-12-07-intake-questionnaire-webhook-design.md`. Plan: `docs/superpowers/plans/2026-12-07-intake-questionnaire-webhook.md`. Only `webhook-server/` and docs change; merging redeploys Railway with the route unregistered until `JOTFORM_INTAKE_WEBHOOK_SECRET` is set.
 
-- [ ] **Task 1 — `lead_id` prefill:** the questionnaire link carries the pipeline item id, and an item whose `IntakeReceived` just became true sends no second invite.
+- [x] **Task 1 — `lead_id` prefill:** the questionnaire link carries the pipeline item id, and an item whose `IntakeReceived` just became true sends no second invite.
 - [ ] **Task 2 — Payload reading:** `normalizeIntakeSubmission` returns `{ leadId, email }` with a non-numeric id treated as absent; `formIdFromUrl` derives the form id from `INTAKE_FORM_URL`.
 - [ ] **Task 3 — Receipt core:** `lib/intake-receipt.js` sets `IntakeReceived`/`IntakeReceivedAt` inside the injected item lock, is a no-op on duplicate delivery, and reports an unmatched or failed submission to Michael.
 - [ ] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.

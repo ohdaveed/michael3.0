@@ -140,3 +140,13 @@ test("without ssnUrl the email keeps the fallback Social Security sentence", () 
   assert.ok(!flat.includes("separate encrypted form instead"));
   assert.equal((html.match(/<a /g) || []).length, 1);
 });
+
+test("buildIntakeInviteUrl carries the pipeline item id as lead_id", () => {
+  const url = new URL(buildIntakeInviteUrl(FORM, { pipelineItemId: 42 }));
+  assert.equal(url.searchParams.get("lead_id"), "42");
+});
+
+test("buildIntakeInviteUrl omits lead_id when no item id is given", () => {
+  const url = new URL(buildIntakeInviteUrl(FORM, { email: "a@b.com" }));
+  assert.equal(url.searchParams.has("lead_id"), false);
+});

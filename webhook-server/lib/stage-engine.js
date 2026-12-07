@@ -79,6 +79,9 @@ function createStageEngine({
         lastName: f.LastName,
         email: clientEmail,
         phone: f.Phone,
+        // Correlates the submission back to this row in
+        // /webhooks/jotform-intake.
+        pipelineItemId: item.id,
       };
       const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
       const ssnUrl = ssnFormUrl

@@ -21,14 +21,21 @@ const PREFILL_PARAMS = {
   lastName: "fulllegal[last]",
   email: "emailaddress",
   phone: "cellphone[full]",
+  // Hidden field, not client-visible: it correlates the submission back to
+  // its Client Pipeline row so /webhooks/jotform-intake can mark it
+  // received. Add it to the form with this exact unique name.
+  pipelineItemId: "lead_id",
 };
 
 // The result carries the client's name, email and phone in its query
 // string, so it must only ever be placed in the email to that same person.
 // Never log it.
-function buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone }) {
+function buildIntakeInviteUrl(
+  formUrl,
+  { firstName, lastName, email, phone, pipelineItemId },
+) {
   const url = new URL(formUrl);
-  const values = { firstName, lastName, email, phone };
+  const values = { firstName, lastName, email, phone, pipelineItemId };
   for (const [key, param] of Object.entries(PREFILL_PARAMS)) {
     const value = values[key];
     if (value) url.searchParams.set(param, String(value).trim());

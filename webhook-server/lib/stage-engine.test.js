@@ -473,3 +473,36 @@ test("a malformed SSN form URL falls back to the plain sentence and still sends 
   const flat = mail.calls[1].text.replace(/\s+/g, " ");
   assert.ok(flat.includes("Michael will ask for them separately"));
 });
+
+test("the questionnaire link carries the pipeline item id as lead_id", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  const toClient = mail.calls.find((c) => c.to === "jane@example.com");
+  assert.ok(toClient, "the client was emailed");
+  const link = toClient.text.match(/https:\/\/form\.jotform\.com\/\S+/)[0];
+  assert.equal(new URL(link).searchParams.get("lead_id"), "42");
+});
+
+// Guards against the questionnaire receipt webhook re-triggering this case:
+// /webhooks/jotform-intake patches IntakeReceived on the pipeline item, which
+// fires a Graph change notification back into the engine. The item is still at
+// "Consult Held", so without the self-update guard the client would be emailed
+// the questionnaire again moments after submitting it.
+test("an IntakeReceived update on a Consult Held item sends no second invite", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  const result = await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: {
+      ...CONSULT_HELD_ITEM.fields,
+      PreviousStage: "Consult Held",
+      IntakeReceived: true,
+      IntakeReceivedAt: "2026-12-07T18:00:00.000Z",
+    },
+  });
+
+  assert.equal(result.action, "skip");
+  assert.equal(mail.calls.length, 0);
+});
