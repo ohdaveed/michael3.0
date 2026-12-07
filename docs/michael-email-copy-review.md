@@ -70,18 +70,23 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Start here: {link, with name, email and phone prefilled}
 >
-> The questionnaire is private and encrypted, and only the questions that apply to you will appear. Approximate numbers are fine.
+> Only the questions that apply to you will appear, and approximate numbers are fine.
 >
-> Please do not send Social Security numbers by email. Michael will collect those with you in person.
+> Please do not send Social Security numbers by email. Michael will ask for them separately, through an encrypted form.
 >
 > Lehr Law · Estate Planning · San Francisco
 
 ## Questions
 
-Michael approved questions 1 to 7 on 2026-12-07. Two of those answers still need action before email 2 is switched on:
+Michael approved questions 1 to 7 on 2026-12-07. Questions 2 and 3 were settled together:
 
-- **Question 2:** turn on the questionnaire's encryption setting, or take "private and encrypted" out of email 2.
-- **Question 3:** confirm whether Social Security numbers are collected in person or in the form, and finish Jotform's authentication step if it's the form.
+- The questionnaire stays unencrypted, so clients can still save their progress and come back. Jotform's encrypted forms can't save and resume. Email 2 no longer says "private and encrypted".
+- Social Security numbers go in a separate encrypted form, not the questionnaire. Email 2 says Michael will ask for them that way, rather than in person.
+
+Before email 2 is switched on, someone still has to do two things in Jotform:
+
+- remove the Social Security number fields from the questionnaire;
+- build the separate encrypted form. Jotform won't let a form ask for Social Security numbers until Michael finishes its authentication step.
 
 Question 8 was added after that review and is still open.
 

@@ -47,7 +47,7 @@ Gmail: search `Website Development - Client Questionnaire`, download `AIClientQu
 
 1. Remove stale tables and empty page breaks; rebuild children/assets/liabilities as simple field groups.
 2. Add sections IV–XIII in order, with conditional "if yes" follow-ups.
-3. One page per section, fixed progress indicator, encryption on, SSNs masked.
+3. One page per section, fixed progress indicator. Decided 2026-12-07: no encryption on this form (it would disable save and continue later); remove the SSN fields (ids 17, 40), which move to a separate encrypted form.
 4. Verify by viewing the rendered form, then give David the test link.
 5. Match the final field names to the pre-fill parameters in `webhook-server/lib/intake-invite.js` and update its tests.
 6. Draft the invite email copy for Michael's approval (read `docs/client-pipeline.md` and `webhook-server/README.md` first).
