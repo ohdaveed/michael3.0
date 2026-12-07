@@ -239,16 +239,12 @@ test("POST /webhooks/tally sends the lead an acknowledgment when leadAckEnabled 
       const ack = mailer.calls.find((c) => c.to === "jane@example.com");
       assert.ok(ack, "expected an email to the lead");
       assert.ok(ack.text.includes("what-to-expect.html"));
-      assert.ok(ack.text.includes("https://calendly.example/consult"));
-      assert.ok(ack.html.includes("https://calendly.example/consult"));
+      assert.ok(!/calendly|book a free consultation/i.test(ack.text));
+      assert.ok(!/calendly|book a free consultation/i.test(ack.html));
       const michael = mailer.calls.find((c) => c.to !== "jane@example.com");
       assert.ok(michael, "Michael's notification must still send");
     },
-    {
-      mailer,
-      leadAckEnabled: true,
-      bookingUrl: "https://calendly.example/consult",
-    },
+    { mailer, leadAckEnabled: true },
   );
 });
 

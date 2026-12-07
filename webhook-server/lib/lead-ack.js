@@ -2,7 +2,8 @@
 
 // Client-facing acknowledgment email for website contact-form messages —
 // client-pipeline.md Flow D step 5: "received, here's what happens next"
-// plus the booking link (converting message-senders into booked consults).
+// and, for good-fit matters, that Michael emails a scheduling link himself.
+// There is no self-booking link: every request is screened first.
 //
 // Copy is DRAFT pending Michael's approval [D17]. The send is gated behind
 // LEAD_ACK_ENABLED in server.js so deploying this code does not put
@@ -19,7 +20,7 @@ const REPLY_TIME = "two business days";
 // emails in server.js, which render the same untrusted form content.
 const { escapeHtml } = require("./html");
 
-function buildLeadAckEmail({ firstName, service, bookingUrl }) {
+function buildLeadAckEmail({ firstName, service }) {
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
   const hasService = service && service !== "(not specified)";
   const received = hasService
@@ -36,8 +37,8 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
     ``,
     `What happens next: ${WHAT_TO_EXPECT_URL}`,
     ``,
-    `If you'd like to skip the wait, you can book a free consultation`,
-    `directly: ${bookingUrl}`,
+    `Michael reviews each request personally. If your matter is a good fit,`,
+    `he'll email you a link to choose a consultation time.`,
     ``,
     `One note: sending a message does not create an attorney-client`,
     `relationship, so please hold off on sharing confidential details`,
@@ -60,9 +61,8 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
     <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
   </p>
   <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
-    Ready to talk sooner? You can skip the wait and
-    <a href="${escapeHtml(bookingUrl)}" style="color:#0b1d33;font-weight:600">book a free consultation</a>
-    directly.
+    Michael reviews each request personally. If your matter is a good fit,
+    he&rsquo;ll email you a link to choose a consultation time.
   </div>
   <p style="font-size:13px;color:#6b6559">
     One note: sending a message does not create an attorney-client

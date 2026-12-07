@@ -54,11 +54,6 @@ const JOTFORM_WEBHOOK_SECRET = process.env.JOTFORM_WEBHOOK_SECRET || "";
 // it goes in front of leads — set LEAD_ACK_ENABLED=true in Railway once
 // approved.
 const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
-// Keep in sync with public/js/booking-url.js (the site's single source of
-// truth for the booking destination).
-const BOOKING_URL =
-  process.env.BOOKING_URL ||
-  "https://calendly.com/lehrlaw/estate-planning-consultation";
 // Client-facing intake questionnaire invitation, sent on "Consult Held".
 // Off by default: the email copy needs Michael's approval first. Both vars
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
@@ -234,7 +229,6 @@ function createApp({
   mailer = buildDefaultMailer(),
   clioGrowClient = buildDefaultClioGrowClient(),
   leadAckEnabled = LEAD_ACK_ENABLED,
-  bookingUrl = BOOKING_URL,
   stageEngine = null,
   graphClientState = GRAPH_CLIENT_STATE,
   calendlySigningKey = CALENDLY_SIGNING_KEY,
@@ -497,7 +491,7 @@ function createApp({
 </div>`;
 
     // Acknowledgment to the lead (Flow D step 5): "received, here's what
-    // happens next" + the booking link. Sent regardless of the sync outcome
+    // happens next". Sent regardless of the sync outcome
     // — the message was received either way — but never for payloads that
     // failed validation (those 400'd in the route and no acknowledgment is
     // sent). mailer.sendEmail catches its own failures, so a bad lead
@@ -509,7 +503,7 @@ function createApp({
       sends.push(
         mailer.sendEmail({
           to: email,
-          ...buildLeadAckEmail({ firstName, service, bookingUrl }),
+          ...buildLeadAckEmail({ firstName, service }),
         }),
       );
     }
