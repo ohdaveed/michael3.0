@@ -65,7 +65,7 @@ test.describe("Mobile navigation menu", () => {
 });
 
 test.describe("Mobile drawer actions", () => {
-  test("offers the phone number and booking link in the drawer at 390px", async ({
+  test("offers the phone number and consultation request link in the drawer at 390px", async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_VIEWPORT);
@@ -74,7 +74,9 @@ test.describe("Mobile drawer actions", () => {
 
     const navLinks = page.locator(".nav-links");
     await expect(navLinks.locator('a[href^="tel:"]')).toBeVisible();
-    await expect(navLinks.locator('[data-cta="book-consult"]')).toBeVisible();
+    await expect(
+      navLinks.locator('[data-cta="request-consult"]'),
+    ).toBeVisible();
   });
 
   test("keeps them out of the drawer at 900px, where the bar shows them", async ({
@@ -305,11 +307,10 @@ test.describe("head hints", () => {
         .evaluateAll((ls) => ls.map((l) => l.getAttribute("href")));
     };
     expect(await hints("/index.html")).toEqual(
-      expect.arrayContaining([
-        "https://www.googletagmanager.com",
-        "https://calendly.com",
-        "https://assets.calendly.com",
-      ]),
+      expect.arrayContaining(["https://www.googletagmanager.com"]),
+    );
+    expect(await hints("/index.html")).not.toEqual(
+      expect.arrayContaining([expect.stringContaining("calendly.com")]),
     );
     expect(await hints("/contact.html")).toEqual(
       expect.arrayContaining([

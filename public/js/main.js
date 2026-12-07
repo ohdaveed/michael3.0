@@ -12,7 +12,6 @@ import "./smooth-scroll.js";
 import "./faq.js";
 import "./jotform-embed.js";
 import "./lead-thanks.js";
-import "./booking-frame.js";
 import "./prep-questionnaire.js";
 import "./quiz.js";
 import "./stat-counters.js";

@@ -50,8 +50,8 @@ if (embeds.length > 0) {
 
   // An iframe never matches :focus-visible, and focus moving into a
   // cross-origin frame fires no focus event on the iframe element, only blur
-  // on this window. Same approach as booking-frame.js: Tab into the frame
-  // rings it, a click into it does not.
+  // on this window. So Tab into the frame rings it, a click into it does
+  // not.
   let viaKeyboard = false;
   document.addEventListener(
     "keydown",

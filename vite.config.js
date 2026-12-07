@@ -8,7 +8,6 @@ import {
   copyFileSync,
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
-import { BOOKING_URL } from "./public/js/booking-url.js";
 import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
@@ -38,9 +37,8 @@ const INCLUDE_PATTERN = /<!--\s*#include:([^\s?]+)(?:\?([^\s]*))?\s*-->/g;
 
 // Tokens substituted in every partial and page, without needing an include
 // query param. Must be applied to partials BEFORE the unmatched-token
-// cleanup below, or `{{BOOKING_URL}}` would be silently stripped to "".
+// cleanup below, or a token such as `{{REPLY_TIME}}` would be silently stripped to "".
 const GLOBAL_TOKENS = {
-  BOOKING_URL,
   REPLY_TIME,
   CONSULT_MINUTES: String(CONSULT_MINUTES),
   MEETING_OPTIONS,
@@ -175,7 +173,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Office: One Sansome Street, Suite 1400, San Francisco, CA 94104
 - Phone: +1-415-800-1795
 - Email: michael@lehr-law.com (usually replies within ${REPLY_TIME})
-- Book a complimentary consultation: ${BOOKING_URL}
+- Request a consultation: ${SITE_URL}contact.html#message
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: by ${MEETING_OPTIONS}; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a written fee outline is provided before work begins):

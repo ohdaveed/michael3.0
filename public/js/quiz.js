@@ -1,5 +1,4 @@
 // === ESTATE READINESS QUIZ ===
-import { BOOKING_URL } from "./booking-url.js";
 import { sendEvent } from "./analytics.js";
 
 (function () {
@@ -205,10 +204,7 @@ import { sendEvent } from "./analytics.js";
 
     const actionsHtml =
       '<div class="quiz-result-actions">' +
-      '<a href="' +
-      BOOKING_URL +
-      '" target="_blank" rel="noopener" data-cta="book-consult" class="btn-primary">Book a Complimentary Consultation<span class="sr-only"> (opens in a new tab)</span> →</a>' +
-      '<a href="contact.html#message" class="btn-secondary">Send a message</a>' +
+      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a consultation →</a>' +
       "</div>";
 
     resultView.className =

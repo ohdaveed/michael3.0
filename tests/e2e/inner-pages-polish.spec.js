@@ -1,12 +1,10 @@
 // Regression checks for the inner-page UI review fixes.
 import { test, expect } from "./fixtures.js";
 
-// The Calendly and Jotform frames are third-party and can hold the load event
+// The Jotform frame is third-party and can hold the load event
 // open past the test timeout; nothing here depends on them.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
 const DEFAULT_LINK_COLORS = ["rgb(0, 0, 238)", "rgb(85, 26, 139)"];
@@ -88,18 +86,19 @@ test("Process hero tour button is secondary, not the gold booking style", async 
   );
 });
 
-test("on a phone the CTA banner buttons are full width", async ({ page }) => {
+test("on a phone the CTA banner button is full width", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/services.html");
-  const widths = await page
-    .locator(".cta-banner .cta-actions")
-    .last()
+  const actions = page.locator(".cta-banner .cta-actions").last();
+  const rowWidth = await actions.evaluate((el) =>
+    Math.round(el.getBoundingClientRect().width),
+  );
+  const widths = await actions
     .locator("> a")
     .evaluateAll((as) =>
       as.map((a) => Math.round(a.getBoundingClientRect().width)),
     );
-  expect(widths.length).toBeGreaterThan(1);
-  expect(new Set(widths).size).toBe(1);
+  expect(widths).toEqual([rowWidth]);
 });
 
 // Results and FAQ review fixes.
@@ -173,12 +172,14 @@ test("an FAQ #link opens that answer below the fixed nav", async ({ page }) => {
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Results closes with the CTA banner, booking first", async ({ page }) => {
+test("Results closes with the CTA banner, a consultation request first", async ({
+  page,
+}) => {
   await page.goto("/results.html");
   await expect(page.locator(".next-steps")).toHaveCount(0);
   const actions = page.locator(".cta-banner .cta-actions > a");
   await expect(actions.first()).toHaveClass(/\bbtn-primary\b/);
-  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+  await expect(actions.first()).toHaveAttribute("data-cta", "request-consult");
 });
 
 test("Results sub-nav jumps land on their target", async ({ page }) => {
@@ -300,13 +301,13 @@ test("'how to prepare' links land on the preparation section, below the nav", as
   }).toPass();
 });
 
-test("What to Expect closes with the CTA banner, booking first", async ({
+test("What to Expect closes with the CTA banner, a consultation request first", async ({
   page,
 }) => {
   await page.goto("/what-to-expect.html");
   await expect(page.locator(".next-steps")).toHaveCount(0);
   const actions = page.locator(".cta-banner .cta-actions > a");
-  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+  await expect(actions.first()).toHaveAttribute("data-cta", "request-consult");
 });
 
 test("What to Expect has a visible breadcrumb matching its schema", async ({

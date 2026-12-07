@@ -53,7 +53,7 @@
   justify-content: center;
   flex-wrap: wrap;
 }
-/* Secondary "keep reading" links under the booking buttons. They replace
+/* Secondary "keep reading" links under the consultation buttons. They replace
    the separate .next-steps section on pages that also end in this banner,
    so the page closes with one call to action instead of two. */
 .cta-links {

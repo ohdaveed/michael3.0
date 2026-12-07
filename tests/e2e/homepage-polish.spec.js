@@ -1,11 +1,9 @@
 import { test, expect } from "./fixtures.js";
 
-// Homepage polish: slider hit area, keyboard focus on the booking calendar,
-// tablet hero layout, phone hero buttons, calculator card padding.
+// Homepage polish: slider hit area, tablet hero layout, phone hero button,
+// calculator card padding.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
 const box = (page, selector) =>
@@ -26,25 +24,6 @@ test("the probate slider is a 44px touch target on a phone", async ({
   expect(slider.height).toBeGreaterThanOrEqual(44);
 });
 
-test("tabbing into the booking calendar rings its card; clicking does not", async ({
-  page,
-}) => {
-  await page.goto("/index.html");
-  const card = page.locator(".booking-card");
-
-  await page.locator("#bookingFrame").scrollIntoViewIfNeeded();
-  const framed = await box(page, "#bookingFrame");
-  await page.mouse.click(framed.x + framed.width / 2, framed.y + 300);
-  await expect(card).not.toHaveClass(/is-keyboard-focus/);
-
-  await page.locator("#bookingFallback").focus();
-  await page.keyboard.press("Tab");
-  await expect(card).toHaveClass(/is-keyboard-focus/);
-
-  await page.locator("#bookingFallback").focus();
-  await expect(card).not.toHaveClass(/is-keyboard-focus/);
-});
-
 test("at 768px the portrait sits beside the hero text", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/index.html");
@@ -54,14 +33,14 @@ test("at 768px the portrait sits beside the hero text", async ({ page }) => {
   expect(portrait.y).toBeLessThan(text.y + 100);
 });
 
-test("on a phone both hero buttons are full width", async ({ page }) => {
+test("on a phone the hero button is full width", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/index.html");
   const content = await box(page, ".hero-content");
   const widths = await page
     .locator(".hero-btns > a")
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-  expect(widths).toHaveLength(2);
+  expect(widths).toHaveLength(1);
   for (const w of widths) expect(Math.round(w)).toBe(Math.round(content.width));
 });
 
@@ -166,37 +145,8 @@ test("the package card has no ribbon repeating its title", async ({ page }) => {
   await expect(page.locator(".pricing-badge")).toHaveCount(0);
 });
 
-test("the calendar placeholder says it is loading, not that it failed", async ({
-  page,
-}) => {
-  await page.goto("/index.html");
-  const note = page.locator(".booking-placeholder");
-  await expect(note).toContainText("Loading Michael's calendar");
-  await expect(note).not.toContainText("didn't load");
-});
-
-test("on a phone the booking heading keeps the consultation length on one line", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/index.html");
-  const lines = await page.locator("#book h2 em").evaluate((em) => {
-    const text =
-      em.firstChild.nodeType === 3
-        ? em.firstChild
-        : em.querySelector(".nowrap").firstChild;
-    const i = text.textContent.indexOf("-Minute");
-    const range = document.createRange();
-    range.setStart(text, 0);
-    range.setEnd(text, i + "-Minute".length);
-    return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
-      .size;
-  });
-  expect(lines).toBe(1);
-});
-
-// Gold italic accent kept for the opening and closing headings only.
-test("only the hero and booking headings carry the gold italic accent", async ({
+// Gold italic accent kept for the opening heading only.
+test("only the hero heading carries the gold italic accent", async ({
   page,
 }) => {
   await page.goto("/index.html");
@@ -208,7 +158,7 @@ test("only the hero and booking headings carry the gold italic accent", async ({
         return sec.id || sec.classList[0];
       }),
   );
-  expect(accented).toEqual(["hero", "book"]);
+  expect(accented).toEqual(["hero"]);
 });
 
 test("every case card leads with a figure, and their links line up", async ({
@@ -228,15 +178,17 @@ test("every case card leads with a figure, and their links line up", async ({
   expect(new Set(tops).size).toBe(1);
 });
 
-test("the hero note matches the CTA, which jumps to #book on this page", async ({
+test("the hero note matches the CTA, which opens the request form", async ({
   page,
 }) => {
   await page.goto("/index.html");
   await expect(page.locator(".hero-btns .btn-primary")).toHaveAttribute(
     "href",
-    "#book",
+    "contact.html#message",
   );
-  await expect(page.locator(".hero-consult-note")).not.toContainText("new tab");
+  await expect(page.locator(".hero-consult-note")).not.toContainText(
+    /new tab|calendar/,
+  );
 });
 
 test("the hero portrait's fallback src has the 3:4 shape it declares", async ({

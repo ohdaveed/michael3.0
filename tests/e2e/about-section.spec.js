@@ -4,9 +4,7 @@ import { MEETING_OPTIONS } from "../../public/js/consultation.js";
 // Homepage About: client-outcome headline, three benefits, one-line
 // credentials that do not repeat the trust bar above it.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
 test("About leads with the client-outcome headline", async ({ page }) => {

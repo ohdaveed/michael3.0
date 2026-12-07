@@ -14,7 +14,7 @@ test.describe("Probate cost calculator", () => {
     await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
     // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
-      "Book a Complimentary Consultation →",
+      "Request a consultation →",
     );
   });
 

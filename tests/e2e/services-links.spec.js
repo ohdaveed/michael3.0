@@ -4,9 +4,7 @@ import { test, expect } from "./fixtures.js";
 // carries its own topic, the funding checklist keeps the floating pill off
 // its rows, and its progress note sits next to the progress bar.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|form\.jotform\.com/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
 test.describe("Services page", () => {
@@ -34,7 +32,7 @@ test.describe("Services page", () => {
     ).toHaveAttribute("href", "contact.html?service=TRUST_AMENDMENT#message");
   });
 
-  test("the floating booking pill stays off the checklist rows", async ({
+  test("the floating request pill stays off the checklist rows", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

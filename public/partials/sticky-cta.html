@@ -1,10 +1,10 @@
-<aside class="sticky-dock" aria-label="Book a consultation or send a message">
+<aside class="sticky-dock" aria-label="Request a consultation">
   <a
     href="contact.html#message"
-    class="sticky-cta sticky-msg"
-    id="stickyMessage"
+    class="sticky-cta"
+    id="stickyCta"
+    data-cta="request-consult"
     data-cta-location="sticky"
-    aria-label="Send Michael a message"
   >
     <svg
       aria-hidden="true"
@@ -19,32 +19,6 @@
       <rect x="3" y="5" width="18" height="14" rx="2" ry="2" />
       <polyline points="3 7 12 13 21 7" />
     </svg>
-  </a>
-  <a
-    href="{{BOOKING_URL}}"
-    class="sticky-cta"
-    id="stickyCta"
-    target="_blank"
-    rel="noopener"
-    data-cta="book-consult"
-    data-cta-location="sticky"
-    aria-label="Book a consultation (opens in a new tab)"
-  >
-    <svg
-      aria-hidden="true"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      focusable="false"
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-    <span>Book a Consultation</span>
+    <span>Request a consultation</span>
   </a>
 </aside>

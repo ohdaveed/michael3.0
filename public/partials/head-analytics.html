@@ -16,13 +16,16 @@
     dataLayer.push(arguments);
   }
   // Calendly's confirmation redirect can append the invitee's name and email
-  // to the URL. GA reads the full URL as page_location, so drop those keys
-  // first (see the rule at the top of js/analytics.js).
+  // to the URL, and the Jotform redirect adds lead=jotform (read by
+  // js/lead-thanks.js). GA reads the full URL as page_location, so drop those
+  // keys first (see the rule at the top of js/analytics.js).
   function analyticsLocation() {
     var url = new URL(window.location.href);
     Array.from(url.searchParams.keys()).forEach(function (key) {
       if (
-        /^(invitee_|event_|answer_|a\d+$|assigned_to|text_reminder)/.test(key)
+        /^(invitee_|event_|answer_|a\d+$|assigned_to|text_reminder|lead$)/.test(
+          key,
+        )
       ) {
         url.searchParams.delete(key);
       }

@@ -43,7 +43,7 @@ test.describe("Contact page — send a message", () => {
     await page.goto("/contact.html");
 
     const iframe = page.locator("iframe.jotform-frame");
-    await expect(iframe).toHaveAttribute("title", /send a message/i);
+    await expect(iframe).toHaveAttribute("title", /request a consultation/i);
     await expect(iframe).toHaveAttribute("src", /form_source=lehr-law-contact/);
     const src = await iframe.getAttribute("src");
     expect(src.startsWith(`${FORM_ORIGIN}/${FORM_ID}?`)).toBe(true);
@@ -181,6 +181,21 @@ test.describe("Thank-you page", () => {
     // A reload of the cleaned URL does not count the lead again.
     await page.reload();
     expect(await leadEvents(page)).toHaveLength(0);
+  });
+
+  test("the page_view location GA receives leaves out lead=", async ({
+    page,
+  }) => {
+    await page.goto("/thank-you.html?lead=jotform&utm_source=test");
+    const location = await page.evaluate(() => {
+      const config = Array.from(window.dataLayer, (entry) =>
+        Array.from(entry),
+      ).find((entry) => entry[0] === "config");
+      return config?.[2]?.page_location;
+    });
+    expect(location).toBeTruthy();
+    expect(location).not.toContain("lead=");
+    expect(location).toContain("utm_source=test");
   });
 
   test("thank-you.html without lead= fires no generate_lead", async ({

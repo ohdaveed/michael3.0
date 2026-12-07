@@ -88,9 +88,6 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="stylesheet" href="css/styles.css" />
-    <!-- The #book Calendly iframe; the hero CTA jumps straight to it. -->
-    <link rel="preconnect" href="https://calendly.com" />
-    <link rel="preconnect" href="https://assets.calendly.com" />
     <!--#include:partials/head-analytics.html-->
     <!-- Schema Markup: the firm (LegalService) and Michael (Person).
          schema.org deprecated "Attorney" in favor of LegalService. Offer
@@ -322,16 +319,16 @@
               court. Flat fee, starting at {{TRUST_PACKAGE_PRICE}}.
             </p>
             <div class="hero-btns">
-              <a href="#book" data-cta="book-consult" class="btn-primary"
-                >Book Your Free {{CONSULT_MINUTES}}-Minute Consultation →</a
-              >
-              <a href="contact.html#message" class="btn-secondary"
-                >Send a Message</a
+              <a
+                href="contact.html#message"
+                data-cta="request-consult"
+                class="btn-primary"
+                >Request a consultation →</a
               >
             </div>
             <p class="hero-consult-note">
-              The consultation is complimentary and carries no obligation. Pick
-              a time in the calendar further down this page.
+              The {{CONSULT_MINUTES}}-minute consultation is complimentary and
+              carries no obligation.
             </p>
             <p class="hero-phone-line">
               Or call Michael at
@@ -611,11 +608,11 @@
                 constitute legal advice.
               </p>
               <a
-                href="#book"
-                data-cta="book-consult"
+                href="contact.html#message"
+                data-cta="request-consult"
                 class="btn-primary"
                 id="calcCta"
-                >Book a Complimentary Consultation →</a
+                >Request a consultation →</a
               >
               <a
                 href="contact.html?service=TRUST_PACKAGE#message"
@@ -783,8 +780,11 @@
                   >
                 </div>
               </div>
-              <a href="#book" data-cta="book-consult" class="btn-primary"
-                >Book a Complimentary Consultation →</a
+              <a
+                href="contact.html#message"
+                data-cta="request-consult"
+                class="btn-primary"
+                >Request a consultation →</a
               >
             </div>
 
@@ -1031,71 +1031,6 @@
               <a href="contact.html#message" class="btn-text"
                 >Send a message →</a
               >
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- BOOKING CALENDAR -->
-      <section
-        class="cta-banner booking"
-        id="book"
-        tabindex="-1"
-        data-hides-sticky-cta
-        aria-labelledby="bookHeading"
-      >
-        <div class="container">
-          <div class="cta-content">
-            <h2 class="animate" id="bookHeading">
-              Book Your Complimentary
-              <em
-                ><span class="nowrap">{{CONSULT_MINUTES}}-Minute</span>
-                Consultation</em
-              >
-            </h2>
-            <p class="animate delay-1">
-              Pick a day and time below. Meet by {{MEETING_OPTIONS}}, with
-              evening and weekend times available.
-            </p>
-            <p class="booking-links">
-              Prefer to write first?
-              <a id="bookingMessage" href="contact.html#message"
-                >Send Michael a message →</a
-              ><br />
-              Calendar not loading?
-              <a
-                id="bookingFallback"
-                data-cta="book-consult"
-                data-cta-location="book-fallback"
-                href="{{BOOKING_URL}}"
-                target="_blank"
-                rel="noopener"
-                >Open it in a new tab</a
-              >
-            </p>
-            <p class="no-relationship-note">
-              Booking a consultation doesn't create an attorney-client
-              relationship. Please don't share confidential details until
-              Michael has agreed to represent you.
-            </p>
-            <div class="booking-card">
-              <!-- Sits behind the frame: a loaded calendar covers it, but when
-                   Calendly is blocked or slow the card says so instead of
-                   showing a blank box. Text only; the links are above. -->
-              <p class="booking-placeholder" aria-hidden="true">
-                Loading Michael's calendar… If it doesn't appear, use “Open it
-                in a new tab” above, or call (415) 800-1795.
-              </p>
-              <!-- hide_event_type_details drops Calendly's own title and
-                   description, which repeat the heading above; on a phone it
-                   puts "Select a Day" at the top of the frame. -->
-              <iframe
-                id="bookingFrame"
-                class="booking-frame"
-                src="{{BOOKING_URL}}?embed_domain=www.lehr-law.com&embed_type=Inline&hide_event_type_details=1"
-                title="Choose a consultation time with Michael Lehr (Calendly)"
-                loading="lazy"
-              ></iframe>
             </div>
           </div>
         </div>

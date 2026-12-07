@@ -55,7 +55,7 @@ test("home hero does not animate under reduced motion", async ({ page }) => {
   expect(hero).toEqual({ contentAnimation: "none", contentOpacity: "1" });
 });
 
-test("hero primary booking CTA shows an immediate visible white focus ring on Tab", async ({
+test("hero primary request CTA shows an immediate visible white focus ring on Tab", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -64,10 +64,10 @@ test("hero primary booking CTA shows an immediate visible white focus ring on Ta
   await page.locator(".nav-actions .nav-cta").focus();
   await page.keyboard.press("Tab");
 
-  const bookingBtn = page.locator('.hero [data-cta="book-consult"]');
-  await expect(bookingBtn).toBeFocused();
+  const requestBtn = page.locator('.hero [data-cta="request-consult"]');
+  await expect(requestBtn).toBeFocused();
 
-  const focusStyle = await bookingBtn.evaluate((el) => {
+  const focusStyle = await requestBtn.evaluate((el) => {
     const cs = getComputedStyle(el);
     return {
       outlineColor: cs.outlineColor,
@@ -166,7 +166,7 @@ test.describe("without JavaScript", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/index.html");
     const opacity = await page
-      .locator("#book .animate")
+      .locator(".parent-note .animate")
       .first()
       .evaluate((el) => getComputedStyle(el).opacity);
     expect(opacity).toBe("1");
