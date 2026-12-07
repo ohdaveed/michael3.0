@@ -3,8 +3,11 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createIntakeReceipt } = require("./intake-receipt");
+const { createIntakeTokens } = require("./intake-token");
 
 const ITEM = { id: "42", fields: { Email: "jane@example.com" } };
+const tokens = createIntakeTokens({ secret: "test-intake-secret" });
+const TOKEN_42 = tokens.format("42");
 
 function graphError(status) {
   const err = new Error(`graph ${status}`);
@@ -18,11 +21,17 @@ function harness({
   updatePipelineItem = async () => ({}),
   findSuccessByEventKey = async () => null,
 } = {}) {
-  const calls = { update: [], activity: [], mail: [], lock: [] };
+  const calls = { lookup: [], byEmail: [], update: [], activity: [], mail: [], lock: [] };
   const receipt = createIntakeReceipt({
     sharepoint: {
-      getPipelineItem,
-      findOpenItemByEmail,
+      getPipelineItem: async (id) => {
+        calls.lookup.push(id);
+        return getPipelineItem(id);
+      },
+      findOpenItemByEmail: async (email) => {
+        calls.byEmail.push(email);
+        return findOpenItemByEmail(email);
+      },
       updatePipelineItem: async (id, fields) => {
         calls.update.push({ id, fields });
         return updatePipelineItem(id, fields);
@@ -47,17 +56,18 @@ function harness({
       },
     },
     michaelEmail: "michael@example.com",
+    tokens,
     now: () => new Date("2026-12-07T18:00:00.000Z"),
   });
   return { receipt, calls };
 }
 
-test("a matched submission sets IntakeReceived and records the activity once", async () => {
+test("a signed token marks its row received and records the activity once", async () => {
   const { receipt, calls } = harness();
 
   const out = await receipt.recordIntakeReceived({
-    leadId: 42,
-    email: "",
+    leadToken: TOKEN_42,
+    email: "jane@example.com",
     submissionId: "sub-1",
   });
 
@@ -76,13 +86,42 @@ test("a matched submission sets IntakeReceived and records the activity once", a
   assert.equal(calls.activity[0].outcome, "Success");
 });
 
+test("a forged or edited token never reaches Graph by id", async () => {
+  const { receipt, calls } = harness({ findOpenItemByEmail: async () => null });
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42.replace(/^42\./, "41."),
+    email: "",
+    submissionId: "sub-2",
+  });
+
+  assert.equal(out.outcome, "unmatched");
+  assert.deepEqual(calls.lookup, []);
+  assert.equal(calls.update.length, 0);
+});
+
+test("a token for one row submitted with another client's email is refused", async () => {
+  const { receipt, calls } = harness();
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    email: "attacker@example.com",
+    submissionId: "sub-3",
+  });
+
+  assert.equal(out.outcome, "unmatched");
+  assert.equal(out.reason, "email-mismatch");
+  assert.equal(calls.update.length, 0);
+  assert.match(calls.mail[0].subject, /\[NEEDS MANUAL ENTRY\]/);
+});
+
 test("a duplicate delivery writes nothing", async () => {
   const { receipt, calls } = harness({
     findSuccessByEventKey: async () => ({ id: "existing" }),
   });
 
   const out = await receipt.recordIntakeReceived({
-    leadId: 42,
+    leadToken: TOKEN_42,
     submissionId: "sub-1",
   });
 
@@ -116,43 +155,78 @@ test("the duplicate check runs inside the item lock", async () => {
     },
     mailer: { sendEmail: async () => ({ ok: true }) },
     michaelEmail: "michael@example.com",
+    tokens,
   });
 
-  await receipt.recordIntakeReceived({ leadId: 42, submissionId: "sub-1" });
+  await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    submissionId: "sub-1",
+  });
 
   assert.deepEqual(order, ["lock", "key-check", "unlock"]);
 });
 
-test("without a lead id it falls back to a lookup by email", async () => {
-  let askedFor = null;
-  const { receipt, calls } = harness({
-    getPipelineItem: async () => {
-      throw new Error("should not be called");
-    },
-    findOpenItemByEmail: async (email) => {
-      askedFor = email;
-      return ITEM;
-    },
-  });
-
-  const out = await receipt.recordIntakeReceived({
-    leadId: null,
-    email: "jane@example.com",
-    submissionId: "sub-2",
-  });
-
-  assert.equal(out.outcome, "recorded");
-  assert.equal(askedFor, "jane@example.com");
-  assert.equal(calls.lock[0], "42");
-});
-
-test("a submission with neither a lead id nor an email is reported, not dropped", async () => {
+test("without a token it falls back to a lookup by email", async () => {
   const { receipt, calls } = harness();
 
   const out = await receipt.recordIntakeReceived({
-    leadId: null,
+    leadToken: "",
+    email: "jane@example.com",
+    submissionId: "sub-4",
+  });
+
+  assert.equal(out.outcome, "recorded");
+  assert.deepEqual(calls.byEmail, ["jane@example.com"]);
+  assert.equal(calls.lock[0], "42");
+});
+
+test("an expired token falls back to email rather than failing", async () => {
+  let clock = 1_000_000_000_000;
+  const shortLived = createIntakeTokens({
+    secret: "test-intake-secret",
+    ttlSeconds: 60,
+    now: () => clock,
+  });
+  const stale = shortLived.format("42");
+  clock += 61_000;
+
+  const calls = { byEmail: [] };
+  const receipt = createIntakeReceipt({
+    sharepoint: {
+      getPipelineItem: async () => ITEM,
+      findOpenItemByEmail: async (email) => {
+        calls.byEmail.push(email);
+        return ITEM;
+      },
+      updatePipelineItem: async () => ({}),
+    },
+    activity: {
+      findSuccessByEventKey: async () => null,
+      recordActivity: async () => {},
+    },
+    itemLock: { withItemLock: (id, fn) => fn() },
+    mailer: { sendEmail: async () => ({ ok: true }) },
+    michaelEmail: "michael@example.com",
+    tokens: shortLived,
+  });
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: stale,
+    email: "jane@example.com",
+    submissionId: "sub-5",
+  });
+
+  assert.equal(out.outcome, "recorded");
+  assert.deepEqual(calls.byEmail, ["jane@example.com"]);
+});
+
+test("a submission with neither a token nor an email is reported, not dropped", async () => {
+  const { receipt, calls } = harness();
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: "",
     email: "",
-    submissionId: "sub-3",
+    submissionId: "sub-6",
   });
 
   assert.equal(out.outcome, "unmatched");
@@ -160,33 +234,34 @@ test("a submission with neither a lead id nor an email is reported, not dropped"
   assert.equal(calls.mail.length, 1);
   assert.equal(calls.mail[0].to, "michael@example.com");
   assert.match(calls.mail[0].subject, /\[NEEDS MANUAL ENTRY\]/);
-  assert.match(calls.mail[0].text, /sub-3/);
+  assert.match(calls.mail[0].text, /sub-6/);
 });
 
 test("an unmatched notice carries no client contact detail", async () => {
   const { receipt, calls } = harness({ findOpenItemByEmail: async () => null });
 
   await receipt.recordIntakeReceived({
-    leadId: null,
+    leadToken: "",
     email: "jane@example.com",
-    submissionId: "sub-4",
+    submissionId: "sub-7",
   });
 
   const body = `${calls.mail[0].subject} ${calls.mail[0].text}`;
   assert.equal(body.includes("jane@example.com"), false);
 });
 
-test("a lead id for a deleted row is unmatched rather than an error", async () => {
+test("a token for a deleted row is unmatched rather than an error", async () => {
   const { receipt, calls } = harness({
     getPipelineItem: async () => {
       throw graphError(404);
     },
+    findOpenItemByEmail: async () => null,
   });
 
   const out = await receipt.recordIntakeReceived({
-    leadId: 999,
+    leadToken: TOKEN_42,
     email: "",
-    submissionId: "sub-5",
+    submissionId: "sub-8",
   });
 
   assert.equal(out.outcome, "unmatched");
@@ -201,13 +276,13 @@ test("a 400 from the update (columns absent) is reported as failed", async () =>
   });
 
   const out = await receipt.recordIntakeReceived({
-    leadId: 42,
-    submissionId: "sub-6",
+    leadToken: TOKEN_42,
+    submissionId: "sub-9",
   });
 
   assert.equal(out.outcome, "failed");
   assert.equal(calls.activity.length, 0);
   assert.equal(calls.mail.length, 1);
   assert.match(calls.mail[0].subject, /\[ALERT\]/);
-  assert.match(calls.mail[0].text, /sub-6/);
+  assert.match(calls.mail[0].text, /sub-9/);
 });
