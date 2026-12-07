@@ -226,10 +226,11 @@ test.describe("Sticky consultation CTA", () => {
 
       // A desktop scroll down is not a phone scroll down.
       await page.setViewportSize({ width: 767, height: 812 });
-      // One pixel narrower rewraps some text by a pixel or two. The reflow this
-      // guard is here to catch -- a jump to a different layout -- moved the page
-      // height by thousands.
-      expect(Math.abs((await docHeight()) - heightBefore)).toBeLessThan(5);
+      // One pixel narrower rewraps some text, which moves the page height by a
+      // few pixels and varies between runs. The reflow this guard is here to
+      // catch is a jump to a different layout: 768px -> 375px grows the page by
+      // about 2,000px, so a 100px bound has room to spare either way.
+      expect(Math.abs((await docHeight()) - heightBefore)).toBeLessThan(100);
       expect(await ctasOnScreen()).toBe(0);
       await expect(stickyCta).toHaveClass(/visible/);
 
