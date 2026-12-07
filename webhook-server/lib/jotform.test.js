@@ -60,23 +60,29 @@ test("missing optional fields become empty strings", () => {
 
 // --- questionnaire submissions (/webhooks/jotform-intake) ---
 
-test("normalizeIntakeSubmission reads lead_id and email", () => {
+test("normalizeIntakeSubmission reads the lead token and email verbatim", () => {
   const out = normalizeIntakeSubmission({
-    q7_lead_id: "42",
+    q7_lead_id: " 42.1800000000.abc ",
     q3_emailaddress: " a@b.com ",
   });
-  assert.deepEqual(out, { leadId: 42, email: "a@b.com" });
+  assert.deepEqual(out, { leadToken: "42.1800000000.abc", email: "a@b.com" });
 });
 
-test("normalizeIntakeSubmission treats a non-numeric lead_id as absent", () => {
-  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "../../etc" }).leadId, null);
-  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "-3" }).leadId, null);
-  assert.equal(normalizeIntakeSubmission({ q7_lead_id: "" }).leadId, null);
+test("normalizeIntakeSubmission reads none of the questionnaire answers", () => {
+  const out = normalizeIntakeSubmission({
+    q7_lead_id: "42.1.a",
+    q9_grossestate: "4200000",
+    q11_beneficiaries: "Jane Doe, John Doe",
+  });
+  assert.deepEqual(Object.keys(out).sort(), ["email", "leadToken"]);
 });
 
 test("normalizeIntakeSubmission tolerates a payload with neither field", () => {
-  assert.deepEqual(normalizeIntakeSubmission({}), { leadId: null, email: "" });
-  assert.deepEqual(normalizeIntakeSubmission(null), { leadId: null, email: "" });
+  assert.deepEqual(normalizeIntakeSubmission({}), { leadToken: "", email: "" });
+  assert.deepEqual(normalizeIntakeSubmission(null), {
+    leadToken: "",
+    email: "",
+  });
 });
 
 test("formIdFromUrl reads the id out of a questionnaire link", () => {

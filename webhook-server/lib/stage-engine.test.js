@@ -4,6 +4,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createStageEngine, buildEventKey } = require("./stage-engine");
 const { createItemLock } = require("./pipeline-item-lock");
+const { createIntakeTokens } = require("./intake-token");
 
 function fakeSharepoint({ deltaBatches = [], log = null } = {}) {
   const calls = { delta: [], updates: [] };
@@ -474,15 +475,31 @@ test("a malformed SSN form URL falls back to the plain sentence and still sends 
   assert.ok(flat.includes("Michael will ask for them separately"));
 });
 
-test("the questionnaire link carries the pipeline item id as lead_id", async () => {
+function clientLink(mail) {
+  const toClient = mail.calls.find((c) => c.to === "jane@example.com");
+  assert.ok(toClient, "the client was emailed");
+  return new URL(toClient.text.match(/https:\/\/form\.jotform\.com\/\S+/)[0]);
+}
+
+test("the questionnaire link carries a signed lead token for this item", async () => {
+  const tokens = createIntakeTokens({ secret: "test-intake-secret" });
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, tokens },
+  });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  const value = clientLink(mail).searchParams.get("lead_id");
+  assert.deepEqual(tokens.parse(value), { itemId: "42", status: "ok" });
+  assert.notEqual(value, "42", "the bare item id must not be the token");
+});
+
+test("without configured tokens the questionnaire link carries no lead_id", async () => {
   const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
 
   await engine.processItem(CONSULT_HELD_ITEM);
 
-  const toClient = mail.calls.find((c) => c.to === "jane@example.com");
-  assert.ok(toClient, "the client was emailed");
-  const link = toClient.text.match(/https:\/\/form\.jotform\.com\/\S+/)[0];
-  assert.equal(new URL(link).searchParams.get("lead_id"), "42");
+  assert.equal(clientLink(mail).searchParams.has("lead_id"), false);
 });
 
 // Guards against the questionnaire receipt webhook re-triggering this case:

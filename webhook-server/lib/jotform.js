@@ -47,16 +47,17 @@ function normalizeJotformSubmission(rawRequest) {
 }
 
 // The questionnaire (not the consultation request) posts here. Only two
-// answers are read: the hidden lead_id that correlates the submission to its
-// Client Pipeline row, and the email address as a fallback when it is absent.
-// The answers themselves are deliberately not read, parsed or stored.
+// answers are read: the hidden lead_id correlating the submission to its
+// Client Pipeline row, and the email address as a fallback when it is absent
+// or unverifiable. The answers themselves are deliberately not read, parsed
+// or stored: this service has no use for the estate detail on the other 13
+// pages, and anything it does not hold it cannot leak or log.
+//
+// lead_id is returned verbatim. It is a signed token, and only
+// intake-token.js may decide whether it is trustworthy.
 function normalizeIntakeSubmission(rawRequest) {
   const f = indexByName(rawRequest);
-  const rawId = text(f.lead_id);
-  // Only a plain positive integer is accepted. The id reaches Graph as a
-  // list item path segment, and the client can edit it in the link.
-  const leadId = /^\d+$/.test(rawId) ? Number(rawId) : null;
-  return { leadId: leadId || null, email: text(f.emailaddress) };
+  return { leadToken: text(f.lead_id), email: text(f.emailaddress) };
 }
 
 // The route checks the posted formID against INTAKE_FORM_URL rather than a
