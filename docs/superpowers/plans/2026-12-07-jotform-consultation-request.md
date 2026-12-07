@@ -228,4 +228,14 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 
 ## Spike findings
 
-_(filled in by Task 6)_
+Observed 2026-12-07 with Playwright (Chromium), iframing `https://form.jotform.com/261987912769074` and submitting one test entry (`Test Iframe-Spike`, to be deleted).
+
+1. **Height messages:** `postMessage` from origin `https://form.jotform.com`, string data `"setHeight:<px>:261987912769074"`, sent repeatedly while the form lays out (2501 → 2548 px on desktop). A `"formSettled"` string follows the first one. No other message types were seen before submit.
+2. **Redirect leaves the iframe.** On submit, Jotform's Thank You redirect navigates the **top window** to `https://www.lehr-law.com/thank-you.html`, not just the frame. The host page and its listeners are gone. `document.referrer` on the thank-you page is `https://submit.jotform.com/`.
+
+**Consequence for Task 7 (ruling):** the planned design (detect the iframe reaching same-origin `/thank-you.html`, fire `generate_lead` on `contact.html`, then navigate) cannot work, because `contact.html` is unloaded by then. Instead:
+
+- Set the Jotform Thank You redirect to `https://www.lehr-law.com/thank-you.html?lead=jotform`.
+- A new module `public/js/lead-thanks.js`, imported from `main.js`, runs only on `thank-you.html`. When `?lead=jotform` is present, it sends `generate_lead` (`method: "contact_form"`) once, then strips the parameter with `history.replaceState`, so a reload or a shared link does not count twice.
+- `jotform-embed.js` keeps prefill, resize and focus-ring duties, with no submit detection.
+- The e2e test visits `thank-you.html?lead=jotform` directly: it asserts one `generate_lead` call and that the URL no longer contains `lead=`. A visit without the parameter fires nothing.
