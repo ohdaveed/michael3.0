@@ -144,6 +144,7 @@ No code. Done when a test submission's `rawRequest` (Jotform → Settings → In
 
 **Files:** `webhook-server/README.md`, `webhook-server/.env.example`, `docs/webhooks.md` (the endpoint, `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_FORM_ID`, webhook URL format `https://<railway-host>/webhooks/jotform?token=<secret>`).
 
+- [ ] Confirm the Jotform plan's monthly submission and Sign caps cover expected volume (David, Jotform → Settings → Usage). Record the numbers in the PR body.
 - [ ] Update the three docs and commit `docs(webhook-server): document the Jotform webhook`.
 - [ ] Push. Retitle #188 to `feat(webhook-server): relay Jotform and Tally leads to Clio Grow` and update its body. Run `gh pr checks 188 --watch` until green.
 - [ ] **Ask before setting** `JOTFORM_WEBHOOK_SECRET` (generated with `openssl rand -hex 32`, never echoed) in Railway. Read it back by presence/length only.
