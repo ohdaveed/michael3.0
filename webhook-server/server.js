@@ -49,6 +49,7 @@ const { createBookingApproval } = require("./lib/booking-approval");
 const { createLeadDecline } = require("./lib/lead-decline");
 const { createDailyDigest } = require("./lib/daily-digest");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
+const { verifyPublicBaseUrl } = require("./lib/public-base-url");
 const {
   renderConfirmPage,
   renderDeclineConfirmPage,
@@ -2169,6 +2170,21 @@ if (require.main === module) {
       },
       "listening",
     );
+
+    // APPROVALS_CONFIGURED and DECLINES_CONFIGURED only test that
+    // PUBLIC_BASE_URL is non-empty, so a typo in the host reads as configured
+    // and every emailed link dies wherever it lands, logging nothing here.
+    // Ask the host whether it is us, and say so loudly when it is not.
+    if (APPROVALS_CONFIGURED || DECLINES_CONFIGURED) {
+      const baseUrlLog = logger.child({ scope: "public-base-url" });
+      // Nothing awaits this, so an unhandled rejection would take the process
+      // down and turn a diagnostic into an outage.
+      verifyPublicBaseUrl({ raw: PUBLIC_BASE_URL, log: baseUrlLog }).catch(
+        (err) => {
+          baseUrlLog.error({ err: err.message }, "base URL check failed");
+        },
+      );
+    }
   });
 
   if (DAILY_DIGEST_ENABLED) {
