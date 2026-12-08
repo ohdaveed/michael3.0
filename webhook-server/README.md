@@ -1,9 +1,9 @@
 # Lehr Law — Webhook Server
 
-Receives Jotform consultation requests, Tally contact form submissions,
-Calendly booking events, Website Assistant chat leads, and Microsoft Graph
-change notifications. Validates each payload, sends Michael an email
-notification, forwards Jotform, Tally and chat leads to Clio Grow, syncs
+Receives Jotform consultation requests, Calendly booking events, Website
+Assistant chat leads, and Microsoft Graph change notifications. Validates each
+payload, sends Michael an email notification, forwards Jotform and chat leads
+(and anything still arriving on the retired Tally route) to Clio Grow, syncs
 prospective-matter data into SharePoint, and optionally forwards webhook JSON
 to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 
@@ -15,7 +15,7 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | ------ | -------------------------- | -------------------------------------------------------------------------- |
 | GET    | `/`                        | Health check                                                               |
 | POST   | `/api/chat-lead`           | Website Assistant guided concierge lead submission                         |
-| POST   | `/webhooks/tally`          | Tally form submission                                                      |
+| POST   | `/webhooks/tally`          | Tally form submission (retired: nothing on the site posts here)            |
 | POST   | `/webhooks/jotform`        | Jotform consultation request submission                                    |
 | POST   | `/webhooks/calendly`       | Calendly invitee.created / invitee.canceled                                |
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
@@ -24,7 +24,10 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | GET    | `/decline/:itemId`         | One-click decline: confirmation form (sends nothing)                       |
 | POST   | `/decline/:itemId`         | One-click decline: closes item in SharePoint and optionally emails client  |
 
-- `POST /webhooks/tally` — Tally contact form (`4ax92A`) submission. Validates
+- `POST /webhooks/tally` — the retired Tally contact form (`4ax92A`). The
+  site's contact form is Jotform now, so nothing on the site posts here; the
+  route stays mounted for `TALLY_FORM_ID`. A submission that does arrive is
+  handled as before. Validates
   the payload (`lib/schemas.js`), emails Michael (and optionally sends the lead
   acknowledgment), syncs to SharePoint (`lib/pipeline-sync.js`), forwards to
   Clio Grow Lead Inbox (`lib/clio-grow.js`, source `"Website Contact Form"`)
