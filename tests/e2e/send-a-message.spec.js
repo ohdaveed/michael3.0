@@ -140,6 +140,17 @@ test.describe("Contact page — send a message", () => {
     await expect(page.locator(".contact-book-card")).toHaveCount(0);
     await expect(page.locator("main #book")).toHaveCount(0);
   });
+
+  test("points clients and general enquiries from the form to Direct Contact", async ({
+    page,
+  }) => {
+    await mockJotform(page);
+    await page.goto("/contact.html");
+
+    const intro = page.locator("#message .form-note--intro a");
+    await expect(intro).toHaveAttribute("href", "#direct-contact");
+    await expect(page.locator("#direct-contact")).toHaveText("Direct Contact");
+  });
 });
 
 test.describe("Thank-you page", () => {
