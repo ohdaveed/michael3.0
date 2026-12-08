@@ -21,7 +21,7 @@ The agent writes to the same form, so a chat lead and a form lead reach Michael 
 ## Set-up in Jotform
 
 1. Jotform → AI Agents → Create agent → build it **from the existing form** `261987912769074`. Don't use a blank or copied form, because the webhook accepts only that form ID.
-2. **Hidden field defaults.** In the form builder, set the default value of `form_source` to `lehr-law-contact`, `contract_version` to `2` and `page` to `ai-agent`. The server rejects any submission whose `form_source` isn't `lehr-law-contact`. The embedded form passes these values in its URL, but the agent doesn't, so it relies on the defaults. The embed URL still overrides `page` with `contact`.
+2. **Hidden field defaults.** In the form builder, set the default value of `form_source` to `lehr-law-contact`, `contract_version` to `2` and `page` to `ai-agent`. The server rejects any submission whose `form_source` isn't `lehr-law-contact`. The embedded form passes these values in its URL, but the agent doesn't, so it relies on the defaults. `contact.html` passes its own `page` value on each of its three entry points: `contact` from the iframe, `contact-link` from the fallback link and `contact-noscript`. The default only applies where nothing is passed, which is the agent.
 3. Paste the **Knowledge base** and **Instructions** below into the agent's training settings.
 4. Turn off any tool or channel that schedules meetings or sends email or SMS from the agent.
 5. Test it with the checklist at the end, then send the transcript and a screenshot to Michael for approval.
@@ -74,7 +74,7 @@ This is not part of the current plan. It becomes its own task in Part B once the
 - The agent widget loads a Jotform script, so the site CSP in `public/.htaccess` needs that script's origins added. Check them in the embed code; don't guess.
 - Load it from a module in `public/js/` that `main.js` imports, the same way `jotform-embed.js` is loaded. Don't paste an inline snippet into each page.
 - Check that it doesn't cover the sticky dock on mobile. The Clio chat widget had this problem (PR #184).
-- Analytics: the agent's submissions arrive through the same webhook, but `generate_lead` only fires from the embedded form. Decide whether chat leads need their own GA4 event before go-live.
+- Analytics: the agent's submissions arrive through the same webhook. `generate_lead` is not tied to the iframe; `js/lead-thanks.js` fires it whenever a page load is `thank-you.html?lead=jotform`, which is the form-level Thank You redirect set in Jotform. So whether a chat lead counts depends on whether the agent sends the visitor through that redirect. Check that before deciding whether chat leads need their own GA4 event.
 
 ## Test checklist
 

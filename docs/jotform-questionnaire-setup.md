@@ -25,7 +25,7 @@ Form: [builder](https://www.jotform.com/build/263405479823060) · [public](https
 
 All 14 pages and their fields are built, in the spec's order. Save and Continue Later is on. Everything below is by hand.
 
-### 1. Unique names (prefill depends on these)
+### 1. Unique names (prefill and the receipt webhook depend on these)
 
 Field → Advanced → Field Details → Unique Name:
 
@@ -36,6 +36,11 @@ Field → Advanced → Field Details → Unique Name:
 | Cell phone      | `cellPhone` | `cellphone`    |
 
 Then open `https://form.jotform.com/263405479823060?fulllegal[first]=Test&fulllegal[last]=Client&emailaddress=test@example.com&cellphone[full]=4155550100` and check all three fields are filled.
+
+`emailaddress` does more than prefill. It is the key the receipt webhook
+reads for its email check (`webhook-server/lib/jotform.js`), so leaving the
+field as `email` makes every submission fail that check and reach Michael as
+a manual entry, even when its token is valid.
 
 ### 2. Skip a page
 
@@ -82,3 +87,38 @@ Settings → Conditions → Show/Hide Field. "Show B if A" means B is hidden oth
 - **Autoresponder**: Jotform adds one by default. Edit it to say "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" followed by the Edit Link field, and **remove every answer** from it.
 - **Thank You page**: check it reads "Thank you. Michael will review your answers and be in touch."
 - **Accessibility** (Settings → Form Settings → Show More Options → Form Accessibility): turn on, then fix or note what it flags.
+
+### 5. Receipt webhook
+
+`webhook-server` marks the Client Pipeline row when a questionnaire arrives
+(`POST /webhooks/jotform-intake`; `webhook-server/README.md` has the detail).
+None of this is done yet, so for now every submission reaches Michael as a
+manual-entry email instead.
+
+David:
+
+1. **Hidden field `lead_id`.** Add a hidden field to this form with unique
+   name `lead_id`. The invite link fills it with a signed token. That token
+   is the only thing that identifies a row, because there is deliberately no
+   matching by email address, so without this field no submission is ever
+   matched.
+2. **Webhook.** Settings → Integrations → Webhooks: the URL and token from
+   `webhook-server/README.md`.
+3. **SharePoint columns.** Create `IntakeReceived` (Yes/No) and
+   `IntakeReceivedAt` (Date and time) on the Client Pipeline list.
+   `docs/client-pipeline.md` §4.1 lists them, but they have never been
+   created, and without them every write fails with a 400.
+4. **Railway variables.** Set **both** `INTAKE_FORM_URL` (this form's public
+   link) and `JOTFORM_INTAKE_WEBHOOK_SECRET`. The route registers only when
+   both are present: `server.js` gates it on `intakeSecret && intakeFormId`,
+   and derives the form id from `INTAKE_FORM_URL`. Setting the secret alone
+   leaves Jotform's calls 404ing. Set the secret no later than
+   `INTAKE_INVITE_ENABLED`, since an invite sent before it exists carries no
+   `lead_id`.
+
+**Checking it needs a real submission.** `GET /` returns only
+`{ok, service, ts}` and says nothing about this route, and the startup log's
+`intakeWebhook` flag reads the secret alone, so it prints true even when
+`INTAKE_FORM_URL` is missing and the route does not exist. Confirm it by
+submitting through a real invite link and watching the row change, or from
+Jotform's own webhook delivery log.

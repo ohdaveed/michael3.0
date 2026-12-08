@@ -48,10 +48,13 @@ function normalizeJotformSubmission(rawRequest) {
 
 // The questionnaire (not the consultation request) posts here. Only two
 // answers are read: the hidden lead_id correlating the submission to its
-// Client Pipeline row, and the email address as a fallback when it is absent
-// or unverifiable. The answers themselves are deliberately not read, parsed
-// or stored: this service has no use for the estate detail on the other 13
-// pages, and anything it does not hold it cannot leak or log.
+// Client Pipeline row, and the email address. The address is not a fallback
+// for a missing or unverifiable token; intake-receipt.js accepts no other way
+// of identifying a row, and uses the address only to check that the
+// submission belongs to the row the token names. The answers themselves are
+// deliberately not read, parsed or stored: this service has no use for the
+// estate detail on the other 13 pages, and anything it does not hold it
+// cannot leak or log.
 //
 // lead_id is returned verbatim. It is a signed token, and only
 // intake-token.js may decide whether it is trustworthy.
