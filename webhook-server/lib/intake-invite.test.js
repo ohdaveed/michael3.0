@@ -46,7 +46,7 @@ test("buildIntakeInviteEmail contains the link in both bodies and names the clie
     intakeUrl,
   });
   assert.ok(subject.length > 0);
-  assert.ok(text.includes("Hi Jane,"));
+  assert.ok(text.includes("Hello Jane,"));
   assert.ok(text.includes(intakeUrl));
   assert.ok(html.includes("jane%40example.com"));
 });

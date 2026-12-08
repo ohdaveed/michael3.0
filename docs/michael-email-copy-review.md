@@ -6,17 +6,17 @@ Four emails go to people who contact the firm. They are drafted but switched off
 
 **Subject:** Your message to Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
-> Thanks for reaching out. Michael has your message. He reads every message himself and usually replies within two business days.
+> Thank you for reaching out. Michael has received your message. He reads every message himself and usually replies within two business days.
 >
-> What happens next: {link to the What to Expect page}
+> What to expect next: {link to the What to Expect page}
 >
-> If your matter is a good fit, Michael will email you a link to choose a consultation time.
+> If your matter is a good fit, Michael will email you a link to schedule a consultation.
 >
-> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+> The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Sending a message does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
+> Sending a message does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -26,19 +26,19 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 **Subject:** Choose a time for your consultation with Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
-> Thanks for requesting a consultation. You can choose a time with Michael now:
+> Thank you for requesting a consultation. You may choose a time with Michael now:
 >
 > {Choose a consultation time: single-use booking link}
 >
-> This link is just for you and works once. If none of the times suit you, reply to this email.
+> This link is personal to you and may be used once. If none of the available times work for you, please reply to this email.
 >
-> What happens next: {link to the What to Expect page}
+> What to expect next: {link to the What to Expect page}
 >
-> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+> The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
+> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -46,7 +46,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 **Subject:** Choose a time for your consultation with Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
 > Michael has read your consultation request and would like to meet with you. Please choose a time that works for you:
 >
@@ -54,9 +54,9 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > This link is just for you and works once. If none of the times suit you, reply to this email.
 >
-> The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins.
+> The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Requesting a consultation does not create an attorney-client relationship. Please hold off on sharing confidential details (finances, beneficiaries, health information) until Michael asks for them.
+> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -64,7 +64,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 **Subject:** Your estate planning questionnaire from Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
 > Thank you for meeting with Michael. The next step is a short online questionnaire about your family, assets, and wishes. It takes about 20-30 minutes, and you can save your progress and come back to it.
 >
@@ -99,7 +99,7 @@ Question 8 was added after that review and is still open.
 5. **Attorney-client note.** Does the "does not create an attorney-client relationship" sentence say what you want it to?
 6. **Automatic booking for the trust package.** Email 1a sends a booking link without your review when someone asks only about the Complete Living Trust Package. You would see the request after the link has gone out. Is that what you want, or should every request wait for your Approve click?
 7. **Replies.** Emails 1a and 1b say "If none of the times suit you, reply to this email." Replies come to your inbox. Is that how you want people to ask for another time?
-8. **Fee note.** Emails 1, 1a and 1b now say: "The consultation is complimentary, and there's no obligation to go further. If you decide to work with Michael, he'll give you a written fee agreement before any work begins." It uses only what the site already says. If nothing is paid until the fee agreement is signed, the emails could add "Nothing is due until you sign it." Is that right?
+8. **Fee note.** Emails 1, 1a and 1b now say: "The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins." It uses only what the site already says. If nothing is paid until the fee agreement is signed, the emails could add "Nothing is due until you sign it." Is that right?
 9. **Gift question.** The new questionnaire asks: "Have you ever given one person more than the annual gift tax exclusion in a single year (for 2026, $19,000), or filed a federal gift tax return (Form 709)?" The limit changes every year ($20,000 for 2027), so the figure will need updating each January. Is this wording right?
 10. **Children's Social Security numbers.** The encrypted form asks only for yours and your spouse's or partner's. Do you also need your children's?
 11. **Health care agent.** You dropped the health care preferences section, but the questionnaire still asks who your clients want as health care agent (first, second and optional third choice). Keep it?
