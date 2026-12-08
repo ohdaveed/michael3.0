@@ -21,6 +21,26 @@ const SITE_ORIGIN = "https://www.lehr-law.com";
 // vite.config.js.
 const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
 
+// Non-HTML files emitted directly into dist/ by vite.config.js plugins
+// (htaccessPlugin, seoFilesPlugin, staticImagesPlugin). Several are referenced
+// only by Apache, crawlers, JSON-LD, or absolute og:image URLs, so HTML link
+// scanning alone would not catch a missing output. Mirrors STATIC_IMAGES in
+// vite.config.js.
+const STATIC_IMAGES = [
+  "logo-mark.svg",
+  "logo-mark-square.png",
+  "michael-lehr.webp",
+  "og-card.jpg",
+];
+
+const REQUIRED_BUILD_FILES = [
+  ".htaccess",
+  "robots.txt",
+  "sitemap.xml",
+  "llms.txt",
+  ...STATIC_IMAGES.map((file) => `images/${file}`),
+];
+
 // Attorney-controlled legal pages: regression hits here are surfaced for
 // review (WARN) instead of blocking unrelated deploys (FAIL).
 const LEGAL_PAGES = new Set([
@@ -636,6 +656,34 @@ function robotsRuleMatches(rule, urlPath) {
   return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(urlPath);
 }
 
+function checkBuildArtifacts(report, distDir) {
+  const CHECK = "artifacts";
+  let missing = 0;
+  for (const rel of REQUIRED_BUILD_FILES) {
+    const targetPath = path.join(distDir, ...rel.split("/"));
+    let stat = null;
+    try {
+      stat = fs.statSync(targetPath);
+    } catch {
+      // missing
+    }
+    if (!stat || !stat.isFile()) {
+      missing++;
+      report.fail("(site)", CHECK, `missing required build file "${rel}"`);
+    } else if (stat.size === 0) {
+      missing++;
+      report.fail("(site)", CHECK, `required build file "${rel}" is empty`);
+    }
+  }
+  if (missing === 0) {
+    report.pass(
+      "(site)",
+      CHECK,
+      `all ${REQUIRED_BUILD_FILES.length} required root/static build artifacts present`,
+    );
+  }
+}
+
 function checkNoindexPages(report, pages, distDir) {
   const CHECK = "noindex";
   const sitemap = readOptional(distDir, "sitemap.xml");
@@ -705,13 +753,13 @@ function checkNoindexPages(report, pages, distDir) {
   }
 
   if (sitemap === null)
-    report.warn(
+    report.fail(
       "(site)",
       CHECK,
       "sitemap.xml not found; sitemap checks skipped",
     );
   if (robots === null)
-    report.warn("(site)", CHECK, "robots.txt not found; robots checks skipped");
+    report.fail("(site)", CHECK, "robots.txt not found; robots checks skipped");
 }
 
 // String values anywhere inside parsed JSON-LD (raw text if it won't parse).
@@ -922,6 +970,7 @@ export function verifyDist(distDir) {
     checkRegressions(report, rel, page);
     checkDisclosure(report, rel, page);
   }
+  checkBuildArtifacts(report, distDir);
   checkSeo(report, indexable, pages, distDir);
   checkNoindexPages(report, pages, distDir);
   return report;

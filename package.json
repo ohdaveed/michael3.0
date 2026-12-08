@@ -9,8 +9,8 @@
     "serve": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
-    "format": "prettier --write \"*.{html,css,js,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\" \".github/**/*.yml\"",
-    "format:check": "prettier --check \"*.{html,css,js,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\" \".github/**/*.yml\"",
+    "format": "prettier --write \"*.{html,css,js,mjs,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\" \"scripts/**/*.{js,mjs,md}\" \".github/**/*.yml\"",
+    "format:check": "prettier --check \"*.{html,css,js,mjs,json,md}\" \"docs/**/*.{md,json}\" \"public/**/*.{html,css,js,json}\" \"scripts/**/*.{js,mjs,md}\" \".github/**/*.yml\"",
     "html:check": "htmlhint \"public/*.html\" && npm run html:check:partials",
     "html:check:partials": "htmlhint --rules tagname-lowercase,attr-value-double-quotes,tag-pair,spec-char-escape,id-unique,src-not-empty,attr-no-duplication \"public/partials/*.html\"",
     "links:run": "linkinator http://localhost:4173 --recurse --skip \"mailto:*\"",
@@ -58,7 +58,7 @@
     "**/*.{html,css,js,json,md,yml}": "prettier --write",
     "public/*.html": "htmlhint",
     "public/partials/*.html": "htmlhint --rules tagname-lowercase,attr-value-double-quotes,tag-pair,spec-char-escape,id-unique,src-not-empty,attr-no-duplication",
-    "{public/js,tests}/**/*.js": "eslint --max-warnings=0",
+    "{public/js,tests,webhook-server}/**/*.js": "eslint --max-warnings=0",
     "{vite,playwright}.config.js": "eslint --max-warnings=0"
   },
   "engines": {
