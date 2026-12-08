@@ -116,7 +116,7 @@ by email after reviewing the request.
 
 Canonical taxonomy lives in
 [`public/js/product-contract.json`](../public/js/product-contract.json)
-(`contract_version: 2`). Codes are stable database keys; labels are display
+(`contract_version: 3`). Codes are stable database keys; labels are display
 text. The same values must be used everywhere:
 
 | `product_code`                  | Label                         |
@@ -128,24 +128,23 @@ text. The same values must be used everywhere:
 | `PROBATE_ADMINISTRATION`        | Probate Administration        |
 | `TRUST_ADMINISTRATION`          | Trust Administration          |
 | `TRUST_AMENDMENT`               | Trust Amendment               |
-| `ELDER_LAW`                     | Elder Law                     |
 | `NOT_SURE_OTHER`                | Not sure yet / another need   |
 
 Open taxonomy decisions: final inventory and whether Trust Funding becomes
-a selectable product **[D3]**; whether Elder Law stays **[D4]**; whether
-"Not sure" and "Other" remain combined **[D5]**. Any change bumps
-`contract_version` and updates: the Tally forms, the JSON file, the
-SharePoint choice column, the booking-page custom question, and the
-intake flow's label-to-code mapping.
+a selectable product **[D3]**; whether "Not sure" and "Other" remain
+combined **[D5]**. Any change bumps `contract_version` and updates: the
+Jotform form's options and hidden-field default, both JSON copies, the
+embed URLs in `contact.html`, the SharePoint choice column, and this
+table.
 
-**Website form contract (v2, Jotform — implemented).** The site has no
+**Website form contract (v3, Jotform — implemented).** The site has no
 self-booking: every "Request a consultation" button links to
 `contact.html#message`, which embeds Jotform form **261987912769074**
 inline via `js/jotform-embed.js`. Submissions reach `webhook-server` as a
 Jotform webhook (`POST /webhooks/jotform`, `multipart/form-data`), which
 syncs SharePoint, emails Michael and relays the lead to the Clio Grow Lead
 Inbox — no email parsing. Hidden fields `form_source=lehr-law-contact`,
-`contract_version=2`, and `page` come from the embed URL's query string;
+`contract_version=3`, and `page` come from the embed URL's query string;
 the server rejects a payload whose `form_source` is missing or
 unrecognized. When a `services.html` practice-card link adds
 `?service=<product_code>` to the _page's own_ URL, `js/jotform-embed.js`
@@ -598,7 +597,7 @@ flow-owner accounts.
    button; `tests/e2e/consultation-wording.spec.js` enforces this.
 3. **[D3]** Final product inventory; is Trust Funding a selectable product
    or a supporting service?
-4. **[D4]** Does Elder Law remain a selectable option? (Currently kept.)
+4. **[D4]** ~~Does Elder Law remain a selectable option?~~ Decided 2026-12-07: removed in contract v3.
 5. **[D5]** Keep "Not sure yet / another need" combined, or split?
 6. **[D6]** Consultation duration, buffer, locations, cancellation window;
    rebooking-after-cancellation policy.

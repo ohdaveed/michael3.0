@@ -11,7 +11,7 @@ web
 Primary audiences (confirmed):
 
 - **Families planning ahead.** San Francisco households, often homeowners and parents, setting up a living trust, pour-over will and powers of attorney, frequently for the first time. Their job is to get a plan done that actually works, without needing to learn estate law.
-- **Older adults, and the adult children who help them.** People planning for incapacity, care and what they leave behind (elder law).
+- **Older adults, and the adult children who help them.** People planning for incapacity, care and what they leave behind.
 
 The firm also offers probate and trust administration, but people settling an estate after a death are a secondary audience, not who the site is primarily written for.
 

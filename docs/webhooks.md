@@ -139,7 +139,7 @@ The Jotform consultation request form (`261987912769074`) is delivered to the `w
    ```
    https://<railway-host>/webhooks/jotform?token=<JOTFORM_WEBHOOK_SECRET>
    ```
-4. Submit a test entry. The server accepts it only when `formID` matches and the hidden field `form_source` is `lehr-law-contact` (hidden-field defaults: `form_source=lehr-law-contact`, `contract_version=2`, `page=contact`; the website AI agent submits with `page=ai-agent`).
+4. Submit a test entry. The server accepts it only when `formID` matches and the hidden field `form_source` is `lehr-law-contact` (hidden-field defaults: `form_source=lehr-law-contact`, `contract_version=3`, `page=contact`; the website AI agent submits with `page=ai-agent`).
 
 A valid submission follows the same path as a Tally one: SharePoint pipeline sync, Michael's notification email, the Clio Grow Lead Inbox (source `"Website Consultation Request"`), and the optional `DOWNSTREAM_URL` forward. A Clio Grow failure emails Michael an `[ALERT] Clio Grow sync failed` notice. Jotform submission IDs are stored in the SharePoint column `TallySubmissionID`, so duplicate deliveries are detected (the column name is historical).
 
