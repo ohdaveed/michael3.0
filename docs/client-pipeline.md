@@ -149,8 +149,9 @@ Open taxonomy decisions: final inventory and whether Trust Funding becomes
 a selectable product **[D3]**; whether "Not sure" and "Other" remain
 combined **[D5]**. Any change bumps `contract_version` and updates: the
 Jotform form's options and hidden-field default, both JSON copies, the
-embed URLs in `contact.html`, the SharePoint choice column, and this
-table.
+embed URLs in `contact.html`, and this table. The SharePoint
+`DesiredProductCode` and `DesiredProductLabel` columns are single-line
+text, so they need no change; existing rows keep their old values.
 
 **Website form contract (v3, Jotform — implemented).** The site has no
 self-booking: every "Request a consultation" button links to
