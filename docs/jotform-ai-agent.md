@@ -90,3 +90,4 @@ This is not part of the current plan. It becomes its own task in Part B once the
 - The knowledge base and instructions above, word for word.
 - Whether the agent asks for the spouse or partner name.
 - Whether the "Lead Source" question stays.
+- Whether the agent also collects names for a preliminary conflict check and attaches a private fit note: see `docs/michael-ai-agent-conflict-fit-proposal.md`.
