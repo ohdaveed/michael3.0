@@ -15,7 +15,7 @@ const {
 const ACTION = "Requesting a consultation";
 
 function buildBookingInviteEmail({ firstName, bookingUrl }) {
-  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const greeting = firstName ? `Hello ${firstName},` : "Hello,";
 
   const text = [
     greeting,
