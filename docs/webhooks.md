@@ -182,6 +182,8 @@ is what the server expects.
    `Pipeline Activity` record is appended. **Those two SharePoint columns
    have never been created**, and without them every write fails with a 400.
 
-Checking it needs a real submission: `GET /` reports nothing about this route,
-and the startup log's `intakeWebhook` flag reads the secret alone, so it
-prints true even when the route does not exist.
+Checking it: `GET /` reports nothing about this route, but the startup log's
+`intakeWebhook` flag records whether the route was actually registered, so
+`true` there means it exists. That the route exists is not proof a submission
+lands, because the two SharePoint columns above are still missing; confirm
+that part with a real submission.
