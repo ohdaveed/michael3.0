@@ -46,7 +46,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 **Subject:** Choose a time for your consultation with Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
 > Michael has read your consultation request and would like to meet with you. Please choose a time that works for you:
 >
@@ -64,7 +64,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 **Subject:** Your estate planning questionnaire from Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
 > Thank you for meeting with Michael. The next step is a short online questionnaire about your family, assets, and wishes. It takes about 20-30 minutes, and you can save your progress and come back to it.
 >
