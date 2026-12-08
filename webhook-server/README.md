@@ -492,6 +492,25 @@ The feature is off until all four Railway variables are set:
 | `APPROVAL_SIGNING_SECRET` | `openssl rand -hex 32`; rotating it invalidates every Approve link already sent        |
 | `PUBLIC_BASE_URL`         | This service's public origin, e.g. `https://<railway-host>`, used in the Approve links |
 
+`PUBLIC_BASE_URL` has to be the bare origin — no path, query or trailing
+segment — because `buildActionUrl` appends `/approve/<id>` to it. Nothing in
+the request path reads it, so a wrong value used to be invisible: the link was
+built, the email sent, and the click landed on whatever answered at that host.
+A host missing one hyphen once sent every Approve link to Railway's edge, which
+replied `{"status":"error","code":404,"message":"Application not found"}` while
+this service logged nothing and still reported `approvals=true`, because
+`APPROVALS_CONFIGURED` only tests that the variable is non-empty.
+
+At boot the service now checks the value itself (`lib/public-base-url.js`) and
+logs under `scope: "public-base-url"` — one `info` line naming the origin when
+the host confirms it is this service, or an `error` naming the reason when it
+does not. The check retries a few times, because Railway's edge can take a
+moment to route to a freshly booted container. It never throws and never
+disables approvals: Railway probes `/` continuously, so exiting on a bad link
+would turn a misconfiguration into an outage. **If that `error` line is in the
+deploy log, every Approve and Decline link being emailed is dead** — fix the
+variable, which redeploys the service, then confirm the `info` line appears.
+
 Before turning it on, add the `Booking Link Sent` stage and the
 `BookingLinkSentAt` (date/time) and `BookingLinkSentBy` (choice: Michael, Auto)
 columns to the Client Pipeline list, and get Michael's sign-off on the two client
