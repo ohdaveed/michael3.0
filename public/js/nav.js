@@ -154,7 +154,7 @@ document.addEventListener("keydown", (e) => {
 if (mobileToggle && navLinks) {
   navLinks.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || !navLinks.classList.contains("open")) return;
-    // Resolve the ends at keypress time: the drawer-only phone and booking
+    // Resolve the ends at keypress time: the drawer-only phone and request
     // links are display:none between 769px and 1240px, and a hidden element
     // can't be the trap's first or last stop.
     const focusable = Array.from(navLinks.querySelectorAll("a, button")).filter(

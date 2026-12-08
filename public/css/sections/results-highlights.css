@@ -61,10 +61,9 @@
   margin-bottom: 0.35rem;
 }
 .result-stat-label {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
   color: var(--white-a50);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   margin-bottom: 1.25rem;
 }
 .result-card p {

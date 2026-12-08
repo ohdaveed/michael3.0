@@ -39,11 +39,15 @@ test.describe("Estate readiness quiz", () => {
     await expect(
       page.locator(".quiz-gap-list a", { hasText: "About living trusts" }),
     ).toHaveAttribute("href", "living-trusts.html");
-    // Booking is the primary action, messaging the second door.
+    // One action: request a consultation through the contact form.
     const actions = page.locator(".quiz-result-actions a");
+    await expect(actions).toHaveCount(1);
     await expect(actions.first()).toHaveClass(/btn-primary/);
-    await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
-    await expect(actions.nth(1)).toHaveAttribute(
+    await expect(actions.first()).toHaveAttribute(
+      "data-cta",
+      "request-consult",
+    );
+    await expect(actions.first()).toHaveAttribute(
       "href",
       "contact.html#message",
     );

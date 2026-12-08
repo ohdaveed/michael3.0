@@ -8,7 +8,6 @@ import {
   copyFileSync,
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
-import { BOOKING_URL } from "./public/js/booking-url.js";
 import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
@@ -38,9 +37,8 @@ const INCLUDE_PATTERN = /<!--\s*#include:([^\s?]+)(?:\?([^\s]*))?\s*-->/g;
 
 // Tokens substituted in every partial and page, without needing an include
 // query param. Must be applied to partials BEFORE the unmatched-token
-// cleanup below, or `{{BOOKING_URL}}` would be silently stripped to "".
+// cleanup below, or a token such as `{{REPLY_TIME}}` would be silently stripped to "".
 const GLOBAL_TOKENS = {
-  BOOKING_URL,
   REPLY_TIME,
   CONSULT_MINUTES: String(CONSULT_MINUTES),
   MEETING_OPTIONS,
@@ -175,14 +173,14 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Office: One Sansome Street, Suite 1400, San Francisco, CA 94104
 - Phone: +1-415-800-1795
 - Email: michael@lehr-law.com (usually replies within ${REPLY_TIME})
-- Book a complimentary consultation: ${BOOKING_URL}
+- Request a complimentary consultation: ${SITE_URL}contact.html#message
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: by ${MEETING_OPTIONS}; evening and weekend appointments available at no extra charge
-- Fees (as stated on the site; a written fee outline is provided before work begins):
+- Fees (as stated on the site; a fee agreement is signed before work begins):
   - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} for an individual and ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for a couple (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
   - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}; Trust Restatement: upon consultation; fees vary depending on the scope and complexity of the legal services required
   - Probate Administration: fees set by statute (California Probate Code sections 10800 and 10810: 4% of the first $100,000, 3% of the next $100,000, 2% of the next $800,000, 1% of the next $9,000,000, 0.5% of the next $15,000,000, for the attorney and the executor each, on the gross estate value)
-  - Trust Administration: consultation required
+  - Trust Administration: quoted after a complimentary consultation
   - Hospital and bedside travel for ill or hospitalized clients within 10 miles of San Francisco: ${TRAVEL_FEE_DISPLAY} flat fee, once a fee agreement is signed; the consultation itself starts by phone
 `;
 

@@ -1,6 +1,6 @@
 {
-  "contract_version": 2,
-  "description": "Canonical product taxonomy shared by the embedded Tally contact form (tally.so/r/4ax92A), the Tally intake questionnaire (tally.so/r/q4MKYO), the Tally webhook / Relay.app intake flow, and the SharePoint 'Client Pipeline' list (DesiredProductCode / DesiredProductLabel columns). The form's 'Service needed' dropdown uses the labels; the intake flow maps label to code with this table. Codes are stable keys and must never change meaning; labels here, in the Tally forms, and in the SharePoint choice column must stay identical. Any change requires bumping contract_version and updating docs/client-pipeline.md.",
+  "contract_version": 3,
+  "description": "Canonical product taxonomy shared by the embedded Jotform consultation request form (261987912769074), the Jotform intake questionnaire (263405479823060), webhook-server's intake routes, and the SharePoint 'Client Pipeline' list (DesiredProductCode / DesiredProductLabel columns). The contact form's 'How can Michael help?' options use the labels; webhook-server maps label to code with this table. Codes are stable keys and must never change meaning; labels here, in the Jotform forms, and in the SharePoint choice column must stay identical. Any change to the codes or labels requires bumping contract_version and updating docs/client-pipeline.md. The retired Tally forms (4ax92A, q4MKYO) were the previous consumers.",
   "products": [
     { "code": "TRUST_PACKAGE", "label": "Complete Living Trust Package" },
     { "code": "WILL_ONLY", "label": "Will Only" },
@@ -12,7 +12,6 @@
     { "code": "PROBATE_ADMINISTRATION", "label": "Probate Administration" },
     { "code": "TRUST_ADMINISTRATION", "label": "Trust Administration" },
     { "code": "TRUST_AMENDMENT", "label": "Trust Amendment" },
-    { "code": "ELDER_LAW", "label": "Elder Law" },
     { "code": "NOT_SURE_OTHER", "label": "Not sure yet / another need" }
   ]
 }

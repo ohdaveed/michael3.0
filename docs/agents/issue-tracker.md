@@ -38,7 +38,7 @@ Create a GitHub issue.
    - the commit SHA audited (`git rev-parse --short HEAD`), the scope (site, `webhook-server/`, or both) and the command or skill that ran
    - each finding as a `- [ ]` task with a severity (`high` / `medium` / `low`) and a `file:line`, worded so a later reader can tell when it is done
 3. **Use sub-issues only for big findings.** A finding gets its own child issue only when it is large enough to be a PR of its own. Link it as a sub-issue, or put it in the task list with `Part of #<n>` at the top of the child.
-4. **Keep sensitive detail out.** Never put an exploitable vulnerability, a secret, or client personal data in an issue; issues here are world-readable. An exploitable finding goes into a private security advisory, and the tracking issue gets one line naming its class. An exposed secret means stop and flag rotation instead of filing anything. Never include data from real Tally or Calendly submissions, even in examples.
+4. **Keep sensitive detail out.** Never put an exploitable vulnerability, a secret, or client personal data in an issue; issues here are world-readable. An exploitable finding goes into a private security advisory, and the tracking issue gets one line naming its class. An exposed secret means stop and flag rotation instead of filing anything. Never include data from real **Jotform**, Tally or Calendly submissions, even in examples. Jotform is the primary intake now and carries the most client detail.
 5. **Close the loop.** A fixing PR says `Fixes #<n>` for a sub-issue, or `Part of #<n>` and ticks the box for a tracking-issue task. Close the tracking issue once every box is ticked or explicitly deferred, with a one-line reason for each deferral.
 
 End the audit by reporting the issue URL.
@@ -50,6 +50,8 @@ Run `gh issue view <number> --comments`.
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
+
+**No `wayfinder:*` label exists in this repo**, so every `--label wayfinder:...` below fails until you create it (`gh label create wayfinder:map --repo ohdaveed/michael3.0`).
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label wayfinder:map`.
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (`gh api` on the sub-issues endpoint). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.

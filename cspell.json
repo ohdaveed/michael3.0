@@ -12,6 +12,8 @@
     "Daly",
     "describedby",
     "haspopup",
+    "jotform",
+    "Jotform",
     "Juris",
     "labelledby",
     "llms",
@@ -25,6 +27,7 @@
     "Tiburon",
     "trackpads",
     "unfocusable",
+    "unreviewed",
     "unscrollable",
     "valuenow",
     "valuetext"

@@ -2,7 +2,8 @@
 
 // Client-facing acknowledgment email for website contact-form messages —
 // client-pipeline.md Flow D step 5: "received, here's what happens next"
-// plus the booking link (converting message-senders into booked consults).
+// and, for good-fit matters, that Michael emails a scheduling link himself.
+// There is no self-booking link: every request is screened first.
 //
 // Copy is DRAFT pending Michael's approval [D17]. The send is gated behind
 // LEAD_ACK_ENABLED in server.js so deploying this code does not put
@@ -19,32 +20,116 @@ const REPLY_TIME = "two business days";
 // emails in server.js, which render the same untrusted form content.
 const { escapeHtml } = require("./html");
 
-function buildLeadAckEmail({ firstName, service, bookingUrl }) {
+// Sign-off and attorney-client note, shared with lib/booking-invite.js so
+// every client email ends the same way.
+const SIGN_OFF_TEXT = "Lehr Law · Estate Planning · San Francisco";
+const SIGN_OFF_HTML =
+  "Lehr Law &middot; Estate Planning &middot; San Francisco";
+
+// `action` is what the client did: "Sending a message" or "Requesting a
+// consultation". Two sentences, each under the copy checklist's 25 words.
+function noRelationshipNote(action) {
+  return [
+    `${action} does not create an attorney-client relationship.`,
+    `Please hold off on sharing confidential details (finances, beneficiaries,`,
+    `health information) until Michael asks for them.`,
+  ];
+}
+
+// Wording taken from the site (process.html, estate-planning.html), which
+// already promises a complimentary consultation and a written fee agreement
+// before any work. Payment timing is Michael's to state, so it is left out.
+const FEE_NOTE = [
+  `The consultation is complimentary, and there's no obligation to go further.`,
+  `If you decide to work with Michael, he'll give you a written fee agreement`,
+  `before any work begins.`,
+];
+
+function signOffHtml(action) {
+  return `
+  <p>
+    ${FEE_NOTE.join("\n    ")}
+  </p>
+  <p style="font-size:13px;color:#6b6559">
+    ${noRelationshipNote(action).join("\n    ")}
+  </p>
+  <p style="margin-top:24px;font-size:12px;color:#9a9088">
+    ${SIGN_OFF_HTML}
+  </p>`;
+}
+
+// Without a bookingUrl: the acknowledgment for a message or a request that
+// Michael will review. With one (a request approved automatically, see
+// lib/booking-approval.js): the same email carries the single-use booking
+// link in place of the reply-time promise.
+// The service the client picked is left out of the copy: the labels don't
+// read naturally mid-sentence ("about Will Only"), and the client knows what
+// they asked about.
+function buildLeadAckEmail({ firstName, bookingUrl }) {
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
-  const hasService = service && service !== "(not specified)";
-  const received = hasService
-    ? `Your message about ${service} has been received.`
-    : `Your message has been received.`;
 
-  const subject = "Your message was received — Lehr Law";
+  if (bookingUrl) {
+    const thanks = "Thanks for requesting a consultation.";
+    const action = "Requesting a consultation";
+    const text = [
+      greeting,
+      ``,
+      `${thanks} You can choose a time`,
+      `with Michael now:`,
+      ``,
+      bookingUrl,
+      ``,
+      `This link is just for you and works once. If none of the times suit`,
+      `you, reply to this email.`,
+      ``,
+      `What happens next: ${WHAT_TO_EXPECT_URL}`,
+      ``,
+      ...FEE_NOTE,
+      ``,
+      ...noRelationshipNote(action),
+      ``,
+      SIGN_OFF_TEXT,
+    ].join("\n");
 
+    const html = `
+<div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#0b1d33">
+  <p>${escapeHtml(greeting)}</p>
+  <p>${escapeHtml(thanks)} You can choose a time with Michael now.</p>
+  ${bookingButtonHtml(bookingUrl)}
+  <p>
+    This link is just for you and works once. If none of the times suit you,
+    reply to this email.
+  </p>
+  <p>
+    Here is <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
+  </p>${signOffHtml(action)}
+</div>`;
+
+    return {
+      subject: "Choose a time for your consultation with Michael Lehr",
+      text,
+      html,
+    };
+  }
+
+  const received = "Michael has your message.";
+  const action = "Sending a message";
   const text = [
     greeting,
     ``,
-    `Thanks for reaching out. ${received} Michael reviews every message`,
-    `personally and usually replies within ${REPLY_TIME}.`,
+    `Thanks for reaching out. ${received} He reads every`,
+    `message himself and usually replies within ${REPLY_TIME}.`,
     ``,
     `What happens next: ${WHAT_TO_EXPECT_URL}`,
     ``,
-    `If you'd like to skip the wait, you can book a free consultation`,
-    `directly: ${bookingUrl}`,
+    `If your matter is a good fit, Michael will email you a link to choose a`,
+    `consultation time.`,
     ``,
-    `One note: sending a message does not create an attorney-client`,
-    `relationship, so please hold off on sharing confidential details`,
-    `(finances, beneficiaries, health information) until Michael asks`,
-    `for them.`,
+    ...FEE_NOTE,
     ``,
-    `Lehr Law — Estate Planning, San Francisco`,
+    ...noRelationshipNote(action),
+    ``,
+    SIGN_OFF_TEXT,
   ].join("\n");
 
   const html = `
@@ -52,30 +137,36 @@ function buildLeadAckEmail({ firstName, service, bookingUrl }) {
   <h2 style="color:#0b1d33">${escapeHtml(received.replace(/\.$/, ""))}</h2>
   <p>${escapeHtml(greeting)}</p>
   <p>
-    Thanks for reaching out. Michael reviews every message personally and
-    usually replies within ${REPLY_TIME}.
+    Thanks for reaching out. Michael reads every message himself and usually
+    replies within ${REPLY_TIME}.
   </p>
   <p>
     In the meantime, here is
     <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
   </p>
   <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
-    Ready to talk sooner? You can skip the wait and
-    <a href="${escapeHtml(bookingUrl)}" style="color:#0b1d33;font-weight:600">book a free consultation</a>
-    directly.
-  </div>
-  <p style="font-size:13px;color:#6b6559">
-    One note: sending a message does not create an attorney-client
-    relationship, so please hold off on sharing confidential details
-    (finances, beneficiaries, health information) until Michael asks for
-    them.
-  </p>
-  <p style="margin-top:24px;font-size:12px;color:#9a9088">
-    Lehr Law &mdash; Estate Planning, San Francisco
-  </p>
+    If your matter is a good fit, Michael will email you a link to choose a
+    consultation time.
+  </div>${signOffHtml(action)}
 </div>`;
 
-  return { subject, text, html };
+  return { subject: `Your message to Michael Lehr`, text, html };
 }
 
-module.exports = { buildLeadAckEmail, REPLY_TIME };
+// Shared with lib/booking-invite.js so both emails show the same button.
+function bookingButtonHtml(bookingUrl) {
+  return `<p style="margin:24px 0">
+    <a href="${escapeHtml(bookingUrl)}" style="display:inline-block;padding:12px 20px;background:#0b1d33;color:#ffffff;text-decoration:none;border-radius:4px">Choose a consultation time</a>
+  </p>`;
+}
+
+module.exports = {
+  buildLeadAckEmail,
+  bookingButtonHtml,
+  FEE_NOTE,
+  noRelationshipNote,
+  signOffHtml,
+  SIGN_OFF_TEXT,
+  SIGN_OFF_HTML,
+  REPLY_TIME,
+};

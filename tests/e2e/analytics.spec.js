@@ -1,189 +1,104 @@
 // tests/e2e/analytics.spec.js
 import { test, expect } from "./fixtures.js";
 
-const CTA_LOCATIONS = [
-  {
-    name: "nav",
-    selector: '#nav .nav-actions [data-cta="book-consult"]',
-    expectedLocation: "nav",
-    scrollTarget: "#nav",
-  },
-];
+// Consultation-request links navigate to contact.html#message. Cancelling
+// the navigation keeps the dataLayer inspectable on the page clicked.
+const stayOnPage = (page) =>
+  page.evaluate(() =>
+    document.addEventListener("click", (e) => e.preventDefault()),
+  );
 
-test.describe("book_consult_click GA4 event", () => {
-  test.beforeEach(async ({ page }) => {
-    // The CTA opens Calendly in a new tab — block it so the popup never
-    // actually reaches the real external site during the test.
-    await page.context().route(/calendly\.com/, (route) => route.abort());
-  });
-
-  for (const {
+const eventsNamed = (page, name) =>
+  page.evaluate(
+    (n) =>
+      (window.dataLayer || [])
+        .map((entry) => Array.from(entry))
+        .filter((args) => args[0] === "event" && args[1] === n)
+        .map((args) => args[2]),
     name,
-    selector,
-    expectedLocation,
-    scrollTarget,
-  } of CTA_LOCATIONS) {
-    test(`fires with link_location "${expectedLocation}" from the ${name} CTA`, async ({
+  );
+
+test.describe("request_consult_click GA4 event", () => {
+  const CASES = [
+    {
+      name: "nav CTA",
+      path: "/services.html",
+      selector: '#nav .nav-actions [data-cta="request-consult"]',
+      location: "nav",
+    },
+    {
+      name: "hero button",
+      path: "/index.html",
+      selector: '.hero [data-cta="request-consult"]',
+      location: "hero",
+    },
+    {
+      name: "footer link",
+      path: "/services.html",
+      selector: 'footer [data-cta="request-consult"]',
+      location: "FOOTER",
+    },
+  ];
+
+  for (const { name, path, selector, location } of CASES) {
+    test(`fires with link_location "${location}" from the ${name}`, async ({
       page,
     }) => {
-      // On the homepage the nav CTA scrolls to #book (see flow.spec.js); a page
-      // without the calendar still opens Calendly in a new tab.
-      await page.goto("/services.html");
-      await page.locator(scrollTarget).evaluate((el) => el.scrollIntoView());
-
-      const [popup] = await Promise.all([
-        page.waitForEvent("popup"),
-        page.locator(selector).click(),
-      ]);
-      await popup.close();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await stayOnPage(page);
+      await page.locator(selector).click();
 
       await expect
-        .poll(() =>
-          page.evaluate(() =>
-            (window.dataLayer || []).some((entry) => {
-              const args = Array.from(entry);
-              return args[0] === "event" && args[1] === "book_consult_click";
-            }),
-          ),
-        )
-        .toBe(true);
-
-      const eventArgs = await page.evaluate(() =>
-        (window.dataLayer || [])
-          .map((entry) => Array.from(entry))
-          .find(
-            (args) => args[0] === "event" && args[1] === "book_consult_click",
-          ),
-      );
-      expect(eventArgs[2].link_location).toBe(expectedLocation);
-      expect(eventArgs[2].page_path).toBe("/services.html");
+        .poll(() => eventsNamed(page, "request_consult_click"))
+        .toEqual([{ link_location: location, page_path: path }]);
+      // Counted once, not again as a message click.
+      expect(await eventsNamed(page, "send_message_click")).toEqual([]);
     });
   }
 
-  test("the homepage nav CTA is counted without leaving the page", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/index.html");
-    await page.locator(".nav-actions .nav-cta").click();
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          (window.dataLayer || [])
-            .map((entry) => Array.from(entry))
-            .some(
-              (args) =>
-                args[1] === "book_consult_click" &&
-                args[2].link_location === "nav",
-            ),
-        ),
-      )
-      .toBe(true);
-  });
-});
-
-test.describe("book_consult_click from the hero", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.context().route(/calendly\.com/, (route) => route.abort());
-  });
-
-  // The hero button scrolls to the on-page calendar (#book), so no popup.
-  test('fires with link_location "hero" without leaving the page', async ({
-    page,
-  }) => {
-    await page.goto("/index.html");
-    await page.locator('.hero [data-cta="book-consult"]').click();
-
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (window.dataLayer || [])
-              .map((entry) => Array.from(entry))
-              .find(
-                (args) =>
-                  args[0] === "event" && args[1] === "book_consult_click",
-              )?.[2],
-        ),
-      )
-      .toEqual({ link_location: "hero", page_path: "/index.html" });
-  });
-});
-
-test.describe("book_consult_click from the sticky pill and the fallback", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.context().route(/calendly\.com/, (route) => route.abort());
-  });
-
-  const bookClick = (page) =>
-    page.evaluate(
-      () =>
-        (window.dataLayer || [])
-          .map((entry) => Array.from(entry))
-          .find(
-            (args) => args[0] === "event" && args[1] === "book_consult_click",
-          )?.[2],
-    );
-
-  test("sticky pill on a page without the calendar opens Calendly", async ({
+  test("fires from the sticky pill with its data-cta-location", async ({
     page,
   }) => {
     await page.goto("/services.html");
-    // Past the funding checklist, which hides the pill while it is on
-    // screen, and clear of any booking button; the page has no #book.
+    await stayOnPage(page);
+    // Past the fold so the pill is visible; #practices holds no request
+    // button.
     await page.locator("#practices").evaluate((el) => el.scrollIntoView());
-    await expect(page.locator("#stickyCta")).toHaveClass(/visible/);
-    const [popup] = await Promise.all([
-      page.waitForEvent("popup"),
-      page.locator("#stickyCta").click(),
-    ]);
-    await popup.close();
-    await expect
-      .poll(() => bookClick(page))
-      .toEqual({ link_location: "sticky", page_path: "/services.html" });
-  });
-
-  test("sticky pill on the homepage scrolls to the calendar", async ({
-    page,
-  }) => {
-    await page.goto("/index.html");
     const sticky = page.locator("#stickyCta");
-    await expect(sticky).toHaveAttribute("href", "#book");
-    await expect(sticky).not.toHaveAttribute("target", /.*/);
-    await page.locator("#about").evaluate((el) => el.scrollIntoView());
+    await expect(sticky).toHaveClass(/visible/);
     await sticky.click();
+
     await expect
-      .poll(() => bookClick(page))
-      .toEqual({ link_location: "sticky", page_path: "/index.html" });
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement?.id))
-      .toBe("book");
+      .poll(() => eventsNamed(page, "request_consult_click"))
+      .toEqual([{ link_location: "sticky", page_path: "/services.html" }]);
   });
 
-  test("calendar fallback link is counted", async ({ page }) => {
+  test("no book_consult event remains", async ({ page }) => {
     await page.goto("/index.html");
-    await page.locator("#book").evaluate((el) => el.scrollIntoView());
-    const [popup] = await Promise.all([
-      page.waitForEvent("popup"),
-      page.locator("#bookingFallback").click(),
-    ]);
-    await popup.close();
+    await stayOnPage(page);
+    await page.locator('.hero [data-cta="request-consult"]').click();
     await expect
-      .poll(() => bookClick(page))
-      .toEqual({ link_location: "book-fallback", page_path: "/index.html" });
+      .poll(() => eventsNamed(page, "request_consult_click"))
+      .toHaveLength(1);
+    const names = await page.evaluate(() =>
+      (window.dataLayer || [])
+        .map((entry) => Array.from(entry))
+        .filter((args) => args[0] === "event")
+        .map((args) => args[1]),
+    );
+    expect(names.filter((n) => n.startsWith("book_consult"))).toEqual([]);
   });
 });
 
 test.describe("send_message_click GA4 event", () => {
-  test("fires with link_location from the hero secondary CTA", async ({
-    page,
-  }) => {
+  test("fires from a plain message link", async ({ page }) => {
     await page.goto("/index.html");
     // Cancel the navigation so the dataLayer can be inspected on this page.
     await page.evaluate(() =>
       document.addEventListener("click", (e) => e.preventDefault()),
     );
-    await page.locator('.hero a[href="contact.html#message"]').click();
+    await page.locator('.parent-note a[href="contact.html#message"]').click();
 
     await expect
       .poll(() =>
@@ -219,70 +134,6 @@ test.describe("send_message_click GA4 event", () => {
         ),
       )
       .toBe(true);
-  });
-});
-
-test.describe("book_consult_scheduled GA4 event", () => {
-  const scheduledEvents = (page) =>
-    page.evaluate(() =>
-      (window.dataLayer || [])
-        .map((entry) => Array.from(entry))
-        .filter(
-          (args) => args[0] === "event" && args[1] === "book_consult_scheduled",
-        )
-        .map((args) => args[2]),
-    );
-
-  const sendMessage = (page, origin, data) =>
-    page.evaluate(
-      ([o, d]) =>
-        window.dispatchEvent(
-          new MessageEvent("message", { origin: o, data: d }),
-        ),
-      [origin, data],
-    );
-
-  test.beforeEach(async ({ page }) => {
-    await page.context().route(/calendly\.com/, (route) => route.abort());
-    await page.goto("/index.html");
-  });
-
-  test("fires once for a Calendly booking, without the payload", async ({
-    page,
-  }) => {
-    await sendMessage(page, "https://calendly.com", {
-      event: "calendly.event_scheduled",
-      payload: { invitee: { uri: "https://api.calendly.com/x" } },
-    });
-    await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
-    const [params] = await scheduledEvents(page);
-    expect(Object.keys(params).sort()).toEqual(["link_location", "page_path"]);
-    expect(params).toEqual({
-      link_location: "home-inline",
-      page_path: "/index.html",
-    });
-  });
-
-  test("ignores other origins", async ({ page }) => {
-    await sendMessage(page, "https://evil.example", {
-      event: "calendly.event_scheduled",
-    });
-    // A real booking afterwards proves the listener was live for the first.
-    await sendMessage(page, "https://calendly.com", {
-      event: "calendly.event_scheduled",
-    });
-    await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
-  });
-
-  test("ignores other Calendly events", async ({ page }) => {
-    await sendMessage(page, "https://calendly.com", {
-      event: "calendly.page_height",
-    });
-    // A real booking afterwards proves the listener was live for the first.
-    await sendMessage(page, "https://calendly.com", {
-      event: "calendly.event_scheduled",
-    });
-    await expect.poll(() => scheduledEvents(page)).toHaveLength(1);
   });
 });
 
@@ -350,21 +201,17 @@ test.describe("estate quiz GA4 events", () => {
     expect(params.gap_count).toBe(0);
   });
 
-  test("booking from the quiz result is attributed to the quiz", async ({
+  test("a consultation request from the quiz result is attributed to the quiz", async ({
     page,
   }) => {
-    await page.context().route(/calendly\.com/, (route) => route.abort());
     await page.goto("/index.html");
     await page.locator("#quizStartBtn").click();
     await answerAll(page, "no");
-    const [popup] = await Promise.all([
-      page.waitForEvent("popup"),
-      page.locator('#quizResultView [data-cta="book-consult"]').click(),
-    ]);
-    await popup.close();
+    await stayOnPage(page);
+    await page.locator('#quizResultView [data-cta="request-consult"]').click();
     await expect
       .poll(async () =>
-        (await eventsNamed(page, "book_consult_click")).map(
+        (await eventsNamed(page, "request_consult_click")).map(
           (p) => p.link_location,
         ),
       )

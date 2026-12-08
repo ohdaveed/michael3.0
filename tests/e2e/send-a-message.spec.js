@@ -1,142 +1,163 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import productContract from "../../public/js/product-contract.json" with { type: "json" };
 
-// The contact form is a third-party Tally iframe (tally.so/r/4ax92A). These
-// tests never hit the real Tally service — submitting there would create
-// real leads against Michael Lehr's live intake webhook on every test run.
-// Instead we intercept the tally.so requests our own code makes (the widget
-// script + the embed URL) and serve minimal stand-ins, keeping the iframe's
-// origin as https://tally.so so postMessage origin checks in
-// js/tally-embed.js still behave exactly as they do in production.
+// The contact form is a third-party Jotform iframe (form 261987912769074).
+// These tests never hit the real Jotform service: submitting there would
+// create real leads in Michael Lehr's intake on every test run. Instead the
+// form URL is routed to a stand-in page served at the real origin, so the
+// postMessage origin check in js/jotform-embed.js behaves as it does in
+// production.
 
-async function mockTally(page) {
+const FORM_ID = "261987912769074";
+const FORM_ORIGIN = "https://form.jotform.com";
+
+async function mockJotform(page) {
   await page.route(
     /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com/,
     (route) => route.abort(),
   );
-
-  await page.route("https://tally.so/widgets/embed.js", (route) =>
-    route.fulfill({
-      contentType: "application/javascript",
-      body: `window.Tally = { loadEmbeds() {
-        document.querySelectorAll("iframe[data-tally-src]").forEach((iframe) => {
-          if (!iframe.src) iframe.src = iframe.dataset.tallySrc;
-        });
-      } };`,
-    }),
-  );
-
-  await page.route("https://tally.so/embed/**", (route) =>
+  await page.route(`${FORM_ORIGIN}/**`, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: "<!doctype html><html><body>mock tally form</body></html>",
+      body: "<!doctype html><html><body>mock jotform form</body></html>",
     }),
   );
 }
 
-async function waitForTallyFrame(page) {
-  await page.waitForFunction(() =>
-    document.querySelector("iframe[data-tally-src]")?.getAttribute("src"),
-  );
+async function waitForJotformFrame(page) {
   // The src attribute is set before the frame has navigated to it, so poll
   // for the frame itself rather than looking it up once.
-  const tallyFrame = () => page.frame({ url: /^https:\/\/tally\.so\/embed\// });
+  const frame = () =>
+    page.frame({ url: new RegExp(`^${FORM_ORIGIN}/${FORM_ID}`) });
   await expect
-    .poll(tallyFrame, { message: "mocked Tally iframe should have loaded" })
+    .poll(frame, { message: "mocked Jotform iframe should have loaded" })
     .toBeTruthy();
-  return tallyFrame();
+  return frame();
 }
 
 test.describe("Contact page — send a message", () => {
-  test("embeds the Tally form with no service prefill by default", async ({
+  test("embeds the Jotform form with hidden fields and no service prefill by default", async ({
     page,
   }) => {
-    await mockTally(page);
+    await mockJotform(page);
     await page.goto("/contact.html");
 
-    const iframe = page.locator("iframe[data-tally-src]");
-    await expect(iframe).toHaveAttribute("title", /send a message/i);
-    const src = await iframe.getAttribute("data-tally-src");
-    expect(src).not.toContain("service_label=");
+    const iframe = page.locator("iframe.jotform-frame");
+    await expect(iframe).toHaveAttribute("title", /request a consultation/i);
+    await expect(iframe).toHaveAttribute("src", /form_source=lehr-law-contact/);
+    const src = await iframe.getAttribute("src");
+    expect(src.startsWith(`${FORM_ORIGIN}/${FORM_ID}?`)).toBe(true);
+    expect(src).toContain("contract_version=3");
+    expect(src).toContain("page=contact");
+    expect(src).not.toContain("services=");
   });
 
-  test("translates a ?service= code into the form's service_label prefill", async ({
+  test("translates ?service=WILL_ONLY into services=Will%20Only", async ({
     page,
   }) => {
     const product = productContract.products.find(
-      (p) => p.code === "TRUST_PACKAGE",
+      (p) => p.code === "WILL_ONLY",
     );
-    await mockTally(page);
-    await page.goto("/contact.html?service=TRUST_PACKAGE");
+    expect(product.label).toBe("Will Only");
+    await mockJotform(page);
+    await page.goto("/contact.html?service=WILL_ONLY");
 
-    const iframe = page.locator("iframe[data-tally-src]");
-    await expect(iframe).toHaveAttribute(
-      "data-tally-src",
-      new RegExp(
-        `service_label=${encodeURIComponent(product.label).replace(/%20/g, "\\+")}`,
-      ),
+    await expect(page.locator("iframe.jotform-frame")).toHaveAttribute(
+      "src",
+      /[?&]services=Will%20Only(&|$)/,
     );
   });
 
-  test("noscript fallback links straight to the hosted Tally form", async ({
+  test("ignores an unknown ?service= code", async ({ page }) => {
+    await mockJotform(page);
+    await page.goto("/contact.html?service=NOT_A_CODE");
+
+    const iframe = page.locator("iframe.jotform-frame");
+    await expect(iframe).toHaveAttribute("src", /page=contact/);
+    expect(await iframe.getAttribute("src")).not.toContain("services=");
+  });
+
+  test("resizes the iframe on a setHeight message from form.jotform.com and ignores other origins", async ({
     page,
   }) => {
-    await mockTally(page);
+    await mockJotform(page);
     await page.goto("/contact.html");
+    const frame = await waitForJotformFrame(page);
+    const iframe = page.locator("iframe.jotform-frame");
+    const height = () =>
+      iframe.evaluate((el) => Math.round(el.getBoundingClientRect().height));
+
+    // Posted from inside the form.jotform.com-origin frame, in the format
+    // the spike observed from the real form.
+    await frame.evaluate((id) => {
+      window.parent.postMessage(`setHeight:1234:${id}`, "*");
+    }, FORM_ID);
+    await expect.poll(height).toBe(1234);
+    // Jotform's <body> is always its window's height plus a 16px margin, so
+    // the frame would show its own scrollbar at any height.
+    await expect(iframe).toHaveAttribute("scrolling", "no");
+
+    // Same message from this page's own origin: ignored.
+    await page.evaluate((id) => {
+      window.postMessage(`setHeight:300:${id}`, "*");
+    }, FORM_ID);
+    // A different form's height from the right origin: ignored.
+    await frame.evaluate(() => {
+      window.parent.postMessage("setHeight:400:999999999999999", "*");
+    });
+    // A round trip through the frame so both messages above have arrived.
+    await frame.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+    expect(await height()).toBe(1234);
+  });
+
+  test("fallback and noscript links point at the hosted Jotform form", async ({
+    page,
+  }) => {
+    await mockJotform(page);
+    await page.goto("/contact.html");
+
+    await expect(
+      page.locator(".form-note--fallback a[target=_blank]"),
+    ).toHaveAttribute(
+      "href",
+      `${FORM_ORIGIN}/${FORM_ID}?form_source=lehr-law-contact&contract_version=3&page=contact-link`,
+    );
     const html = await page.content();
     expect(html).toContain(
-      "https://tally.so/r/4ax92A?form_source=lehr-law-contact&contract_version=2&page=contact-noscript",
+      `${FORM_ORIGIN}/${FORM_ID}?form_source=lehr-law-contact&amp;contract_version=3&amp;page=contact-noscript`,
     );
+    expect(html).not.toContain("tally.so");
   });
 
-  test("submitting the form fires generate_lead and redirects to the thank-you page", async ({
+  test("contact page has no Calendly link or booking card", async ({
     page,
   }) => {
-    await mockTally(page);
+    await mockJotform(page);
     await page.goto("/contact.html");
 
-    const frame = await waitForTallyFrame(page);
-
-    // Simulate what the real Tally widget posts to its parent window on
-    // successful submission — evaluated inside the tally.so-origin frame so
-    // the event.origin check in js/tally-embed.js passes exactly as it
-    // would for a real submission.
-    await frame.evaluate(() => {
-      window.parent.postMessage(
-        JSON.stringify({ event: "Tally.FormSubmitted" }),
-        "*",
-      );
-    });
-
-    // Read dataLayer before the page navigates away (window.location.assign
-    // tears down this document once the redirect fires).
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          (window.dataLayer || []).some((entry) => {
-            const args = Array.from(entry);
-            return (
-              args[0] === "event" &&
-              args[1] === "generate_lead" &&
-              args[2]?.method === "contact_form"
-            );
-          }),
-        ),
-      )
-      .toBe(true);
-
-    // GA is blocked in this test, so event_callback never fires — the
-    // ~1s fallback timeout in js/tally-embed.js must still redirect.
-    await page.waitForURL(/\/thank-you\.html$/, { timeout: 3000 });
+    await expect(page.locator("main a[href*='calendly.com']")).toHaveCount(0);
+    await expect(page.locator(".contact-book-card")).toHaveCount(0);
+    await expect(page.locator("main #book")).toHaveCount(0);
   });
 });
 
 test.describe("Thank-you page", () => {
-  test("is reachable directly and excluded from indexing", async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.route(
       /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com/,
       (route) => route.abort(),
     );
+  });
+
+  const leadEvents = (page) =>
+    page.evaluate(() =>
+      (window.dataLayer || [])
+        .map((entry) => Array.from(entry))
+        .filter((args) => args[0] === "event" && args[1] === "generate_lead"),
+    );
+
+  test("is reachable directly and excluded from indexing", async ({ page }) => {
     const response = await page.goto("/thank-you.html");
     expect(response.status()).toBe(200);
     await expect(page).toHaveTitle(/Message Received/);
@@ -145,4 +166,67 @@ test.describe("Thank-you page", () => {
       "noindex, follow",
     );
   });
+
+  test("thank-you.html?lead=jotform fires generate_lead once and strips lead= from the URL", async ({
+    page,
+  }) => {
+    await page.goto("/thank-you.html?lead=jotform&utm_source=test#top");
+
+    await expect.poll(() => page.url()).not.toContain("lead=");
+    expect(new URL(page.url()).search).toBe("?utm_source=test");
+    expect(new URL(page.url()).hash).toBe("#top");
+
+    const events = await leadEvents(page);
+    expect(events).toHaveLength(1);
+    expect(events[0][2].method).toBe("contact_form");
+    // Codes only: nothing beyond the method and the page path.
+    expect(Object.keys(events[0][2]).sort()).toEqual(["method", "page_path"]);
+
+    // A reload of the cleaned URL does not count the lead again.
+    await page.reload();
+    expect(await leadEvents(page)).toHaveLength(0);
+  });
+
+  test("the page_view location GA receives leaves out lead=", async ({
+    page,
+  }) => {
+    await page.goto("/thank-you.html?lead=jotform&utm_source=test");
+    const location = await page.evaluate(() => {
+      const config = Array.from(window.dataLayer, (entry) =>
+        Array.from(entry),
+      ).find((entry) => entry[0] === "config");
+      return config?.[2]?.page_location;
+    });
+    expect(location).toBeTruthy();
+    expect(location).not.toContain("lead=");
+    expect(location).toContain("utm_source=test");
+  });
+
+  test("thank-you.html without lead= fires no generate_lead", async ({
+    page,
+  }) => {
+    await page.goto("/thank-you.html");
+    // Let main.js and its imports finish running.
+    await page.waitForLoadState("load");
+    expect(await leadEvents(page)).toHaveLength(0);
+  });
+});
+
+// Neither the dev server nor `vite preview` applies public/.htaccess, so a
+// browser test never sees the production CSP. Submitting the form navigates
+// the iframe from form.jotform.com to submit.jotform.com, and the parent
+// page's frame-src governs that navigation too: without the submit origin,
+// every lead is blocked in production while every other test stays green.
+test("the production CSP frames both Jotform origins", () => {
+  const htaccess = readFileSync(
+    new URL("../../public/.htaccess", import.meta.url),
+    "utf8",
+  );
+  const frameSrc = htaccess.match(/frame-src ([^;"]*)/)?.[1].split(/\s+/);
+  expect(frameSrc).toEqual(
+    expect.arrayContaining([
+      "https://form.jotform.com",
+      "https://submit.jotform.com",
+    ]),
+  );
 });

@@ -47,8 +47,15 @@ Changes to statements of law need Michael's review before merge; say so in the P
 1. **Placeholders** — No "coming soon," "placeholder," "EXAMPLE," or dev-only map/video copy visible to visitors without a clear client-facing alternative.
 2. **Links** — Third-party review/profile URLs must be real; no `EXAMPLE` paths. Until URLs exist, use a documented interim (e.g. Maps search by firm name + address) or remove the link and keep plain text.
 3. **Consistency** — Phone, address, email, package price, and hours match across pages, footer, and schema. If ratings or reviews are ever added to the site or schema, they must match substantiated, visible content.
-4. **Scannability** — Headings describe content; long credential lines belong on bio/advertising pages if they hurt the homepage.
+4. **Scannability** — Headings describe content; long credential lines belong on bio/advertising pages if they hurt the homepage. Limits, adapted from Clio's [law firm website content guide](https://www.clio.com/blog/law-firm-website-content/):
+   - Sentences at most 25 words. Split at a clause boundary, carry any hedge ("generally", "in most cases") into both halves, and copy figures, § cites and parentheticals exactly.
+   - Paragraphs at most 5 sentences; at most 350 words between subheadings.
+   - Meta descriptions at most 155 characters **as rendered** (measure `dist/`, where `{{TOKENS}}` are filled in), unique per page, and identical across `description`, `og:description`, `twitter:description` and any JSON-LD `description` that repeats them.
+   - Exempt: the "General Legal Information & Attorney Advertising Notice" paragraph and the privacy/disclaimer/attorney-advertising pages, which change only with Michael's approval.
+   - A sentence pinned by an e2e spec (travel fee, Medi-Cal, probate figures) or repeated in FAQPage JSON-LD must keep the asserted phrase and change in both places.
 5. **Accessibility of language** — Button and CTA text stay action-oriented; FAQ answers stay concise.
+   - Keep what clients look for when choosing a lawyer (from Clio's [solo attorney website guide](https://www.clio.com/blog/solo-attorney-website-design/)) one click from the homepage: experience and credentials (`/#about`), the matters Michael handles (`services.html`), what happens and when (`process.html`, `what-to-expect.html`), and cost (starting fees on `services.html`). A copy pass must not remove any of these.
+   - The nav stays at seven items or fewer with short labels, with the booking CTA last (top right).
 6. **HTML hygiene** — `&` in text/titles escaped as `&amp;` where required.
 7. **Spelling** — `npm run spell:check` (cspell, part of `npm run check`). Add a real term such as a place name to `words` in `cspell.json`; never add a misspelling to make the check pass.
 

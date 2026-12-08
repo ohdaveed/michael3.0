@@ -11,6 +11,7 @@ function fakeSharepointClient(overrides = {}) {
     findOpenItemByEmail: overrides.findOpenItemByEmail || (async () => []),
     findItemByCalendlyEventUri:
       overrides.findItemByCalendlyEventUri || (async () => null),
+    getPipelineItem: overrides.getPipelineItem || (async () => null),
     createPipelineItem: async (fields) => {
       calls.create.push(fields);
       return { id: "new-1" };
@@ -190,4 +191,273 @@ test("a Graph failure rejects the promise instead of silently succeeding", async
   const sync = createPipelineSync({ sharepointClient: sp });
 
   await assert.rejects(() => sync.syncTallyMessage(TALLY_INPUT), /403/);
+});
+
+// --- Chat lead --------------------------------------------------------------
+
+test("syncChatLead skips SharePoint when email is blank", async () => {
+  let lookedUp = false;
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => {
+      lookedUp = true;
+      return [];
+    },
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncChatLead({
+    submissionId: "chat-0",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "",
+    phone: "(415) 555-0100",
+    service: "Complete Living Trust Package",
+    topic: "fees",
+  });
+
+  assert.deepEqual(result, { ok: true, action: "skipped-no-email" });
+  assert.equal(lookedUp, false);
+  assert.equal(sp.calls.create.length, 0);
+  assert.equal(sp.calls.update.length, 0);
+});
+
+test("syncChatLead creates a Website Message row tagged with [Website Assistant] and [chat:id]", async () => {
+  const sp = fakeSharepointClient();
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncChatLead({
+    submissionId: "chat-1",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    phone: "(415) 555-0100",
+    service: "Complete Living Trust Package",
+    topic: "fees",
+  });
+
+  assert.deepEqual(result, { ok: true, action: "created", itemId: "new-1" });
+  assert.equal(sp.calls.create.length, 1);
+  const created = sp.calls.create[0];
+  assert.equal(created.Source, "Website Message");
+  assert.equal(created.Stage, "New Inquiry");
+  assert.equal(created.DesiredProductLabel, "Complete Living Trust Package");
+  assert.equal(created.DesiredProductCode, "TRUST_PACKAGE");
+  assert.equal(created.FirstName, "Jane");
+  assert.equal(created.LastName, "Doe");
+  assert.equal(created.Email, "jane@example.com");
+  assert.equal(created.Phone, "(415) 555-0100");
+  assert.ok(created.InquiryReceivedAt);
+  assert.equal(created.Notes.includes("[Website Assistant: fees]"), true);
+  assert.equal(created.Notes.includes("[chat:chat-1]"), true);
+  assert.equal("TallySubmissionID" in created, false);
+});
+
+test("syncChatLead deduplicates repeated submissionId in Notes without touching TallySubmissionID", async () => {
+  const spForUpdate = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "7",
+        fields: {
+          TallySubmissionID: "tally-9",
+          Notes: "Initial contact form note",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  const syncUpdate = createPipelineSync({ sharepointClient: spForUpdate });
+
+  const updated = await syncUpdate.syncChatLead({
+    submissionId: "chat-2",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    phone: "",
+    service: "Will Only",
+    topic: "",
+  });
+
+  assert.deepEqual(updated, { ok: true, action: "updated", itemId: "7" });
+  assert.equal(spForUpdate.calls.update.length, 1);
+  const updateFields = spForUpdate.calls.update[0].fields;
+  assert.equal("TallySubmissionID" in updateFields, false);
+  assert.equal("Stage" in updateFields, false);
+  assert.equal("Phone" in updateFields, false);
+  assert.equal(updateFields.DesiredProductLabel, "Will Only");
+  assert.equal(updateFields.DesiredProductCode, "WILL_ONLY");
+  assert.equal(updateFields.Notes.includes("Initial contact form note"), true);
+  assert.equal(updateFields.Notes.includes("[Website Assistant]"), true);
+  assert.equal(updateFields.Notes.includes("[chat:chat-2]"), true);
+
+  const spForDup = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "7",
+        fields: {
+          TallySubmissionID: "tally-9",
+          Notes: "Initial contact form note\n[Website Assistant] [chat:chat-2]",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  const syncDup = createPipelineSync({ sharepointClient: spForDup });
+
+  const dupResult = await syncDup.syncChatLead({
+    submissionId: "chat-2",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    phone: "415-555-0100",
+    service: "Will Only",
+    topic: "",
+  });
+
+  assert.deepEqual(dupResult, {
+    ok: true,
+    action: "no-op-duplicate",
+    itemId: "7",
+  });
+  assert.equal(spForDup.calls.update.length, 0);
+  assert.equal(spForDup.calls.create.length, 0);
+});
+
+test("syncChatLead flags multiple open matches on the newest row", async () => {
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "1",
+        fields: { InquiryReceivedAt: "2026-01-01T00:00:00Z", Notes: "" },
+      },
+      {
+        id: "2",
+        fields: { InquiryReceivedAt: "2026-02-01T00:00:00Z", Notes: "" },
+      },
+    ],
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncChatLead({
+    submissionId: "chat-3",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    phone: "",
+    service: "Will Only",
+    topic: "",
+  });
+
+  assert.deepEqual(result, {
+    ok: true,
+    action: "flagged-multiple",
+    itemId: "2",
+  });
+  assert.equal(sp.calls.update[0].itemId, "2");
+  assert.match(sp.calls.update[0].fields.Notes, /NEEDS REVIEW/);
+  assert.equal(sp.calls.create.length, 0);
+});
+
+test("syncChatLead updates Phone when provided on an existing item and formats topic tag", async () => {
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "9",
+        fields: {
+          TallySubmissionID: "tally-1",
+          Notes: "",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncChatLead({
+    submissionId: "chat-4",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    phone: " (415) 555-0199 ",
+    service: "Trust Amendment",
+    topic: "existing-plan",
+  });
+
+  assert.deepEqual(result, { ok: true, action: "updated", itemId: "9" });
+  const fields = sp.calls.update[0].fields;
+  assert.equal(fields.Phone, "(415) 555-0199");
+  assert.equal(fields.DesiredProductCode, "TRUST_AMENDMENT");
+  assert.equal(
+    fields.Notes,
+    "[Website Assistant: existing-plan] [chat:chat-4]",
+  );
+  assert.equal("TallySubmissionID" in fields, false);
+});
+
+function approvalSharepoint(fields) {
+  return fakeSharepointClient({
+    getPipelineItem: async (itemId) => (fields ? { id: itemId, fields } : null),
+  });
+}
+
+test("getLeadForApproval maps fields", async () => {
+  const sp = approvalSharepoint({
+    FirstName: "Jane",
+    LastName: "Doe",
+    Email: "jane@example.com",
+    DesiredProductLabel: "Complete Living Trust Package",
+    Stage: "New Inquiry",
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  assert.deepEqual(await sync.getLeadForApproval("9"), {
+    itemId: "9",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    service: "Complete Living Trust Package",
+    stage: "New Inquiry",
+    bookingLinkSentAt: null,
+    bookingLinkSentBy: null,
+  });
+});
+
+test("getLeadForApproval returns null for a missing item", async () => {
+  const sync = createPipelineSync({
+    sharepointClient: approvalSharepoint(null),
+  });
+  assert.equal(await sync.getLeadForApproval("9"), null);
+});
+
+test("recordBookingLinkSent sets Stage when item is New Inquiry", async () => {
+  const sp = approvalSharepoint({ Stage: "New Inquiry" });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  await sync.recordBookingLinkSent("9", {
+    by: "Michael",
+    at: "2026-12-07T10:00:00.000Z",
+  });
+
+  assert.deepEqual(sp.calls.update[0], {
+    itemId: "9",
+    fields: {
+      BookingLinkSentAt: "2026-12-07T10:00:00.000Z",
+      BookingLinkSentBy: "Michael",
+      Stage: "Booking Link Sent",
+    },
+  });
+});
+
+test("recordBookingLinkSent leaves Stage alone when item is Consult Scheduled", async () => {
+  const sp = approvalSharepoint({ Stage: "Consult Scheduled" });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  await sync.recordBookingLinkSent("9", {
+    by: "Auto",
+    at: "2026-12-07T10:00:00.000Z",
+  });
+
+  assert.deepEqual(sp.calls.update[0].fields, {
+    BookingLinkSentAt: "2026-12-07T10:00:00.000Z",
+    BookingLinkSentBy: "Auto",
+  });
 });

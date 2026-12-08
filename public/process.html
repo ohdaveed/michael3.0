@@ -6,7 +6,7 @@
     <title>The Process | Michael Lehr, Attorney at Law</title>
     <meta
       name="description"
-      content="Estate planning process with Michael Lehr: complimentary consultation, plan design, drafting, signing ceremony, implementation, and ongoing support."
+      content="Estate planning process with Michael Lehr: request, booking, complimentary consultation, fee agreement, plan design, drafting, signing, and funding."
     />
     <link rel="canonical" href="https://www.lehr-law.com/process.html" />
     <meta name="robots" content="index, follow" />
@@ -19,7 +19,7 @@
     />
     <meta
       property="og:description"
-      content="Estate planning process with Michael Lehr: complimentary consultation, plan design, drafting, signing ceremony, implementation, and ongoing support."
+      content="Estate planning process with Michael Lehr: request, booking, complimentary consultation, fee agreement, plan design, drafting, signing, and funding."
     />
     <meta
       property="og:image"
@@ -40,7 +40,7 @@
     />
     <meta
       name="twitter:description"
-      content="Estate planning process with Michael Lehr: complimentary consultation, plan design, drafting, signing ceremony, implementation, and ongoing support."
+      content="Estate planning process with Michael Lehr: request, booking, complimentary consultation, fee agreement, plan design, drafting, signing, and funding."
     />
     <meta
       name="twitter:image"
@@ -115,8 +115,8 @@
           <div class="section-label animate">Process</div>
           <h1 class="animate delay-1">How Your Plan <em>Comes Together</em></h1>
           <p class="animate delay-2">
-            Six steps from your first call to a funded trust, so you know what
-            happens at each stage.
+            Eight steps from your first request to a funded trust, so you know
+            what happens at each stage.
           </p>
           <div class="hero-actions animate delay-3">
             <button type="button" class="btn-secondary" id="start-tour-btn">
@@ -149,12 +149,57 @@
               <div class="process-timeline-fill" id="processTimelineFill"></div>
             </div>
             <ol class="process-steps">
-              <li class="process-step animate delay-1" id="step-consultation">
+              <li class="process-step animate delay-1" id="step-request">
                 <div class="process-step-number">
                   <span>01</span>
                 </div>
                 <div class="process-step-content">
-                  <h3>Complimentary Initial Consultation</h3>
+                  <h3>Request a Consultation</h3>
+                  <p>
+                    <strong>Duration:</strong> About two minutes |
+                    <strong>Format:</strong> Online form
+                  </p>
+                  <p>
+                    Tell Michael who is in your family, roughly what you own,
+                    and what you want in place. Nothing confidential is needed
+                    yet.
+                  </p>
+                  <div class="process-action">
+                    <a
+                      href="contact.html#message"
+                      data-cta="request-consult"
+                      class="btn-secondary-dark"
+                      >Request a complimentary consultation →</a
+                    >
+                  </div>
+                </div>
+              </li>
+
+              <li class="process-step animate delay-2" id="step-booking">
+                <div class="process-step-number">
+                  <span>02</span>
+                </div>
+                <div class="process-step-content">
+                  <h3>Book Your Time</h3>
+                  <p>
+                    <strong>Reply:</strong> Within {{REPLY_TIME}} |
+                    <strong>Format:</strong> Scheduling link by email
+                  </p>
+                  <p>
+                    Michael reads every request himself. For matters he takes
+                    on, he emails a scheduling link within {{REPLY_TIME}}. Pick
+                    a {{CONSULT_MINUTES}}-minute slot by {{MEETING_OPTIONS}},
+                    Tuesday through Sunday, 10 AM to 7 PM Pacific.
+                  </p>
+                </div>
+              </li>
+
+              <li class="process-step animate delay-3" id="step-consultation">
+                <div class="process-step-number">
+                  <span>03</span>
+                </div>
+                <div class="process-step-content">
+                  <h3>Complimentary Consultation</h3>
                   <p>
                     <strong>Duration:</strong> {{CONSULT_MINUTES}} minutes |
                     <strong>Location:</strong> Remote, by {{MEETING_OPTIONS}}
@@ -176,28 +221,52 @@
                     <a href="what-to-expect.html#prepare">See how to prepare</a
                     >.
                   </p>
-                  <div class="process-action">
-                    <a
-                      href="{{BOOKING_URL}}"
-                      target="_blank"
-                      rel="noopener"
-                      data-cta="book-consult"
-                      class="btn-secondary-dark"
-                      >Book this consultation<span class="sr-only">
-                        (opens in a new tab)</span
-                      >
-                      →</a
-                    >
-                  </div>
                 </div>
               </li>
 
-              <li class="process-step animate delay-2" id="step-design">
+              <li class="process-step animate delay-4" id="step-fee-agreement">
                 <div class="process-step-number">
-                  <span>02</span>
+                  <span>04</span>
                 </div>
                 <div class="process-step-content">
-                  <h3>Design Your Plan</h3>
+                  <h3>Sign Your Fee Agreement</h3>
+                  <p>
+                    <strong>Format:</strong> E-signature |
+                    <strong>Scope:</strong> Documents and flat fee in writing
+                  </p>
+                  <p>
+                    Michael sends your fee agreement for e-signature, listing
+                    the documents you need and your flat fee. No work begins
+                    until it is signed.
+                  </p>
+                </div>
+              </li>
+
+              <li class="process-step animate delay-5" id="step-documents">
+                <div class="process-step-number">
+                  <span>05</span>
+                </div>
+                <div class="process-step-content">
+                  <h3>Upload Your Documents</h3>
+                  <p>
+                    <strong>Format:</strong> Private upload link |
+                    <strong>Sent:</strong> After signing
+                  </p>
+                  <p>
+                    Michael sends a secure link for the documents he needs: your
+                    ID, the current deed, and recent account statements. Add any
+                    existing trust, will, or power of attorney. Upload them
+                    there rather than emailing them.
+                  </p>
+                </div>
+              </li>
+
+              <li class="process-step animate delay-6" id="step-design">
+                <div class="process-step-number">
+                  <span>06</span>
+                </div>
+                <div class="process-step-content">
+                  <h3>Questionnaire and Design Review</h3>
                   <p>
                     <strong>Duration:</strong> 1-2 weeks |
                     <strong>Format:</strong> Detailed questionnaire
@@ -210,12 +279,12 @@
                 </div>
               </li>
 
-              <li class="process-step animate delay-3" id="step-drafting">
+              <li class="process-step animate delay-7" id="step-drafting">
                 <div class="process-step-number">
-                  <span>03</span>
+                  <span>07</span>
                 </div>
                 <div class="process-step-content">
-                  <h3>Draft &amp; Review Documents</h3>
+                  <h3>Drafts and Unlimited Revisions</h3>
                   <p>
                     <strong>Duration:</strong> 2-3 weeks |
                     <strong>Revisions:</strong> Unlimited
@@ -228,64 +297,52 @@
                 </div>
               </li>
 
-              <li class="process-step animate delay-4" id="step-signing">
+              <li class="process-step animate delay-8" id="step-signing">
                 <div class="process-step-number">
-                  <span>04</span>
+                  <span>08</span>
                 </div>
                 <div class="process-step-content">
-                  <h3>Signing Ceremony</h3>
+                  <h3>Sign and Fund</h3>
                   <p>
                     <strong>Duration:</strong> 60-90 minutes |
-                    <strong>Location:</strong> Michael's San Francisco office
+                    <strong>Location:</strong> Michael's San Francisco office,
+                    your bedside, or a notary near you
                   </p>
                   <p>
                     Michael guides the signing with witnesses present and, as a
                     notary public, notarizes your documents himself. He brings
                     spouses, trustees, or other signers together in one sitting
-                    when possible. For a client who is ill or hospitalized
-                    within 10 miles of San Francisco, Michael can bring the
-                    signing to the hospital or bedside for the {{TRAVEL_FEE}}
-                    flat travel fee, once the fee agreement is signed.
-                  </p>
-                </div>
-              </li>
-
-              <li class="process-step animate delay-5" id="step-implementation">
-                <div class="process-step-number">
-                  <span>05</span>
-                </div>
-                <div class="process-step-content">
-                  <h3>Implementation &amp; Asset Transfers</h3>
-                  <p>
-                    <strong>Support:</strong> Ongoing |
-                    <strong>Guidance:</strong> Step-by-step
+                    when possible. If traveling to the office does not suit you,
+                    he sends written instructions so you can sign with a notary
+                    near you instead.
                   </p>
                   <p>
-                    You get funding checklists for deeds, bank accounts, and
-                    brokerage accounts. Michael prepares the deeds and coaches
-                    you through the rest, so your assets end up in the trust.
-                  </p>
-                </div>
-              </li>
-
-              <li class="process-step animate delay-6" id="step-ongoing">
-                <div class="process-step-number">
-                  <span>06</span>
-                </div>
-                <div class="process-step-content">
-                  <h3>Ongoing Support</h3>
-                  <p>
-                    <strong>Response:</strong> Usually within {{REPLY_TIME}} |
-                    <strong>Access:</strong> As needed
+                    Michael can bring the signing to the hospital or bedside for
+                    a client who is ill or hospitalized within 10 miles of San
+                    Francisco. The {{TRAVEL_FEE}} flat travel fee applies once
+                    the fee agreement is signed.
                   </p>
                   <p>
-                    Email or use the contact form after births, marriages,
-                    moves, or big purchases. Michael can amend the plan as your
-                    life changes, and later advise your trustees or executors.
+                    Michael then records your deed and hands you a funding
+                    checklist for bank and brokerage accounts. That is what puts
+                    your assets inside the trust rather than outside it.
                   </p>
                 </div>
               </li>
             </ol>
+            <div class="process-closing animate" id="step-ongoing">
+              <h3>Ongoing Support</h3>
+              <p>
+                <strong>Response:</strong> Usually within {{REPLY_TIME}} |
+                <strong>Access:</strong> As needed
+              </p>
+              <p>
+                Not a step so much as what follows. Email or use the contact
+                form after births, marriages, moves, or big purchases. Michael
+                can amend the plan as your life changes, and later advise your
+                trustees or executors.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -296,24 +353,16 @@
           <div class="cta-content">
             <h2 class="animate">Drafted, Signed,<br /><em>and Funded</em></h2>
             <p class="animate delay-1">
-              Book a complimentary consultation online and meet by
-              {{MEETING_OPTIONS}}. Prefer to write first? Send a message and
-              Michael usually replies within {{REPLY_TIME}}.
+              Request a complimentary consultation online and meet by
+              {{MEETING_OPTIONS}}. Michael usually replies within
+              {{REPLY_TIME}}.
             </p>
             <div class="cta-actions animate delay-2">
               <a
-                href="{{BOOKING_URL}}"
-                target="_blank"
-                rel="noopener"
-                data-cta="book-consult"
+                href="contact.html#message"
+                data-cta="request-consult"
                 class="btn-primary"
-                >Book a Complimentary Consultation<span class="sr-only">
-                  (opens in a new tab)</span
-                >
-                →</a
-              >
-              <a href="contact.html#message" class="btn-secondary"
-                >Send a message</a
+                >Request a complimentary consultation →</a
               >
             </div>
             <div class="cta-links animate delay-3">
