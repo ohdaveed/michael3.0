@@ -140,3 +140,15 @@ test("without ssnUrl the email keeps the fallback Social Security sentence", () 
   assert.ok(!flat.includes("separate encrypted form instead"));
   assert.equal((html.match(/<a /g) || []).length, 1);
 });
+
+test("buildIntakeInviteUrl carries the signed lead token as lead_id", () => {
+  const url = new URL(
+    buildIntakeInviteUrl(FORM, { leadToken: "42.1800000000.abc123" }),
+  );
+  assert.equal(url.searchParams.get("lead_id"), "42.1800000000.abc123");
+});
+
+test("buildIntakeInviteUrl omits lead_id when no token is given", () => {
+  const url = new URL(buildIntakeInviteUrl(FORM, { email: "a@b.com" }));
+  assert.equal(url.searchParams.has("lead_id"), false);
+});

@@ -53,3 +53,27 @@ Gmail: search `Website Development - Client Questionnaire`, download `AIClientQu
 4. Verify by viewing the rendered form, then give David the test link.
 5. Match the final field names to the pre-fill parameters in `webhook-server/lib/intake-invite.js` and update its tests.
 6. Draft the invite email copy for Michael's approval (read `docs/client-pipeline.md` and `webhook-server/README.md` first).
+
+## Receipt webhook (added 2026-12-07)
+
+`webhook-server` can now mark a pipeline row as having received its
+questionnaire: `POST /webhooks/jotform-intake`, see `webhook-server/README.md`.
+Four steps are outside this repo and none of them is done:
+
+1. Add a **hidden field with unique name `lead_id`** to the questionnaire form
+   (`263405479823060`). The invite link fills it with a signed token.
+2. Add the webhook URL with its token to that form, under
+   Settings -> Integrations -> Webhooks.
+3. **Create the `IntakeReceived` (Yes/No) and `IntakeReceivedAt` (Date and
+   time) columns on the Client Pipeline list.** `docs/client-pipeline.md` §4.1
+   lists them, but they have never been created; without them every write
+   fails with a 400 and nothing is recorded.
+4. Set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway, read it back, then check the
+   health endpoint.
+
+Order matters: set the secret (step 4) no later than `INTAKE_INVITE_ENABLED`,
+and do step 1 before relying on the webhook. Until the hidden field exists no
+submission can be matched, because a signed token is the only thing that
+identifies a row and an email address on its own is not accepted as one. Each
+unmatched submission is emailed to Michael for manual entry rather than
+dropped.

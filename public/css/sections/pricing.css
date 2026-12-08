@@ -12,6 +12,14 @@
   color: var(--text-body);
   font-weight: 300;
 }
+.pricing-intro a {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pricing-intro a:hover {
+  color: var(--navy-mid);
+}
 .pricing-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
