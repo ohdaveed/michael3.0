@@ -121,7 +121,7 @@ Things that break silently if only one side is changed:
 - `docs/jotform-ai-agent.md` — the unbuilt Jotform AI agent: knowledge base, instructions, test checklist.
 - `docs/jotform-integrations-review.md` — which Jotform integrations are worth using, judged against the as-built pipeline.
 - `docs/agents/` — conventions for every agent: `issue-tracker.md`, `triage-labels.md`, `domain.md`.
-- `docs/michael-email-copy-review.md`, `docs/michael-estate-administration-questionnaire-draft.md`, `docs/page-drafts/` — drafts and reviews awaiting Michael, not statements about the code.
+- `docs/michael-email-copy-review.md`, `docs/michael-estate-administration-questionnaire-draft.md`, `docs/michael-ai-agent-conflict-fit-proposal.md`, `docs/page-drafts/` — drafts and reviews awaiting Michael, not statements about the code.
 - `docs/superpowers/plans/` and `docs/superpowers/specs/` — dated design and implementation docs for larger efforts. Check for an existing one before designing new webhook-server work.
 - `docs/audit/` and `docs/audits/` (two separate directories), plus `docs/hours/` (+ `scripts/hours/calculate_hours.py`) — past site audits and billable-hours reporting. All dated records.
 - `README.md` — human-facing setup: local dev, Jotform request form/GA4 configuration, Bluehost FTP one-time setup, launch checklist.
