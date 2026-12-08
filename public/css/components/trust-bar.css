@@ -7,10 +7,12 @@
 .trust-items {
   /* Credential-length labels (bar number, years, fees, appointment options)
      are too long for one row in the 1136px container without squeezing onto
-     two lines, so they sit in a 2 x 2 grid at every width. */
+     two lines, so they sit in a 2 x 2 grid at every width, aligned to the
+     container's left edge like the headings around it. Centred, the two
+     unequal columns left the block visibly off-centre. */
   display: grid;
   grid-template-columns: repeat(2, max-content);
-  justify-content: center;
+  justify-content: start;
   align-items: center;
   gap: 1.25rem 3rem;
 }

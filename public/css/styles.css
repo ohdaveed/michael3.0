@@ -15,6 +15,8 @@
 @import "components/section-commons.css";
 @import "sections/about.css";
 @import "sections/documents.css";
+/* After documents.css: the "What do you need?" cards reuse .doc-card. */
+@import "sections/needs.css";
 @import "sections/funding-checklist.css";
 @import "sections/practices.css";
 @import "sections/probate-fees.css";
@@ -24,7 +26,6 @@
 @import "sections/contact.css";
 @import "components/footer.css";
 @import "components/sticky-cta.css";
-@import "sections/credentials.css";
 @import "sections/video-intro.css";
 @import "sections/pricing.css";
 @import "sections/case-studies.css";
@@ -43,9 +44,9 @@
 @import "base/utilities-extra.css";
 @import "sections/legal-page.css";
 @import "sections/what-to-expect.css";
-@import "sections/booking.css";
 @import "components/thank-you-hero.css";
 @import "base/prefers-contrast.css";
 @import "base/reduced-transparency.css";
 @import "components/custom-cursor.css";
 @import "components/section-transition-dividers.css";
+@import "base/print.css";

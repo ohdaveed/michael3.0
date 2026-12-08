@@ -91,6 +91,10 @@
   text-transform: uppercase;
   transition: color 0.3s;
   position: relative;
+  /* Flex items shrink to min-content, so a two-word label such as "Example
+     Cases" breaks across two lines and makes the bar taller. The hover
+     underline is positioned against a single line too. */
+  white-space: nowrap;
 }
 .nav-links a::after {
   content: "";
@@ -104,11 +108,13 @@
   transform-origin: var(--underline-origin, 50%) center;
   transition: transform 0.35s ease;
 }
-.nav-links a:hover {
+.nav-links a:hover,
+.nav-links a[aria-current] {
   color: var(--gold);
 }
 .nav-links a:hover::after,
-.nav-links a:focus-visible::after {
+.nav-links a:focus-visible::after,
+.nav-links a[aria-current]::after {
   transform: scaleX(1);
 }
 #nav .nav-cta {

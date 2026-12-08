@@ -17,13 +17,22 @@
   .hero-grid {
     gap: 3rem;
   }
-  .funded-grid,
-  .about-grid {
+  .funded-grid {
     gap: 3rem;
+  }
+  /* One column here (about.css adds the two-column grid above 1024px);
+     keep the stacked benefits at the lead's reading measure. */
+  .about-benefits {
+    max-width: 40em;
   }
   .video-grid {
     grid-template-columns: 1fr;
     gap: 3rem;
+  }
+  /* Three routes, so 3-col goes straight to one rather than leaving a
+     dangling third card, matching .results-grid. */
+  .needs-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -35,12 +44,17 @@
   .process-step-number {
     justify-content: flex-start;
   }
+  /* The badge column is gone here, so the closing note lines up with the
+     step cards instead of indenting past them. */
+  .process-closing {
+    margin-left: 0;
+  }
 }
 @media (max-width: 768px) {
   .nav-actions {
     display: none;
   }
-  /* The bar's phone and booking actions move into the open drawer. */
+  /* The bar's phone and consultation actions move into the open drawer. */
   .nav-links.open .nav-drawer-only {
     display: inline-flex;
   }
@@ -87,8 +101,14 @@
   .about {
     padding: 5rem 0;
   }
+  /* Stack the credentials: wrapped, the middots dangle at line ends. */
+  .about-credentials span:not([aria-hidden]) {
+    display: block;
+  }
+  .about-credentials [aria-hidden="true"] {
+    display: none;
+  }
   .funded-grid,
-  .about-grid,
   .parent-note-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
@@ -119,9 +139,16 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
-  .contact-book-card .contact-write-link {
+  .contact-details-column,
+  .contact-form-column {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .contact-details-column {
+    position: static;
+  }
+  .form-urgent {
     display: block;
-    margin-top: -0.5rem;
   }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
@@ -160,10 +187,13 @@
     padding: 0.85rem 1.25rem;
     font-size: 0.85rem;
   }
-  .sticky-msg {
-    width: 46px;
-    height: 46px;
-    padding: 0;
+  /* The full CTA label makes the pill 358px of a 375px viewport (and 408px of
+     481px), so it stops being the bottom-right pill DESIGN.md specifies and
+     starts covering content. Dropping one word keeps the visible wording a
+     prefix of the label used everywhere else, and the accessible name follows
+     the visible text. */
+  .sticky-cta-qualifier {
+    display: none;
   }
   .video-grid {
     grid-template-columns: 1fr;
@@ -257,10 +287,5 @@
     padding: 0.75rem 1rem;
     font-size: 0.75rem;
     gap: 0.5rem;
-  }
-  .sticky-msg {
-    width: 44px;
-    height: 44px;
-    padding: 0;
   }
 }

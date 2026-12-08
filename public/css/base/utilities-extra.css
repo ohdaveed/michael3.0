@@ -34,16 +34,18 @@
 }
 /* Unclassed links inside prose on light backgrounds. Without this they fall
    back to the browser's default blue. */
-.contact-book-card p a:not([class]),
 .process-step-content p a:not([class]),
+.doc-card p a:not([class]),
+.service-fee-desc a:not([class]),
 .wte-body a:not([class]) {
   color: var(--gold-text);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   transition: color 0.3s;
 }
-.contact-book-card p a:not([class]):hover,
 .process-step-content p a:not([class]):hover,
+.doc-card p a:not([class]):hover,
+.service-fee-desc a:not([class]):hover,
 .wte-body a:not([class]):hover {
   color: var(--navy-mid);
 }
@@ -51,7 +53,7 @@
 .nowrap {
   white-space: nowrap;
 }
-/* "No attorney-client relationship" notice beside booking and form flows.
+/* "No attorney-client relationship" notice beside consultation requests and forms.
    Colour comes from the surrounding section's paragraph rules. */
 .no-relationship-note {
   font-size: 0.85rem;

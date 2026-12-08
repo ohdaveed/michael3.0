@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Two independently deployed pieces live in this repo:
 
 1. **The marketing site** — a static site for Michael Lehr Estate Planning (San Francisco). Plain HTML/CSS/JS compiled with Vite, no JS framework. Source lives under `public/`; `npm run build` compiles to `dist/`, which is uploaded to Bluehost over FTPS by GitHub Actions.
-2. **`webhook-server/`** — a small Express service (its own `package.json`, `engines.node` `22.x` to match CI; pino 10 needs at least 20) that receives Tally contact-form submissions, Calendly booking events, and Microsoft Graph change notifications for the SharePoint "Client Pipeline" list. It is **not** part of the Vite build and does not ship with the site; it is deployed separately to Railway. See `webhook-server/README.md` for endpoints, env vars, and deploy steps.
+2. **`webhook-server/`** — a small Express service (its own `package.json`, `engines.node` `22.x` to match CI; pino 10 needs at least 20) that receives Jotform consultation requests (`/webhooks/jotform`) and questionnaire receipts (`/webhooks/jotform-intake`), Website Assistant chat leads (`/api/chat-lead`), Calendly booking events, and Microsoft Graph change notifications for the SharePoint "Client Pipeline" list, and serves the one-click booking-approval pages at `/approve/:itemId`. `/webhooks/tally` is still mounted for `TALLY_FORM_ID`, but the site's contact form is Jotform now, so nothing on the site posts to it. It is **not** part of the Vite build and does not ship with the site; it is deployed separately to Railway. See `webhook-server/README.md` for endpoints, env vars, and deploy steps.
 
 **There is no TypeScript in this repo — write plain JavaScript.** Site modules under `public/js/` are ESM; `webhook-server/` is CommonJS (`require` / `module.exports`). Match the file you are editing.
 
@@ -17,42 +17,43 @@ They share a product taxonomy, but **not** a file: `public/js/product-contract.j
 
 See `package.json` for the full script list. The non-obvious ones:
 
-- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check`. This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
+- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check` + `spell:check` (cspell over `public/**/*.{html,js,json}`; real terms go in `words` in `cspell.json`). This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run test:e2e && npm run build`, plus the webhook-server tests below.
+- **Changing dependencies:** use npm 10, which CI gets with Node 22 (`.node-version`): `npm exec --package=npm@10 -- npm install <pkg>`. npm 11 (Node 24) writes a lock file that drops `lighthouse`'s nested `proxy-agent` tree, and `npm ci` then fails in CI. Before pushing, check that `npm exec --package=npm@10 -- npm ci --dry-run` passes.
 - **`npm run test:e2e`** starts its own dev server — `playwright.config.js` has a `webServer` block (`reuseExistingServer: !process.env.CI`), so you do _not_ need `npm run dev` running first.
 - **`npm run audit`** builds, serves `dist/` with `vite preview` on `:4173` (wrapped by `start-server-and-test`, which stops it afterwards), and runs `scripts/audit.mjs`: linkinator, pa11y, then Lighthouse, continuing past a failure and exiting non-zero if any failed. `links:check`, `a11y:check` and `lighthouse` do the same for one audit; the bare tools are the `*:run` scripts, which expect `npm run preview` to be up already. Audits target the production build because the dev server serves unbundled modules. pa11y reads `pa11y.json` (`--no-sandbox`, plus `--force-prefers-reduced-motion` for the same `scroll-reveal.js` reason as the axe spec below).
-- **`browser:check`** still requires `npm run dev` in another terminal — it hits `http://localhost:5173`.
-- **`webhook-server/` tests** run from that directory: `cd webhook-server && npm ci && npm test` (`node --test lib/*.test.js server.test.js`). The root `npm test` does not cover them.
+- **`webhook-server/` tests** run from that directory: `cd webhook-server && npm ci && npm test` (`node --test lib/*.test.js server.test.js`). There is no root `test` script at all, so `npm test` at the repo root errors rather than running a narrower suite.
 
 Git hooks (husky, installed via the `prepare` script):
 
-- `.husky/pre-commit` → `npx lint-staged` (Prettier on all staged files, htmlhint on staged `public/*.html` and `public/partials/*.html`).
+- `.husky/pre-commit` → `npx lint-staged` (Prettier on all staged files, htmlhint on staged `public/*.html` and `public/partials/*.html`, and ESLint with `--max-warnings=0` on staged `{public/js,tests}/**/*.js` and `{vite,playwright}.config.js`).
 - `.husky/pre-push` → `npm run check && npm run build`.
 
 Commits follow conventional commits, using the full set of types the history uses (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `style`, `refactor`, `perf`) rather than defaulting to `feat`. Explain _why_ in the body when it is not self-evident.
 
-Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, and the two root config files, and ignores `webhook-server/`. `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
+Prettier and htmlhint run on defaults plus the CLI flags in `package.json`. ESLint is configured in `eslint.config.mjs` (flat config; `.mjs` because the root `package.json` has no `"type": "module"`, so `export default` in a `.js` file would be parsed as CommonJS). It covers `public/js/`, `tests/e2e/`, the two root config files, and `webhook-server/` (as CommonJS, with `no-console` as an error outside `webhook-server/scripts/`). `no-var` is deliberately off — four modules predate the ESM split. Partials are linted with a reduced htmlhint rule set because they are HTML fragments, not documents.
 
 ## Build pipeline (`vite.config.js`)
 
-`root: "public"`, `build.outDir: "../dist"`, `emptyOutDir: true`. Four plugins run in order:
+`root: "public"`, `build.outDir: "../dist"`, `emptyOutDir: true`. Six plugins run in order:
 
-1. **`htmlIncludePlugin`** — replaces `<!--#include:partials/foo.html?KEY=value-->` with the partial's contents, substituting `{{KEY}}` from the query string, then the `GLOBAL_TOKENS` (`{{BOOKING_URL}}` and `{{REPLY_TIME}}`), then stripping any leftover `{{TOKEN}}` to `""`. Runs in dev _and_ build, so what you see at `localhost:5173` is what ships.
+1. **`htmlIncludePlugin`** — replaces `<!--#include:partials/foo.html?KEY=value-->` with the partial's contents, substituting `{{KEY}}` from the query string, then the `GLOBAL_TOKENS` (`{{REPLY_TIME}}`, `{{CONSULT_MINUTES}}` and the price tokens), then stripping any leftover `{{TOKEN}}` to `""`. Runs in dev _and_ build, so what you see at `localhost:5173` is what ships.
    `notFoundLinksPlugin` runs right after it and rewrites every relative `href`/`src` in `404.html` to root-absolute, because Apache serves that page at whatever path missed (`/a/b/missing`), where the partials' relative links would resolve under `/a/b/`.
 2. **`staticImagesPlugin`** — copies the files in `STATIC_IMAGES` straight into `dist/images/` under their original names. Vite rewrites image paths it can see in a tag attribute, emitting them hashed into `dist/assets/`; it cannot see a reference inside a partial, a JSON-LD string literal, or an absolute `og:image`/`twitter:image` URL, so nothing is emitted at `/images/<name>` for those. **The rule is about the reference, not the image: if an image is referenced anywhere by a path Vite does not rewrite, it needs a `STATIC_IMAGES` entry or that URL 404s in production.**
 
    Being used in a normal tag attribute somewhere else does not exempt it: such an image gets both outputs, a hashed `dist/assets/<name>-<hash>` for the tag and `dist/images/<name>` for the absolute URL. `michael-lehr.webp` is referenced only by the homepage JSON-LD `image` fields (`https://www.lehr-law.com/images/michael-lehr.webp`); the hero `<img>` uses the `michael-lehr-<width>.webp` set, whose 1200 px file is also its fallback `src` so the 3:4 aspect matches. Drop it from `STATIC_IMAGES` and the page still renders while the schema image breaks. Every page's `og:image`/`twitter:image` points at `og-card.jpg` (a 1200×630 share card), which is referenced only by absolute URL and so exists in `dist/` solely because of its `STATIC_IMAGES` entry.
 
-3. **`ViteImageOptimizer`** — quality 80 for png/jpeg/webp, `multipass` for SVG.
-4. **`seoFilesPlugin`** — generates `sitemap.xml`, `robots.txt`, and `llms.txt` into the build output.
+3. **`htaccessPlugin`** — copies `public/.htaccess` into `dist/`, which is why every deploy ships it (see the `.htaccess` note below).
+4. **`ViteImageOptimizer`** — quality 80 for png/jpeg/webp, `multipass` for SVG.
+5. **`seoFilesPlugin`** — generates `sitemap.xml`, `robots.txt`, and `llms.txt` into the build output.
    - Sitemap URLs keep their `.html` extension because Bluehost serves the pages only at those paths (no rewrites) and each page's canonical tag uses them. This is why `vite-plugin-sitemap` was replaced — it strips the extension, producing 404s that contradict the canonical tags.
-   - `robots.txt` is `Allow: /` for all user-agents, which already covers AI crawlers (GPTBot, ClaudeBot, PerplexityBot). `llms.txt` (per [llmstxt.org](https://llmstxt.org)) gives those agents a curated Markdown summary; per-page entries are pulled from each built page's own `<title>` and `<meta name="description">` so they can't drift. Ordering comes from `LLMS_PAGE_ORDER` / `LLMS_OPTIONAL_PAGES`; a page in neither array is still appended automatically rather than silently dropped.
+   - `robots.txt` allows everything, but not by relying on `User-agent: *` to cover AI crawlers: `AI_CRAWLERS` in `vite.config.js` names ten of them (OAI-SearchBot, ChatGPT-User, GPTBot, Claude-SearchBot, Claude-User, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot) and emits their group before the `User-agent: *` block. `llms.txt` (per [llmstxt.org](https://llmstxt.org)) gives those agents a curated Markdown summary; per-page entries are pulled from each built page's own `<title>` and `<meta name="description">` so they can't drift. Ordering comes from `LLMS_PAGE_ORDER` / `LLMS_OPTIONAL_PAGES`; a page in neither array is still appended automatically rather than silently dropped.
    - `thank-you.html`, `booking-confirmed.html` and `404.html` are excluded from both `sitemap.xml` and `llms.txt` (all are `noindex`; the list is `NOINDEX_PAGES` in `vite.config.js`, mirrored by the same-named list in `scripts/verify-dist.mjs`).
 
 ### Adding a page
 
 Two files, `public/<name>.html` and `vite.config.js`. Both required steps are:
 
-1. Create `public/<name>.html` with the four includes (`head-analytics`, `nav.html?NAV_CLASS_ATTR=…`, `sticky-cta`, `footer`; drop `sticky-cta` on a page whose main content is booking or a form), a `<link rel="canonical">`, and OG tags on `SITE_URL`.
+1. Create `public/<name>.html` with the four includes (`head-analytics`, `nav.html?NAV_CLASS_ATTR=…`, `sticky-cta`, `footer`; drop `sticky-cta` on a page whose main content is a form or a post-submit step), a `<link rel="canonical">`, and OG tags on `SITE_URL`.
 2. Register it in `build.rollupOptions.input` in `vite.config.js`. **This is the one that fails quietly — a page not listed there is never built**, even though it works fine in dev.
 
 Then two further `vite.config.js` edits, neither of which is required and which apply in different cases:
@@ -62,30 +63,31 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 
 ## Site source conventions (`public/`)
 
-- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html`, `thank-you.html`, `booking-confirmed.html` and `404.html`, which leave out `sticky-cta` because booking is already their main content (or, on `booking-confirmed.html`, already done), the floating pill would cover the contact form, or (on `404.html`) the page is only a way back into the site. `head-analytics.html` also adds the `js` class to `<html>` before first paint; `css/base/animations.css` hides `.animate` only under `html.js`, so content stays visible when scripts fail.
-- **`css/styles.css`** is a pure `@import` manifest (47 imports) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
-- **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Three modules are deliberately not imported there:
+- **`partials/`** — `nav.html`, `footer.html`, `sticky-cta.html`, `head-analytics.html`. Inlined at build time. Every page includes all four except `contact.html`, `thank-you.html`, `booking-confirmed.html` and `404.html`, which leave out `sticky-cta` because the consultation request is already their main content (or, on `thank-you.html` and `booking-confirmed.html`, already done), the floating pill would cover the contact form, or (on `404.html`) the page is only a way back into the site. `head-analytics.html` also adds the `js` class to `<html>` before first paint; `css/base/animations.css` hides `.animate` only under `html.js`, so content stays visible when scripts fail.
+- **`css/styles.css`** is a pure `@import` manifest (47 imports, one per partial) over `css/{base,components,sections,responsive}/`. The import order encodes the cascade from the original single-file stylesheet — append within the right group rather than reordering.
+- **`js/main.js`** is an import-only aggregator; its order mirrors the original single-file execution order. Four modules are deliberately not imported there:
   - `js/hooks.js` — shared `useScroll`, `useIntersectionObserver`, `useAccordion`, imported by the feature modules. Reuse these instead of adding fresh scroll/observer listeners.
-  - `js/booking-url.js` — the single source of truth for the Calendly consultation URL, imported directly by `vite.config.js`. HTML references it as `{{BOOKING_URL}}`. **Never hardcode the booking URL in a page.**
-  - `js/reply-time.js` — the same pattern for the reply-time promise ("two business days"), referenced in HTML as `{{REPLY_TIME}}`.
-- **`js/analytics.js`** — GA4 custom events. Its header states the rule: send codes and locations only, never names, email addresses, phone numbers, message content, or booking/matter IDs. Keep new events to that standard. Modules that send their own events use its exported `sendEvent()`: `quiz.js`, `web-vitals.js` (LCP/INP/CLS from real visitors) and `error-reporting.js` (`js_error`, imported first in `main.js` so it is listening before anything else runs; it scrubs email- and number-shaped text and drops cross-origin errors).
+  - `js/reply-time.js` — the single source of truth for the reply-time promise ("two business days"), imported directly by `vite.config.js` and referenced in HTML as `{{REPLY_TIME}}`.
+  - `js/consultation.js` — consultation length and meeting options (`{{CONSULT_MINUTES}}`, `{{MEETING_OPTIONS}}`), imported by `vite.config.js` and `onboarding-tour.js`.
+  - `js/pricing.js` — the trust package's "starting at" price (`{{TRUST_PACKAGE_PRICE}}`), imported by `vite.config.js` and `probate-calculator.js`.
+- **`js/analytics.js`** — GA4 custom events. Its header states the rule: send codes and locations only, never names, email addresses, phone numbers, message content, or booking/matter IDs. Keep new events to that standard. Modules that send their own events use its exported `sendEvent()`: `quiz.js`, `lead-thanks.js` (the `generate_lead` event on `thank-you.html?lead=jotform`), `web-vitals.js` (LCP/INP/CLS from real visitors) and `error-reporting.js` (`js_error`, imported first in `main.js` so it is listening before anything else runs; it scrubs email- and number-shaped text and drops cross-origin errors).
 - **GA4 measurement ID** lives only in `public/partials/head-analytics.html` (both the `gtag/js` src and the `gtag('config', ...)` call) — not read from env. One edit updates every page.
 - **`public/.htaccess`** holds the HTTPS + `www` 301 redirect, the `/index.html` → `/` 301 (matched on `THE_REQUEST` so `DirectoryIndex` cannot loop it), `ErrorDocument 404 /404.html`, HSTS (one year, no `includeSubDomains`)/nosniff/frame/referrer/Permissions-Policy headers, and cache-control rules. `htaccessPlugin` in `vite.config.js` copies it into `dist/`, so **every deploy uploads it** and editing it changes the live site on the next deploy. A broken directive returns 500 for the whole site, so check `curl -sI` against the live URL after any change. Until 2026-12-03 it was never shipped and the live site ran without any of these rules.
 - **Live document root:** `/home2/jdpgyomy/public_html/website_83f2067c/` on Bluehost (the deploy FTP account's home; `FTP_SERVER_DIR` is unset). `public_html/` itself only holds cPanel's PHP-handler `.htaccess` and leftovers, not the site.
 
 ## Testing
 
-- **`tests/e2e/`** — 21 Playwright specs (accessibility, analytics, booking-calendar, faq, fixtures, flow, funding-checklist, homepage-polish, inner-pages-polish, monitoring, navigation, onboarding-tour, page-flow, prep-questionnaire, pricing-consistency, probate-calculator, quiz, send-a-message, services-links, site-facts-consistency, sticky-cta) plus `tests/e2e/fixtures.js` helpers and a `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
-  - `accessibility.spec.js` runs axe-core over all 12 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
-- **`webhook-server/`** — Node's built-in test runner. Each module is colocated with its tests: `lib/<name>.js` + `lib/<name>.test.js` (calendly-webhooks, graph-client, html, intake-invite, lead-ack, logger, mailer, pipeline-activity, pipeline-item-lock, pipeline-sync, product-contract, schemas, sharepoint, stage-engine, subscriptions), plus `server.test.js`. Follow that colocation when adding a module.
+- **`tests/e2e/`** — 22 Playwright specs (about-section, accessibility, analytics, consultation-wording, faq, fixtures, flow, funding-checklist, homepage-polish, inner-pages-polish, monitoring, navigation, onboarding-tour, page-flow, prep-questionnaire, pricing-consistency, probate-calculator, quiz, send-a-message, services-links, site-facts-consistency, sticky-cta) plus `tests/e2e/fixtures.js` helpers and `fixtures.spec.js`. There is no `fixtures/` directory. One `chromium` project, `baseURL http://localhost:5173`, trace on first retry, screenshots on failure. Under CI: `forbidOnly`, 2 retries, 2 workers.
+  - `accessibility.spec.js` runs axe-core over all 18 built pages with **no rules disabled**. It emulates `reducedMotion` in a `beforeEach`, which is load-bearing for coverage rather than just stability: `js/scroll-reveal.js` holds every `.animate` element at `opacity: 0` until it scrolls into view, and axe skips invisible elements, so without it most of each page below the fold is never scanned and whatever is mid-fade is sampled at a blended colour that never settles. It must be `page.emulateMedia()` — `test.use({ reducedMotion })` leaves the media query matching `no-preference` under Playwright 1.61.1, silently scanning far less than it appears to. A guard test asserts the emulation actually took hold, because the failure mode is a shrunken scan that still reports green.
+- **`webhook-server/`** — Node's built-in test runner. Each module is colocated with its tests: `lib/<name>.js` + `lib/<name>.test.js` (24 of them: approval-pages, approval-token, booking-approval, booking-invite, calendly-api, calendly-webhooks, clio-grow, graph-client, html, intake-invite, intake-receipt, intake-token, jotform, lead-ack, logger, mailer, pipeline-activity, pipeline-item-lock, pipeline-sync, product-contract, schemas, sharepoint, stage-engine, subscriptions), plus `server.test.js`. Follow that colocation when adding a module.
 
 ## CI/CD (`.github/workflows/`)
 
-- **`ci.yml`** — on pull requests. Job `check`: `npm ci` → `npm run check` → `npm run build` → install chromium → `npm run test:e2e` (uploads `playwright-report/` as an artifact when the E2E step itself fails). Job `webhook-server`: `npm ci && npm test` inside `webhook-server/`. Both jobs take their Node version from `.node-version` (as do `deploy.yml` and `copilot-setup-steps.yml`) and carry a `timeout-minutes`; a `concurrency` group cancels superseded runs on the same PR. No deploy.
-- **`deploy.yml`** — "Deploy to Bluehost". Runs on pushes to `main` that touch `public/**`, `vite.config.js`, `package.json`, `.node-version`, or the workflow file itself, plus `workflow_dispatch`. Installs deps, runs `npm run check`, builds, then uploads `dist/` via `SamKirkland/FTP-Deploy-Action` over FTPS using an FTP-diff state file (`.ftp-deploy-sync-state.json`) kept server-side. Requires the `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` secrets (and optionally an `FTP_SERVER_DIR` repo variable if the FTP account's home directory isn't already the document root). If the optional `DEPLOY_WEBHOOK_URL` secret is set, success and failure each POST a JSON status payload to it.
+- **`ci.yml`** — on pull requests, plus `workflow_dispatch`. Job `check`: `npm ci` → `npm run check` → `npm run build` → install chromium → `npm run test:e2e` (uploads `playwright-report/` as an artifact when the E2E step itself fails). Job `webhook-server`: `npm ci && npm test` inside `webhook-server/`. Both jobs take their Node version from `.node-version` (as do `deploy.yml` and `copilot-setup-steps.yml`) and carry a `timeout-minutes`; a `concurrency` group cancels superseded runs on the same PR. No deploy.
+- **`deploy.yml`** — "Deploy to Bluehost". Runs on pushes to `main` that touch `public/**`, `vite.config.js`, `package.json`, `.node-version`, `scripts/**`, or the workflow file itself, plus `workflow_dispatch`. Installs deps, runs `npm run check`, builds, runs `node scripts/verify-dist.mjs --dir dist`, then uploads `dist/`. **`ci.yml` does not run `verify-dist.mjs`**, so a green PR can still fail at that step on deploy via `SamKirkland/FTP-Deploy-Action` over FTPS using an FTP-diff state file (`.ftp-deploy-sync-state.json`) kept server-side. Requires the `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` secrets (and optionally an `FTP_SERVER_DIR` repo variable if the FTP account's home directory isn't already the document root). If the optional `DEPLOY_WEBHOOK_URL` secret is set, success and failure each POST a JSON status payload to it.
 - **`dolt-sync.yml`** — on pushes to `main`. Mirrors the commit log into DoltHub and appends it to a Google Sheet devlog via `.github/scripts/`. Independent of the site build.
 - **`copilot-setup-steps.yml`** — dependency preinstall for GitHub Copilot agents.
-- **`dependabot.yml`** — weekly npm updates for both `package.json` files, plus the Actions workflows.
+- **`.github/dependabot.yml`** (beside `workflows/`, not in it) — weekly npm updates for both `package.json` files, plus the Actions workflows.
 
 ## webhook-server conventions
 
@@ -96,27 +98,33 @@ Then two further `vite.config.js` edits, neither of which is required and which 
 
 - **HTML email** — everything interpolated into an email template is untrusted webhook input. Escape it with `escapeHtml` from `lib/html.js`, including values that land in an attribute (the `mailto:` href).
 - **Graph calls** — `graphFetch` retries 429/503/504 honouring `Retry-After` with a capped exponential fallback, and attaches `err.status`. Branch on the status code rather than pattern-matching an error message.
-- **Body parsing** — `express.json({ limit: "100kb", verify })` captures `req.rawBody` as a string for the Calendly HMAC. Keep it a string if that middleware is ever touched. Malformed JSON returns an explicit 400.
-- **Rate limiting** — applied to `/webhooks` only. The health check at `/` must stay unlimited; Railway probes it continuously.
+- **Body parsing** — `express.json({ limit: "100kb", verify })` captures `req.rawBody` as a string for the Calendly HMAC. Keep it a string if that middleware is ever touched. Malformed JSON returns an explicit 400. `/webhooks/jotform` instead parses `multipart/form-data` with a route-level `express.raw({ limit: "100kb" })` and reuses the same JSON body-error handler (`rejectBadBody`). `/webhooks/jotform-intake` does the same with a `1mb` limit.
+- **Rate limiting** — three mounts: `webhookLimiter` on `/webhooks` and on `/approve`, and a separate `chatLimiter` on `/api/chat-lead`. The health check at `/` must stay unlimited; Railway probes it continuously.
 
 ## Cross-file contracts
 
 Things that break silently if only one side is changed:
 
-- **Product taxonomy** — `public/js/product-contract.json` and `webhook-server/product-contract.json` are byte-identical and must stay so. The codes are stable keys that must never change meaning; the labels must match the Tally forms and the SharePoint choice column exactly. Any change requires bumping `contract_version` and updating `docs/client-pipeline.md` §3.
+- **Product taxonomy** — `public/js/product-contract.json` and `webhook-server/product-contract.json` are byte-identical and must stay so. The codes are stable keys that must never change meaning; the labels must match the **Jotform** forms and the SharePoint choice column exactly — `public/js/jotform-embed.js` passes a label through as `services=`, and `webhook-server/lib/jotform.js` maps it back to a code. No Tally module reads the contract. Any change requires bumping `contract_version` and updating `docs/client-pipeline.md` §3.
 - **Canonical hostname** — canonical URLs, Open Graph tags, and JSON-LD in every page's `<head>` assume `https://www.lehr-law.com/`. If the deployed hostname changes, search-and-replace across every `public/*.html` **and** update `SITE_URL` in `vite.config.js` (which stamps `sitemap.xml`/`robots.txt`/`llms.txt`) — they must stay consistent with each other.
-- **Booking URL** — `public/js/booking-url.js` only; surfaced in HTML via `{{BOOKING_URL}}`. `webhook-server` has its own optional `BOOKING_URL` env var for the acknowledgment email; keep it in sync if set.
-- **Reply time** — `public/js/reply-time.js` only; surfaced in HTML via `{{REPLY_TIME}}`. **Never write the reply time into a page.** `webhook-server/lib/lead-ack.js` keeps its own `REPLY_TIME` (Railway cannot read above `webhook-server/`), and `lead-ack.test.js` fails if the two differ. The Tally form's wording is edited in Tally, by hand.
+- **Consultation requests** — the site has no self-booking. Every consultation CTA (`data-cta="request-consult"`, GA4 `request_consult_click`) links to the Jotform form at `contact.html#message`; Michael reviews each request and emails accepted clients a scheduling link from Clio Grow. **Never add a Calendly or other booking link to a page** — and `calendly` currently appears nowhere under `public/`. The service is a different matter: it mints a single-use Calendly link through the API on approval (`lib/calendly-api.js`, `lib/booking-approval.js`) and `buildLeadAckEmail({ firstName, bookingUrl })` renders a "Choose a consultation time" button when a `bookingUrl` is passed. The **default** acknowledgment passes none, so it carries no booking link; the auto-approval path does. The whole approval feature is gated on `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET` and `PUBLIC_BASE_URL`.
+- **Reply time** — `public/js/reply-time.js` only; surfaced in HTML via `{{REPLY_TIME}}`. **Never write the reply time into a page.** `webhook-server/lib/lead-ack.js` keeps its own `REPLY_TIME` (Railway cannot read above `webhook-server/`), and `lead-ack.test.js` fails if the two differ. Any reply-time wording in the Jotform request form, and in `docs/jotform-ai-agent.md`, is edited by hand.
 - **Post-booking page** — `booking-confirmed.html` (`noindex`) is where Calendly's "redirect after booking" for the event type should point; that setting lives in Calendly, by hand. With "Pass event details to your redirect page" on, Calendly appends `invitee_full_name`, `invitee_email` and `event_start_time`, which `js/prep-questionnaire.js` copies onto the optional Tally questionnaire link (`tally.so/r/xValXo`, whose hidden fields have those names) and then removes from the address bar. `partials/head-analytics.html` strips those keys from the URL GA sees, so invitee details never reach analytics; keep that if either file is touched.
-- **Contact form** — `contact.html` embeds a Tally form (`tally.so/r/4ax92A`) inline via `js/tally-embed.js`, which fires the GA4 `generate_lead` event and redirects to `thank-you.html` (`noindex`, excluded from the sitemap) on submission. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string.
+- **Contact form** — `contact.html` embeds a Jotform form (`form.jotform.com/261987912769074`) inline via `js/jotform-embed.js`, which sets the iframe `src` (adding `services=<label>` for a `?service=<code>` in the page URL) and resizes it from Jotform's `setHeight` messages. On submit, Jotform's Thank You redirect, set in Jotform by hand, sends the whole window to `thank-you.html?lead=jotform` (`noindex`, excluded from the sitemap); `js/lead-thanks.js` fires the GA4 `generate_lead` event there and strips `lead` from the URL. Hidden fields (`form_source`, `contract_version`, `page`) come from the embed URL's query string.
 
 ## Docs map
 
 - `docs/client-pipeline.md` — the Microsoft 365 Client Pipeline build specification. Source of truth for the product contract, SharePoint list structure, Flows A–G, engagement gates, and the open decisions for Michael. Read the relevant section before touching webhook-server pipeline logic.
-- `docs/webhooks.md` — external webhook and CI/CD notification setup (deploy notifications, Tally → Relay.app/Zapier/Clio, Slack).
+- `docs/webhooks.md` — external webhook and CI/CD notification setup: deploy notifications, the two Jotform routes, the retired Tally → Relay.app/Zapier/Clio wiring, Slack.
+- `docs/railway-webhook-server.md` — a dated snapshot of how `webhook-server` is hosted on Railway: project, service, root directory, domain and variable names.
+- `docs/jotform-questionnaire-setup.md` — the by-hand Jotform builder steps for the intake questionnaire and the encrypted SSN form, including the receipt webhook's setup. `docs/intake-form-handoff.md` is its superseded predecessor, kept for history.
+- `docs/jotform-ai-agent.md` — the unbuilt Jotform AI agent: knowledge base, instructions, test checklist.
+- `docs/jotform-integrations-review.md` — which Jotform integrations are worth using, judged against the as-built pipeline.
+- `docs/agents/` — conventions for every agent: `issue-tracker.md`, `triage-labels.md`, `domain.md`.
+- `docs/michael-email-copy-review.md`, `docs/michael-estate-administration-questionnaire-draft.md`, `docs/page-drafts/` — drafts and reviews awaiting Michael, not statements about the code.
 - `docs/superpowers/plans/` and `docs/superpowers/specs/` — dated design and implementation docs for larger efforts. Check for an existing one before designing new webhook-server work.
-- `docs/audit/`, `docs/hours/` (+ `scripts/hours/calculate_hours.py`) — a past multi-agent site audit and billable-hours reporting.
-- `README.md` — human-facing setup: local dev, Tally/Calendly/GA4 configuration, Bluehost FTP one-time setup, launch checklist.
+- `docs/audit/` and `docs/audits/` (two separate directories), plus `docs/hours/` (+ `scripts/hours/calculate_hours.py`) — past site audits and billable-hours reporting. All dated records.
+- `README.md` — human-facing setup: local dev, Jotform request form/GA4 configuration, Bluehost FTP one-time setup, launch checklist.
 
 ## Design system
 
@@ -125,6 +133,34 @@ Read `DESIGN.md` before changing any UI, CSS, or layout. It documents the site's
 ## Content/copy QA
 
 For any content or copy edits to the marketing/legal pages, the `lehr-law-copy-qa` skill (`.claude/skills/lehr-law-copy-qa/SKILL.md`) defines this site's voice/tone rules, attorney-advertising constraints, and a review checklist (placeholders, link validity, cross-page consistency of phone/address/price/hours, HTML entity escaping). Read it before editing visible copy — it documents things like: don't add testimonials or `aggregateRating` schema without substantiation, keep results-page case studies anonymized, and get lawyer approval before substantive edits to the privacy/disclaimer/attorney-advertising trio.
+
+## Working alongside other agents
+
+**Every agent must check, when it starts, whether another agent is working in the same repo. If one is, it works in a new worktree.** Several Claude sessions often run against this checkout at once. A `git checkout` or `git stash` in one of them carries along or hides the other's uncommitted edits, and a push from a shared branch publishes the other's commits. Run these checks at the start of the session and again just before the first edit:
+
+- `git status --short`: uncommitted changes you didn't make mean another agent is mid-task in this folder.
+- `git reflog -5 --date=iso`: a checkout, commit, reset or stash from the last few hours that you didn't make means the same.
+- `git worktree list`: other worktrees are work already in flight. Never edit inside one you didn't create.
+
+If any check shows another agent, don't switch branches, stash, commit, reset or discard anything in that folder. Create your own worktree from `main` and do all your work there:
+
+```bash
+git fetch origin
+git worktree add ../michael3.0-<topic> -b <type>/<topic> origin/main
+ln -s "$PWD/node_modules" ../michael3.0-<topic>/node_modules
+```
+
+The `node_modules` link is untracked. Never commit it, and delete it before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
+
+**Keep PRs few and whole.** Default to one PR per working session or theme: a copy pass across several pages is one PR, even if it answers several critiques. Split work into its own PR only when part of it:
+
+- needs someone else's approval, such as Michael for statements of law or the privacy/disclaimer/attorney-advertising trio;
+- has a different blast radius: `webhook-server/` deploys to Railway, and a broken `.htaccess` takes the whole site down;
+- is blocked on something outside the repo.
+
+Never stack one PR on another. If new work depends on an open PR, commit it to that PR's branch.
+
+**Always clean up after a PR merges.** Switch to `main`, `git pull --ff-only`, and `git fetch --prune`. Then delete the PR's local branch with `git branch -D`: PRs are squash-merged, so `git branch -d` doesn't recognise them as merged. Also remove any worktree made for it (`git worktree remove <path>`). GitHub deletes the remote branch on merge (repo setting). Check the PR state before deleting (`gh pr list --head <branch> --state merged`), and never delete a branch whose PR is still open or that has no PR yet. A PR stacked on the merged one is retargeted to `main` automatically, but it will then conflict with the squash commit. Merge `main` into it rather than rebasing and force-pushing.
 
 ## Agent skills
 
@@ -150,6 +186,8 @@ Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 `docs/agents/domain.md` describes a single-context setup with `CONTEXT.md` and `docs/adr/` at the repo root. **Neither currently exists**, which is expected — that doc says to proceed silently when they're absent rather than flagging or pre-creating them.
+
+**The antislop skill files below are per-machine installs.** `.gitignore` excludes `.claude/` (apart from the six repo skills), `.agents/` and `.opencode/`, so a fresh checkout or worktree has none of them. If a listed `SKILL.md` is missing, run `npx antislop-ai` to install it, or say it is unavailable and continue without it; don't invent its rules. Keep notes like this one outside the `antislop:start`/`antislop:end` markers, which the installer rewrites.
 
 <!-- antislop:start -->
 

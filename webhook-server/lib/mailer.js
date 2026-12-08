@@ -25,11 +25,11 @@ function createMailer({ graphClient = createGraphClient(), fromMailbox } = {}) {
         },
       );
       logger.info({ scope: "email", subject }, "sent");
+      return { ok: true };
     } catch (err) {
-      logger.error(
-        { scope: "email", subject, err: err.message },
-        "send failed",
-      );
+      const error = err && err.message ? err.message : String(err);
+      logger.error({ scope: "email", subject, err: error }, "send failed");
+      return { ok: false, error };
     }
   }
 

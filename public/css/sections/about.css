@@ -1,44 +1,111 @@
 /* === ABOUT === */
-/* Michael's portrait now opens the page in the hero; About carries the
-   working style and credentials beside the story. */
+/* Michael's portrait opens the page in the hero. About states the
+   promise on the left (heading + lead) and stacks three peer benefits on
+   the right, then closes with one full-width credentials line. Stacked,
+   the benefits can differ in length without leaving a ragged row; they
+   share one style on purpose: none outranks the others. Below 1025px it
+   collapses to one column in source order. */
 .about {
   padding: 7rem 0;
   background: var(--cream-light);
 }
-.about-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 5rem;
-  align-items: start;
-}
-.about-text p {
+.about-lead {
   font-size: 1rem;
   line-height: 1.85;
   color: var(--text-body);
-  margin-bottom: 1.25rem;
   font-weight: 300;
-  max-width: 34em;
+  max-width: 40em;
 }
-.about-points {
-  display: grid;
-  gap: 1.75rem;
-  margin: 0 0 2.5rem;
-  padding-top: 0.5rem;
+.about-lead a,
+.about-benefits a,
+.about-credentials a {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.about-points dt {
+.about-lead a:hover,
+.about-benefits a:hover,
+.about-credentials a:hover {
+  color: var(--navy-mid);
+}
+.about-benefits {
+  list-style: none;
+  padding: 0;
+  margin: 3rem 0;
+}
+.about-benefits li {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--navy-a10);
+}
+.about-benefits li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.about-benefits li:last-child {
+  padding-bottom: 0;
+}
+.about-benefits h3 {
   font-family: var(--serif);
   font-size: 1.3rem;
   font-weight: 500;
   color: var(--text-dark);
   margin-bottom: 0.4rem;
 }
-.about-points dd {
+.about-benefits p {
   margin: 0;
   font-size: 1rem;
   line-height: 1.75;
   color: var(--text-body);
   font-weight: 300;
 }
-.about-detail .credentials {
-  margin-top: 0;
+/* Proof, not a CV: one quiet line under a gold rule. Each item is an
+   inline block, so lines break between items; one wider than the line
+   (the J.D. at 320px) wraps inside itself instead of overflowing. */
+.about-credentials {
+  margin: 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--gold);
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--text-body);
+}
+.about-credentials span:not([aria-hidden]) {
+  display: inline-block;
+  max-width: 100%;
+}
+.about-credentials [aria-hidden="true"] {
+  margin: 0 0.5rem;
+  color: var(--gold-text);
+}
+
+/* Two columns once both fit: the statement leads at left, the benefits
+   support at right, and the credentials rule closes the section. DOM order
+   (heading, lead, benefits, credentials) matches the reading order. */
+@media (min-width: 1025px) {
+  .about .container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto;
+    column-gap: 6rem;
+  }
+  .about .section-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .about-lead {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  .about-benefits {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin: 0;
+  }
+  .about-credentials {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 4rem;
+  }
 }
