@@ -116,9 +116,10 @@ David:
    `INTAKE_INVITE_ENABLED`, since an invite sent before it exists carries no
    `lead_id`.
 
-**Checking it needs a real submission.** `GET /` returns only
-`{ok, service, ts}` and says nothing about this route, and the startup log's
-`intakeWebhook` flag reads the secret alone, so it prints true even when
-`INTAKE_FORM_URL` is missing and the route does not exist. Confirm it by
-submitting through a real invite link and watching the row change, or from
-Jotform's own webhook delivery log.
+**Checking it.** `GET /` returns only `{ok, service, ts}` and says nothing
+about this route. The startup log's `intakeWebhook` flag does: it reports
+whether the route was registered, so `false` there means one of the two
+variables is missing. A `true` only means the route exists, not that a
+submission lands, since the two SharePoint columns above are still missing.
+Confirm that end by submitting through a real invite link and watching the row
+change, or from Jotform's own webhook delivery log.
