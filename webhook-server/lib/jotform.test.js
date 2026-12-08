@@ -43,11 +43,11 @@ test("service falls back to (not specified) when no label is in the contract", (
 
 test("accepts services as a newline-joined string and phone as a string", () => {
   const out = normalizeJotformSubmission({
-    q1_services: "Elder Law\nWill Only",
+    q1_services: "Trust Amendment\nWill Only",
     q2_phoneNumber: "415-555-0100",
   });
-  assert.deepEqual(out.serviceLabels, ["Elder Law", "Will Only"]);
-  assert.equal(out.service, "Elder Law");
+  assert.deepEqual(out.serviceLabels, ["Trust Amendment", "Will Only"]);
+  assert.equal(out.service, "Trust Amendment");
   assert.equal(out.phone, "415-555-0100");
 });
 

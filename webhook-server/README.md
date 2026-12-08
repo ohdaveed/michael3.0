@@ -35,7 +35,7 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
   constant time; with `JOTFORM_WEBHOOK_SECRET` unset every request gets `401`.
   The `formID` must equal `JOTFORM_FORM_ID` and the hidden field `form_source`
   must be `lehr-law-contact`, or the request is rejected with `400`. The form's
-  hidden-field defaults are `form_source=lehr-law-contact`, `contract_version=2`
+  hidden-field defaults are `form_source=lehr-law-contact`, `contract_version=3`
   and `page=contact`; the website AI agent submits with `page=ai-agent`. A valid
   submission goes through the same background work as Tally: SharePoint sync,
   Michael's notification email, Clio Grow Lead Inbox (source `"Website

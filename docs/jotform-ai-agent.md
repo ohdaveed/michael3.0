@@ -21,7 +21,7 @@ The agent writes to the same form, so a chat lead and a form lead reach Michael 
 ## Set-up in Jotform
 
 1. Jotform → AI Agents → Create agent → build it **from the existing form** `261987912769074`. Don't use a blank or copied form, because the webhook accepts only that form ID.
-2. **Hidden field defaults.** In the form builder, set the default value of `form_source` to `lehr-law-contact`, `contract_version` to `2` and `page` to `ai-agent`. The server rejects any submission whose `form_source` isn't `lehr-law-contact`. The embedded form passes these values in its URL, but the agent doesn't, so it relies on the defaults. `contact.html` passes its own `page` value on each of its three entry points: `contact` from the iframe, `contact-link` from the fallback link and `contact-noscript`. The default only applies where nothing is passed, which is the agent.
+2. **Hidden field defaults.** In the form builder, set the default value of `form_source` to `lehr-law-contact`, `contract_version` to `3` and `page` to `ai-agent`. The server rejects any submission whose `form_source` isn't `lehr-law-contact`. The embedded form passes these values in its URL, but the agent doesn't, so it relies on the defaults. `contact.html` passes its own `page` value on each of its three entry points: `contact` from the iframe, `contact-link` from the fallback link and `contact-noscript`. The default only applies where nothing is passed, which is the agent.
 3. Paste the **Knowledge base** and **Instructions** below into the agent's training settings.
 4. Turn off any tool or channel that schedules meetings or sends email or SMS from the agent.
 5. Test it with the checklist at the end, then send the transcript and a screenshot to Michael for approval.
@@ -34,7 +34,7 @@ The agent writes to the same form, so a chat lead and a form lead reach Michael 
 - The Law Office of Michael Lehr is an estate planning practice in San Francisco. Michael Lehr is the attorney.
 - Office: One Sansome Street, Suite 1400, San Francisco. Consultations are remote only: phone, Zoom, or Microsoft Teams.
 - Phone: (415) 800-1795.
-- Practice areas: living trusts and wills, powers of attorney, advance health care directives, trust amendments, probate administration, trust administration, and elder law.
+- Practice areas: living trusts and wills, powers of attorney, advance health care directives, trust amendments, probate administration and trust administration.
 - The first consultation is complimentary.
 
 **How consultations work now**

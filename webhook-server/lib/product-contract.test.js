@@ -22,3 +22,10 @@ test("returns null for an unrecognized label", () => {
 test("returns null for an empty label", () => {
   assert.equal(mapLabelToCode(""), null);
 });
+
+// Michael doesn't practise elder law (removed from the site 2026-12-04, from
+// the contract in v3). A Jotform submission still carrying the old label
+// falls back to NOT_SURE_OTHER in the pipeline schema.
+test("Elder Law is no longer a product", () => {
+  assert.equal(mapLabelToCode("Elder Law"), null);
+});
