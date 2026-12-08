@@ -133,8 +133,9 @@ function createGraphClient({
       }
 
       const body = await (res.text ? res.text() : Promise.resolve(""));
+      const safePath = String(path).split("?")[0];
       const err = new Error(
-        `[graph] ${options.method || "GET"} ${path} failed: ${res.status} ${body}`,
+        `[graph] ${options.method || "GET"} ${safePath} failed: ${res.status} ${body}`,
       );
       // Carried so callers can branch on the code instead of regex-matching
       // this message — lib/sharepoint.js reads it to detect an expired

@@ -343,8 +343,7 @@ lead row; send a rebooking link only if Michael approves that policy
 Trigger, as designed: a Tally webhook or the native Relay.app "new Tally
 submission" trigger on form `4ax92A`. **As built** it is
 `POST /webhooks/jotform` from Jotform form `261987912769074`, the form
-`contact.html` embeds; `/webhooks/tally` still exists for `TALLY_FORM_ID` but
-the site no longer posts to it. A third source the steps below do not cover,
+`contact.html` embeds; `/webhooks/tally` is retired and answers `410 Gone`. A third source the steps below do not cover,
 `POST /api/chat-lead` (Website Assistant), runs the same sync and relay.
 Structured JSON either way, with no email parsing.
 

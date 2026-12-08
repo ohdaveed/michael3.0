@@ -38,12 +38,21 @@ function createPipelineActivityClient({
     // encodeURIComponent (not URLSearchParams) — see lib/sharepoint.js for
     // why (`+` vs `%20` round-tripping).
     const encodedFilter = encodeURIComponent(filterValue);
-    const path = `/sites/${siteId}/lists/${listId}/items?expand=fields&$filter=${encodedFilter}`;
-    const data = await graphClient.graphFetch(path, {
-      method: "GET",
-      headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
-    });
-    return (data.value || [])[0] || null;
+    let path = `/sites/${siteId}/lists/${listId}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      if (data.value && data.value.length > 0) {
+        return data.value[0];
+      }
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return null;
+      }
+    }
   }
 
   async function listRecentFailedActivities(sinceIso) {

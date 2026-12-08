@@ -152,3 +152,13 @@ test("buildIntakeInviteUrl omits lead_id when no token is given", () => {
   const url = new URL(buildIntakeInviteUrl(FORM, { email: "a@b.com" }));
   assert.equal(url.searchParams.has("lead_id"), false);
 });
+
+test("buildIntakeInviteUrl encodes spaces as %20 instead of + for Jotform prefill", () => {
+  const out = buildIntakeInviteUrl(FORM, {
+    firstName: "Mary Jane",
+    lastName: "Van Der Berg",
+  });
+  assert.ok(out.includes("Mary%20Jane"));
+  assert.ok(out.includes("Van%20Der%20Berg"));
+  assert.equal(out.includes("+"), false);
+});

@@ -15,7 +15,7 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | ------ | -------------------------- | -------------------------------------------------------------------------- |
 | GET    | `/`                        | Health check                                                               |
 | POST   | `/api/chat-lead`           | Website Assistant guided concierge lead submission                         |
-| POST   | `/webhooks/tally`          | Tally form submission                                                      |
+| POST   | `/webhooks/tally`          | Retired — always `410 Gone`                                                |
 | POST   | `/webhooks/jotform`        | Jotform consultation request submission                                    |
 | POST   | `/webhooks/calendly`       | Calendly invitee.created / invitee.canceled                                |
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
@@ -24,12 +24,10 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | GET    | `/decline/:itemId`         | One-click decline: confirmation form (sends nothing)                       |
 | POST   | `/decline/:itemId`         | One-click decline: closes item in SharePoint and optionally emails client  |
 
-- `POST /webhooks/tally` — Tally contact form (`4ax92A`) submission. Validates
-  the payload (`lib/schemas.js`), emails Michael (and optionally sends the lead
-  acknowledgment), syncs to SharePoint (`lib/pipeline-sync.js`), forwards to
-  Clio Grow Lead Inbox (`lib/clio-grow.js`, source `"Website Contact Form"`)
-  when `CLIO_GROW_INBOX_TOKEN` is set and the submission is not a SharePoint
-  `no-op-duplicate`, and optionally forwards to `DOWNSTREAM_URL`.
+- `POST /webhooks/tally` — **retired.** Always `410 Gone` with
+  `{"error":"Tally webhook retired"}`. It parses nothing and has no side
+  effects: no SharePoint row, no email, no Clio Grow submit. Both Tally forms
+  are decommissioned.
 - `POST /webhooks/jotform?token=<JOTFORM_WEBHOOK_SECRET>` — Jotform
   consultation request form (`261987912769074`). Jotform sends
   `multipart/form-data` (100 kb limit) and cannot sign its webhooks, so the
@@ -106,7 +104,6 @@ In the Railway dashboard → your project → **Variables**, add:
 ```
 MICHAEL_EMAIL         michael@lehr-law.com
 CALENDLY_WEBHOOK_SIGNING_KEY   <required for Calendly — see below>
-TALLY_FORM_ID         4ax92A
 JOTFORM_WEBHOOK_SECRET <required for /webhooks/jotform; generate with `openssl rand -hex 32`>
 JOTFORM_FORM_ID       (optional; defaults to 261987912769074)
 DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
@@ -115,7 +112,7 @@ INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approve
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
 JOTFORM_INTAKE_WEBHOOK_SECRET (optional; enables POST /webhooks/jotform-intake and signs the lead_id field)
-CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform, /webhooks/tally and /api/chat-lead>
+CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
 ```
@@ -374,26 +371,15 @@ registration).
 
 ---
 
-## Configure Tally webhooks
+## Tally webhooks (retired)
 
-1. Log in to [tally.so](https://tally.so) and open form **4ax92A**
-   (the contact form).
-2. Go to **Integrations → Webhooks → Connect**.
-3. Paste your Railway URL + `/webhooks/tally`:
-   ```
-   https://<your-railway-url>/webhooks/tally
-   ```
-4. Save and click **Test webhook**. You should see a `200 ok` response and
-   an email arrive at Michael's inbox.
+Both Tally forms are decommissioned and `/webhooks/tally` answers `410 Gone`.
 
-This webhook is already in place and enabled, pointing at `/webhooks/tally`
-on the live host. Form `4ax92A` is the earlier inline contact form that the
-Jotform consultation request replaced on the site, so whether it still
-delivers anything depends on whether that form is still published.
-
-Tally webhooks are available on the free plan.
-
----
+**By hand, in Tally:** the webhook on form `4ax92A` was left in place and
+enabled, pointing at `/webhooks/tally` on the live host. Delete or disable it
+there, or Tally keeps delivering to a route that now rejects every call and
+its delivery log fills with failures. Nothing is lost either way — a
+submission to that form reaches neither Michael nor Clio Grow.
 
 ## Configure the Jotform webhook
 
@@ -641,24 +627,15 @@ npm run dev             # node --watch server.js
 Test with curl:
 
 ```bash
-# Tally test submission
-curl -X POST http://localhost:3000/webhooks/tally \
-  -H "Content-Type: application/json" \
-  -d '{
-    "data": {
-      "submissionId": "test-001",
-      "formId": "4ax92A",
-      "fields": [
-        {"label": "First name", "value": "Jane"},
-        {"label": "Last name", "value": "Smith"},
-        {"label": "Email", "value": "jane@example.com"},
-        {"label": "Phone", "value": "415-555-0100"},
-        {"label": "Service needed", "value": "Complete Living Trust Package"},
-        {"label": "Message", "value": "Test message."},
-        {"label": "form_source", "value": "lehr-law-contact"},
-        {"label": "contract_version", "value": "2"},
-        {"label": "page", "value": "contact"}
-      ]
-    }
-  }'
+# health check — must stay unauthenticated and unlimited; Railway probes it
+curl http://localhost:3000/
+
+# the retired Tally route
+curl -i -X POST http://localhost:3000/webhooks/tally
+# -> HTTP/1.1 410 Gone
+#    {"error":"Tally webhook retired"}
 ```
+
+`/webhooks/jotform` and `/webhooks/jotform-intake` take
+`multipart/form-data` with the shared secret in the `token` query parameter,
+which is awkward to hand-roll; `server.test.js` covers both end to end.

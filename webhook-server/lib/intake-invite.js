@@ -42,6 +42,8 @@ function buildIntakeInviteUrl(
     const value = values[key];
     if (value) url.searchParams.set(param, String(value).trim());
   }
+  const qs = url.searchParams.toString().replace(/\+/g, "%20");
+  url.search = qs ? `?${qs}` : "";
   return url.toString();
 }
 

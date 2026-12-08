@@ -2,7 +2,23 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { mapLabelToCode } = require("./product-contract");
+
+test("webhook-server/product-contract.json matches public/js/product-contract.json", () => {
+  const siteContractPath = path.join(
+    __dirname,
+    "../../public/js/product-contract.json",
+  );
+  if (!fs.existsSync(siteContractPath)) return;
+  const serviceContract = fs.readFileSync(
+    path.join(__dirname, "../product-contract.json"),
+    "utf8",
+  );
+  const siteContract = fs.readFileSync(siteContractPath, "utf8");
+  assert.equal(serviceContract, siteContract);
+});
 
 test("maps a known label to its stable code", () => {
   assert.equal(mapLabelToCode("Will Only"), "WILL_ONLY");
