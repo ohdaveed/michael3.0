@@ -2478,6 +2478,55 @@ test("the intake webhook is not registered when its secret is unset", async () =
   });
 });
 
+// The startup log reported this flag from the secret alone, so a deploy with
+// JOTFORM_INTAKE_WEBHOOK_SECRET set and INTAKE_FORM_URL missing printed
+// `intakeWebhook: true` while every Jotform delivery 404'd. The flag now
+// reports what the route gate actually did, so the two cannot drift.
+test("app.locals.intakeWebhookRegistered is true only when the route exists", async () => {
+  const receipt = fakeIntakeReceipt();
+  const ready = createApp({
+    pipelineSync: fakePipelineSync(),
+    mailer: fakeMailer(),
+    ...intakeOptions(receipt),
+  });
+  assert.equal(ready.locals.intakeWebhookRegistered, true);
+
+  for (const [missing, options] of [
+    ["intakeFormUrl", { intakeFormUrl: "" }],
+    [
+      "a form id in intakeFormUrl",
+      { intakeFormUrl: "https://example.com/no-digits" },
+    ],
+    ["intakeWebhookSecret", { intakeWebhookSecret: "" }],
+    ["intakeReceipt", { intakeReceipt: null }],
+  ]) {
+    const app = createApp({
+      pipelineSync: fakePipelineSync(),
+      mailer: fakeMailer(),
+      ...intakeOptions(fakeIntakeReceipt()),
+      ...options,
+    });
+    assert.equal(
+      app.locals.intakeWebhookRegistered,
+      false,
+      `expected the flag to be false with ${missing} absent`,
+    );
+  }
+});
+
+test("the intake webhook is not registered when INTAKE_FORM_URL is unset", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm(), INTAKE_SECRET);
+      assert.equal(res.status, 404);
+      assert.equal(receipt.calls.length, 0);
+    },
+    { ...intakeOptions(receipt), intakeFormUrl: "" },
+  );
+});
+
 test("POST /webhooks/jotform-intake rejects a wrong token with 401", async () => {
   const receipt = fakeIntakeReceipt();
   await withServer(
@@ -2496,9 +2545,14 @@ test("POST /webhooks/jotform-intake rejects a non-multipart body with 400", asyn
   await withServer(
     fakePipelineSync(),
     async (base) => {
-      const res = await postIntake(base, JSON.stringify({ a: 1 }), INTAKE_SECRET, {
-        "content-type": "application/json",
-      });
+      const res = await postIntake(
+        base,
+        JSON.stringify({ a: 1 }),
+        INTAKE_SECRET,
+        {
+          "content-type": "application/json",
+        },
+      );
       assert.equal(res.status, 400);
       assert.equal(receipt.calls.length, 0);
     },

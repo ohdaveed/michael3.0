@@ -82,7 +82,9 @@ function createStageEngine({
         // Signed, not the bare ID: this value is in the client's hands and
         // SharePoint item IDs are sequential, so an editable one could mark
         // another client's row as having received intake. Without configured
-        // tokens the field is omitted and the webhook falls back to email.
+        // tokens the field is omitted, and the receipt webhook then has no way
+        // to identify a row at all: there is no fallback to email, so the
+        // submission reaches Michael as a manual entry.
         leadToken: intakeInvite.tokens
           ? intakeInvite.tokens.format(item.id)
           : undefined,

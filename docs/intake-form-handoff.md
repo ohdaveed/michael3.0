@@ -1,6 +1,6 @@
 # Intake questionnaire (Jotform) — handoff
 
-> **Superseded 2026-12-07.** Form `263358336012049` no longer exists. The questionnaire was rebuilt as `263405479823060` and the Social Security numbers moved to the encrypted form `263405216042042`. See `docs/superpowers/specs/2026-12-07-client-questionnaire-design.md` and the by-hand steps in `docs/jotform-questionnaire-setup.md`. The rest of this file is the old handoff, kept for history.
+> **Superseded 2026-12-07.** Form `263358336012049` no longer exists. The questionnaire was rebuilt as `263405479823060` and the Social Security numbers moved to the encrypted form `263405216042042`. See `docs/superpowers/specs/2026-12-07-client-questionnaire-design.md` and the by-hand steps in `docs/jotform-questionnaire-setup.md`, which also carries the receipt-webhook setup. Nothing below is current: it is the old handoff, kept for history, and its remaining plan was carried out against the rebuilt form.
 
 Status as of 2026-12-02. The `webhook-server` intake-invite module is done; the Jotform form is **not**.
 
@@ -54,26 +54,7 @@ Gmail: search `Website Development - Client Questionnaire`, download `AIClientQu
 5. Match the final field names to the pre-fill parameters in `webhook-server/lib/intake-invite.js` and update its tests.
 6. Draft the invite email copy for Michael's approval (read `docs/client-pipeline.md` and `webhook-server/README.md` first).
 
-## Receipt webhook (added 2026-12-07)
+## Receipt webhook
 
-`webhook-server` can now mark a pipeline row as having received its
-questionnaire: `POST /webhooks/jotform-intake`, see `webhook-server/README.md`.
-Four steps are outside this repo and none of them is done:
-
-1. Add a **hidden field with unique name `lead_id`** to the questionnaire form
-   (`263405479823060`). The invite link fills it with a signed token.
-2. Add the webhook URL with its token to that form, under
-   Settings -> Integrations -> Webhooks.
-3. **Create the `IntakeReceived` (Yes/No) and `IntakeReceivedAt` (Date and
-   time) columns on the Client Pipeline list.** `docs/client-pipeline.md` §4.1
-   lists them, but they have never been created; without them every write
-   fails with a 400 and nothing is recorded.
-4. Set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway, read it back, then check the
-   health endpoint.
-
-Order matters: set the secret (step 4) no later than `INTAKE_INVITE_ENABLED`,
-and do step 1 before relying on the webhook. Until the hidden field exists no
-submission can be matched, because a signed token is the only thing that
-identifies a row and an email address on its own is not accepted as one. Each
-unmatched submission is emailed to Michael for manual entry rather than
-dropped.
+Moved. The live steps are §5 of `docs/jotform-questionnaire-setup.md`, with
+the service's own account in `webhook-server/README.md`.
