@@ -192,12 +192,9 @@ const jotformWebhookSchema = z.looseObject({
 function parse(schema, body) {
   const result = schema.safeParse(body);
   if (result.success) return { ok: true, data: result.data };
-  const first = result.error.issues[0];
   return {
     ok: false,
-    error: first
-      ? `${first.path.join(".") || "body"}: ${first.message}`
-      : "invalid payload",
+    error: z.prettifyError(result.error) || "invalid payload",
   };
 }
 

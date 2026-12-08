@@ -20,8 +20,16 @@ function harness({
   findOpenItemByEmail = async () => [ITEM],
   updatePipelineItem = async () => ({}),
   findSuccessByEventKey = async () => null,
+  recordActivity = async () => {},
 } = {}) {
-  const calls = { lookup: [], byEmail: [], update: [], activity: [], mail: [], lock: [] };
+  const calls = {
+    lookup: [],
+    byEmail: [],
+    update: [],
+    activity: [],
+    mail: [],
+    lock: [],
+  };
   const receipt = createIntakeReceipt({
     sharepoint: {
       getPipelineItem: async (id) => {
@@ -41,6 +49,7 @@ function harness({
       findSuccessByEventKey,
       recordActivity: async (input) => {
         calls.activity.push(input);
+        return recordActivity(input);
       },
     },
     itemLock: {
@@ -408,4 +417,26 @@ test("the failure alert carries the status rather than the raw Graph text", asyn
   assert.match(body, /400/);
   assert.equal(body.includes("jane%40example.com"), false);
   assert.equal(body.includes("$filter"), false);
+});
+
+test("activity write failure after IntakeReceived succeeds does not blame missing IntakeReceived columns", async () => {
+  const { receipt, calls } = harness({
+    recordActivity: async () => {
+      const err = new Error("activity list unreachable");
+      err.status = 403;
+      throw err;
+    },
+  });
+
+  const out = await receipt.recordIntakeReceived({
+    leadToken: TOKEN_42,
+    email: "jane@example.com",
+    submissionId: "sub-14",
+  });
+
+  assert.deepEqual(out, { outcome: "recorded", itemId: "42" });
+  assert.equal(calls.update.length, 1);
+  assert.equal(calls.mail.length, 1);
+  assert.ok(calls.mail[0].subject.includes("activity log failed"));
+  assert.equal(calls.mail[0].text.includes("missing the"), false);
 });
