@@ -30,7 +30,9 @@
   justify-content: flex-end !important;
 }
 
-.driver-popover-btn {
+/* driver.js names the footer buttons .driver-popover-footer-btn; there is no
+   .driver-popover-btn class on any element, so styling that does nothing. */
+.driver-popover-footer-btn {
   background-color: transparent !important;
   color: var(--gold) !important;
   border: 1px solid var(--gold) !important;
@@ -45,7 +47,8 @@
   text-shadow: none !important;
 }
 
-.driver-popover-btn:hover {
+.driver-popover-footer-btn:hover,
+.driver-popover-footer-btn:focus-visible {
   background-color: var(--gold) !important;
   color: var(--navy-deep) !important;
 }
