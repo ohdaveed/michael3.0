@@ -26,15 +26,15 @@ This is the marketing site for Michael Lehr, Attorney at Law, an estate planning
 
 ## Operating Context
 
-- Visitors usually arrive researching on their own, then send a consultation request. Consultations themselves are **remote only** — phone, Zoom or Microsoft Teams, per `public/js/consultation.js`, and `tests/e2e/site-facts-consistency.spec.js` fails if a page offers an in-person one. The signing ceremony is still in person at One Sansome Street, San Francisco.
+- Visitors usually arrive researching on their own, then send a consultation request. Consultations themselves are **remote only**: phone, Zoom or Microsoft Teams, per `public/js/consultation.js`, and `tests/e2e/site-facts-consistency.spec.js` fails if a page offers an in-person one. The signing ceremony is still in person at One Sansome Street, San Francisco.
 - The engagement process the site describes: free initial consultation → design the plan → draft and review the documents → signing ceremony → implementation and asset transfers → ongoing support.
 - Behind the site, contact-form submissions and bookings feed a Microsoft 365 "Client Pipeline" through `webhook-server/`. See `docs/client-pipeline.md`.
 
 ## Capabilities and Constraints
 
-- Pages: 18 in `public/*.html` — home, services, process, what-to-expect, results, FAQ, contact; the four practice areas (estate planning, living trusts, probate, trust administration); bay-area-virtual; thank-you, booking-confirmed and 404 (all `noindex`); plus a legal trio (privacy, disclaimer, attorney advertising).
+- Pages: 18 in `public/*.html`: home, services, process, what-to-expect, results, FAQ, contact; the four practice areas (estate planning, living trusts, probate, trust administration); bay-area-virtual; thank-you, booking-confirmed and 404 (all `noindex`); plus a legal trio (privacy, disclaimer, attorney advertising).
 - Interactive tools: an estate-readiness quiz, a probate cost calculator, a trust funding checklist and an onboarding tour.
-- Pricing shown publicly, all from `public/js/pricing.js`: the Complete Living Trust Package starts at **$2,495** for an individual and **$3,795** for a couple — a "starting at" figure, not a flat price. Individual documents are priced separately ($795, $595, $395, $250, each shown with a `+`), and there is a $500 travel fee. Use "starting at" or "consultation required" wording wherever complexity varies, and never hardcode a price in a page.
+- Pricing shown publicly, all from `public/js/pricing.js`: the Complete Living Trust Package starts at **$2,495** for an individual and **$3,795** for a couple, a "starting at" figure rather than a flat price. Individual documents are priced separately ($795, $595, $395, $250, each shown with a `+`), and there is a $500 travel fee. Use "starting at" or "consultation required" wording wherever complexity varies, and never hardcode a price in a page.
 - Static HTML/CSS/JS built with Vite and deployed to Bluehost over FTPS. No framework. See `CLAUDE.md`.
 - Single source of truth for the reply-time promise: `public/js/reply-time.js`. Never hardcode it in a page. There is no self-booking: every consultation CTA links to the request form at `contact.html#message`.
 - Analytics send codes and locations only, never names, contact details, message content or matter IDs (`public/js/analytics.js`).
