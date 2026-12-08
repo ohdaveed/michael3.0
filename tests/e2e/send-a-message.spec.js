@@ -94,6 +94,9 @@ test.describe("Contact page — send a message", () => {
       window.parent.postMessage(`setHeight:1234:${id}`, "*");
     }, FORM_ID);
     await expect.poll(height).toBe(1234);
+    // Jotform's <body> is always its window's height plus a 16px margin, so
+    // the frame would show its own scrollbar at any height.
+    await expect(iframe).toHaveAttribute("scrolling", "no");
 
     // Same message from this page's own origin: ignored.
     await page.evaluate((id) => {

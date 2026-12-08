@@ -144,6 +144,12 @@
     grid-column: auto;
     grid-row: auto;
   }
+  .contact-details-column {
+    position: static;
+  }
+  .form-urgent {
+    display: block;
+  }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
   .footer-top {

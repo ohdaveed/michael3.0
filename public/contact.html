@@ -142,8 +142,8 @@
           <div class="section-label animate">Get in Touch</div>
           <h1 class="animate delay-1">Let's Plan <em>Your Next Step</em></h1>
           <p class="animate delay-2">
-            Send a message telling Michael what changed (a birth, a home
-            purchase, an aging parent). You'll usually hear back within
+            Tell Michael what changed (a birth, a home purchase, an aging
+            parent) and request a consultation. You'll usually hear back within
             {{REPLY_TIME}}.
           </p>
         </div>
@@ -157,9 +157,15 @@
                  before Direct Contact; sections/contact.css keeps it in the
                  right-hand column on wider screens. -->
             <div class="contact-form-column animate" id="message">
-              <h2 class="form-intro-heading">
-                Request a complimentary consultation
-              </h2>
+              <h2 class="form-intro-heading">Request a consultation</h2>
+              <p class="form-lede">
+                Complimentary, {{CONSULT_MINUTES}} minutes. Michael reviews each
+                request personally.
+              </p>
+              <p class="form-urgent">
+                <strong>Urgent hospital or illness situation?</strong> Call
+                <a href="tel:+14158001795" data-cta="call">(415) 800-1795</a>.
+              </p>
               <!--
                 INTAKE CONTRACT (contract_version 2) — the message form is a
                 Jotform form (form.jotform.com/261987912769074) embedded
@@ -180,20 +186,16 @@
                 class="jotform-frame"
                 width="100%"
                 height="500"
+                scrolling="no"
                 title="Request a consultation with Michael Lehr, Attorney at Law"
               ></iframe>
               <p class="form-note">
                 Information you send through this form will not be treated as
-                confidential, so please don't include confidential details.
-                Messaging doesn't create an attorney-client relationship (<a
-                  class="link-gold"
-                  href="disclaimer.html"
-                  >disclaimer</a
-                >
-                &middot;
+                confidential. See the
+                <a class="link-gold" href="disclaimer.html">disclaimer</a> and
                 <a class="link-gold" href="privacy-policy.html"
                   >privacy policy</a
-                >).
+                >.
               </p>
               <p class="form-note form-note--fallback">
                 Form not loading?
@@ -262,9 +264,8 @@
                 </p>
                 <h3>Availability</h3>
                 <p>
-                  Tuesday to Sunday, 10 AM to 7 PM Pacific. Evenings and
-                  weekends by appointment. Meet by {{MEETING_OPTIONS}}, at no
-                  extra charge.
+                  Tuesday to Sunday, 10 AM to 7 PM Pacific. Evenings by
+                  appointment. Meet by {{MEETING_OPTIONS}}, at no extra charge.
                 </p>
                 <p id="urgent">
                   <strong>Urgent hospital or illness situation?</strong> Call
@@ -272,9 +273,6 @@
                   phone consultation. Once a fee agreement is signed, Michael
                   can travel to a client within 10 miles of San Francisco for a
                   {{TRAVEL_FEE}} flat fee.
-                </p>
-                <p class="text-gold-strong">
-                  Usually replies within {{REPLY_TIME}}.
                 </p>
               </div>
             </div>

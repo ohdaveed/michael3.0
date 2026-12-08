@@ -17,7 +17,7 @@ The firm also offers probate and trust administration, but people settling an es
 
 ## Product Purpose
 
-This is the marketing site for Michael Lehr, Attorney at Law, an estate planning practice in San Francisco. It explains the services, the process and the pricing clearly enough that a visitor feels ready to reach out. Success is a consultation request sent through the Jotform form on `contact.html`. There is **one** door: the site has no self-booking, and no page links to Calendly. Michael reviews each request and sends an accepted client a scheduling link.
+This is the marketing site for Michael Lehr, Attorney at Law, an estate planning practice in San Francisco. It explains the services, the process and the pricing clearly enough that a visitor feels ready to reach out. Success is a consultation request sent through the Jotform form on `contact.html`. There is **one** door: the site has no self-booking, and no page links to Calendly. Michael reviews each request and emails accepted clients a scheduling link.
 
 ## Positioning
 
