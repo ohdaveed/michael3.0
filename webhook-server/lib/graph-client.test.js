@@ -134,6 +134,40 @@ test("graphFetch throws with the status and response body on failure", async () 
   );
 });
 
+test("graphFetch strips query strings from thrown error messages so OData filters do not leak PII", async () => {
+  const fetchImpl = async (url) => {
+    if (url.includes("/token")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: "abc123", expires_in: 3600 }),
+      };
+    }
+    return { ok: false, status: 400, text: async () => "Bad Request" };
+  };
+  const client = createGraphClient({
+    tenantId: "t",
+    clientId: "c",
+    clientSecret: "s",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  await assert.rejects(
+    () =>
+      client.graphFetch(
+        "/sites/x/lists/y/items?expand=fields&$filter=fields%2FEmail%20eq%20%27jane%40example.com%27",
+      ),
+    (err) => {
+      assert.equal(err.status, 400);
+      assert.ok(err.message.includes("/sites/x/lists/y/items failed: 400"));
+      assert.equal(err.message.includes("jane%40example.com"), false);
+      assert.equal(err.message.includes("$filter"), false);
+      return true;
+    },
+  );
+});
+
 test("graphFetch returns null for a 204 No Content response", async () => {
   const fetchImpl = async (url) => {
     if (url.includes("/token")) {

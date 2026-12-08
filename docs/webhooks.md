@@ -80,7 +80,7 @@ To activate these notifications, follow these steps to add the secret to your Gi
 
 **Both Tally forms are retired, so this section is history.** The contact page embeds the Jotform consultation request form (see [section 3](#3-jotform-consultation-request-webhook)), and the intake questionnaire is a Jotform too (see [section 4](#4-jotform-intake-questionnaire-webhook)).
 
-The server's `/webhooks/tally` route does still exist, but it cannot accept the questionnaire and never could: it 400s `{"error":"Unknown form"}` unless `formId` matches `TALLY_FORM_ID` (default `4ax92A`, the retired **contact** form), 400s on any `form_source` other than `lehr-law-contact`, and then runs the contact-lead path, creating a `New Inquiry` row and emailing Michael. Keep the steps below only for reference on how Tally webhooks were wired.
+The server's `/webhooks/tally` route now answers `410 Gone` with `{"error":"Tally webhook retired"}` and does nothing else — no SharePoint row, no email, no Clio Grow submit. Keep the steps below only for reference on how Tally webhooks were wired.
 
 ### Form Implementation
 
@@ -108,7 +108,7 @@ Relay.app has a **native Tally trigger**, so no webhook plumbing is needed:
 
 ### Connecting to Clio (Legal CRM)
 
-**Direct webhook integration (historical for the contact form):** the retired Tally contact form (`4ax92A`) was pointed at `https://<your-railway-url>/webhooks/tally`, and the route still forwards a submission server-to-server to Clio Grow's Lead Inbox API — but only one from `TALLY_FORM_ID` carrying `form_source=lehr-law-contact`; anything else 400s before reaching Clio — (`POST https://grow.clio.com/inbox_leads`) with `from_source: "Website Contact Form"` whenever `CLIO_GROW_INBOX_TOKEN` is configured in Railway. A duplicate redelivery matched by `TallySubmissionID` in SharePoint skips **only the Clio Grow submit**; Michael's notification is re-sent regardless, and so is the client acknowledgment when `LEAD_ACK_ENABLED` is true. Clio Grow outages trigger an `[ALERT] Clio Grow sync failed` email without failing Tally's `200 OK` webhook response.
+**Direct webhook integration (historical for the contact form):** the retired Tally contact form (`4ax92A`) was pointed at `https://<your-railway-url>/webhooks/tally`, which forwarded a submission server-to-server to Clio Grow's Lead Inbox API (`POST https://grow.clio.com/inbox_leads`) with `from_source: "Website Contact Form"` whenever `CLIO_GROW_INBOX_TOKEN` is configured in Railway. A duplicate redelivery matched by `TallySubmissionID` in SharePoint skips **only the Clio Grow submit**; Michael's notification is re-sent regardless, and so is the client acknowledgment when `LEAD_ACK_ENABLED` is true. Clio Grow outages trigger an `[ALERT] Clio Grow sync failed` email without failing Tally's `200 OK` webhook response.
 
 **Alternative via Zapier or Relay.app (optional):**
 

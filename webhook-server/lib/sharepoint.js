@@ -12,6 +12,8 @@ const LIST_ID = process.env.SHAREPOINT_LIST_ID;
 const CLOSED_STAGES = ["Complete", "Declined", "Not a Fit", "No Response"];
 
 function createSharepointClient({ graphClient = createGraphClient() } = {}) {
+  const GRAPH_ORIGIN = "https://graph.microsoft.com/v1.0";
+
   async function findOpenItemByEmail(email) {
     const escapedEmail = email.replace(/'/g, "''");
     const closedFilter = CLOSED_STAGES.map(
@@ -22,12 +24,20 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     // spaces as `+`, which callers' decodeURIComponent-based path
     // inspection cannot reverse (only %20 round-trips correctly).
     const encodedFilter = encodeURIComponent(filterValue);
-    const path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
-    const data = await graphClient.graphFetch(path, {
-      method: "GET",
-      headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
-    });
-    return data.value || [];
+    const items = [];
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return items;
+      }
+    }
   }
 
   async function findItemByCalendlyEventUri(uri) {
@@ -37,12 +47,21 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     // spaces as `+`, which callers' decodeURIComponent-based path
     // inspection cannot reverse (only %20 round-trips correctly).
     const encodedFilter = encodeURIComponent(filterValue);
-    const path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
-    const data = await graphClient.graphFetch(path, {
-      method: "GET",
-      headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
-    });
-    return (data.value || [])[0] || null;
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      if (data.value && data.value.length > 0) {
+        return data.value[0];
+      }
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return null;
+      }
+    }
   }
 
   async function createPipelineItem(fields) {
@@ -67,7 +86,7 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
 
   async function updatePipelineItem(itemId, fields) {
     return graphClient.graphFetch(
-      `/sites/${SITE_ID}/lists/${LIST_ID}/items/${itemId}/fields`,
+      `/sites/${SITE_ID}/lists/${LIST_ID}/items/${encodeURIComponent(itemId)}/fields`,
       { method: "PATCH", body: JSON.stringify(fields) },
     );
   }
@@ -80,7 +99,6 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
   // full baseline sync. `reset: true` signals a 410 Gone (expired delta
   // token, a documented delta behavior) — the caller must restart from
   // null.
-  const GRAPH_ORIGIN = "https://graph.microsoft.com/v1.0";
 
   async function fetchListDelta(deltaLink) {
     const items = [];

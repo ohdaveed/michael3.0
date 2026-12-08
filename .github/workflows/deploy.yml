@@ -7,6 +7,7 @@ on:
       - "public/**"
       - "vite.config.js"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/deploy.yml"
       - ".node-version"
       - "scripts/**"
@@ -22,6 +23,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +61,15 @@ jobs:
           # use the main cPanel account instead.
           server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
 
+      - name: Smoke-check live site
+        run: |
+          status=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 --retry 2 --retry-delay 2 https://www.lehr-law.com/)
+          echo "https://www.lehr-law.com/ -> HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::Post-deploy smoke check expected HTTP 200 from https://www.lehr-law.com/, got $status"
+            exit 1
+          fi
+
       # To set up build and deploy notifications:
       # 1. Create a webhook URL in your chat application (e.g., Slack, Discord), CRM (e.g., Clio),
       #    or automation platform (e.g., Zapier, Make).
@@ -89,7 +100,7 @@ jobs:
             --arg commit "$COMMIT_SHA" \
             --arg commit_message "${COMMIT_MESSAGE:-Triggered manually or no head commit info}" \
             '{status: $status, repository: $repository, branch: $branch, run_id: $run_id, run_url: $run_url, actor: $actor, commit: $commit, commit_message: $commit_message}')
-          curl -s -X POST -H "Content-Type: application/json" \
+          curl --fail -sS --max-time 10 -X POST -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
             "$DEPLOY_WEBHOOK_URL"
 
@@ -114,6 +125,6 @@ jobs:
             --arg commit "$COMMIT_SHA" \
             --arg commit_message "${COMMIT_MESSAGE:-Triggered manually or no head commit info}" \
             '{status: $status, repository: $repository, branch: $branch, run_id: $run_id, run_url: $run_url, actor: $actor, commit: $commit, commit_message: $commit_message}')
-          curl -s -X POST -H "Content-Type: application/json" \
+          curl --fail -sS --max-time 10 -X POST -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
             "$DEPLOY_WEBHOOK_URL"

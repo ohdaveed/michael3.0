@@ -118,13 +118,36 @@ function createIntakeReceipt({
       IntakeReceived: true,
       IntakeReceivedAt: now().toISOString(),
     });
-    await activity.recordActivity({
-      pipelineItemId: item.id,
-      eventType: "Intake Received",
-      eventKey,
-      summary: `Intake questionnaire received (submission ${submissionId})`,
-      outcome: "Success",
-    });
+    try {
+      await activity.recordActivity({
+        pipelineItemId: item.id,
+        eventType: "Intake Received",
+        eventKey,
+        summary: `Intake questionnaire received (submission ${submissionId})`,
+        outcome: "Success",
+      });
+    } catch (err) {
+      logger.error(
+        {
+          submissionId,
+          itemId: item.id,
+          status: err.status,
+          message: err.message,
+        },
+        "intake activity record failed",
+      );
+      await alert({
+        subject: "[ALERT] Questionnaire marked received, activity log failed",
+        lines: [
+          `A questionnaire arrived and IntakeReceived was marked on pipeline item ${item.id},`,
+          `but writing the Pipeline Activity audit entry failed (${err.status || "no status"}).`,
+          ``,
+          `Check SHAREPOINT_ACTIVITY_LIST_ID and Pipeline Activity list permissions.`,
+        ],
+        submissionId,
+      });
+      return { outcome: "recorded", itemId: item.id };
+    }
     logger.info({ submissionId, itemId: item.id }, "intake recorded");
     return { outcome: "recorded", itemId: item.id };
   }
@@ -146,7 +169,8 @@ function createIntakeReceipt({
       }
       if (reason) {
         await alert({
-          subject: "[NEEDS MANUAL ENTRY] Questionnaire received, no matching row",
+          subject:
+            "[NEEDS MANUAL ENTRY] Questionnaire received, no matching row",
           lines: [
             `A questionnaire arrived without a usable link to a Client`,
             `Pipeline item, so no row was marked as received. Check who sent`,
