@@ -1,0 +1,125 @@
+/* === PRINT STYLESHEET ===
+   Clean ink-friendly printing for checklists, guides, fee tables, and legal
+   disclosures without fixed chrome or collapsed FAQ answers. */
+@media print {
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  body {
+    background: var(--white) !important;
+    color: var(--text-dark) !important;
+    overflow: visible !important;
+  }
+
+  #nav,
+  .sticky-dock,
+  .section-subnav,
+  .skip-link,
+  .cta-banner,
+  .faq-search-container,
+  .results-swipe-hint,
+  .custom-cursor,
+  #start-tour-btn,
+  .hero-btns,
+  .process-action,
+  .quiz-section,
+  .mobile-toggle {
+    display: none !important;
+  }
+
+  section,
+  .hero,
+  .page-hero,
+  .legal-hero,
+  .thank-you-hero,
+  .practices,
+  .results-highlights,
+  .wte-content,
+  .pricing,
+  .about,
+  .funded,
+  footer {
+    background: var(--white) !important;
+    color: var(--text-dark) !important;
+    padding: 1.5rem 0 !important;
+  }
+
+  .hero::before,
+  .hero::after,
+  .page-hero::before,
+  .practices::before,
+  .practices::after,
+  .results-highlights::before,
+  .results-highlights::after {
+    display: none !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  li,
+  dt,
+  dd,
+  th,
+  td,
+  a,
+  .section-title,
+  .hero-body,
+  .footer-tagline,
+  .footer-copy,
+  .result-stat,
+  .result-stat-label,
+  .price-number,
+  .service-fee-title,
+  .service-fee-desc,
+  .service-fee-price,
+  .probate-fees caption,
+  .probate-fees th,
+  .probate-fees td {
+    color: var(--text-dark) !important;
+  }
+
+  .animate,
+  .animate.visible {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  /* Expand FAQ accordions so printed pages include every answer. */
+  .faq-answer,
+  .faq-answer[hidden] {
+    display: block !important;
+    max-height: none !important;
+    opacity: 1 !important;
+    padding-bottom: 1rem !important;
+  }
+  .faq-icon {
+    display: none !important;
+  }
+
+  .pricing-card,
+  .doc-card,
+  .case-card,
+  .result-card,
+  .process-step,
+  .faq-item,
+  .wte-callout,
+  .legal-callout,
+  .legal-notice,
+  .probate-fees,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .wte-table-wrap {
+    overflow: visible !important;
+  }
+}

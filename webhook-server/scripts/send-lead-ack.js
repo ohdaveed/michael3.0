@@ -20,15 +20,12 @@ if (!to || !to.includes("@")) {
   process.exit(1);
 }
 
-const bookingUrl =
-  process.env.BOOKING_URL ||
-  "https://calendly.com/lehrlaw/estate-planning-consultation";
 const fromMailbox = process.env.MICHAEL_EMAIL || "michael@lehr-law.com";
 
 const mailer = createMailer({ fromMailbox });
 
 mailer
-  .sendEmail({ to, ...buildLeadAckEmail({ firstName, service, bookingUrl }) })
+  .sendEmail({ to, ...buildLeadAckEmail({ firstName, service }) })
   .then(() => {
     // console, not pino: this is an operator-facing CLI, where a readable
     // line beats a JSON log record. The mailer itself logs through pino.

@@ -1,5 +1,4 @@
 // === ESTATE READINESS QUIZ ===
-import { BOOKING_URL } from "./booking-url.js";
 import { sendEvent } from "./analytics.js";
 
 (function () {
@@ -26,7 +25,7 @@ import { sendEvent } from "./analytics.js";
       gapName: "A living trust or will",
       gapNote:
         "Michael drafts the documents and walks you through what each one does.",
-      gapAnchor: "services.html#living-trusts",
+      gapAnchor: "living-trusts.html",
       gapLabel: "About living trusts",
     },
     {
@@ -35,14 +34,14 @@ import { sendEvent } from "./analytics.js";
       text: "Has your plan been reviewed in the last 3 years?",
       gapName: "A fresh review of your plan",
       gapNote:
-        "Marriages, births, moves and new property can outdate a plan; Michael reviews it against your life now.",
+        "Marriages, births, moves, and new property can outdate a plan; Michael reviews it against your life now.",
       gapAnchor: "services.html#estate-planning",
       gapLabel: "About plan reviews",
     },
     {
       id: "funded",
       needsPlan: true,
-      text: "Is your home deeded to your trust, with your accounts and beneficiary designations lined up with it?",
+      text: "If you own a home, is it deeded to your trust, and are your accounts and beneficiaries aligned with it?",
       gapName: "Funding the trust",
       gapNote:
         "A trust only avoids probate for what it holds. Michael prepares the deed and coaches you through retitling the rest.",
@@ -64,7 +63,7 @@ import { sendEvent } from "./analytics.js";
       text: "Have you named a guardian or made provisions for dependents?",
       gapName: "A plan for dependents",
       gapNote: "A guardian nomination keeps that choice in your hands.",
-      gapAnchor: "services.html#estate-planning",
+      gapAnchor: "estate-planning.html",
       gapLabel: "About estate planning",
     },
   ];
@@ -205,10 +204,7 @@ import { sendEvent } from "./analytics.js";
 
     const actionsHtml =
       '<div class="quiz-result-actions">' +
-      '<a href="' +
-      BOOKING_URL +
-      '" target="_blank" rel="noopener" data-cta="book-consult" class="btn-primary">Book a Complimentary Consultation<span class="sr-only"> (opens in a new tab)</span> →</a>' +
-      '<a href="contact.html#message" class="btn-secondary">Send a message</a>' +
+      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a complimentary consultation →</a>' +
       "</div>";
 
     resultView.className =

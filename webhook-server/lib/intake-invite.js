@@ -10,6 +10,7 @@
 // unapproved copy in front of clients.
 
 const { escapeHtml } = require("./html");
+const { SIGN_OFF_TEXT, SIGN_OFF_HTML } = require("./lead-ack");
 
 // Jotform prefills a field from a query-string parameter named after the
 // field's *unique name* (Form Builder → field Properties → Advanced).
@@ -20,14 +21,23 @@ const PREFILL_PARAMS = {
   lastName: "fulllegal[last]",
   email: "emailaddress",
   phone: "cellphone[full]",
+  // Hidden field, not client-visible: a SIGNED value (see intake-token.js)
+  // correlating the submission back to its Client Pipeline row, so
+  // /webhooks/jotform-intake can mark it received. A bare item ID here would
+  // be editable by the client into somebody else's row. Add the field to the
+  // form with this exact unique name.
+  leadToken: "lead_id",
 };
 
 // The result carries the client's name, email and phone in its query
 // string, so it must only ever be placed in the email to that same person.
 // Never log it.
-function buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone }) {
+function buildIntakeInviteUrl(
+  formUrl,
+  { firstName, lastName, email, phone, leadToken },
+) {
   const url = new URL(formUrl);
-  const values = { firstName, lastName, email, phone };
+  const values = { firstName, lastName, email, phone, leadToken };
   for (const [key, param] of Object.entries(PREFILL_PARAMS)) {
     const value = values[key];
     if (value) url.searchParams.set(param, String(value).trim());
@@ -35,9 +45,18 @@ function buildIntakeInviteUrl(formUrl, { firstName, lastName, email, phone }) {
   return url.toString();
 }
 
-function buildIntakeInviteEmail({ firstName, intakeUrl }) {
+function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
+  const ssnText = ssnUrl
+    ? [
+        `Please do not send Social Security numbers by email. Enter them in`,
+        `this separate encrypted form instead: ${ssnUrl}`,
+      ]
+    : [
+        `Please do not send Social Security numbers by email. Michael will`,
+        `ask for them separately, through an encrypted form.`,
+      ];
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
-  const subject = "Your estate planning questionnaire — Lehr Law";
+  const subject = "Your estate planning questionnaire from Michael Lehr";
 
   const text = [
     greeting,
@@ -48,13 +67,12 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
     ``,
     `Start here: ${intakeUrl}`,
     ``,
-    `The questionnaire is private and encrypted, and only the questions`,
-    `that apply to you will appear. Approximate numbers are fine.`,
+    `Only the questions that apply to you will appear, and approximate`,
+    `numbers are fine.`,
     ``,
-    `Please do not send Social Security numbers by email. Michael will`,
-    `collect those with you in person.`,
+    ...ssnText,
     ``,
-    `Lehr Law — Estate Planning, San Francisco`,
+    SIGN_OFF_TEXT,
   ].join("\n");
 
   const html = `
@@ -70,13 +88,23 @@ function buildIntakeInviteEmail({ firstName, intakeUrl }) {
     <a href="${escapeHtml(intakeUrl)}" style="color:#0b1d33;font-weight:600">Start your questionnaire</a>
   </div>
   <p style="font-size:13px;color:#6b6559">
-    The questionnaire is private and encrypted, and only the questions that
-    apply to you will appear. Approximate numbers are fine. Please do not
-    send Social Security numbers by email &mdash; Michael will collect those
-    with you in person.
+    Only the questions that apply to you will appear, and approximate numbers
+    are fine.
   </p>
+  ${
+    ssnUrl
+      ? `<p>
+    Please do not send Social Security numbers by email. Enter them in this
+    separate encrypted form instead:
+    <a href="${escapeHtml(ssnUrl)}" style="color:#0b1d33;font-weight:600">Enter Social Security numbers (encrypted form)</a>
+  </p>`
+      : `<p style="font-size:13px;color:#6b6559">
+    Please do not send Social Security numbers by email. Michael will ask for
+    them separately, through an encrypted form.
+  </p>`
+  }
   <p style="margin-top:24px;font-size:12px;color:#9a9088">
-    Lehr Law &mdash; Estate Planning, San Francisco
+    ${SIGN_OFF_HTML}
   </p>
 </div>`;
 

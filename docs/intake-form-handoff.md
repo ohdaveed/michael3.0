@@ -1,5 +1,7 @@
 # Intake questionnaire (Jotform) — handoff
 
+> **Superseded 2026-12-07.** Form `263358336012049` no longer exists. The questionnaire was rebuilt as `263405479823060` and the Social Security numbers moved to the encrypted form `263405216042042`. See `docs/superpowers/specs/2026-12-07-client-questionnaire-design.md` and the by-hand steps in `docs/jotform-questionnaire-setup.md`, which also carries the receipt-webhook setup. Nothing below is current: it is the old handoff, kept for history, and its remaining plan was carried out against the rebuilt form.
+
 Status as of 2026-12-02. The `webhook-server` intake-invite module is done; the Jotform form is **not**.
 
 ## Goal
@@ -47,7 +49,12 @@ Gmail: search `Website Development - Client Questionnaire`, download `AIClientQu
 
 1. Remove stale tables and empty page breaks; rebuild children/assets/liabilities as simple field groups.
 2. Add sections IV–XIII in order, with conditional "if yes" follow-ups.
-3. One page per section, fixed progress indicator, encryption on, SSNs masked.
+3. One page per section, fixed progress indicator. Decided 2026-12-07: no encryption on this form (it would disable save and continue later); remove the SSN fields (ids 17, 40), which move to a separate encrypted form.
 4. Verify by viewing the rendered form, then give David the test link.
 5. Match the final field names to the pre-fill parameters in `webhook-server/lib/intake-invite.js` and update its tests.
 6. Draft the invite email copy for Michael's approval (read `docs/client-pipeline.md` and `webhook-server/README.md` first).
+
+## Receipt webhook
+
+Moved. The live steps are §5 of `docs/jotform-questionnaire-setup.md`, with
+the service's own account in `webhook-server/README.md`.

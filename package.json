@@ -2,6 +2,7 @@
   "name": "michael3.0",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Static website for Michael Lehr Law",
   "scripts": {
     "dev": "vite",
@@ -20,17 +21,17 @@
     "lighthouse": "npm run build && start-server-and-test preview http://localhost:4173 lighthouse:run",
     "audit:run": "node scripts/audit.mjs",
     "audit": "npm run build && start-server-and-test preview http://localhost:4173 audit:run",
-    "browser:check": "agent-browser open http://localhost:5173 && agent-browser wait --load networkidle && agent-browser snapshot -i",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "check": "npm run format:check && npm run lint && npm run html:check",
+    "spell:check": "cspell lint --no-progress \"public/**/*.{html,js,json}\"",
+    "check": "npm run format:check && npm run lint && npm run html:check && npm run spell:check",
     "prepare": "husky"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.1",
-    "agent-browser": "^0.26.0",
+    "cspell": "^10.7.0",
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-playwright": "^2.11.0",

@@ -4,6 +4,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createStageEngine, buildEventKey } = require("./stage-engine");
 const { createItemLock } = require("./pipeline-item-lock");
+const { createIntakeTokens } = require("./intake-token");
 
 function fakeSharepoint({ deltaBatches = [], log = null } = {}) {
   const calls = { delta: [], updates: [] };
@@ -413,4 +414,112 @@ test("a failed client invite send records Failed and does not advance PreviousSt
   assert.equal(result.action, "failed");
   assert.equal(act.calls.records[0].outcome, "Failed");
   assert.equal(sp.calls.updates.length, 0);
+});
+
+const SSN_FORM = "https://form.jotform.com/999";
+
+test("Consult Held with an SSN form set links it, pre-filled, in the client invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: SSN_FORM },
+  });
+
+  await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, Phone: "415-555-0100" },
+  });
+
+  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const ssn = new URL(links.find((l) => l.startsWith(SSN_FORM)));
+  assert.equal(ssn.searchParams.get("fulllegal[first]"), "Jane");
+  assert.equal(ssn.searchParams.get("emailaddress"), "jane@example.com");
+});
+
+test("an SSN form alone, without the questionnaire URL, sends no client invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { enabled: true, formUrl: "", ssnFormUrl: SSN_FORM },
+  });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(mail.calls.length, 1);
+  assert.equal(mail.calls[0].to, "michael@example.com");
+});
+
+test("the SSN link leaves out a missing phone rather than sending 'undefined'", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: SSN_FORM },
+  });
+
+  await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, Phone: undefined },
+  });
+
+  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const ssn = links.find((l) => l.startsWith(SSN_FORM));
+  assert.ok(ssn, "SSN link present");
+  assert.ok(!ssn.includes("cellphone"));
+  assert.ok(!ssn.includes("undefined"));
+});
+
+test("a malformed SSN form URL falls back to the plain sentence and still sends the invite", async () => {
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, ssnFormUrl: "form.jotform.com/999" },
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(result.action, "processed");
+  assert.equal(mail.calls.length, 2);
+  const flat = mail.calls[1].text.replace(/\s+/g, " ");
+  assert.ok(flat.includes("Michael will ask for them separately"));
+});
+
+function clientLink(mail) {
+  const toClient = mail.calls.find((c) => c.to === "jane@example.com");
+  assert.ok(toClient, "the client was emailed");
+  return new URL(toClient.text.match(/https:\/\/form\.jotform\.com\/\S+/)[0]);
+}
+
+test("the questionnaire link carries a signed lead token for this item", async () => {
+  const tokens = createIntakeTokens({ secret: "test-intake-secret" });
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, tokens },
+  });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  const value = clientLink(mail).searchParams.get("lead_id");
+  assert.deepEqual(tokens.parse(value), { itemId: "42", status: "ok" });
+  assert.notEqual(value, "42", "the bare item id must not be the token");
+});
+
+test("without configured tokens the questionnaire link carries no lead_id", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(clientLink(mail).searchParams.has("lead_id"), false);
+});
+
+// Guards against the questionnaire receipt webhook re-triggering this case:
+// /webhooks/jotform-intake patches IntakeReceived on the pipeline item, which
+// fires a Graph change notification back into the engine. The item is still at
+// "Consult Held", so without the self-update guard the client would be emailed
+// the questionnaire again moments after submitting it.
+test("an IntakeReceived update on a Consult Held item sends no second invite", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  const result = await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: {
+      ...CONSULT_HELD_ITEM.fields,
+      PreviousStage: "Consult Held",
+      IntakeReceived: true,
+      IntakeReceivedAt: "2026-12-07T18:00:00.000Z",
+    },
+  });
+
+  assert.equal(result.action, "skip");
+  assert.equal(mail.calls.length, 0);
 });

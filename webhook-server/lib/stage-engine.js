@@ -14,6 +14,7 @@ const {
   buildIntakeInviteUrl,
   buildIntakeInviteEmail,
 } = require("./intake-invite");
+const { safeHttpsUrl } = require("./html");
 
 function buildEventKey(itemId, fields) {
   return `${itemId}|${fields.Stage}|${fields.TimelineVersion ?? 0}`;
@@ -30,6 +31,9 @@ function createStageEngine({
   intakeInvite = {},
 }) {
   const inviteActive = Boolean(intakeInvite.enabled && intakeInvite.formUrl);
+  // Optional, so a malformed value falls back to the plain sentence rather
+  // than failing the whole invite.
+  const ssnFormUrl = safeHttpsUrl(intakeInvite.ssnFormUrl);
 
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
@@ -70,15 +74,29 @@ function createStageEngine({
     });
 
     if (sendInvite) {
-      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, {
+      const client = {
         firstName: f.FirstName,
         lastName: f.LastName,
         email: clientEmail,
         phone: f.Phone,
-      });
+        // Signed, not the bare ID: this value is in the client's hands and
+        // SharePoint item IDs are sequential, so an editable one could mark
+        // another client's row as having received intake. Without configured
+        // tokens the field is omitted, and the receipt webhook then has no way
+        // to identify a row at all: there is no fallback to email, so the
+        // submission reaches Michael as a manual entry.
+        leadToken: intakeInvite.tokens
+          ? intakeInvite.tokens.format(item.id)
+          : undefined,
+      };
+      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
+      const ssnUrl = ssnFormUrl
+        ? buildIntakeInviteUrl(ssnFormUrl, client)
+        : undefined;
       const { subject, text, html } = buildIntakeInviteEmail({
         firstName: f.FirstName,
         intakeUrl,
+        ssnUrl,
       });
       await mailer.sendEmail({ to: clientEmail, subject, text, html });
     }

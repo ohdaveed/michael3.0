@@ -1,12 +1,10 @@
 // Regression checks for the inner-page UI review fixes.
 import { test, expect } from "./fixtures.js";
 
-// The Calendly and Tally frames are third-party and can hold the load event
+// The Jotform frame is third-party and can hold the load event
 // open past the test timeout; nothing here depends on them.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
 const DEFAULT_LINK_COLORS = ["rgb(0, 0, 238)", "rgb(85, 26, 139)"];
@@ -88,18 +86,19 @@ test("Process hero tour button is secondary, not the gold booking style", async 
   );
 });
 
-test("on a phone the CTA banner buttons are full width", async ({ page }) => {
+test("on a phone the CTA banner button is full width", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/services.html");
-  const widths = await page
-    .locator(".cta-banner .cta-actions")
-    .last()
+  const actions = page.locator(".cta-banner .cta-actions").last();
+  const rowWidth = await actions.evaluate((el) =>
+    Math.round(el.getBoundingClientRect().width),
+  );
+  const widths = await actions
     .locator("> a")
     .evaluateAll((as) =>
       as.map((a) => Math.round(a.getBoundingClientRect().width)),
     );
-  expect(widths.length).toBeGreaterThan(1);
-  expect(new Set(widths).size).toBe(1);
+  expect(widths).toEqual([rowWidth]);
 });
 
 // Results and FAQ review fixes.
@@ -173,12 +172,14 @@ test("an FAQ #link opens that answer below the fixed nav", async ({ page }) => {
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Results closes with the CTA banner, booking first", async ({ page }) => {
+test("Results closes with the CTA banner, a consultation request first", async ({
+  page,
+}) => {
   await page.goto("/results.html");
   await expect(page.locator(".next-steps")).toHaveCount(0);
   const actions = page.locator(".cta-banner .cta-actions > a");
   await expect(actions.first()).toHaveClass(/\bbtn-primary\b/);
-  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+  await expect(actions.first()).toHaveAttribute("data-cta", "request-consult");
 });
 
 test("Results sub-nav jumps land on their target", async ({ page }) => {
@@ -217,38 +218,36 @@ test("Results case title sits beside the outcome box on desktop, under it on a p
 
 // Contact review fixes.
 
-test("on a phone the booking button is on the first screen, with a link to the form", async ({
+test("the request form comes before Direct Contact on a phone and stays on the right on desktop", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  // The card fades up from 30px lower; measure where it settles.
+  const boxes = () =>
+    page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const form = box(".contact-form-column");
+      const details = box(".contact-details-column");
+      return {
+        formTop: form.top,
+        formLeft: form.left,
+        detailsTop: details.top,
+        detailsLeft: details.left,
+      };
+    });
   await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/contact.html");
-  const book = page.locator(".contact-book-card .btn-booking");
-  const bottom = await book.evaluate((el) => el.getBoundingClientRect().bottom);
-  expect(bottom).toBeLessThanOrEqual(812);
-  const write = page.locator(".contact-write-link a");
-  await expect(write).toBeVisible();
-  await expect(write).toHaveAttribute("href", "contact.html#message");
-  await write.click();
-  await expect(async () => {
-    const top = await page
-      .locator(".form-intro-heading")
-      .evaluate((el) => el.getBoundingClientRect().top);
-    expect(top).toBeGreaterThan(0);
-    expect(top).toBeLessThan(150);
-  }).toPass();
+  let b = await boxes();
+  expect(b.formTop).toBeLessThan(b.detailsTop);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/contact.html");
+  b = await boxes();
+  expect(b.formLeft).toBeGreaterThan(b.detailsLeft);
+  expect(Math.abs(b.formTop - b.detailsTop)).toBeLessThan(2);
 });
 
-test("on desktop, where the form is beside the card, the jump link is hidden", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/contact.html");
-  await expect(page.locator(".contact-write-link")).toBeHidden();
-});
-
-test("the message frame is widened past Tally's 8px padding on each side", async ({
+test("the message frame fills the form column without horizontal scroll", async ({
   page,
 }) => {
   for (const width of [375, 1440]) {
@@ -259,15 +258,15 @@ test("the message frame is widened past Tally's 8px padding on each side", async
         .querySelector(".contact-form-column")
         .getBoundingClientRect();
       const frame = document
-        .querySelector(".tally-frame")
+        .querySelector(".jotform-frame")
         .getBoundingClientRect();
       return {
-        left: Math.round(col.left - frame.left),
-        right: Math.round(frame.right - col.right),
+        left: Math.round(frame.left - col.left),
+        right: Math.round(col.right - frame.right),
       };
     });
-    expect(left).toBe(8);
-    expect(right).toBe(8);
+    expect(left).toBe(0);
+    expect(right).toBe(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
@@ -302,13 +301,13 @@ test("'how to prepare' links land on the preparation section, below the nav", as
   }).toPass();
 });
 
-test("What to Expect closes with the CTA banner, booking first", async ({
+test("What to Expect closes with the CTA banner, a consultation request first", async ({
   page,
 }) => {
   await page.goto("/what-to-expect.html");
   await expect(page.locator(".next-steps")).toHaveCount(0);
   const actions = page.locator(".cta-banner .cta-actions > a");
-  await expect(actions.first()).toHaveAttribute("data-cta", "book-consult");
+  await expect(actions.first()).toHaveAttribute("data-cta", "request-consult");
 });
 
 test("What to Expect has a visible breadcrumb matching its schema", async ({
@@ -400,4 +399,27 @@ test.describe("Later-life planning stays within Michael's practice", () => {
       answers.filter((a) => a.includes("Michael's practice does not include")),
     ).toHaveLength(1);
   });
+});
+
+test("probate fee examples stack cleanly on a phone without horizontal scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/probate.html");
+  const metrics = await page.locator(".wte-table-wrap").evaluate((wrap) => ({
+    scrollWidth: wrap.scrollWidth,
+    clientWidth: wrap.clientWidth,
+  }));
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+  await expect(page.locator(".wte-table-total").first()).toBeVisible();
+});
+
+test("print media hides fixed chrome and expands FAQ answers", async ({
+  page,
+}) => {
+  await page.emulateMedia({ media: "print" });
+  await page.goto("/faq.html");
+  await expect(page.locator("#nav")).toBeHidden();
+  await expect(page.locator(".sticky-dock")).toBeHidden();
+  await expect(page.locator(".faq-answer").first()).toBeVisible();
 });

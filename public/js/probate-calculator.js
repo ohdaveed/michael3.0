@@ -125,7 +125,9 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       return;
     }
     clearError();
-    var perRole = perRoleStatutoryFee(raw);
+    // Round each role before doubling, so the combined figure is always
+    // exactly twice the per-role one shown above it.
+    var perRole = Math.round(perRoleStatutoryFee(raw));
     var probateCost = perRole * 2;
     var trustPackage = TRUST_PACKAGE_PRICE;
     var savings = probateCost - trustPackage;
@@ -169,11 +171,17 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
   });
 
   if (slider && sliderValueEl) {
-    // The slider covers typical estates; a typed value beyond its range
-    // pins it to the end and reads "$5,000,000+" rather than misreporting.
-    var syncSliderLabel = function (beyondRange) {
+    // The slider covers typical estates; a typed value outside its range
+    // pins it to the nearer end and reads "$5,000,000+" or "under $50,000"
+    // rather than claiming the end value was entered.
+    var syncSliderLabel = function (outside) {
+      var end = formatCurrency(Number(slider.value));
       var label =
-        formatCurrency(Number(slider.value)) + (beyondRange ? "+" : "");
+        outside === "above"
+          ? end + "+"
+          : outside === "below"
+            ? "under " + end
+            : end;
       sliderValueEl.textContent = label;
       slider.setAttribute("aria-valuetext", label);
     };
@@ -193,7 +201,13 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
           Number(slider.max),
         );
         slider.value = String(clamped);
-        syncSliderLabel(raw > Number(slider.max));
+        syncSliderLabel(
+          raw > Number(slider.max)
+            ? "above"
+            : raw < Number(slider.min)
+              ? "below"
+              : "",
+        );
         if (!output.hidden) calculate({ silent: true });
       }
     });

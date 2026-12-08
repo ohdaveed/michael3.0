@@ -67,3 +67,13 @@ test("redacts the email subject, which is built from the lead's name", () => {
   assert.equal(lines[0].subject, "[redacted]");
   assert.equal(lines[0].scope, "email");
 });
+
+test("redacts the spouse/partner name from Jotform consultation requests", () => {
+  const { logger, lines } = captureLogger();
+  logger.info(
+    { spouseName: "Sam Doe", lead: { spouseName: "Sam Doe" } },
+    "submission",
+  );
+  assert.equal(lines[0].spouseName, "[redacted]");
+  assert.equal(lines[0].lead.spouseName, "[redacted]");
+});

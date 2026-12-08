@@ -79,7 +79,7 @@ test.describe("Shared site facts stay consistent", () => {
     page,
   }) => {
     const expected = {
-      "/index.html": `${CONSULT_MINUTES}-Minute Consultation`,
+      "/index.html": `${CONSULT_MINUTES}-minute consultation`,
       "/process.html": `${CONSULT_MINUTES} minutes`,
       "/what-to-expect.html": `takes ${CONSULT_MINUTES} minutes`,
       "/booking-confirmed.html": `${CONSULT_MINUTES}-minute`,

@@ -31,6 +31,8 @@ function redactConfig() {
       // ("New message from Jane Doe — Will Only"), so logging one leaks the
       // same identity the fields above are redacted to protect.
       "subject",
+      // Jotform consultation requests also name the lead's spouse/partner.
+      "spouseName",
       "*.email",
       "*.name",
       "*.firstName",
@@ -38,6 +40,7 @@ function redactConfig() {
       "*.phone",
       "*.message",
       "*.subject",
+      "*.spouseName",
     ],
     censor: "[redacted]",
   };
