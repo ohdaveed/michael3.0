@@ -39,6 +39,7 @@ test("the nav button requests a consultation through the contact form", async ({
 }) => {
   await page.goto("/index.html");
   const cta = page.locator("#nav .nav-cta");
+  // Short here by necessity; see the note in partials/nav.html.
   await expect(cta).toHaveText("Request a consultation");
   await expect(cta).toHaveAttribute("href", "contact.html#message");
   await expect(cta).not.toHaveAttribute("target", /.+/);

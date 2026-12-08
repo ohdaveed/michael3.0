@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test("About leads with the client-outcome headline", async ({ page }) => {
   await page.goto("/index.html");
   await expect(page.locator("#about h2")).toHaveText(
-    "Direct Counsel, From First Draft to Final Deed",
+    "Direct Counsel, Start to Finish",
   );
   await expect(page.locator("#about .about-benefits h3")).toHaveText([
     "One-on-One Guidance",

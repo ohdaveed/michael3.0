@@ -34,14 +34,14 @@ import { sendEvent } from "./analytics.js";
       text: "Has your plan been reviewed in the last 3 years?",
       gapName: "A fresh review of your plan",
       gapNote:
-        "Marriages, births, moves and new property can outdate a plan; Michael reviews it against your life now.",
+        "Marriages, births, moves, and new property can outdate a plan; Michael reviews it against your life now.",
       gapAnchor: "services.html#estate-planning",
       gapLabel: "About plan reviews",
     },
     {
       id: "funded",
       needsPlan: true,
-      text: "Is your home deeded to your trust, with your accounts and beneficiary designations lined up with it?",
+      text: "If you own a home, is it deeded to your trust, and are your accounts and beneficiaries aligned with it?",
       gapName: "Funding the trust",
       gapNote:
         "A trust only avoids probate for what it holds. Michael prepares the deed and coaches you through retitling the rest.",
@@ -204,7 +204,7 @@ import { sendEvent } from "./analytics.js";
 
     const actionsHtml =
       '<div class="quiz-result-actions">' +
-      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a consultation →</a>' +
+      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a complimentary consultation →</a>' +
       "</div>";
 
     resultView.className =

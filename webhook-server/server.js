@@ -21,7 +21,13 @@ const {
   parseChatLead,
   parseJotformWebhook,
 } = require("./lib/schemas");
-const { normalizeJotformSubmission } = require("./lib/jotform");
+const {
+  normalizeJotformSubmission,
+  normalizeIntakeSubmission,
+  formIdFromUrl,
+} = require("./lib/jotform");
+const { createIntakeTokens } = require("./lib/intake-token");
+const { createIntakeReceipt } = require("./lib/intake-receipt");
 const { createClioGrowClient } = require("./lib/clio-grow");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
@@ -33,6 +39,18 @@ const { createPipelineActivityClient } = require("./lib/pipeline-activity");
 const { createSubscriptionsClient } = require("./lib/subscriptions");
 const { createStageEngine } = require("./lib/stage-engine");
 const { createItemLock } = require("./lib/pipeline-item-lock");
+const {
+  createApprovalTokens,
+  buildApprovalUrl,
+} = require("./lib/approval-token");
+const { createCalendlyClient } = require("./lib/calendly-api");
+const { createBookingApproval } = require("./lib/booking-approval");
+const { buildBookingInviteEmail } = require("./lib/booking-invite");
+const {
+  renderConfirmPage,
+  renderResultPage,
+  buildApprovalNotice,
+} = require("./lib/approval-pages");
 
 // ---------------------------------------------------------------------------
 // Config — all values come from environment variables (set in Railway)
@@ -61,6 +79,22 @@ const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
 const INTAKE_INVITE_ENABLED = process.env.INTAKE_INVITE_ENABLED === "true";
 const INTAKE_FORM_URL = process.env.INTAKE_FORM_URL || "";
+// Questionnaire receipt webhook. Its URL carries ?token=<this>, and it also
+// derives the key that signs the hidden lead_id (lib/intake-token.js), so no
+// separate signing variable is needed. Unset leaves the route unregistered
+// and the lead_id field omitted, as does an unset INTAKE_FORM_URL, which the
+// route's form id comes from. Set it no later than INTAKE_INVITE_ENABLED:
+// an invite sent before it exists carries no lead_id, so its submission
+// becomes a manual entry.
+const JOTFORM_INTAKE_WEBHOOK_SECRET = (
+  process.env.JOTFORM_INTAKE_WEBHOOK_SECRET || ""
+).trim();
+const INTAKE_TOKENS = JOTFORM_INTAKE_WEBHOOK_SECRET
+  ? createIntakeTokens({ secret: JOTFORM_INTAKE_WEBHOOK_SECRET })
+  : null;
+// Optional: the encrypted Jotform for Social Security numbers. When set, the
+// invite links it, pre-filled like the questionnaire link.
+const INTAKE_SSN_FORM_URL = process.env.INTAKE_SSN_FORM_URL || "";
 // Flow E — Graph change notifications on the Client Pipeline list.
 // Both must be set for the subscription bootstrap to run; the webhook
 // route itself rejects everything (401) while the clientState is unset.
@@ -71,6 +105,22 @@ const CLIO_GROW_INBOX_TOKEN = (process.env.CLIO_GROW_INBOX_TOKEN || "").trim();
 const CHAT_ALLOWED_ORIGINS =
   (process.env.CHAT_ALLOWED_ORIGINS || "").trim() || "https://www.lehr-law.com";
 const CHAT_SHAREPOINT_SYNC = process.env.CHAT_SHAREPOINT_SYNC !== "false";
+// One-click approval (docs/superpowers/specs/2026-12-07-one-click-approval-design.md).
+// Off unless all four are set.
+const CALENDLY_API_TOKEN = (process.env.CALENDLY_API_TOKEN || "").trim();
+const CALENDLY_EVENT_TYPE_URI = (
+  process.env.CALENDLY_EVENT_TYPE_URI || ""
+).trim();
+const APPROVAL_SIGNING_SECRET = (
+  process.env.APPROVAL_SIGNING_SECRET || ""
+).trim();
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").trim();
+const APPROVALS_CONFIGURED = Boolean(
+  CALENDLY_API_TOKEN &&
+  CALENDLY_EVENT_TYPE_URI &&
+  APPROVAL_SIGNING_SECRET &&
+  PUBLIC_BASE_URL,
+);
 
 const SERVICE_LABELS = new Map(
   productContract.products.map((p) => [p.code, p.label]),
@@ -119,6 +169,30 @@ async function forwardDownstream(payload) {
 // existing notification email has already been sent by this point, so no
 // data is lost on a sync failure.
 // ---------------------------------------------------------------------------
+// Requests whose only service is this one get their booking link without
+// waiting for Michael. Looked up by code so a label edit can't silently
+// disable or widen the rule.
+const AUTO_APPROVE_LABEL = productContract.products.find(
+  (p) => p.code === "TRUST_PACKAGE",
+).label;
+
+function buildDefaultApproval(pipelineSync, mailer) {
+  if (!APPROVALS_CONFIGURED) return null;
+  return {
+    tokens: createApprovalTokens({ secret: APPROVAL_SIGNING_SECRET }),
+    baseUrl: PUBLIC_BASE_URL,
+    bookingApproval: createBookingApproval({
+      pipelineSync,
+      calendly: createCalendlyClient({
+        token: CALENDLY_API_TOKEN,
+        eventTypeUri: CALENDLY_EVENT_TYPE_URI,
+      }),
+      mailer,
+      alertTo: MICHAEL_EMAIL,
+    }),
+  };
+}
+
 function buildDefaultPipelineSync() {
   const graphClient = createGraphClient();
   const sharepointClient = createSharepointClient({ graphClient });
@@ -138,6 +212,11 @@ function buildDefaultClioGrowClient() {
   return createClioGrowClient({ inboxToken: CLIO_GROW_INBOX_TOKEN });
 }
 
+// One lock for every writer that touches a Client Pipeline item: the stage
+// engine and the questionnaire receipt both update the same rows, and two
+// locks would not serialize against each other.
+const PIPELINE_ITEM_LOCK = createItemLock();
+
 // Flow E stage engine — shares one Graph client across the SharePoint,
 // activity-ledger, and mail dependencies.
 function buildDefaultStageEngine(mailer) {
@@ -145,10 +224,30 @@ function buildDefaultStageEngine(mailer) {
   return createStageEngine({
     sharepointClient: createSharepointClient({ graphClient }),
     activityClient: createPipelineActivityClient({ graphClient }),
-    itemLock: createItemLock(),
+    itemLock: PIPELINE_ITEM_LOCK,
     mailer,
     michaelEmail: MICHAEL_EMAIL,
-    intakeInvite: { enabled: INTAKE_INVITE_ENABLED, formUrl: INTAKE_FORM_URL },
+    intakeInvite: {
+      enabled: INTAKE_INVITE_ENABLED,
+      formUrl: INTAKE_FORM_URL,
+      ssnFormUrl: INTAKE_SSN_FORM_URL,
+      tokens: INTAKE_TOKENS,
+    },
+  });
+}
+
+// Questionnaire receipt. Off unless its secret is set, which is also what
+// gives the stage engine a signer for the lead_id field.
+function buildDefaultIntakeReceipt(mailer) {
+  if (!INTAKE_TOKENS) return null;
+  const graphClient = createGraphClient();
+  return createIntakeReceipt({
+    sharepoint: createSharepointClient({ graphClient }),
+    activity: createPipelineActivityClient({ graphClient }),
+    itemLock: PIPELINE_ITEM_LOCK,
+    mailer,
+    michaelEmail: MICHAEL_EMAIL,
+    tokens: INTAKE_TOKENS,
   });
 }
 
@@ -238,6 +337,10 @@ function createApp({
   chatSharepointSync = CHAT_SHAREPOINT_SYNC,
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
+  approval = buildDefaultApproval(pipelineSync, mailer),
+  intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
+  intakeReceipt = buildDefaultIntakeReceipt(mailer),
+  intakeFormUrl = INTAKE_FORM_URL,
 } = {}) {
   const app = express();
   // Railway serves this behind a reverse proxy, so req.ip is the proxy's
@@ -251,6 +354,8 @@ function createApp({
   // Trimmed here as well as at the env read, so a secret pasted with a
   // trailing newline does not 401 every Jotform delivery.
   const jotformSecret = String(jotformWebhookSecret || "").trim();
+  const intakeSecret = String(intakeWebhookSecret || "").trim();
+  const intakeFormId = formIdFromUrl(intakeFormUrl);
 
   // `contextLabel` identifies the record and must stay free of contact
   // details, because it is logged. The lead's email is passed separately: it
@@ -499,6 +604,7 @@ ${rows
     contractVersion,
     extraLines,
     clioSource,
+    serviceLabels = [],
   }) {
     const phone = rawPhone || "(not provided)";
     const label = `${source === "jotform" ? "Jotform" : "Tally"} submission ${submissionId}`;
@@ -517,6 +623,68 @@ ${rows
       email,
     );
 
+    // Approve link for Michael: only when the sync landed on exactly one
+    // pipeline item, since approval is recorded on that item.
+    const APPROVABLE = ["created", "updated", "no-op-duplicate"];
+    const approveUrl =
+      approval && syncResult.itemId && APPROVABLE.includes(syncResult.action)
+        ? buildApprovalUrl(
+            approval.baseUrl,
+            syncResult.itemId,
+            approval.tokens.sign(syncResult.itemId),
+          )
+        : null;
+    // Auto-approval: Jotform only, exactly the trust package, one pipeline
+    // item to record against, and only while the acknowledgment email is
+    // enabled, because the booking link travels inside it.
+    let auto = null;
+    const autoEligible =
+      source === "jotform" &&
+      approveUrl &&
+      leadAckEnabled &&
+      email.includes("@") &&
+      serviceLabels.length === 1 &&
+      serviceLabels[0] === AUTO_APPROVE_LABEL;
+    if (autoEligible) {
+      try {
+        auto = await approval.bookingApproval.sendBookingLink(
+          syncResult.itemId,
+          {
+            by: "Auto",
+            buildEmail: (lead, bookingUrl) => ({
+              to: lead.email,
+              ...buildLeadAckEmail({ firstName, service, bookingUrl }),
+            }),
+          },
+        );
+      } catch (err) {
+        log.error(
+          { submissionId, itemId: syncResult.itemId, err: err.message },
+          "automatic booking link failed",
+        );
+        auto = { status: "failed" };
+      }
+    }
+    // No Approve button once the automatic path has settled the item. The
+    // plain acknowledgment is skipped only when the client actually has a
+    // link from this request: a fresh send, or a duplicate delivery of a
+    // request that was already sent one. A new request on a reused item
+    // still gets acknowledged.
+    const autoSettled =
+      auto !== null &&
+      ["sent", "already-sent", "wrong-stage"].includes(auto.status);
+    const skipPlainAck =
+      auto !== null &&
+      (auto.status === "sent" ||
+        (auto.status === "already-sent" &&
+          syncResult.action === "no-op-duplicate"));
+    const notice = approval
+      ? buildApprovalNotice({
+          approveUrl: autoSettled ? null : approveUrl,
+          auto,
+        })
+      : null;
+
     const subjectPrefix =
       syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
     const subject = singleLine(
@@ -530,6 +698,7 @@ ${rows
       `Phone:   ${phone}`,
       `Service: ${service}`,
       ...extraLines,
+      ...(notice ? [``, ...notice.text] : []),
       ``,
       `Message:`,
       message,
@@ -560,7 +729,7 @@ ${rows
     <tr style="background:#f5f0e8">
         <td style="padding:8px;color:#6b6559">Service</td>
         <td style="padding:8px">${escapeHtml(service)}</td></tr>
-  </table>${extraHtml}
+  </table>${extraHtml}${notice ? notice.html : ""}
   <div style="margin-top:20px;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
     <strong>Message:</strong><br/><br/>
     ${escapeHtml(message).replace(/\n/g, "<br/>")}
@@ -586,7 +755,7 @@ ${rows
           error: err && err.message ? err.message : String(err),
         })),
     ];
-    if (leadAckEnabled && email.includes("@")) {
+    if (leadAckEnabled && email.includes("@") && !skipPlainAck) {
       sends.push(
         mailer.sendEmail({
           to: email,
@@ -675,6 +844,172 @@ ${rows
   // that skip the budget entirely. Scoped to /webhooks so the health check
   // stays unlimited; Railway probes it continuously.
   app.use("/webhooks", webhookLimiter);
+
+  // -------------------------------------------------------------------------
+  // GET/POST /approve/:itemId?exp=&sig=
+  // One-click approval from Michael's new-lead email. GET only shows a
+  // confirmation page: mail scanners fetch every link in incoming mail, so
+  // nothing may be sent on GET. POST sends the booking link (once).
+  // -------------------------------------------------------------------------
+  if (approval) {
+    const approveLog = logger.child({ scope: "approve" });
+
+    app.use("/approve", webhookLimiter, (req, res, next) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Robots-Tag", "noindex");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      next();
+    });
+
+    function checkLink(req, res) {
+      const { itemId } = req.params;
+      const verdict = approval.tokens.verify(
+        itemId,
+        req.query.exp,
+        req.query.sig,
+      );
+      if (verdict === "ok") return true;
+      approveLog.warn({ itemId, verdict }, "approval link rejected");
+      if (verdict === "expired") {
+        res.status(410).send(
+          renderResultPage({
+            title: "Link expired",
+            message:
+              "This approval link has expired. Send the booking link by hand.",
+          }),
+        );
+      } else {
+        res.status(403).send(
+          renderResultPage({
+            title: "Link not valid",
+            message: "This approval link is not valid.",
+          }),
+        );
+      }
+      return false;
+    }
+
+    function wrongStagePage(lead) {
+      return renderResultPage({
+        title: "Not sent",
+        message: `This request is at "${lead.stage}" in the Client Pipeline, so no booking link was sent. Send one by hand if it is needed.`,
+      });
+    }
+
+    function sentBy(by) {
+      return by === "Auto" ? "automatically" : "by Michael";
+    }
+
+    app.get("/approve/:itemId", async (req, res) => {
+      if (!checkLink(req, res)) return;
+      try {
+        const lead = await pipelineSync.getLeadForApproval(req.params.itemId);
+        if (!lead) {
+          return res.status(404).send(
+            renderResultPage({
+              title: "Request not found",
+              message: "This request is no longer in the Client Pipeline.",
+            }),
+          );
+        }
+        if (lead.bookingLinkSentAt) {
+          return res.send(
+            renderResultPage({
+              title: "Already sent",
+              message: `A booking link was already sent ${sentBy(lead.bookingLinkSentBy)} on ${lead.bookingLinkSentAt}. To send another link, send it by hand.`,
+            }),
+          );
+        }
+        if (lead.stage !== "New Inquiry") {
+          return res.status(409).send(wrongStagePage(lead));
+        }
+        return res.send(renderConfirmPage({ lead, action: req.originalUrl }));
+      } catch (err) {
+        approveLog.error(
+          { itemId: req.params.itemId, err: err.message },
+          "approval page failed",
+        );
+        return res.status(502).send(
+          renderResultPage({
+            title: "Something went wrong",
+            message: "The request could not be loaded. Please try again.",
+          }),
+        );
+      }
+    });
+
+    app.post("/approve/:itemId", async (req, res) => {
+      if (!checkLink(req, res)) return;
+      try {
+        const result = await approval.bookingApproval.sendBookingLink(
+          req.params.itemId,
+          {
+            by: "Michael",
+            buildEmail: (lead, bookingUrl) => ({
+              to: lead.email,
+              ...buildBookingInviteEmail({
+                firstName: lead.firstName,
+                bookingUrl,
+              }),
+            }),
+          },
+        );
+        switch (result.status) {
+          case "sent":
+            return res.send(
+              renderResultPage({
+                title: "Booking link sent",
+                message: `${result.lead.firstName} ${result.lead.lastName} has been emailed a link to book a consultation.`,
+              }),
+            );
+          case "already-sent":
+            return res.send(
+              renderResultPage({
+                title: "Already sent",
+                message: `A booking link was already sent ${sentBy(result.sentBy)} on ${result.sentAt}. To send another link, send it by hand.`,
+              }),
+            );
+          case "wrong-stage":
+            return res.status(409).send(wrongStagePage(result.lead));
+          case "not-found":
+            return res.status(404).send(
+              renderResultPage({
+                title: "Request not found",
+                message: "This request is no longer in the Client Pipeline.",
+              }),
+            );
+          case "no-email":
+            return res.status(422).send(
+              renderResultPage({
+                title: "No email address",
+                message:
+                  "This request has no email address, so no link was sent.",
+              }),
+            );
+          default:
+            return res.status(502).send(
+              renderResultPage({
+                title: "Not sent",
+                message:
+                  "The booking link could not be sent. Please try again in a minute.",
+              }),
+            );
+        }
+      } catch (err) {
+        approveLog.error(
+          { itemId: req.params.itemId, err: err.message },
+          "approval failed",
+        );
+        return res.status(502).send(
+          renderResultPage({
+            title: "Not sent",
+            message:
+              "The booking link could not be sent. Please try again in a minute.",
+          }),
+        );
+      }
+    });
+  }
 
   const allowedChatOrigins = parseAllowedOrigins(chatAllowedOrigins);
   const allowAllChatOrigins = allowedChatOrigins.includes("*");
@@ -974,6 +1309,7 @@ ${rows
           contractVersion: lead.contractVersion,
           extraLines,
           clioSource: "Website Consultation Request",
+          serviceLabels: lead.serviceLabels,
         }).catch((err) => {
           log.error(
             { submissionId, err: err.message },
@@ -994,6 +1330,90 @@ ${rows
   // Calendly sends: { event, created_at, created_by, payload: { uri, event, invitee } }
   // Supported events: invitee.created, invitee.canceled
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // POST /webhooks/jotform-intake?token=<secret>
+  // The completed intake questionnaire. Marks its Client Pipeline row as
+  // received; the answers stay in Jotform, because the matter folder the
+  // spec wants them filed into does not exist until "Engaged (Accepted)".
+  //
+  // Registered only when the secret and a derivable form id are both present,
+  // so an unconfigured deploy exposes nothing. The 1mb limit is deliberately
+  // larger than the 100kb on /webhooks/jotform: that form is six fields, this
+  // one is 14 pages, and a 413 would discard a completed questionnaire.
+  // -------------------------------------------------------------------------
+  // Recorded rather than recomputed, so the startup log cannot report a
+  // route that does not exist. All three parts are needed: the secret both
+  // authenticates the call and derives the lead_id key, the form id comes
+  // from INTAKE_FORM_URL, and the receipt is null until the secret is set.
+  app.locals.intakeWebhookRegistered = Boolean(
+    intakeSecret && intakeFormId && intakeReceipt,
+  );
+  if (app.locals.intakeWebhookRegistered) {
+    app.post(
+      "/webhooks/jotform-intake",
+      express.raw({ type: "multipart/form-data", limit: "1mb" }),
+      rejectBadBody,
+      async (req, res) => {
+        const log = logger.child({ scope: "jotform-intake" });
+        try {
+          const expected = Buffer.from(intakeSecret);
+          const given = Buffer.from(
+            typeof req.query.token === "string" ? req.query.token : "",
+          );
+          if (
+            given.length !== expected.length ||
+            !crypto.timingSafeEqual(given, expected)
+          ) {
+            log.warn("invalid token");
+            return res.status(401).json({ error: "Unauthorized" });
+          }
+          let fields;
+          try {
+            if (!Buffer.isBuffer(req.body)) throw new Error("not multipart");
+            const form = await new Response(req.body, {
+              headers: { "content-type": req.headers["content-type"] },
+            }).formData();
+            fields = Object.fromEntries(form);
+          } catch (err) {
+            log.warn({ reason: err.message }, "unparseable form body");
+            return res.status(400).json({ error: "Invalid request body" });
+          }
+          const parsed = parseJotformWebhook(fields);
+          if (!parsed.ok) {
+            log.error({ reason: parsed.error }, "rejected malformed payload");
+            return res.status(400).json({ error: "Invalid payload" });
+          }
+          const { formID, rawRequest, submissionID } = parsed.data;
+          if (formID !== intakeFormId) {
+            // The token matched, so this is configuration drift rather than
+            // stray traffic: the webhook is on the wrong form, or
+            // INTAKE_FORM_URL moved without the webhook following.
+            log.error(
+              { submissionId: submissionID, formId: formID },
+              "payload is not from the questionnaire form",
+            );
+            return res.status(400).json({ error: "Unknown form" });
+          }
+          const { leadToken, email } = normalizeIntakeSubmission(rawRequest);
+          // 200 even when unmatched or failed: the submission has been taken
+          // responsibility for (Michael is emailed), and a non-2xx would have
+          // Jotform redeliver it indefinitely.
+          const result = await intakeReceipt.recordIntakeReceived({
+            leadToken,
+            email,
+            submissionId: submissionID,
+          });
+          return res.json({ ok: true, outcome: result.outcome });
+        } catch (err) {
+          log.error({ err: err.message }, "handler error");
+          if (!res.headersSent) {
+            return res.status(500).json({ error: "Internal server error" });
+          }
+        }
+      },
+    );
+  }
+
   app.post("/webhooks/calendly", (req, res) => {
     const log = logger.child({ scope: "calendly" });
     let eventType;
@@ -1483,6 +1903,9 @@ if (require.main === module) {
         clioGrow: Boolean(CLIO_GROW_INBOX_TOKEN),
         jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
+        approvals: APPROVALS_CONFIGURED,
+        ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
+        intakeWebhook: app.locals.intakeWebhookRegistered,
       },
       "listening",
     );

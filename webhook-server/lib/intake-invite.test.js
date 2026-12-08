@@ -46,7 +46,7 @@ test("buildIntakeInviteEmail contains the link in both bodies and names the clie
     intakeUrl,
   });
   assert.ok(subject.length > 0);
-  assert.ok(text.includes("Hi Jane,"));
+  assert.ok(text.includes("Hello Jane,"));
   assert.ok(text.includes(intakeUrl));
   assert.ok(html.includes("jane%40example.com"));
 });
@@ -71,4 +71,84 @@ test("the email never asks for Social Security numbers", () => {
     intakeUrl: FORM,
   });
   assert.match(text, /do not send Social Security numbers/i);
+});
+
+test("the email uses no em dashes and shares the sign-off with the other client emails", () => {
+  const { subject, text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: "https://form.jotform.com/123",
+  });
+  for (const part of [subject, text, html]) {
+    assert.ok(!part.includes("—"));
+    assert.ok(!part.includes("&mdash;"));
+  }
+  assert.equal(subject, "Your estate planning questionnaire from Michael Lehr");
+  assert.ok(text.endsWith("Lehr Law · Estate Planning · San Francisco"));
+  assert.ok(
+    html.includes("Lehr Law &middot; Estate Planning &middot; San Francisco"),
+  );
+});
+
+test("the email points Social Security numbers to the separate encrypted form", () => {
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: "https://form.jotform.com/123",
+  });
+  for (const body of [text, html]) {
+    const flat = body.replace(/\s+/g, " ");
+    // The questionnaire itself is not encrypted, so it keeps save-and-resume.
+    assert.ok(!flat.includes("private and encrypted"));
+    assert.ok(!flat.includes("in person"));
+    assert.ok(flat.includes("save your progress and come back to it"));
+    assert.ok(
+      flat.includes(
+        "Michael will ask for them separately, through an encrypted form.",
+      ),
+    );
+  }
+});
+
+test("with ssnUrl the email links the encrypted Social Security number form", () => {
+  const ssnUrl =
+    "https://form.jotform.com/999?fulllegal%5Bfirst%5D=Jane&emailaddress=a%40b.com";
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: FORM,
+    ssnUrl,
+  });
+  const flat = text.replace(/\s+/g, " ");
+  assert.ok(text.includes(ssnUrl));
+  assert.ok(
+    flat.includes("Enter them in this separate encrypted form instead:"),
+  );
+  assert.ok(!flat.includes("Michael will ask for them separately"));
+  assert.ok(html.includes(ssnUrl.replace(/&/g, "&amp;")));
+  assert.ok(!html.includes(`href="${ssnUrl}"`));
+});
+
+test("without ssnUrl the email keeps the fallback Social Security sentence", () => {
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: FORM,
+  });
+  const flat = text.replace(/\s+/g, " ");
+  assert.ok(
+    flat.includes(
+      "Michael will ask for them separately, through an encrypted form.",
+    ),
+  );
+  assert.ok(!flat.includes("separate encrypted form instead"));
+  assert.equal((html.match(/<a /g) || []).length, 1);
+});
+
+test("buildIntakeInviteUrl carries the signed lead token as lead_id", () => {
+  const url = new URL(
+    buildIntakeInviteUrl(FORM, { leadToken: "42.1800000000.abc123" }),
+  );
+  assert.equal(url.searchParams.get("lead_id"), "42.1800000000.abc123");
+});
+
+test("buildIntakeInviteUrl omits lead_id when no token is given", () => {
+  const url = new URL(buildIntakeInviteUrl(FORM, { email: "a@b.com" }));
+  assert.equal(url.searchParams.has("lead_id"), false);
 });

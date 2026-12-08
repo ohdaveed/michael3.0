@@ -16,30 +16,45 @@ Nothing in this document is legal advice; sections touching signing
 formalities, client funds, and conflict checks exist to be _reviewed and
 corrected by Michael_, not to define legal procedure.
 
-> **Reality check (2026-07-24):** the live site uses **Calendly**
-> (`calendly.com/lehrlaw/estate-planning-consultation`), not Microsoft
-> Bookings — personal booking pages can't trigger Power Automate flows,
-> and a shared Bookings page was never set up. §2's Bookings prerequisite
-> and Flows A–C below do not reflect what's built. The intake → SharePoint
-> `Client Pipeline` sync (Tally messages + Calendly bookings/cancellations,
-> the equivalent of Flows A–D here) is **implemented and live**, but as
-> **direct Microsoft Graph calls from `webhook-server`** (Railway),
-> not Power Automate flows — see
+> **Reality check (updated 2026-12-08).** Nothing here runs on Power
+> Automate. What exists is `webhook-server`, a Node service on Railway making
+> direct Microsoft Graph calls — see
 > [`docs/superpowers/specs/2026-07-18-calendly-intake-to-sharepoint-design.md`](superpowers/specs/2026-07-18-calendly-intake-to-sharepoint-design.md)
-> and [`webhook-server/README.md`](../webhook-server/README.md) for what
-> actually exists. That pass also intentionally built only the `Client
-Pipeline` list with a trimmed column set (§4.1 below is still the fuller,
-> not-yet-built future schema) and left email notifications on **Microsoft
-> Graph's `/sendMail`**, not SMTP — this tenant's Security Defaults policy
-> blocks Basic Auth SMTP outright, which Power Automate's Outlook connector
-> would also be subject to. The client acknowledgment email (Flow D step 5)
-> is **implemented in `webhook-server`** (July 2026) but ships disabled
-> behind the `LEAD_ACK_ENABLED` environment variable — the template copy in
-> `webhook-server/lib/lead-ack.js` awaits Michael's approval **[D17]**
-> before the flag is turned on. Sections 3 onward (product contract) and
-> everything from §4.2 on (Pipeline Activity/Matter Tasks/Product
-> Playbooks lists, Flow E stage engine, e-signature, document generation,
-> Clio boundary) remain a **future plan, not yet built**.
+> and [`webhook-server/README.md`](../webhook-server/README.md). Where a flow
+> below names a Power Automate trigger or connector action, read it as the
+> original design and take the as-built note under that flow as current.
+>
+> **Not built:** §2's shared Bookings page and Flows A to C. There is no
+> self-booking anywhere on the site, and `calendly` appears nowhere under
+> `public/`. A consultation request goes through the Jotform form on
+> `contact.html`; Michael approves it, and the service mints a **single-use**
+> Calendly scheduling link through the Calendly API
+> (`lib/calendly-api.js`, `max_event_count: 1`). Calendly is server-side
+> only. Flow F (daily digest) and Flow G (client nudges) have no code either.
+>
+> **Built and live:** the product contract (§3); the `Client Pipeline` sync
+> (§4.1, with a trimmed column set rather than the fuller schema below); the
+> `Pipeline Activity` ledger (§4.2); the Flow D equivalent for website
+> messages, now from **Jotform** rather than Tally, plus a third source the
+> flows below do not cover, the Website Assistant chat lead at
+> `POST /api/chat-lead`; the Flow E stage engine, for the `Consult Held` case
+> only, driven by a Graph change-notification subscription; one-click booking
+> approval at `/approve/:itemId`; the Clio Grow inbox relay; and the
+> questionnaire receipt webhook. Email goes through Graph's **`/sendMail`**,
+> not SMTP: this tenant's Security Defaults policy blocks Basic Auth SMTP
+> outright, which Power Automate's Outlook connector would also be subject to.
+>
+> **Built but dormant,** because the variables that gate them are unset on the
+> live service: the client acknowledgment (`LEAD_ACK_ENABLED`; the copy in
+> `webhook-server/lib/lead-ack.js` awaits Michael's approval **[D17]**), the
+> questionnaire invite (`INTAKE_INVITE_ENABLED` **and** `INTAKE_FORM_URL`),
+> the optional encrypted SSN form link (`INTAKE_SSN_FORM_URL`), and the
+> questionnaire receipt webhook (`JOTFORM_INTAKE_WEBHOOK_SECRET`, which also
+> needs `INTAKE_FORM_URL` before its route registers at all).
+>
+> **Still a future plan:** `Matter Tasks` and `Product Playbooks` (§4.3,
+> §4.4), e-signature, document generation, and the Clio boundary beyond the
+> Clio Grow relay.
 
 ---
 
@@ -116,7 +131,7 @@ by email after reviewing the request.
 
 Canonical taxonomy lives in
 [`public/js/product-contract.json`](../public/js/product-contract.json)
-(`contract_version: 2`). Codes are stable database keys; labels are display
+(`contract_version: 3`). Codes are stable database keys; labels are display
 text. The same values must be used everywhere:
 
 | `product_code`                  | Label                         |
@@ -128,24 +143,24 @@ text. The same values must be used everywhere:
 | `PROBATE_ADMINISTRATION`        | Probate Administration        |
 | `TRUST_ADMINISTRATION`          | Trust Administration          |
 | `TRUST_AMENDMENT`               | Trust Amendment               |
-| `ELDER_LAW`                     | Elder Law                     |
 | `NOT_SURE_OTHER`                | Not sure yet / another need   |
 
 Open taxonomy decisions: final inventory and whether Trust Funding becomes
-a selectable product **[D3]**; whether Elder Law stays **[D4]**; whether
-"Not sure" and "Other" remain combined **[D5]**. Any change bumps
-`contract_version` and updates: the Tally forms, the JSON file, the
-SharePoint choice column, the booking-page custom question, and the
-intake flow's label-to-code mapping.
+a selectable product **[D3]**; whether "Not sure" and "Other" remain
+combined **[D5]**. Any change bumps `contract_version` and updates: the
+Jotform form's options and hidden-field default, both JSON copies, the
+embed URLs in `contact.html`, and this table. The SharePoint
+`DesiredProductCode` and `DesiredProductLabel` columns are single-line
+text, so they need no change; existing rows keep their old values.
 
-**Website form contract (v2, Jotform — implemented).** The site has no
+**Website form contract (v3, Jotform — implemented).** The site has no
 self-booking: every "Request a consultation" button links to
 `contact.html#message`, which embeds Jotform form **261987912769074**
 inline via `js/jotform-embed.js`. Submissions reach `webhook-server` as a
 Jotform webhook (`POST /webhooks/jotform`, `multipart/form-data`), which
 syncs SharePoint, emails Michael and relays the lead to the Clio Grow Lead
 Inbox — no email parsing. Hidden fields `form_source=lehr-law-contact`,
-`contract_version=2`, and `page` come from the embed URL's query string;
+`contract_version=3`, and `page` come from the embed URL's query string;
 the server rejects a payload whose `form_source` is missing or
 unrecognized. When a `services.html` practice-card link adds
 `?service=<product_code>` to the _page's own_ URL, `js/jotform-embed.js`
@@ -158,12 +173,15 @@ stable `product_code` using the contract table.** On submit, Jotform's
 Thank You redirect sends the visitor to `thank-you.html?lead=jotform`.
 Michael reviews each request in Clio Grow and emails accepted clients a
 scheduling link; that booking's confirmation redirect lands on
-`booking-confirmed.html`. The standalone intake questionnaire is still the
-Tally form **tally.so/r/q4MKYO**, which carries hidden `lead_id` and
-`matter` fields so submissions match their SharePoint row (send clients
-personalized links, e.g. `tally.so/r/q4MKYO?lead_id=...&matter=...`).
-The earlier inline Tally contact form (**tally.so/r/4ax92A**) and v1
-(Web3Forms email parsing) are retired.
+`booking-confirmed.html`. The standalone intake questionnaire is the **Jotform** form at
+`INTAKE_FORM_URL` (`263405479823060`). Nobody hand-assembles its link:
+`lib/intake-invite.js` builds a prefilled one per client and fills a single
+hidden field, `lead_id`. That value is not a GUID or a bare row ID but
+`<itemId>.<exp>.<sig>`, an HMAC-signed SharePoint item ID with a 90-day TTL,
+signed with a key derived from `JOTFORM_INTAKE_WEBHOOK_SECRET`. There is no
+`matter` field. The earlier inline Tally contact form
+(**tally.so/r/4ax92A**), the Tally questionnaire (**tally.so/r/q4MKYO**) and
+v1 (Web3Forms email parsing) are all retired.
 
 ## 4. SharePoint structure
 
@@ -176,34 +194,54 @@ limited to the file-request mechanism in §8.
 One row per **prospective matter** — not per person. Spouses/partners are
 one matter with joint-client fields; a returning client gets a new row.
 **Email identifies candidate matches only, never conclusively identifies a
-matter** — flows that find multiple plausible matches create a review task
-instead of overwriting.
+matter.** As built, though, email is the _sole_ matcher for website messages,
+chat leads and Calendly bookings (`findOpenItemByEmail`), and exactly one
+match is updated in place without review. Multiple matches create **no task**:
+the newest row's `Notes` gets `[NEEDS REVIEW: multiple open matters for this
+email]` appended and the subject of Michael's email is prefixed
+`[NEEDS REVIEW] `. A review task is still the intended design.
 
-| Group               | Columns                                                                                                                                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity            | `Title` ("Last, First — Product"), `LeadID` (GUID at first contact), `MatterID` (assigned at engagement), `FirstName`, `LastName`, `JointClientFirstName`, `JointClientLastName`, `Email`, `AlternateEmail`, `Phone`, `PreferredContactMethod` |
-| Intake/origin       | `Source` (Booking / Website Message / Phone / Referral), `DesiredProductCode`, `DesiredProductLabel`, `TallySubmissionID`, `InternetMessageID`, `BookingAppointmentID`, `BookingServiceID`, `ReferralSource`, `InquiryReceivedAt`              |
-| Status/control      | `Stage` (below), `StageChangedAt`, `PreviousStage`, `LastProcessedEventKey`, `LastActivityAt`, `ClosedReason`                                                                                                                                  |
-| Consult/engagement  | `ConsultStart`, `ConsultEnd`, `ConsultTimeZone`, `ConsultLocationType`, `ConflictCheckStatus`, `ConflictCheckCompletedAt`, `EngagementDate`, `AgreementStatus` (Not sent / Sent / Signed), `ESignAgreementID`, `FeeQuoted`                     |
-| Payment (manual v1) | `ClioMatterID`, `DepositStatus`, `DepositRequestedAt`, `DepositPaidAt`, `FinalPaymentStatus`, `FinalPaymentRequestedAt`, `FinalPaymentPaidAt`, `PaymentStatusConfirmedBy`, `PaymentStatusConfirmedAt`                                          |
-| Timeline            | `Expedited`, `ExpeditedFeeConfirmed`, `TimelineVersion`, `TimelineGeneratedAt`, `TargetSigningDate`, `SigningStart`, `SigningEnd`, `SigningTimeZone`, `SigningLocation`, `RecalculateTimeline`                                                 |
-| Comms/nudges        | `OnboardingSent(At)`, `IntakeReceived(At)`, `IntakeNudgeCount`, `LastIntakeNudgeAt`, `AgreementNudgeCount`, `LastAgreementNudgeAt`, `NextAction`, `NextActionDue`                                                                              |
-| Documents           | `ClientFolderURL`, `FileRequestURL`, `FileRequestClosedAt`, `Notes`                                                                                                                                                                            |
+| Group               | Columns                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity            | `Title` ("Last, First — Product"), `LeadID` (GUID at first contact; **no code writes it**), `MatterID` (assigned at engagement), `FirstName`, `LastName`, `JointClientFirstName`, `JointClientLastName`, `Email`, `AlternateEmail`, `Phone`, `PreferredContactMethod`                                                                                                         |
+| Intake/origin       | `Source` (Booking / Website Message / Phone / Referral), `DesiredProductCode`, `DesiredProductLabel`, `TallySubmissionID`, `InternetMessageID`, `CalendlyEventURI` (the column the booking path actually writes and filters on), `BookingAppointmentID`, `BookingServiceID`, `ReferralSource`, `InquiryReceivedAt`, `BookingLinkSentAt`, `BookingLinkSentBy` (Michael / Auto) |
+| Status/control      | `Stage` (below), `StageChangedAt`, `PreviousStage`, `LastProcessedEventKey`, `LastActivityAt`, `ClosedReason`                                                                                                                                                                                                                                                                 |
+| Consult/engagement  | `ConsultStart`, `ConsultEnd`, `ConsultTimeZone`, `ConsultLocationType`, `ConflictCheckStatus`, `ConflictCheckCompletedAt`, `EngagementDate`, `AgreementStatus` (Not sent / Sent / Signed), `ESignAgreementID`, `FeeQuoted`                                                                                                                                                    |
+| Payment (manual v1) | `ClioMatterID`, `DepositStatus`, `DepositRequestedAt`, `DepositPaidAt`, `FinalPaymentStatus`, `FinalPaymentRequestedAt`, `FinalPaymentPaidAt`, `PaymentStatusConfirmedBy`, `PaymentStatusConfirmedAt`                                                                                                                                                                         |
+| Timeline            | `Expedited`, `ExpeditedFeeConfirmed`, `TimelineVersion`, `TimelineGeneratedAt`, `TargetSigningDate`, `SigningStart`, `SigningEnd`, `SigningTimeZone`, `SigningLocation`, `RecalculateTimeline`                                                                                                                                                                                |
+| Comms/nudges        | `OnboardingSent(At)`, `IntakeReceived(At)`, `IntakeNudgeCount`, `LastIntakeNudgeAt`, `AgreementNudgeCount`, `LastAgreementNudgeAt`, `NextAction`, `NextActionDue`                                                                                                                                                                                                             |
+| Documents           | `ClientFolderURL`, `FileRequestURL`, `FileRequestClosedAt`, `Notes`                                                                                                                                                                                                                                                                                                           |
 
-**Stages:** `New Inquiry → Consult Scheduled → Consult Held → Intake Under
+**Stages:** `New Inquiry → Booking Link Sent → Consult Scheduled → Consult Held → Intake Under
 Review → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
 → Signing Scheduled → Signed & Paid → Funding/Follow-up → Complete`.
 Off-ramps: `Declined`, `No Response`, `Not a Fit`, `Consult Cancelled`.
+`Booking Link Sent` is set by `webhook-server` when Michael approves a request
+from his new-lead email, or when a request for the Complete Living Trust
+Package alone is approved automatically. The stage engine has no handler for
+it on purpose: nothing runs until the client books.
 
-Enable list **versioning** (required by the stage engine's change
-detection). Index `Email`, `Stage`, `NextActionDue`.
+The automatic path has four further preconditions that sentence hides: the
+source must be Jotform (never Tally or chat), `LEAD_ACK_ENABLED` must be true
+because the link travels inside that email, the sync must have landed on
+exactly one item, and all four approval variables must be set
+(`CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`,
+`PUBLIC_BASE_URL`) or the whole approval feature, Michael's manual Approve
+button included, is absent. The stage only advances from `New Inquiry`.
+
+Index `Email`, `Stage`, `NextActionDue`. List **versioning** is worth having
+for its own sake, but the stage engine does not depend on it: as built, change
+detection is a `Stage` versus `PreviousStage` comparison on a Graph delta
+query.
 
 ### 4.2 List: `Pipeline Activity` (append-only audit + idempotency ledger)
 
 `ActivityID`, lookup to the pipeline item, `EventType`, `EventSource`,
 `EventTimestamp`, `ActorOrFlow`, `CorrelationID`, `EventKey`, `Summary`,
-`Outcome`, `ErrorDetails`. Every flow writes here; the stage engine checks
-`EventKey` here before acting. This — not the `Notes` field — is the audit
+`Outcome`, `ErrorDetails`. The stage engine checks `EventKey` here before
+acting. "Every flow writes here" is the intent, not the state: as built only
+the stage engine and the questionnaire receipt call `recordActivity`, and the
+website-message, chat-lead, Calendly and approval paths write nothing. This — not the `Notes` field — is the audit
 trail a human can read top to bottom.
 
 ### 4.3 List: `Matter Tasks`
@@ -302,9 +340,13 @@ lead row; send a rebooking link only if Michael approves that policy
 
 ### Flow D — Website message intake
 
-Trigger: **Tally webhook or the native Relay.app "new Tally submission"
-trigger** on form `4ax92A` (the embedded contact form). Structured JSON —
-no email parsing.
+Trigger, as designed: a Tally webhook or the native Relay.app "new Tally
+submission" trigger on form `4ax92A`. **As built** it is
+`POST /webhooks/jotform` from Jotform form `261987912769074`, the form
+`contact.html` embeds; `/webhooks/tally` still exists for `TALLY_FORM_ID` but
+the site no longer posts to it. A third source the steps below do not cover,
+`POST /api/chat-lead` (Website Assistant), runs the same sync and relay.
+Structured JSON either way, with no email parsing.
 
 1. **Validate the payload:** `form_source = lehr-law-contact` and a known
    `contract_version`, all required fields present, and `Service needed`
@@ -327,10 +369,46 @@ no email parsing.
    acknowledgment. (Submissions also remain visible in the Tally
    dashboard as a backstop.)
 
-The companion **questionnaire flow** triggers the same way on form
-`q4MKYO`: match the row by the hidden `lead_id`/`matter` fields (fall
-back to email), set `IntakeReceived`, and file the submission (and any
-uploaded documents) into the matter's `01 Intake` folder.
+**As built, steps 1, 2, 5, 6 and 7 all differ.** Read this, not the list
+above, for current behaviour:
+
+- **Validation (1)** enforces only `form_source = lehr-law-contact` and the
+  form ID. `contract_version` is read, logged and forwarded but **never
+  validated**. An unknown or missing service label is **not rejected**:
+  `service` falls back to the string `"(not specified)"` and the row is
+  written with an empty `DesiredProductCode`. On a multi-select only the
+  **first** label matching the contract becomes
+  `DesiredProductCode`/`DesiredProductLabel`; the rest reach Michael's email
+  and the Clio note only.
+- **Idempotency (2)** skips only the **Clio Grow** submit. Michael's
+  notification is re-sent unconditionally, and with `LEAD_ACK_ENABLED=true`
+  so is the client acknowledgment. The duplicate check also works only when
+  exactly one open row matches by email, so a redelivery after the row closed
+  creates a second row.
+- **The acknowledgment (5)** carries **no booking link** by default. It
+  promises a reply within the reply time and says Michael will email a link
+  to choose a time. A booking link appears in it only on the auto-approval
+  path.
+- **Michael's notification (6)** is an email through Graph `/sendMail` from
+  the `MICHAEL_EMAIL` mailbox. There is no Teams integration.
+- **The error path (7)** writes nothing to `Pipeline Activity`, and sets no
+  `[NEEDS MANUAL ENTRY]` flag; that string belongs to the questionnaire
+  receipt. A rejected Jotform payload 400s and emails
+  `[ALERT] Jotform submission rejected`. A rejected Tally payload 400s and
+  sends **no alert at all**. A _sync_ failure, as opposed to a validation
+  failure, emails `[ALERT] SharePoint sync failed` and the client
+  acknowledgment **is still sent**. The backstop is the Jotform submission
+  table, not Tally's.
+
+The companion **questionnaire flow** is
+`POST /webhooks/jotform-intake` (`lib/intake-receipt.js`). It matches the row
+**only** by the signed `lead_id` token: there is deliberately no lookup by
+email address, and the submitted email is a second check against the row's
+`Email` rather than a way of finding it. A submission whose token is missing,
+expired or forged is emailed to Michael as `[NEEDS MANUAL ENTRY]` and nothing
+is written. It sets `IntakeReceived` and `IntakeReceivedAt`, and files
+**nothing**: the answers stay in Jotform, because the matter folder does not
+exist until `Engaged (Accepted)`.
 
 Before building, submit the real form once and keep a **sanitized
 fixture** of the actual webhook payload. Test against: all fields
@@ -340,8 +418,17 @@ non-ASCII names; long message; duplicate delivery; payload with missing
 
 ### Flow E — Stage engine
 
-Trigger: SharePoint "When an item is modified" on `Client Pipeline`, with
-**loop and duplicate protection**:
+Trigger, **as built**: a Microsoft Graph change-notification subscription
+(`lib/subscriptions.js`) delivering to `POST /webhooks/graph-pipeline`, which
+runs one `/items/delta` query per notification batch (with 410 Gone resync),
+compares `Stage` against `PreviousStage` as both the transition test and the
+self-write guard, and serialises with an **in-process per-item lock**
+(`lib/pipeline-item-lock.js`). List versioning, the "Get changes" action and
+trigger concurrency control play no part. The deterministic event key and the
+`Pipeline Activity` `EventKey` pre-check below _are_ as described.
+
+Trigger, as designed: SharePoint "When an item is modified" on
+`Client Pipeline`, with **loop and duplicate protection**:
 
 - List versioning on; use **"Get changes for an item or a file (properties
   only)"** with the trigger-window tokens and proceed only if `Stage` (or
@@ -355,9 +442,15 @@ Trigger: SharePoint "When an item is modified" on `Client Pipeline`, with
 
 `Switch` on the new Stage:
 
-- **`Consult Held`** → send the intake questionnaire (see §9 gap — a
-  Microsoft Form; responses filed to `01 Intake`) and create the intake
-  reminder task. Nudge flow starts watching `IntakeReceived`.
+- **`Consult Held`** → send the intake questionnaire. **As built** it is a
+  Jotform, not a Microsoft Form; the send is gated on `INTAKE_INVITE_ENABLED`
+  **and** `INTAKE_FORM_URL`, and with either unset Michael gets a manual
+  reminder email instead. An optional encrypted SSN form is linked alongside
+  it when `INTAKE_SSN_FORM_URL` is set. **No task is created** in any list,
+  and responses are deliberately not filed anywhere, because the matter
+  folder does not exist until `Engaged (Accepted)`. Michael is emailed on
+  this transition either way. The nudge flow that would watch
+  `IntakeReceived` is not built.
 - **`Fee Agreement Sent`** → send the fee agreement + engagement letter
   through the Adobe Acrobat Sign or DocuSign connector **[D11]** with
   merged fields (names, product, `FeeQuoted`, deposit per the fee
@@ -533,19 +626,19 @@ wills, trusts, POAs, or directives — those follow §10.1 in person.
 
 ## 11. Known gaps / needs definition
 
-| #   | Gap                                                                     | v1 handling                                                                                                                                                                                           |
-| --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G1  | Personal booking page can't trigger flows                               | Build shared page first (§2) — blocks Flow A/B/C                                                                                                                                                      |
-| G2  | The "detailed questionnaire" exists only on paper                       | Build as Microsoft Form; responses filed to `01 Intake` by flow; never emailed around                                                                                                                 |
-| G3  | Clio has no Power Automate connector                                    | Manual payment status (§9)                                                                                                                                                                            |
-| G4  | Payment not machine-visible                                             | `Signed & Paid` is Michael-asserted                                                                                                                                                                   |
-| G5  | Expedited service undefined (no pricing/SLA anywhere)                   | `Expedited` stays internal until **[D16]**; playbook has the column ready                                                                                                                             |
-| G6  | Conflict-check procedure undocumented                                   | Gate exists (§6); Michael defines procedure **[D7]**                                                                                                                                                  |
-| G7  | Secure upload not automated                                             | Manual per-matter file-request links (§8)                                                                                                                                                             |
-| G8  | Notary/witness logistics untracked                                      | Playbook rows `ARRANGE_NOTARY` etc. (§4.4, §10.1)                                                                                                                                                     |
-| G9  | Email parsing is format-fragile                                         | Multi-check authenticity + fixture tests + `[NEEDS MANUAL ENTRY]` path (Flow D); upgrade path: Power Automate Premium HTTP trigger replaces email parsing without site changes beyond the form target |
-| G10 | Privacy-policy/disclaimer pages may need updates for the new data flows | Flagged for lawyer review — not edited by this project                                                                                                                                                |
-| G11 | Site funding checklist stores to localStorage only                      | Post-signing funding tracked via `Matter Tasks`; deeper integration later                                                                                                                             |
+| #   | Gap                                                                     | v1 handling                                                                                                                                                                                                                                                                                                   |
+| --- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | Personal booking page can't trigger flows                               | Build shared page first (§2) — blocks Flow A/B/C                                                                                                                                                                                                                                                              |
+| G2  | ~~The "detailed questionnaire" exists only on paper~~ **Built**         | It is Jotform `263405479823060`, sent by `lib/intake-invite.js` and acknowledged by `POST /webhooks/jotform-intake`. Not a Microsoft Form, and responses are **not** filed to `01 Intake`: that folder does not exist until `Engaged (Accepted)`. Still gated on `INTAKE_INVITE_ENABLED` + `INTAKE_FORM_URL`. |
+| G3  | Clio has no Power Automate connector                                    | Manual payment status (§9)                                                                                                                                                                                                                                                                                    |
+| G4  | Payment not machine-visible                                             | `Signed & Paid` is Michael-asserted                                                                                                                                                                                                                                                                           |
+| G5  | Expedited service undefined (no pricing/SLA anywhere)                   | `Expedited` stays internal until **[D16]**; playbook has the column ready                                                                                                                                                                                                                                     |
+| G6  | Conflict-check procedure undocumented                                   | Gate exists (§6); Michael defines procedure **[D7]**                                                                                                                                                                                                                                                          |
+| G7  | Secure upload not automated                                             | Manual per-matter file-request links (§8)                                                                                                                                                                                                                                                                     |
+| G8  | Notary/witness logistics untracked                                      | Playbook rows `ARRANGE_NOTARY` etc. (§4.4, §10.1)                                                                                                                                                                                                                                                             |
+| G9  | ~~Email parsing is format-fragile~~ **Gap closed**                      | There is no email parsing anywhere in the service; the v1 Web3Forms path that needed it is retired (§3). Webhooks deliver structured JSON. This row describes a risk that no longer exists.                                                                                                                   |
+| G10 | Privacy-policy/disclaimer pages may need updates for the new data flows | Flagged for lawyer review — not edited by this project                                                                                                                                                                                                                                                        |
+| G11 | Site funding checklist stores to localStorage only                      | Post-signing funding tracked via `Matter Tasks`; deeper integration later                                                                                                                                                                                                                                     |
 
 ## 12. Build order and exit criteria
 
@@ -594,7 +687,7 @@ flow-owner accounts.
    button; `tests/e2e/consultation-wording.spec.js` enforces this.
 3. **[D3]** Final product inventory; is Trust Funding a selectable product
    or a supporting service?
-4. **[D4]** Does Elder Law remain a selectable option? (Currently kept.)
+4. **[D4]** ~~Does Elder Law remain a selectable option?~~ Decided 2026-12-07: removed in contract v3.
 5. **[D5]** Keep "Not sure yet / another need" combined, or split?
 6. **[D6]** Consultation duration, buffer, locations, cancellation window;
    rebooking-after-cancellation policy.

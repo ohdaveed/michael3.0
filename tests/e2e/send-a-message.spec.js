@@ -48,7 +48,7 @@ test.describe("Contact page — send a message", () => {
     await expect(iframe).toHaveAttribute("src", /form_source=lehr-law-contact/);
     const src = await iframe.getAttribute("src");
     expect(src.startsWith(`${FORM_ORIGIN}/${FORM_ID}?`)).toBe(true);
-    expect(src).toContain("contract_version=2");
+    expect(src).toContain("contract_version=3");
     expect(src).toContain("page=contact");
     expect(src).not.toContain("services=");
   });
@@ -94,6 +94,9 @@ test.describe("Contact page — send a message", () => {
       window.parent.postMessage(`setHeight:1234:${id}`, "*");
     }, FORM_ID);
     await expect.poll(height).toBe(1234);
+    // Jotform's <body> is always its window's height plus a 16px margin, so
+    // the frame would show its own scrollbar at any height.
+    await expect(iframe).toHaveAttribute("scrolling", "no");
 
     // Same message from this page's own origin: ignored.
     await page.evaluate((id) => {
@@ -118,11 +121,11 @@ test.describe("Contact page — send a message", () => {
       page.locator(".form-note--fallback a[target=_blank]"),
     ).toHaveAttribute(
       "href",
-      `${FORM_ORIGIN}/${FORM_ID}?form_source=lehr-law-contact&contract_version=2&page=contact-link`,
+      `${FORM_ORIGIN}/${FORM_ID}?form_source=lehr-law-contact&contract_version=3&page=contact-link`,
     );
     const html = await page.content();
     expect(html).toContain(
-      `${FORM_ORIGIN}/${FORM_ID}?form_source=lehr-law-contact&amp;contract_version=2&amp;page=contact-noscript`,
+      `${FORM_ORIGIN}/${FORM_ID}?form_source=lehr-law-contact&amp;contract_version=3&amp;page=contact-noscript`,
     );
     expect(html).not.toContain("tally.so");
   });

@@ -29,6 +29,11 @@
     grid-template-columns: 1fr;
     gap: 3rem;
   }
+  /* Three routes, so 3-col goes straight to one rather than leaving a
+     dangling third card, matching .results-grid. */
+  .needs-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -38,6 +43,11 @@
   }
   .process-step-number {
     justify-content: flex-start;
+  }
+  /* The badge column is gone here, so the closing note lines up with the
+     step cards instead of indenting past them. */
+  .process-closing {
+    margin-left: 0;
   }
 }
 @media (max-width: 768px) {
@@ -134,6 +144,12 @@
     grid-column: auto;
     grid-row: auto;
   }
+  .contact-details-column {
+    position: static;
+  }
+  .form-urgent {
+    display: block;
+  }
   /* Brand and Contact full width; Services and Quick Links side by side,
      which offsets the height the 44px tap rows below add. */
   .footer-top {
@@ -170,6 +186,14 @@
   .sticky-cta {
     padding: 0.85rem 1.25rem;
     font-size: 0.85rem;
+  }
+  /* The full CTA label makes the pill 358px of a 375px viewport (and 408px of
+     481px), so it stops being the bottom-right pill DESIGN.md specifies and
+     starts covering content. Dropping one word keeps the visible wording a
+     prefix of the label used everywhere else, and the accessible name follows
+     the visible text. */
+  .sticky-cta-qualifier {
+    display: none;
   }
   .video-grid {
     grid-template-columns: 1fr;

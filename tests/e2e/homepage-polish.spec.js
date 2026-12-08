@@ -219,7 +219,7 @@ test("the page closes with one consultation request, after the parent note", asy
   const request = closing.locator("a[data-cta='request-consult']");
   await expect(request).toHaveCount(1);
   await expect(request).toHaveAttribute("href", "contact.html#message");
-  await expect(request).toHaveText("Request a consultation →");
+  await expect(request).toHaveText("Request a complimentary consultation →");
 });
 
 test("the closing section gives non-consultation visitors Michael's email", async ({
