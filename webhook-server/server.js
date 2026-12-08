@@ -31,7 +31,7 @@ const { createIntakeReceipt } = require("./lib/intake-receipt");
 const { createClioGrowClient } = require("./lib/clio-grow");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
-const { createSharepointClient } = require("./lib/sharepoint");
+const { createSharepointClient, CLOSED_STAGES } = require("./lib/sharepoint");
 const { createPipelineSync } = require("./lib/pipeline-sync");
 const { createMailer } = require("./lib/mailer");
 const { buildLeadAckEmail } = require("./lib/lead-ack");
@@ -42,12 +42,16 @@ const { createItemLock } = require("./lib/pipeline-item-lock");
 const {
   createApprovalTokens,
   buildApprovalUrl,
+  buildDeclineUrl,
 } = require("./lib/approval-token");
 const { createCalendlyClient } = require("./lib/calendly-api");
 const { createBookingApproval } = require("./lib/booking-approval");
+const { createLeadDecline } = require("./lib/lead-decline");
+const { createDailyDigest } = require("./lib/daily-digest");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
 const {
   renderConfirmPage,
+  renderDeclineConfirmPage,
   renderResultPage,
   buildApprovalNotice,
 } = require("./lib/approval-pages");
@@ -121,6 +125,23 @@ const APPROVALS_CONFIGURED = Boolean(
   APPROVAL_SIGNING_SECRET &&
   PUBLIC_BASE_URL,
 );
+const SHAREPOINT_ACTIVITY_LIST_ID = (
+  process.env.SHAREPOINT_ACTIVITY_LIST_ID || ""
+).trim();
+// One-click decline & weekday morning digest
+// (docs/superpowers/specs/2026-12-07-daily-digest-and-decline-design.md).
+const DECLINE_ENABLED = process.env.DECLINE_ENABLED === "true";
+const DECLINE_EMAIL_ENABLED = process.env.DECLINE_EMAIL_ENABLED === "true";
+const DECLINES_CONFIGURED = Boolean(
+  DECLINE_ENABLED && APPROVAL_SIGNING_SECRET && PUBLIC_BASE_URL,
+);
+const DAILY_DIGEST_ENABLED = process.env.DAILY_DIGEST_ENABLED === "true";
+const DAILY_DIGEST_TIME = (process.env.DAILY_DIGEST_TIME || "07:30").trim();
+const DAILY_DIGEST_TIMEZONE = (
+  process.env.DAILY_DIGEST_TIMEZONE || "America/Los_Angeles"
+).trim();
+const DAILY_DIGEST_SEND_WHEN_EMPTY =
+  process.env.DAILY_DIGEST_SEND_WHEN_EMPTY !== "false";
 
 const SERVICE_LABELS = new Map(
   productContract.products.map((p) => [p.code, p.label]),
@@ -176,7 +197,11 @@ const AUTO_APPROVE_LABEL = productContract.products.find(
   (p) => p.code === "TRUST_PACKAGE",
 ).label;
 
-function buildDefaultApproval(pipelineSync, mailer) {
+function buildDefaultApproval(
+  pipelineSync,
+  mailer,
+  itemLock = createItemLock(),
+) {
   if (!APPROVALS_CONFIGURED) return null;
   return {
     tokens: createApprovalTokens({ secret: APPROVAL_SIGNING_SECRET }),
@@ -189,6 +214,33 @@ function buildDefaultApproval(pipelineSync, mailer) {
       }),
       mailer,
       alertTo: MICHAEL_EMAIL,
+      itemLock,
+    }),
+  };
+}
+
+function buildDefaultDecline(
+  pipelineSync,
+  mailer,
+  itemLock = createItemLock(),
+) {
+  if (!DECLINES_CONFIGURED) return null;
+  return {
+    tokens: createApprovalTokens({
+      secret: APPROVAL_SIGNING_SECRET,
+      action: "decline",
+    }),
+    baseUrl: PUBLIC_BASE_URL,
+    emailEnabled: DECLINE_EMAIL_ENABLED,
+    leadDecline: createLeadDecline({
+      pipelineSync,
+      mailer,
+      alertTo: MICHAEL_EMAIL,
+      activityClient: SHAREPOINT_ACTIVITY_LIST_ID
+        ? createPipelineActivityClient()
+        : null,
+      emailEnabled: DECLINE_EMAIL_ENABLED,
+      itemLock,
     }),
   };
 }
@@ -219,12 +271,12 @@ const PIPELINE_ITEM_LOCK = createItemLock();
 
 // Flow E stage engine — shares one Graph client across the SharePoint,
 // activity-ledger, and mail dependencies.
-function buildDefaultStageEngine(mailer) {
+function buildDefaultStageEngine(mailer, itemLock = createItemLock()) {
   const graphClient = createGraphClient();
   return createStageEngine({
     sharepointClient: createSharepointClient({ graphClient }),
     activityClient: createPipelineActivityClient({ graphClient }),
-    itemLock: PIPELINE_ITEM_LOCK,
+    itemLock,
     mailer,
     michaelEmail: MICHAEL_EMAIL,
     intakeInvite: {
@@ -337,7 +389,9 @@ function createApp({
   chatSharepointSync = CHAT_SHAREPOINT_SYNC,
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
-  approval = buildDefaultApproval(pipelineSync, mailer),
+  itemLock = PIPELINE_ITEM_LOCK,
+  approval = buildDefaultApproval(pipelineSync, mailer, itemLock),
+  decline = buildDefaultDecline(pipelineSync, mailer, itemLock),
   intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
   intakeReceipt = buildDefaultIntakeReceipt(mailer),
   intakeFormUrl = INTAKE_FORM_URL,
@@ -350,7 +404,7 @@ function createApp({
   // Graph deliveries. `1` trusts exactly one hop — `true` would let a client
   // spoof the header and evade the limit entirely.
   app.set("trust proxy", 1);
-  const engine = stageEngine || buildDefaultStageEngine(mailer);
+  const engine = stageEngine || buildDefaultStageEngine(mailer, itemLock);
   // Trimmed here as well as at the env read, so a secret pasted with a
   // trailing newline does not 401 every Jotform delivery.
   const jotformSecret = String(jotformWebhookSecret || "").trim();
@@ -623,15 +677,26 @@ ${rows
       email,
     );
 
-    // Approve link for Michael: only when the sync landed on exactly one
-    // pipeline item, since approval is recorded on that item.
+    // Approve / Decline links for Michael: only when the sync landed on
+    // exactly one pipeline item, since actions are recorded on that item.
     const APPROVABLE = ["created", "updated", "no-op-duplicate"];
+    const isSingleItem = Boolean(
+      syncResult.itemId && APPROVABLE.includes(syncResult.action),
+    );
     const approveUrl =
-      approval && syncResult.itemId && APPROVABLE.includes(syncResult.action)
+      approval && isSingleItem
         ? buildApprovalUrl(
             approval.baseUrl,
             syncResult.itemId,
             approval.tokens.sign(syncResult.itemId),
+          )
+        : null;
+    const declineUrl =
+      decline && isSingleItem
+        ? buildDeclineUrl(
+            decline.baseUrl,
+            syncResult.itemId,
+            decline.tokens.sign(syncResult.itemId),
           )
         : null;
     // Auto-approval: Jotform only, exactly the trust package, one pipeline
@@ -678,12 +743,14 @@ ${rows
       (auto.status === "sent" ||
         (auto.status === "already-sent" &&
           syncResult.action === "no-op-duplicate"));
-    const notice = approval
-      ? buildApprovalNotice({
-          approveUrl: autoSettled ? null : approveUrl,
-          auto,
-        })
-      : null;
+    const notice =
+      approval || decline
+        ? buildApprovalNotice({
+            approveUrl: autoSettled ? null : approveUrl,
+            declineUrl: autoSettled ? null : declineUrl,
+            auto,
+          })
+        : null;
 
     const subjectPrefix =
       syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
@@ -845,6 +912,40 @@ ${rows
   // stays unlimited; Railway probes it continuously.
   app.use("/webhooks", webhookLimiter);
 
+  function setPrivatePageHeaders(req, res, next) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Robots-Tag", "noindex");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    next();
+  }
+
+  function verifyActionLink(
+    req,
+    res,
+    { tokens, log, kind, expiredMessage, invalidMessage },
+  ) {
+    const { itemId } = req.params;
+    const verdict = tokens.verify(itemId, req.query.exp, req.query.sig);
+    if (verdict === "ok") return true;
+    log.warn({ itemId, verdict }, `${kind} link rejected`);
+    if (verdict === "expired") {
+      res.status(410).send(
+        renderResultPage({
+          title: "Link expired",
+          message: expiredMessage,
+        }),
+      );
+    } else {
+      res.status(403).send(
+        renderResultPage({
+          title: "Link not valid",
+          message: invalidMessage,
+        }),
+      );
+    }
+    return false;
+  }
+
   // -------------------------------------------------------------------------
   // GET/POST /approve/:itemId?exp=&sig=
   // One-click approval from Michael's new-lead email. GET only shows a
@@ -854,39 +955,17 @@ ${rows
   if (approval) {
     const approveLog = logger.child({ scope: "approve" });
 
-    app.use("/approve", webhookLimiter, (req, res, next) => {
-      res.setHeader("Cache-Control", "no-store");
-      res.setHeader("X-Robots-Tag", "noindex");
-      res.setHeader("Referrer-Policy", "no-referrer");
-      next();
-    });
+    app.use("/approve", webhookLimiter, setPrivatePageHeaders);
 
     function checkLink(req, res) {
-      const { itemId } = req.params;
-      const verdict = approval.tokens.verify(
-        itemId,
-        req.query.exp,
-        req.query.sig,
-      );
-      if (verdict === "ok") return true;
-      approveLog.warn({ itemId, verdict }, "approval link rejected");
-      if (verdict === "expired") {
-        res.status(410).send(
-          renderResultPage({
-            title: "Link expired",
-            message:
-              "This approval link has expired. Send the booking link by hand.",
-          }),
-        );
-      } else {
-        res.status(403).send(
-          renderResultPage({
-            title: "Link not valid",
-            message: "This approval link is not valid.",
-          }),
-        );
-      }
-      return false;
+      return verifyActionLink(req, res, {
+        tokens: approval.tokens,
+        log: approveLog,
+        kind: "approval",
+        expiredMessage:
+          "This approval link has expired. Send the booking link by hand.",
+        invalidMessage: "This approval link is not valid.",
+      });
     }
 
     function wrongStagePage(lead) {
@@ -1009,6 +1088,182 @@ ${rows
         );
       }
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // GET/POST /decline/:itemId?exp=&sig=
+  // One-click decline from Michael's new-lead email or weekday morning digest.
+  // GET only shows the confirmation form; POST executes the decline once.
+  // -------------------------------------------------------------------------
+  if (decline) {
+    const declineLog = logger.child({ scope: "decline" });
+
+    app.use("/decline", webhookLimiter, setPrivatePageHeaders);
+
+    function checkDeclineLink(req, res) {
+      return verifyActionLink(req, res, {
+        tokens: decline.tokens,
+        log: declineLog,
+        kind: "decline",
+        expiredMessage:
+          "This decline link has expired. Close this request by hand in SharePoint.",
+        invalidMessage: "This decline link is not valid.",
+      });
+    }
+
+    function alreadyClosedPage({ stage, closedReason }) {
+      const detail = closedReason ? `: ${closedReason}` : "";
+      return renderResultPage({
+        title: "Already closed",
+        message: `This request is already closed (${stage}${detail}).`,
+      });
+    }
+
+    function bookingLinkSentPage(sentAt) {
+      return renderResultPage({
+        title: "Booking link already sent",
+        message: `A booking link was already sent on ${sentAt}. Handle this request by hand in SharePoint.`,
+      });
+    }
+
+    function wrongDeclineStagePage(stage) {
+      return renderResultPage({
+        title: "Not declined",
+        message: `This request is at "${stage}" in the Client Pipeline, so it cannot be closed from this link. Handle it by hand if needed.`,
+      });
+    }
+
+    app.get("/decline/:itemId", async (req, res) => {
+      if (!checkDeclineLink(req, res)) return;
+      try {
+        const lead = await pipelineSync.getLeadForApproval(req.params.itemId);
+        if (!lead) {
+          return res.status(404).send(
+            renderResultPage({
+              title: "Request not found",
+              message: "This request is no longer in the Client Pipeline.",
+            }),
+          );
+        }
+        if (CLOSED_STAGES.includes(lead.stage)) {
+          return res.send(alreadyClosedPage(lead));
+        }
+        if (lead.bookingLinkSentAt) {
+          return res
+            .status(409)
+            .send(bookingLinkSentPage(lead.bookingLinkSentAt));
+        }
+        if (lead.stage !== "New Inquiry") {
+          return res.status(409).send(wrongDeclineStagePage(lead.stage));
+        }
+        return res.send(
+          renderDeclineConfirmPage({
+            lead,
+            action: req.originalUrl,
+            emailEnabled: Boolean(decline.emailEnabled),
+          }),
+        );
+      } catch (err) {
+        declineLog.error(
+          { itemId: req.params.itemId, err: err.message },
+          "decline page failed",
+        );
+        return res.status(502).send(
+          renderResultPage({
+            title: "Something went wrong",
+            message: "The request could not be loaded. Please try again.",
+          }),
+        );
+      }
+    });
+
+    app.post(
+      "/decline/:itemId",
+      express.urlencoded({ extended: false, limit: "4kb" }),
+      rejectBadBody,
+      async (req, res) => {
+        if (!checkDeclineLink(req, res)) return;
+        try {
+          const reason =
+            typeof req.body?.reason === "string" ? req.body.reason : "";
+          const rawRef = req.body?.includeReferral;
+          const includeReferral =
+            rawRef === "1" || rawRef === "true" || rawRef === "on";
+          const result = await decline.leadDecline.declineLead(
+            req.params.itemId,
+            { reason, includeReferral },
+          );
+          switch (result.status) {
+            case "invalid-reason":
+              return res.status(400).send(
+                renderResultPage({
+                  title: "Reason required",
+                  message: "Choose a reason before submitting.",
+                }),
+              );
+            case "declined": {
+              const name =
+                `${result.lead.firstName} ${result.lead.lastName}`.trim() ||
+                "This request";
+              const msg = result.emailed
+                ? `${name} was emailed a decline notice and marked "${result.stage}" (${result.closedReason}).`
+                : `${name} was marked "${result.stage}" (${result.closedReason}) without emailing the client.`;
+              return res.send(
+                renderResultPage({ title: "Request closed", message: msg }),
+              );
+            }
+            case "already-closed":
+              return res.send(
+                alreadyClosedPage({
+                  stage: result.lead.stage,
+                  closedReason: result.closedReason,
+                }),
+              );
+            case "booking-link-sent":
+              return res.status(409).send(bookingLinkSentPage(result.sentAt));
+            case "wrong-stage":
+              return res
+                .status(409)
+                .send(wrongDeclineStagePage(result.lead.stage));
+            case "not-found":
+              return res.status(404).send(
+                renderResultPage({
+                  title: "Request not found",
+                  message: "This request is no longer in the Client Pipeline.",
+                }),
+              );
+            case "no-email":
+              return res.status(422).send(
+                renderResultPage({
+                  title: "No email address",
+                  message:
+                    "This request has no email address, so no decline email was sent. Close it silently instead.",
+                }),
+              );
+            default:
+              return res.status(502).send(
+                renderResultPage({
+                  title: "Not closed",
+                  message:
+                    "The decline could not be completed. Please try again in a minute.",
+                }),
+              );
+          }
+        } catch (err) {
+          declineLog.error(
+            { itemId: req.params.itemId, err: err.message },
+            "decline failed",
+          );
+          return res.status(502).send(
+            renderResultPage({
+              title: "Not closed",
+              message:
+                "The decline could not be completed. Please try again in a minute.",
+            }),
+          );
+        }
+      },
+    );
   }
 
   const allowedChatOrigins = parseAllowedOrigins(chatAllowedOrigins);
@@ -1904,12 +2159,54 @@ if (require.main === module) {
         jotform: Boolean(JOTFORM_WEBHOOK_SECRET),
         chatSharepointSync: CHAT_SHAREPOINT_SYNC,
         approvals: APPROVALS_CONFIGURED,
+        declines: DECLINES_CONFIGURED,
+        declineEmail: DECLINES_CONFIGURED && DECLINE_EMAIL_ENABLED,
+        dailyDigest: Boolean(
+          DAILY_DIGEST_ENABLED && SHAREPOINT_ACTIVITY_LIST_ID,
+        ),
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
         intakeWebhook: app.locals.intakeWebhookRegistered,
       },
       "listening",
     );
   });
+
+  if (DAILY_DIGEST_ENABLED) {
+    if (!SHAREPOINT_ACTIVITY_LIST_ID) {
+      logger.warn(
+        { scope: "daily-digest" },
+        "daily digest disabled (set SHAREPOINT_ACTIVITY_LIST_ID for restart-safe dedupe)",
+      );
+    } else {
+      const graphClient = createGraphClient();
+      const approveTokens = APPROVALS_CONFIGURED
+        ? createApprovalTokens({ secret: APPROVAL_SIGNING_SECRET })
+        : null;
+      const declineTokens = DECLINES_CONFIGURED
+        ? createApprovalTokens({
+            secret: APPROVAL_SIGNING_SECRET,
+            action: "decline",
+          })
+        : null;
+      const digest = createDailyDigest({
+        sharepointClient: createSharepointClient({ graphClient }),
+        activityClient: createPipelineActivityClient({ graphClient }),
+        mailer: buildDefaultMailer(),
+        to: MICHAEL_EMAIL,
+        timeZone: DAILY_DIGEST_TIMEZONE,
+        sendTime: DAILY_DIGEST_TIME,
+        sendWhenEmpty: DAILY_DIGEST_SEND_WHEN_EMPTY,
+        buildApproveUrl: approveTokens
+          ? (id) =>
+              buildApprovalUrl(PUBLIC_BASE_URL, id, approveTokens.sign(id))
+          : null,
+        buildDeclineUrl: declineTokens
+          ? (id) => buildDeclineUrl(PUBLIC_BASE_URL, id, declineTokens.sign(id))
+          : null,
+      });
+      digest.start();
+    }
+  }
 
   // Flow E subscription bootstrap: ensure immediately on boot (an interval
   // alone can miss a lapse across Railway restarts), then re-check every

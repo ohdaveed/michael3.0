@@ -490,6 +490,12 @@ Scheduled, weekday mornings. One email/Teams message with:
 Keep confidential detail out of push notifications — link to the secured
 list item instead. Michael runs his day from this digest, not his inbox.
 
+> **Implemented in `webhook-server` (2026-12-07):** `webhook-server/lib/daily-digest.js`
+> runs the weekday morning digest directly against SharePoint via Microsoft Graph
+> (gated by `DAILY_DIGEST_ENABLED`), paired with one-click Decline (`/decline/:itemId`).
+> See [`docs/superpowers/specs/2026-12-07-daily-digest-and-decline-design.md`](superpowers/specs/2026-12-07-daily-digest-and-decline-design.md)
+> and [`webhook-server/README.md`](../webhook-server/README.md).
+
 ### Flow G — Client nudges
 
 Scheduled checker (not per-item delays): intake not received N days after

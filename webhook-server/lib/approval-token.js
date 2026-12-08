@@ -14,11 +14,17 @@ function createApprovalTokens({
   secret,
   ttlSeconds = THIRTY_DAYS,
   now = () => Date.now(),
+  action = "approve",
 }) {
+  // Legacy "approve" tokens sign `${itemId}.${exp}` directly so links already
+  // sent in Michael's inbox stay valid. Other actions domain-separate the
+  // payload so tokens can never be replayed across routes.
+  const prefix = action === "approve" ? "" : `${action}:`;
+
   function mac(itemId, exp) {
     return crypto
       .createHmac("sha256", secret)
-      .update(`${itemId}.${exp}`)
+      .update(`${prefix}${itemId}.${exp}`)
       .digest("hex");
   }
 
@@ -48,9 +54,17 @@ function createApprovalTokens({
   return { sign, verify };
 }
 
-function buildApprovalUrl(baseUrl, itemId, { exp, sig }) {
+function buildActionUrl(baseUrl, route, itemId, { exp, sig }) {
   const base = String(baseUrl).replace(/\/+$/, "");
-  return `${base}/approve/${encodeURIComponent(itemId)}?exp=${exp}&sig=${sig}`;
+  return `${base}/${route}/${encodeURIComponent(itemId)}?exp=${exp}&sig=${sig}`;
 }
 
-module.exports = { createApprovalTokens, buildApprovalUrl };
+function buildApprovalUrl(baseUrl, itemId, token) {
+  return buildActionUrl(baseUrl, "approve", itemId, token);
+}
+
+function buildDeclineUrl(baseUrl, itemId, token) {
+  return buildActionUrl(baseUrl, "decline", itemId, token);
+}
+
+module.exports = { createApprovalTokens, buildApprovalUrl, buildDeclineUrl };
