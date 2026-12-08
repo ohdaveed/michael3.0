@@ -15,8 +15,10 @@ test("buildLeadAckEmail includes the what-to-expect link in both bodies", () => 
   for (const body of [text, html]) {
     assert.ok(body.includes("https://www.lehr-law.com/what-to-expect.html"));
   }
-  assert.ok(text.includes("Hi Jane,"));
-  assert.ok(text.includes("Michael has your message."));
+  assert.ok(text.includes("Hello Jane,"));
+  assert.ok(!text.includes("Hi Jane,"));
+  assert.ok(text.includes("Thank you for reaching out."));
+  assert.ok(text.includes("Michael has received your message."));
 });
 
 test("buildLeadAckEmail contains no booking link and says Michael sends scheduling to good-fit matters", () => {
@@ -41,7 +43,7 @@ test("buildLeadAckEmail handles a missing first name and unspecified service", (
   });
   assert.ok(text.includes("Hello,"));
   assert.ok(!text.includes("(not specified)"));
-  assert.ok(text.includes("Michael has your message."));
+  assert.ok(text.includes("Michael has received your message."));
 });
 
 test("buildLeadAckEmail escapes HTML in form-supplied values", () => {
@@ -147,12 +149,12 @@ test("every consultation email says the consultation is complimentary and a fee 
       const flat = body.replace(/\s+/g, " ");
       assert.ok(
         flat.includes(
-          "The consultation is complimentary, and there's no obligation to go further.",
+          "The consultation is complimentary, and there is no obligation to proceed.",
         ),
       );
       assert.ok(
         flat.includes(
-          "he'll give you a written fee agreement before any work begins.",
+          "he will provide a written fee agreement before any work begins.",
         ),
       );
     }
