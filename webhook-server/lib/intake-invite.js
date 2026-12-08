@@ -55,7 +55,7 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
         `Please do not send Social Security numbers by email. Michael will`,
         `ask for them separately, through an encrypted form.`,
       ];
-  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const greeting = firstName ? `Hello ${firstName},` : "Hello,";
   const subject = "Your estate planning questionnaire from Michael Lehr";
 
   const text = [
