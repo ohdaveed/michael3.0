@@ -15,7 +15,6 @@ const rateLimit = require("express-rate-limit");
 const { logger } = require("./lib/logger");
 const { escapeHtml, safeHttpsUrl, singleLine } = require("./lib/html");
 const {
-  parseTallyWebhook,
   parseCalendlyWebhook,
   parseGraphNotification,
   parseChatLead,
@@ -66,7 +65,6 @@ const CALENDLY_SIGNING_KEY = process.env.CALENDLY_WEBHOOK_SIGNING_KEY || "";
 // Optional: POST a structured JSON summary to a second destination
 // (Power Automate HTTP trigger, Relay.app, Zapier catch-hook, etc.)
 const DOWNSTREAM_URL = process.env.DOWNSTREAM_URL || "";
-const TALLY_FORM_ID = process.env.TALLY_FORM_ID || "4ax92A";
 // Jotform consultation request form. Jotform cannot sign its webhooks, so the
 // webhook URL carries ?token=<JOTFORM_WEBHOOK_SECRET>; the route rejects
 // everything (401) while the secret is unset.
@@ -305,22 +303,6 @@ function buildDefaultIntakeReceipt(mailer) {
 }
 
 // ---------------------------------------------------------------------------
-// Tally field value resolution
-// Choice-type fields (dropdowns, multi-select, etc.) send `value` as the
-// selected option's internal ID(s), with a sibling `options` array mapping
-// those IDs to display text — unlike plain text fields, where `value` is
-// the literal answer. Resolve IDs to text here so downstream code (product
-// taxonomy mapping, email/SharePoint content) never sees a raw UUID.
-// ---------------------------------------------------------------------------
-function resolveTallyFieldValue(f) {
-  if (Array.isArray(f.value) && Array.isArray(f.options)) {
-    const idToText = new Map(f.options.map((o) => [o.id, o.text]));
-    return f.value.map((v) => idToText.get(v) ?? v).join(", ");
-  }
-  return Array.isArray(f.value) ? f.value.join(", ") : f.value;
-}
-
-// ---------------------------------------------------------------------------
 // Calendly HMAC-SHA256 signature validation
 // Calendly sends: t=<timestamp>,v1=<sig> in the
 // Calendly-Webhook-Signature header.
@@ -335,8 +317,11 @@ function validateCalendlySignature(req, signingKey) {
   const signature = parts["v1"];
   if (!timestamp || !signature) return false;
 
-  // Reject replays older than 5 minutes
-  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  // Reject non-numeric timestamps and replays older than 5 minutes.
+  const ts = Number(timestamp);
+  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) {
+    return false;
+  }
 
   const expectedSig = crypto
     .createHmac("sha256", signingKey)
@@ -411,6 +396,28 @@ function createApp({
   const jotformSecret = String(jotformWebhookSecret || "").trim();
   const intakeSecret = String(intakeWebhookSecret || "").trim();
   const intakeFormId = formIdFromUrl(intakeFormUrl);
+  const inFlight = new Set();
+
+  function trackBackground(promise) {
+    const tracked = Promise.resolve(promise);
+    inFlight.add(tracked);
+    tracked.finally(() => {
+      inFlight.delete(tracked);
+    });
+    return tracked;
+  }
+
+  app.locals.drainInFlight = async (timeoutMs = 10_000) => {
+    if (inFlight.size === 0) return;
+    let timer;
+    const all = Promise.allSettled([...inFlight]);
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+      if (timer.unref) timer.unref();
+    });
+    await Promise.race([all, timeout]);
+    clearTimeout(timer);
+  };
 
   // `contextLabel` identifies the record and must stay free of contact
   // details, because it is logged. The lead's email is passed separately: it
@@ -578,6 +585,8 @@ function createApp({
     submissionId,
     formId,
     formSource,
+    expectedFormId = JOTFORM_FORM_ID,
+    targetName = "consultation request",
   }) {
     const show = (value, fallback) =>
       value === undefined || value === null || value === ""
@@ -587,7 +596,7 @@ function createApp({
       ["Reason", reason],
       ["Submission ID", show(submissionId, "(unknown)")],
       ["Received formID", show(formId, "(missing)")],
-      ["Expected formID", JOTFORM_FORM_ID],
+      ["Expected formID", expectedFormId],
     ];
     if (formSource !== undefined) {
       rows.push(
@@ -596,7 +605,9 @@ function createApp({
       );
     }
     const hint =
-      "Check the Jotform form's settings (form ID, webhook URL, form_source hidden field). Until they match, consultation requests are rejected and reach neither Clio Grow nor this inbox.";
+      targetName === "consultation request"
+        ? "Check the Jotform form's settings (form ID, webhook URL, form_source hidden field). Until they match, consultation requests are rejected and reach neither Clio Grow nor this inbox."
+        : `Check the Jotform ${targetName} form's settings (form ID, webhook URL). Until they match, submissions are rejected and dropped.`;
     const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
   <h2 style="color:#c62828">Jotform webhook rejected a submission</h2>
@@ -813,24 +824,26 @@ ${rows
     // failed validation (those 400'd in the route and no acknowledgment is
     // sent). mailer.sendEmail catches its own failures, so a bad lead
     // address can't break Michael's notification.
-    const sends = [
-      Promise.resolve()
-        .then(() =>
-          mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
-        )
-        .catch((err) => ({
-          ok: false,
-          error: err && err.message ? err.message : String(err),
-        })),
-    ];
-    if (leadAckEnabled && email.includes("@") && !skipPlainAck) {
-      sends.push(
-        mailer.sendEmail({
-          to: email,
-          ...buildLeadAckEmail({ firstName, service }),
-        }),
-      );
-    }
+    const notificationPromise = Promise.resolve()
+      .then(() => mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }))
+      .catch((err) => ({
+        ok: false,
+        error: err && err.message ? err.message : String(err),
+      }));
+    const leadAckPromise =
+      leadAckEnabled && email.includes("@") && !skipPlainAck
+        ? Promise.resolve()
+            .then(() =>
+              mailer.sendEmail({
+                to: email,
+                ...buildLeadAckEmail({ firstName, service }),
+              }),
+            )
+            .catch((err) => ({
+              ok: false,
+              error: err && err.message ? err.message : String(err),
+            }))
+        : Promise.resolve(null);
 
     const clioMessageLines = [`Service: ${service}`, ...extraLines];
     if (page) clioMessageLines.push(`Page: ${page}`);
@@ -839,7 +852,7 @@ ${rows
     const clioReferringUrl =
       safeHttpsUrl(page) || "https://www.lehr-law.com/contact.html";
 
-    const [clioRes, notificationRes] = await Promise.all([
+    const [clioRes, notificationRes, leadAckRes] = await Promise.all([
       syncResult.action !== "no-op-duplicate"
         ? submitClioGrowSafely({
             log,
@@ -853,7 +866,8 @@ ${rows
             source: clioSource,
           })
         : Promise.resolve(null),
-      ...sends,
+      notificationPromise,
+      leadAckPromise,
       forwardDownstream({
         source,
         submissionId,
@@ -869,6 +883,13 @@ ${rows
         receivedAt: new Date().toISOString(),
       }),
     ]);
+
+    if (leadAckRes && !leadAckRes.ok) {
+      log.error(
+        { submissionId, error: leadAckRes.error || "unknown" },
+        "lead acknowledgment email failed",
+      );
+    }
 
     const notificationSent = Boolean(notificationRes && notificationRes.ok);
     // A null clioRes means the pipeline saw a duplicate, so Clio Grow already
@@ -902,7 +923,7 @@ ${rows
   const webhookLimiter = rateLimit({
     windowMs: 60_000,
     limit: 120,
-    standardHeaders: "draft-7",
+    standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many requests" },
   });
@@ -1296,7 +1317,7 @@ ${rows
   const chatLimiter = rateLimit({
     windowMs: 15 * 60_000,
     limit: chatRateLimit,
-    standardHeaders: "draft-7",
+    standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many requests" },
   });
@@ -1346,91 +1367,33 @@ ${rows
   });
 
   // -------------------------------------------------------------------------
-  // POST /webhooks/tally
-  // Tally sends: { eventId, createdAt, data: { submissionId, formId, fields[] } }
+  // POST /webhooks/tally (retired — both Tally forms are decommissioned)
   // -------------------------------------------------------------------------
   app.post("/webhooks/tally", (req, res) => {
-    const log = logger.child({ scope: "tally" });
-    let submissionId;
-    try {
-      const parsed = parseTallyWebhook(req.body);
-      if (!parsed.ok) {
-        log.warn({ reason: parsed.error }, "rejected malformed payload");
-        return res.status(400).json({ error: "Invalid payload" });
-      }
-      const body = parsed.data;
-      submissionId = body.data.submissionId;
-      const formId = body.data.formId;
-
-      if (formId !== TALLY_FORM_ID) {
-        log.warn({ formId }, "unknown formId");
-        return res.status(400).json({ error: "Unknown form" });
-      }
-
-      const fields = {};
-      for (const f of body.data.fields) {
-        fields[f.label] = resolveTallyFieldValue(f);
-      }
-
-      if (fields["form_source"] !== "lehr-law-contact") {
-        log.warn(
-          { formSource: fields["form_source"] },
-          "unexpected form_source",
-        );
-        return res.status(400).json({ error: "Invalid form_source" });
-      }
-
-      const firstName = fields["First name"] || "";
-      const lastName = fields["Last name"] || "";
-      const email = fields["Email"] || "";
-      const rawPhone = fields["Phone"] || "";
-      const service = fields["Service needed"] || "(not specified)";
-      const message = fields["Message"] || "";
-      const page = fields["page"] || "";
-      const contractVersion = fields["contract_version"] || "";
-
-      // firstName/lastName/email are redacted by lib/logger.js; they are
-      // passed so the shape is greppable, not so the values are readable.
-      log.info(
-        { submissionId, firstName, lastName, email },
-        "submission received",
-      );
-
-      // Respond immediately — Tally closes the connection ~10s after sending
-      // the webhook, well before a SharePoint sync or an email send could
-      // complete. Everything below continues in the background; failures
-      // there are caught internally (processContactLead) and can never turn
-      // into an HTTP error after this point.
-      res.json({ ok: true, submissionId });
-
-      processContactLead({
-        log,
-        source: "tally",
-        submissionId,
-        formId,
-        firstName,
-        lastName,
-        email,
-        rawPhone,
-        service,
-        message,
-        page,
-        contractVersion,
-        extraLines: [],
-        clioSource: "Website Contact Form",
-      }).catch((err) => {
-        log.error(
-          { submissionId, err: err.message },
-          "background processing failed",
-        );
-      });
-    } catch (err) {
-      log.error({ err: err.message }, "handler error");
-      if (!res.headersSent) {
-        res.status(500).json({ error: "Internal server error" });
-      }
-    }
+    logger.warn({ scope: "tally" }, "rejected request to retired tally route");
+    return res.status(410).json({ error: "Tally webhook retired" });
   });
+
+  function requireQueryToken(expectedSecret, scope, unsetMessage) {
+    const log = logger.child({ scope });
+    return (req, res, next) => {
+      if (!expectedSecret) {
+        log.error(unsetMessage || "webhook secret not configured");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      const token = req.query.token;
+      const expected = Buffer.from(expectedSecret);
+      const given = Buffer.from(typeof token === "string" ? token : "");
+      if (
+        given.length !== expected.length ||
+        !crypto.timingSafeEqual(given, expected)
+      ) {
+        log.warn("invalid token");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      return next();
+    };
+  }
 
   // -------------------------------------------------------------------------
   // POST /webhooks/jotform?token=<secret>
@@ -1439,27 +1402,17 @@ ${rows
   // -------------------------------------------------------------------------
   app.post(
     "/webhooks/jotform",
+    requireQueryToken(
+      jotformSecret,
+      "jotform",
+      "JOTFORM_WEBHOOK_SECRET not configured",
+    ),
     express.raw({ type: "multipart/form-data", limit: "100kb" }),
     rejectBadBody,
     async (req, res) => {
       const log = logger.child({ scope: "jotform" });
       let submissionId;
       try {
-        if (!jotformSecret) {
-          log.error("JOTFORM_WEBHOOK_SECRET not configured");
-          return res.status(401).json({ error: "Unauthorized" });
-        }
-        const token = req.query.token;
-        const expected = Buffer.from(jotformSecret);
-        const given = Buffer.from(typeof token === "string" ? token : "");
-        if (
-          given.length !== expected.length ||
-          !crypto.timingSafeEqual(given, expected)
-        ) {
-          log.warn("invalid token");
-          return res.status(401).json({ error: "Unauthorized" });
-        }
-
         let fields;
         try {
           if (!Buffer.isBuffer(req.body)) throw new Error("not multipart");
@@ -1550,28 +1503,30 @@ ${rows
         // Respond before the slow work, as for Tally.
         res.json({ ok: true, submissionId });
 
-        processContactLead({
-          log,
-          source: "jotform",
-          submissionId,
-          formId: formID,
-          firstName: lead.firstName,
-          lastName: lead.lastName,
-          email: lead.email,
-          rawPhone: lead.phone,
-          service: lead.service,
-          message: lead.notes,
-          page: lead.page,
-          contractVersion: lead.contractVersion,
-          extraLines,
-          clioSource: "Website Consultation Request",
-          serviceLabels: lead.serviceLabels,
-        }).catch((err) => {
-          log.error(
-            { submissionId, err: err.message },
-            "background processing failed",
-          );
-        });
+        trackBackground(
+          processContactLead({
+            log,
+            source: "jotform",
+            submissionId,
+            formId: formID,
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            email: lead.email,
+            rawPhone: lead.phone,
+            service: lead.service,
+            message: lead.notes,
+            page: lead.page,
+            contractVersion: lead.contractVersion,
+            extraLines,
+            clioSource: "Website Consultation Request",
+            serviceLabels: lead.serviceLabels,
+          }).catch((err) => {
+            log.error(
+              { submissionId, err: err.message },
+              "background processing failed",
+            );
+          }),
+        );
       } catch (err) {
         log.error({ submissionId, err: err.message }, "handler error");
         if (!res.headersSent) {
@@ -1607,22 +1562,16 @@ ${rows
   if (app.locals.intakeWebhookRegistered) {
     app.post(
       "/webhooks/jotform-intake",
+      requireQueryToken(
+        intakeSecret,
+        "jotform-intake",
+        "JOTFORM_INTAKE_WEBHOOK_SECRET not configured",
+      ),
       express.raw({ type: "multipart/form-data", limit: "1mb" }),
       rejectBadBody,
       async (req, res) => {
         const log = logger.child({ scope: "jotform-intake" });
         try {
-          const expected = Buffer.from(intakeSecret);
-          const given = Buffer.from(
-            typeof req.query.token === "string" ? req.query.token : "",
-          );
-          if (
-            given.length !== expected.length ||
-            !crypto.timingSafeEqual(given, expected)
-          ) {
-            log.warn("invalid token");
-            return res.status(401).json({ error: "Unauthorized" });
-          }
           let fields;
           try {
             if (!Buffer.isBuffer(req.body)) throw new Error("not multipart");
@@ -1637,7 +1586,20 @@ ${rows
           const parsed = parseJotformWebhook(fields);
           if (!parsed.ok) {
             log.error({ reason: parsed.error }, "rejected malformed payload");
-            return res.status(400).json({ error: "Invalid payload" });
+            res.status(400).json({ error: "Invalid payload" });
+            sendJotformRejectionAlert({
+              log,
+              reason: "malformed intake payload",
+              submissionId:
+                typeof fields.submissionID === "string"
+                  ? fields.submissionID
+                  : undefined,
+              formId:
+                typeof fields.formID === "string" ? fields.formID : undefined,
+              expectedFormId: intakeFormId,
+              targetName: "intake questionnaire",
+            });
+            return;
           }
           const { formID, rawRequest, submissionID } = parsed.data;
           if (formID !== intakeFormId) {
@@ -1648,7 +1610,16 @@ ${rows
               { submissionId: submissionID, formId: formID },
               "payload is not from the questionnaire form",
             );
-            return res.status(400).json({ error: "Unknown form" });
+            res.status(400).json({ error: "Unknown form" });
+            sendJotformRejectionAlert({
+              log,
+              reason: "unknown intake formID",
+              submissionId: submissionID,
+              formId: formID,
+              expectedFormId: intakeFormId,
+              targetName: "intake questionnaire",
+            });
+            return;
           }
           const { leadToken, email } = normalizeIntakeSubmission(rawRequest);
           // 200 even when unmatched or failed: the submission has been taken
@@ -1738,45 +1709,46 @@ ${rows
       // in the background below (see the /webhooks/tally handler for why).
       res.json({ ok: true, event: eventType });
 
-      (async () => {
-        if (eventType === "invitee.created") {
-          const syncResult = await syncPipelineSafely(
-            () =>
-              pipelineSync.syncCalendlyBooking({
-                eventUri,
-                name,
-                email,
-                startTime: event.start_time,
-                endTime: event.end_time,
-                timeZone: "America/Los_Angeles",
-                cancelUrl,
-                rescheduleUrl,
-              }),
-            `Calendly booking ${eventUri}`,
-            email,
-          );
+      trackBackground(
+        (async () => {
+          if (eventType === "invitee.created") {
+            const syncResult = await syncPipelineSafely(
+              () =>
+                pipelineSync.syncCalendlyBooking({
+                  eventUri,
+                  name,
+                  email,
+                  startTime: event.start_time,
+                  endTime: event.end_time,
+                  timeZone: "America/Los_Angeles",
+                  cancelUrl,
+                  rescheduleUrl,
+                }),
+              `Calendly booking ${eventUri}`,
+              email,
+            );
 
-          const subjectPrefix =
-            syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
-          const subject = singleLine(
-            `${subjectPrefix}New booking: ${name} — ${startTime}`,
-          );
-          const text = [
-            `New consultation booked via Calendly`,
-            ``,
-            `Name:    ${name}`,
-            `Email:   ${email}`,
-            `Event:   ${eventName}`,
-            `Time:    ${startTime}`,
-            qas ? `\nResponses:\n${qas}` : "",
-            ``,
-            `Reschedule: ${rescheduleUrl}`,
-            `Cancel:     ${cancelUrl}`,
-            ``,
-            `Received: ${new Date().toISOString()}`,
-          ].join("\n");
+            const subjectPrefix =
+              syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
+            const subject = singleLine(
+              `${subjectPrefix}New booking: ${name} — ${startTime}`,
+            );
+            const text = [
+              `New consultation booked via Calendly`,
+              ``,
+              `Name:    ${name}`,
+              `Email:   ${email}`,
+              `Event:   ${eventName}`,
+              `Time:    ${startTime}`,
+              qas ? `\nResponses:\n${qas}` : "",
+              ``,
+              `Reschedule: ${rescheduleUrl}`,
+              `Cancel:     ${cancelUrl}`,
+              ``,
+              `Received: ${new Date().toISOString()}`,
+            ].join("\n");
 
-          const html = `
+            const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
   <h2 style="color:#0b1d33">New consultation booked</h2>
   <table style="width:100%;border-collapse:collapse">
@@ -1808,38 +1780,38 @@ ${rows
   </p>
 </div>`;
 
-          await Promise.all([
-            mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
-            forwardDownstream({
-              source: "calendly",
-              eventType: "booking.created",
-              name,
-              email,
-              eventName,
-              startTime: event.start_time,
-              endTime: event.end_time,
-              questionsAndAnswers: payload?.questions_and_answers || [],
-              cancelUrl,
-              rescheduleUrl,
-              receivedAt: new Date().toISOString(),
-            }),
-          ]);
-        } else if (eventType === "invitee.canceled") {
-          const reason = invitee?.cancellation?.reason || "(no reason given)";
-          const subject = singleLine(`Booking canceled: ${name}`);
-          const text = [
-            `Consultation canceled`,
-            ``,
-            `Name:   ${name}`,
-            `Email:  ${email}`,
-            `Event:  ${eventName}`,
-            `Time:   ${startTime}`,
-            `Reason: ${reason}`,
-            ``,
-            `Received: ${new Date().toISOString()}`,
-          ].join("\n");
+            await Promise.all([
+              mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
+              forwardDownstream({
+                source: "calendly",
+                eventType: "booking.created",
+                name,
+                email,
+                eventName,
+                startTime: event.start_time,
+                endTime: event.end_time,
+                questionsAndAnswers: payload?.questions_and_answers || [],
+                cancelUrl,
+                rescheduleUrl,
+                receivedAt: new Date().toISOString(),
+              }),
+            ]);
+          } else if (eventType === "invitee.canceled") {
+            const reason = invitee?.cancellation?.reason || "(no reason given)";
+            const subject = singleLine(`Booking canceled: ${name}`);
+            const text = [
+              `Consultation canceled`,
+              ``,
+              `Name:   ${name}`,
+              `Email:  ${email}`,
+              `Event:  ${eventName}`,
+              `Time:   ${startTime}`,
+              `Reason: ${reason}`,
+              ``,
+              `Received: ${new Date().toISOString()}`,
+            ].join("\n");
 
-          const html = `
+            const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
   <h2 style="color:#c62828">Consultation canceled</h2>
   <table style="width:100%;border-collapse:collapse">
@@ -1859,34 +1831,35 @@ ${rows
   </p>
 </div>`;
 
-          await Promise.all([
-            mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
-            forwardDownstream({
-              source: "calendly",
-              eventType: "booking.canceled",
-              name,
-              email,
-              eventName,
-              startTime: event.start_time,
-              cancellationReason: reason,
-              receivedAt: new Date().toISOString(),
-            }),
-          ]);
+            await Promise.all([
+              mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
+              forwardDownstream({
+                source: "calendly",
+                eventType: "booking.canceled",
+                name,
+                email,
+                eventName,
+                startTime: event.start_time,
+                cancellationReason: reason,
+                receivedAt: new Date().toISOString(),
+              }),
+            ]);
 
-          await syncPipelineSafely(
-            () => pipelineSync.syncCalendlyCancellation({ eventUri }),
-            `Calendly cancellation ${eventUri}`,
-            email,
+            await syncPipelineSafely(
+              () => pipelineSync.syncCalendlyCancellation({ eventUri }),
+              `Calendly cancellation ${eventUri}`,
+              email,
+            );
+          } else {
+            log.info({ eventType }, "unhandled event type");
+          }
+        })().catch((err) => {
+          log.error(
+            { eventType, err: err.message },
+            "background processing failed",
           );
-        } else {
-          log.info({ eventType }, "unhandled event type");
-        }
-      })().catch((err) => {
-        log.error(
-          { eventType, err: err.message },
-          "background processing failed",
-        );
-      });
+        }),
+      );
     } catch (err) {
       log.error({ err: err.message }, "handler error");
       if (!res.headersSent) {
@@ -1929,18 +1902,20 @@ ${rows
       // now, process in the background (same pattern as the other hooks).
       res.status(202).send();
 
-      (async () => {
-        const outcomes = await engine.processNotifications();
-        const acted = outcomes.filter(
-          (o) => o.action !== "skip" && o.action !== "unhandled",
-        );
-        log.info(
-          { changed: outcomes.length, acted: acted.length },
-          "delta processed",
-        );
-      })().catch((err) => {
-        log.error({ err: err.message }, "background processing failed");
-      });
+      trackBackground(
+        (async () => {
+          const outcomes = await engine.processNotifications();
+          const acted = outcomes.filter(
+            (o) => o.action !== "skip" && o.action !== "unhandled",
+          );
+          log.info(
+            { changed: outcomes.length, acted: acted.length },
+            "delta processed",
+          );
+        })().catch((err) => {
+          log.error({ err: err.message }, "background processing failed");
+        }),
+      );
     } catch (err) {
       log.error({ err: err.message }, "handler error");
       if (!res.headersSent) {
@@ -2138,6 +2113,18 @@ ${rows
     }
   });
 
+  // Terminal JSON error handler (Express 5 forwards rejected async errors).
+  app.use((err, req, res, next) => {
+    logger.error(
+      { scope: "http", err: err && err.message ? err.message : String(err) },
+      "unhandled request error",
+    );
+    if (res.headersSent) return next(err);
+    return res.status(err.status || err.statusCode || 500).json({
+      error: "Internal server error",
+    });
+  });
+
   return app;
 }
 
@@ -2147,7 +2134,7 @@ ${rows
 // ---------------------------------------------------------------------------
 if (require.main === module) {
   const app = createApp();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     logger.info(
       {
         scope: "server",
@@ -2187,6 +2174,7 @@ if (require.main === module) {
     }
   });
 
+  let digestHandle = null;
   if (DAILY_DIGEST_ENABLED) {
     if (!SHAREPOINT_ACTIVITY_LIST_ID) {
       logger.warn(
@@ -2220,7 +2208,7 @@ if (require.main === module) {
           ? (id) => buildDeclineUrl(PUBLIC_BASE_URL, id, declineTokens.sign(id))
           : null,
       });
-      digest.start();
+      digestHandle = digest.start();
     }
   }
 
@@ -2228,6 +2216,7 @@ if (require.main === module) {
   // alone can miss a lapse across Railway restarts), then re-check every
   // 12 hours — renewals trigger when a subscription is within 48h of
   // expiry, far inside the ~30-day window.
+  let subscriptionTimer = null;
   if (GRAPH_NOTIFICATION_URL && GRAPH_CLIENT_STATE) {
     const subscriptions = createSubscriptionsClient();
     const ensure = () =>
@@ -2241,13 +2230,28 @@ if (require.main === module) {
           ),
         );
     ensure();
-    setInterval(ensure, 12 * 60 * 60 * 1000).unref();
+    subscriptionTimer = setInterval(ensure, 12 * 60 * 60 * 1000).unref();
   } else {
     logger.info(
       { scope: "server" },
       "graph pipeline notifications disabled (set GRAPH_NOTIFICATION_URL and GRAPH_SUBSCRIPTION_CLIENT_STATE)",
     );
   }
+
+  let shuttingDown = false;
+  async function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info({ scope: "server", signal }, "shutting down");
+    if (digestHandle) digestHandle.stop();
+    if (subscriptionTimer) clearInterval(subscriptionTimer);
+    await new Promise((resolve) => server.close(resolve));
+    await app.locals.drainInFlight(10_000);
+    if (typeof logger.flush === "function") logger.flush();
+    process.exit(0);
+  }
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
 module.exports = { createApp };

@@ -358,10 +358,10 @@ test("Consult Held with the invite enabled emails the client a pre-filled link a
 
   assert.equal(result.action, "processed");
   assert.equal(mail.calls.length, 2);
-  assert.equal(mail.calls[0].to, "michael@example.com");
-  assert.match(mail.calls[0].subject, /sent to Jane Doe/);
-  assert.equal(mail.calls[1].to, "jane@example.com");
-  const link = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/)[0];
+  assert.equal(mail.calls[0].to, "jane@example.com");
+  assert.equal(mail.calls[1].to, "michael@example.com");
+  assert.match(mail.calls[1].subject, /sent to Jane Doe/);
+  const link = mail.calls[0].text.match(/https:\/\/form\.jotform\.com\S+/)[0];
   const url = new URL(link);
   assert.equal(url.searchParams.get("fulllegal[first]"), "Jane");
   assert.equal(url.searchParams.get("emailaddress"), "jane@example.com");
@@ -416,6 +416,34 @@ test("a failed client invite send records Failed and does not advance PreviousSt
   assert.equal(sp.calls.updates.length, 0);
 });
 
+test("when client invite sendEmail returns { ok: false }, transition fails and Michael is not falsely notified", async () => {
+  const calls = [];
+  const mail = {
+    calls,
+    sendEmail: async (input) => {
+      calls.push(input);
+      if (input.to === "jane@example.com") {
+        return { ok: false, error: "graph 503" };
+      }
+      return { ok: true };
+    },
+  };
+  const { engine, act, sp } = makeEngine({
+    intakeInvite: INVITE_ON,
+    mailer: mail,
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(result.action, "failed");
+  assert.equal(act.calls.records[0].outcome, "Failed");
+  assert.equal(sp.calls.updates.length, 0);
+  assert.equal(
+    calls.some((c) => c.subject.includes("intake questionnaire sent to")),
+    false,
+  );
+});
+
 const SSN_FORM = "https://form.jotform.com/999";
 
 test("Consult Held with an SSN form set links it, pre-filled, in the client invite", async () => {
@@ -428,7 +456,8 @@ test("Consult Held with an SSN form set links it, pre-filled, in the client invi
     fields: { ...CONSULT_HELD_ITEM.fields, Phone: "415-555-0100" },
   });
 
-  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const clientEmail = mail.calls.find((c) => c.to === "jane@example.com");
+  const links = clientEmail.text.match(/https:\/\/form\.jotform\.com\S+/g);
   const ssn = new URL(links.find((l) => l.startsWith(SSN_FORM)));
   assert.equal(ssn.searchParams.get("fulllegal[first]"), "Jane");
   assert.equal(ssn.searchParams.get("emailaddress"), "jane@example.com");
@@ -455,7 +484,8 @@ test("the SSN link leaves out a missing phone rather than sending 'undefined'", 
     fields: { ...CONSULT_HELD_ITEM.fields, Phone: undefined },
   });
 
-  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const clientEmail = mail.calls.find((c) => c.to === "jane@example.com");
+  const links = clientEmail.text.match(/https:\/\/form\.jotform\.com\S+/g);
   const ssn = links.find((l) => l.startsWith(SSN_FORM));
   assert.ok(ssn, "SSN link present");
   assert.ok(!ssn.includes("cellphone"));
@@ -471,7 +501,8 @@ test("a malformed SSN form URL falls back to the plain sentence and still sends 
 
   assert.equal(result.action, "processed");
   assert.equal(mail.calls.length, 2);
-  const flat = mail.calls[1].text.replace(/\s+/g, " ");
+  const clientEmail = mail.calls.find((c) => c.to === "jane@example.com");
+  const flat = clientEmail.text.replace(/\s+/g, " ");
   assert.ok(flat.includes("Michael will ask for them separately"));
 });
 

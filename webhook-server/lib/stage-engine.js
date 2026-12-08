@@ -55,24 +55,6 @@ function createStageEngine({
     const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
     const sendInvite = inviteActive && Boolean(clientEmail);
 
-    await mailer.sendEmail({
-      to: michaelEmail,
-      subject: sendInvite
-        ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
-        : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
-      text: [
-        `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
-        ``,
-        sendInvite
-          ? `The intake questionnaire link was emailed to the client automatically.`
-          : inviteActive
-            ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually.`
-            : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Note it on the pipeline item once sent.`,
-        ``,
-        `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
-      ].join("\n"),
-    });
-
     if (sendInvite) {
       const client = {
         firstName: f.FirstName,
@@ -98,7 +80,40 @@ function createStageEngine({
         intakeUrl,
         ssnUrl,
       });
-      await mailer.sendEmail({ to: clientEmail, subject, text, html });
+      const inviteRes = await mailer.sendEmail({
+        to: clientEmail,
+        subject,
+        text,
+        html,
+      });
+      if (inviteRes && inviteRes.ok === false) {
+        throw new Error(
+          `intake invite email failed: ${inviteRes.error || "unknown"}`,
+        );
+      }
+    }
+
+    const michaelRes = await mailer.sendEmail({
+      to: michaelEmail,
+      subject: sendInvite
+        ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
+        : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
+      text: [
+        `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
+        ``,
+        sendInvite
+          ? `The intake questionnaire link was emailed to the client automatically.`
+          : inviteActive
+            ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually.`
+            : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Note it on the pipeline item once sent.`,
+        ``,
+        `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
+      ].join("\n"),
+    });
+    if (michaelRes && michaelRes.ok === false) {
+      throw new Error(
+        `michael notification failed: ${michaelRes.error || "unknown"}`,
+      );
     }
   }
 

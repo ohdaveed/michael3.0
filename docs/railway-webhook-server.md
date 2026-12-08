@@ -41,7 +41,7 @@ does.
 | Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE` |
 | SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                |
 | Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                  |
-| Other           | `MICHAEL_EMAIL`, `TALLY_FORM_ID`                                                                                         |
+| Other           | `MICHAEL_EMAIL`                                                                                                          |
 
 There are no `SMTP_*` variables: `lib/mailer.js` sends through Microsoft
 Graph's `sendMail` with the same client credentials as the SharePoint sync,

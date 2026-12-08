@@ -193,6 +193,72 @@ test("a Graph failure rejects the promise instead of silently succeeding", async
   await assert.rejects(() => sync.syncTallyMessage(TALLY_INPUT), /403/);
 });
 
+test("syncTallyMessage skips blank email and preserves existing Phone when omitted", async () => {
+  let lookedUp = false;
+  const spBlank = fakeSharepointClient({
+    findOpenItemByEmail: async () => {
+      lookedUp = true;
+      return [];
+    },
+  });
+  const skipped = await createPipelineSync({
+    sharepointClient: spBlank,
+  }).syncTallyMessage({ ...TALLY_INPUT, email: "  " });
+  assert.deepEqual(skipped, { ok: true, action: "skipped-no-email" });
+  assert.equal(lookedUp, false);
+
+  const spUpdate = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "5",
+        fields: {
+          TallySubmissionID: "old-sub",
+          Phone: "415-555-9999",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  await createPipelineSync({ sharepointClient: spUpdate }).syncTallyMessage({
+    ...TALLY_INPUT,
+    phone: "(not provided)",
+  });
+  assert.equal("Phone" in spUpdate.calls.update[0].fields, false);
+});
+
+test("syncCalendlyBooking appends booking notes to existing Notes and guards blank email/eventUri", async () => {
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "8",
+        fields: {
+          Notes: "[Website Assistant: fees] [chat:chat-1]",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+  await sync.syncCalendlyBooking(CALENDLY_BOOKING_INPUT);
+  const notes = sp.calls.update[0].fields.Notes;
+  assert.ok(notes.includes("[Website Assistant: fees] [chat:chat-1]"));
+  assert.ok(notes.includes("Reschedule:"));
+  assert.ok(notes.includes("Cancel:"));
+
+  let lookedUpCancel = false;
+  const spCancel = fakeSharepointClient({
+    findItemByCalendlyEventUri: async () => {
+      lookedUpCancel = true;
+      return null;
+    },
+  });
+  const cancelRes = await createPipelineSync({
+    sharepointClient: spCancel,
+  }).syncCalendlyCancellation({ eventUri: "" });
+  assert.deepEqual(cancelRes, { ok: true, action: "no-matching-item" });
+  assert.equal(lookedUpCancel, false);
+});
+
 // --- Chat lead --------------------------------------------------------------
 
 test("syncChatLead skips SharePoint when email is blank", async () => {
