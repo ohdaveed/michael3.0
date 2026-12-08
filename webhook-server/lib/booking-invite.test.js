@@ -26,8 +26,8 @@ test("buildBookingInviteEmail greets by first name, escaped", () => {
     firstName: "<b>Ann</b>",
     bookingUrl: URL_OK,
   });
-  assert.ok(text.startsWith("Hi <b>Ann</b>,"));
-  assert.ok(html.includes("Hi &lt;b&gt;Ann&lt;/b&gt;,"));
+  assert.ok(text.startsWith("Hello <b>Ann</b>,"));
+  assert.ok(html.includes("Hello &lt;b&gt;Ann&lt;/b&gt;,"));
   assert.ok(!html.includes("<b>Ann</b>"));
 });
 

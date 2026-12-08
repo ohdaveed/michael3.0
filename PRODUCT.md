@@ -11,13 +11,13 @@ web
 Primary audiences (confirmed):
 
 - **Families planning ahead.** San Francisco households, often homeowners and parents, setting up a living trust, pour-over will and powers of attorney, frequently for the first time. Their job is to get a plan done that actually works, without needing to learn estate law.
-- **Older adults, and the adult children who help them.** People planning for incapacity, care and what they leave behind (elder law).
+- **Older adults, and the adult children who help them.** People planning for incapacity, care and what they leave behind.
 
 The firm also offers probate and trust administration, but people settling an estate after a death are a secondary audience, not who the site is primarily written for.
 
 ## Product Purpose
 
-This is the marketing site for Michael Lehr, Attorney at Law, an estate planning practice in San Francisco. It explains the services, the process and the pricing clearly enough that a visitor feels ready to reach out. Success is a booked consultation (Calendly) **or** a message sent through the contact form (Tally). The two count equally.
+This is the marketing site for Michael Lehr, Attorney at Law, an estate planning practice in San Francisco. It explains the services, the process and the pricing clearly enough that a visitor feels ready to reach out. Success is a consultation request sent through the Jotform form on the contact page. There is no self-booking: Michael reviews each request and emails accepted clients a scheduling link.
 
 ## Positioning
 

@@ -94,14 +94,13 @@
          prices come from js/pricing.js through the *_PRICE_VALUE tokens,
          emitted as JSON numbers (see substituteGlobalTokens in
          vite.config.js). -->
-    <!-- TODO(address): pending client confirmation. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "LegalService",
         "@id": "https://www.lehr-law.com/#firm",
         "name": "Michael Lehr, Attorney at Law",
-        "description": "Estate planning law practice in San Francisco: living trusts, wills, powers of attorney, probate and trust administration, and incapacity planning.",
+        "description": "San Francisco estate planning, handled online. Living trusts from {{TRUST_PACKAGE_PRICE}}, wills, powers of attorney, health care directives, probate.",
         "image": "https://www.lehr-law.com/images/michael-lehr.webp",
         "logo": "https://www.lehr-law.com/images/logo-mark-square.png",
         "url": "https://www.lehr-law.com/",
@@ -182,7 +181,7 @@
               "itemOffered": {
                 "@type": "Service",
                 "name": "Complete Living Trust Package",
-                "description": "Revocable living trust, pour-over will, general durable power of attorney, advance health care directive, and HIPAA authorizations."
+                "description": "Revocable living trust, one deed transfer prepared and recorded by Michael, in-office notarization, pour-over will, general durable power of attorney, advance health care directive, and HIPAA authorizations."
               },
               "priceSpecification": {
                 "@type": "PriceSpecification",
@@ -314,16 +313,17 @@
               <em>Handled Online</em>
             </h1>
             <p class="hero-body hero-body-lead">
-              A virtual Bay Area law practice. Request a complimentary
-              consultation and Michael replies within {{REPLY_TIME}}. For
-              matters he takes on, he sends a link to book your
-              {{CONSULT_MINUTES}}-minute call by {{MEETING_OPTIONS}}. Then he
-              quotes a flat fee and sends your fee agreement for e-signature.
+              Direct San Francisco estate planning counsel, handled online from
+              first call to draft review. Michael drafts every living trust,
+              will, power of attorney, and health care directive himself, and
+              advises Bay Area trustees and executors after a loss.
             </p>
             <p class="hero-body">
-              Michael drafts every document himself: living trusts, wills,
-              powers of attorney, health care directives, and trust
-              administration. Flat fee from {{TRUST_PACKAGE_PRICE}}.
+              Complete living trust packages start at {{TRUST_PACKAGE_PRICE}}
+              flat fee, with your first deed prepared and recorded. Request a
+              complimentary {{CONSULT_MINUTES}}-minute consultation by
+              {{MEETING_OPTIONS}}, and Michael usually replies within
+              {{REPLY_TIME}}.
             </p>
             <div class="hero-btns">
               <a
@@ -424,7 +424,7 @@
                 <line x1="8" y1="13" x2="16" y2="13" />
                 <line x1="8" y1="17" x2="13" y2="17" />
               </svg>
-              Transparent flat fees
+              Upfront flat fees
             </div>
             <div class="trust-divider" aria-hidden="true"></div>
             <div class="trust-item">
@@ -441,7 +441,7 @@
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
-              Evening &amp; weekend appointments by {{MEETING_OPTIONS}}
+              Evening &amp; weekend appointments
             </div>
           </div>
         </div>
@@ -460,16 +460,19 @@
             <div class="doc-card animate delay-1">
               <h3>Plan ahead</h3>
               <p>
-                A complete living trust package that keeps your family out of
-                probate. Includes your will, power of attorney, and health care
-                directive.
+                A complete living trust package designed to keep funded assets
+                out of probate. Includes your will, power of attorney, and
+                health care directive.
               </p>
-              <p class="needs-price">From {{TRUST_PACKAGE_PRICE}}</p>
+              <p class="needs-price">
+                From {{TRUST_PACKAGE_PRICE}} ({{TRUST_PACKAGE_COUPLE_PRICE}} for
+                a couple)
+              </p>
               <a
                 href="contact.html?service=TRUST_PACKAGE#message"
                 data-cta="request-consult"
                 class="btn-text"
-                >Request a complimentary consultation →</a
+                >Request a living trust consultation</a
               >
             </div>
 
@@ -486,12 +489,16 @@
                   >advance health care directive</a
                 >, drafted by Michael.
               </p>
-              <p class="needs-price">{{AHCD_PRICE}}</p>
+              <p class="needs-price">
+                Directive {{AHCD_PRICE}} <span aria-hidden="true">·</span> Power
+                of Attorney {{POA_PRICE}} <span aria-hidden="true">·</span> Will
+                {{WILL_ONLY_PRICE}}
+              </p>
               <a
                 href="contact.html#message"
                 data-cta="request-consult"
                 class="btn-text"
-                >Request a complimentary consultation →</a
+                >Ask about a single document</a
               >
             </div>
 
@@ -510,7 +517,7 @@
                 href="contact.html?service=TRUST_ADMINISTRATION#message"
                 data-cta="request-consult"
                 class="btn-text"
-                >Request a complimentary consultation →</a
+                >Request an administration consultation</a
               >
             </div>
           </div>
@@ -525,13 +532,15 @@
           </h2>
           <p class="about-lead animate delay-2">
             Every meeting runs by {{MEETING_OPTIONS}}, so there is no office
-            visit to <a href="estate-planning.html">plan your estate</a>.
-            Nothing sensitive sits in your email either. Every trust, will, and
-            deed is drafted by Michael: no associates, no paralegals, no
-            templates sent out unreviewed. Signing is the one step in person, at
-            Michael's San Francisco office or with a notary near you. Through
+            visit to <a href="estate-planning.html">plan your estate</a>. You
+            share sensitive documents through a private upload link rather than
+            by email. Every trust, will, and deed is drafted by Michael: no
+            associates, no paralegals, and no unreviewed templates. Signing is
+            the one step in person, at Michael's San Francisco office or with a
+            notary near you. Michael is a California notary public and notarizes
+            office signings himself. Through
             <a href="bay-area-virtual.html">Bay Area virtual planning</a>,
-            clients in all six surrounding counties get the same direct access.
+            clients across six Bay Area counties get the same direct access.
           </p>
           <ul class="about-benefits animate delay-2" role="list">
             <li>
@@ -539,7 +548,7 @@
               <p>
                 Michael drafts your plan himself, from the first consultation to
                 the signing, and walks you through funding your
-                <a href="living-trusts.html">Living Trust</a>. If a family
+                <a href="living-trusts.html">living trust</a>. If a family
                 member dies, he handles
                 <a href="trust-administration.html">trust administration</a> or
                 <a href="probate.html">probate</a> the same way.
@@ -548,20 +557,28 @@
             <li>
               <h3>Plain-English Clarity</h3>
               <p>
-                A walkthrough of every document, so you know how each one
-                protects your family.
+                Michael walks you through every document in plain English so you
+                know how each one protects your family.
               </p>
             </li>
             <li>
               <h3>Flexible Scheduling</h3>
               <p>
-                Meet by {{MEETING_OPTIONS}}, Tuesday through Sunday, 10 AM to 7
-                PM Pacific, including evenings and weekends, at no extra charge.
+                Meet by {{MEETING_OPTIONS}}. Appointments run Tuesday through
+                Sunday, 10 AM to 7 PM Pacific, including evenings and weekends
+                at no extra charge.
               </p>
             </li>
           </ul>
           <p class="about-credentials animate delay-3">
-            <span>State Bar of California #235888</span>
+            <span
+              ><a
+                href="https://apps.calbar.ca.gov/attorney/Licensee/Detail/235888"
+                target="_blank"
+                rel="noopener noreferrer"
+                >State Bar of California #235888</a
+              ></span
+            >
             <span aria-hidden="true">·</span>
             <span>Member in good standing</span>
             <span aria-hidden="true">·</span>
@@ -582,9 +599,9 @@
               See What Probate Could Take From Your Estate
             </h2>
             <p>
-              Enter your approximate gross estate value to estimate California
-              statutory probate fees before court costs, appraisal fees, delays,
-              or disputes are added.
+              Enter your estate's gross value (market value before subtracting
+              mortgages or debts). California calculates statutory probate fees
+              on that total, before court costs, appraisals, or delays.
             </p>
             <div class="calc-input-row">
               <div class="calc-input-group">
@@ -680,8 +697,8 @@
                 Probate Code §§ 10800 (executor) and 10810 (attorney), each
                 calculated on the gross estate value. Court filing fees,
                 appraisal costs, extraordinary fees, and months of delay are
-                separate and can add significantly. A properly funded Living
-                Trust can avoid probate for many assets, but every estate is
+                separate and can add significantly. A properly funded living
+                trust can avoid probate for many assets, but every estate is
                 different. These figures are estimates only and do not
                 constitute legal advice.
               </p>
@@ -707,6 +724,7 @@
           </h2>
           <p class="pricing-intro animate delay-2">
             Your flat fee is set in a fee agreement before any work begins.
+            <a href="process.html">See the 8-step process</a>.
           </p>
 
           <div class="pricing-grid">
@@ -784,7 +802,12 @@
                   >
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  <span>General Durable Power of Attorney</span>
+                  <span
+                    >General Durable Power of Attorney
+                    <small
+                      >names who handles finances if you cannot</small
+                    ></span
+                  >
                 </div>
                 <div class="pricing-feature">
                   <svg
@@ -799,7 +822,12 @@
                   >
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  <span>Advance Health Care Directive</span>
+                  <span
+                    >Advance Health Care Directive
+                    <small
+                      >sets medical wishes and names your agent</small
+                    ></span
+                  >
                 </div>
                 <div class="pricing-feature">
                   <svg
@@ -848,13 +876,34 @@
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                   <span
+                    >In-office notarization by Michael
+                    <small
+                      >a California notary public (or sign with a notary near
+                      you)</small
+                    ></span
+                  >
+                </div>
+                <div class="pricing-feature">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span
                     >Funding checklist for your bank and brokerage
                     accounts</span
                   >
                 </div>
               </div>
               <a
-                href="contact.html#message"
+                href="contact.html?service=TRUST_PACKAGE#message"
                 data-cta="request-consult"
                 class="btn-primary"
                 >Request a complimentary consultation →</a
@@ -894,14 +943,13 @@
                 </div>
               </div>
               <p class="pricing-note">
-                Estate planning is flat-fee: your price is set in the fee
-                agreement before work begins. Fees vary depending on the scope
-                and complexity of the legal services required. Probate fees are
-                set by California statute. Trust administration depends on the
-                estate, so it is quoted after your complimentary consultation.
+                Fees vary depending on the scope and complexity of the legal
+                services required. Probate fees are set by California statute.
+                Trust administration depends on the estate, so it is quoted
+                after your complimentary consultation.
               </p>
               <a href="contact.html#message" class="btn-secondary-dark"
-                >Send a message</a
+                >Ask about an individual service</a
               >
             </div>
           </div>
@@ -916,10 +964,10 @@
               Moving Your Assets Into the Trust
             </h2>
             <p class="animate delay-1">
-              Signing the trust is the first step; assets stay out of probate
-              only once they're retitled into it, and many plans never finish
-              that step. Michael prepares the deeds and coaches you through the
-              rest, account by account.
+              Signing the trust is only the first step. Assets avoid probate
+              only after you retitle them into the trust, and many plans stall
+              there. Michael prepares and records your first deed as part of the
+              package and coaches you through the rest, account by account.
             </p>
             <a
               href="services.html#funding-checklist"
@@ -931,7 +979,8 @@
             <li>
               <strong>Your home and other real estate</strong>
               <span
-                >Michael prepares the deeds that move them into the trust.</span
+                >Michael prepares and records the deed for your home (additional
+                properties can be added).</span
               >
             </li>
             <li>
@@ -957,7 +1006,7 @@
         <div class="container">
           <div class="results-highlights-header">
             <h2 class="section-title animate delay-1">
-              Three Cases, in Numbers
+              Three Example Cases, in Numbers
             </h2>
             <p class="results-highlights-intro animate delay-2">
               Composite examples, not specific clients: what a funded plan can
@@ -968,7 +1017,8 @@
             <article class="result-card animate delay-1">
               <div class="result-stat">$62,000</div>
               <div class="result-stat-label">
-                Statutory ordinary probate fees avoided (attorney + executor)
+                Estimated statutory ordinary probate fees avoided (attorney +
+                executor)
               </div>
               <p>
                 A San Francisco couple with a $1.8M home plus retirement
@@ -977,7 +1027,7 @@
                 to 18 months or more.
               </p>
               <a href="results.html#case-01" class="btn-text"
-                >Read Case Study 01 →</a
+                >Read Example 01</a
               >
             </article>
             <article class="result-card animate delay-2">
@@ -986,12 +1036,12 @@
                 New spouse and 3 adult children, all provided for
               </div>
               <p>
-                A widower with children from a prior marriage protected his new
-                spouse and secured his kids' inheritance, and both sides signed
-                off on the plan.
+                A widower protected his new spouse while securing his children's
+                inheritance from a prior marriage. Both sides understood and
+                agreed to the plan.
               </p>
               <a href="results.html#case-02" class="btn-text"
-                >Read Case Study 02 →</a
+                >Read Example 02</a
               >
             </article>
             <article class="result-card animate delay-3">
@@ -1000,17 +1050,17 @@
                 Distributed without litigation
               </div>
               <p>
-                Three siblings received equal shares from a complex estate
-                holding real estate and a business, closed in about 8 months
-                without litigation.
+                Three siblings received equal shares from an estate holding real
+                estate and a business, closed in about 8 months without
+                litigation.
               </p>
               <a href="results.html#case-03" class="btn-text"
-                >Read Case Study 03 →</a
+                >Read Example 03</a
               >
             </article>
           </div>
           <p class="results-swipe-hint" aria-hidden="true">
-            Swipe to see all three cases →
+            Swipe to see all three examples →
           </p>
           <p class="results-highlights-note">
             <strong>Important note:</strong> These are composite examples drawn
@@ -1019,7 +1069,7 @@
           </p>
           <div class="results-highlights-cta animate delay-4">
             <a href="results.html" class="btn-secondary"
-              >View All Case Studies →</a
+              >View All Example Cases</a
             >
           </div>
         </div>
@@ -1037,14 +1087,14 @@
                 Is Your Estate Ready?
               </h2>
               <p class="quiz-intro animate delay-2">
-                A few quick questions show what your plan already covers and
-                what to look at next.
+                Answer 3 to 5 yes-or-no questions (under a minute, no email
+                required) to see what your plan covers and what to review next.
               </p>
             </div>
             <div class="quiz-body">
               <div class="quiz-start-view" id="quizStartView">
                 <button type="button" class="btn-primary" id="quizStartBtn">
-                  Start the Check →
+                  Check your estate plan
                 </button>
               </div>
               <div class="quiz-questions-view" id="quizQuestionsView" hidden>
@@ -1092,18 +1142,17 @@
           <div class="parent-note-body animate delay-1">
             <p>
               Adult children often start this conversation. Michael helps aging
-              parents set up a funded living trust, a power of attorney and an
-              advance health care directive. With those in place, the family can
-              step in if needed without going to court. You can send a message
-              on your parent's behalf to set up a first meeting.
+              parents put a funded living trust, power of attorney, and advance
+              health care directive in place so family can step in without a
+              court conservatorship. You can reach out to set up a first call,
+              and Michael will speak directly with your parent to confirm their
+              wishes.
             </p>
             <div class="parent-note-links">
               <a href="services.html#documents" class="btn-text"
-                >See the core documents →</a
+                >See the core documents</a
               >
-              <a href="contact.html#message" class="btn-text"
-                >Send a message →</a
-              >
+              <a href="contact.html#message" class="btn-text">Send a message</a>
             </div>
           </div>
         </div>
@@ -1133,6 +1182,12 @@
                 >Request a complimentary consultation →</a
               >
             </div>
+            <p class="cta-alt-contact animate delay-3">
+              Not looking for a consultation? Email Michael at
+              <a href="mailto:michael@lehr-law.com" data-cta="email"
+                >michael@lehr-law.com</a
+              >.
+            </p>
             <p class="no-relationship-note animate delay-3">
               Requesting a consultation doesn't create an attorney-client
               relationship. Please don't share confidential details until

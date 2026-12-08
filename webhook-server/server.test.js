@@ -2422,6 +2422,216 @@ test("already-sent pages tell Michael to send any new link by hand", async () =>
 });
 
 // ---------------------------------------------------------------------------
+// POST /webhooks/jotform-intake
+// ---------------------------------------------------------------------------
+
+const INTAKE_SECRET = "test-intake-webhook-secret";
+const INTAKE_FORM = "https://form.jotform.com/263405479823060";
+
+function fakeIntakeReceipt(outcome = "recorded") {
+  const calls = [];
+  return {
+    calls,
+    recordIntakeReceived: async (input) => {
+      calls.push(input);
+      return { outcome };
+    },
+  };
+}
+
+function intakeForm({ formID = "263405479823060", raw = {} } = {}) {
+  const form = new FormData();
+  form.set("formID", formID);
+  form.set("submissionID", "intake-001");
+  form.set(
+    "rawRequest",
+    JSON.stringify({
+      q7_lead_id: "42.1800000000.deadbeef",
+      q3_emailaddress: "jane@example.com",
+      ...raw,
+    }),
+  );
+  return form;
+}
+
+function postIntake(base, body, token = INTAKE_SECRET, headers = {}) {
+  const query = token === null ? "" : `?token=${encodeURIComponent(token)}`;
+  return fetch(`${base}/webhooks/jotform-intake${query}`, {
+    method: "POST",
+    headers,
+    body,
+  });
+}
+
+function intakeOptions(receipt) {
+  return {
+    intakeWebhookSecret: INTAKE_SECRET,
+    intakeFormUrl: INTAKE_FORM,
+    intakeReceipt: receipt,
+  };
+}
+
+test("the intake webhook is not registered when its secret is unset", async () => {
+  await withServer(fakePipelineSync(), async (base) => {
+    const res = await postIntake(base, intakeForm(), null);
+    assert.equal(res.status, 404);
+  });
+});
+
+// The startup log reported this flag from the secret alone, so a deploy with
+// JOTFORM_INTAKE_WEBHOOK_SECRET set and INTAKE_FORM_URL missing printed
+// `intakeWebhook: true` while every Jotform delivery 404'd. The flag now
+// reports what the route gate actually did, so the two cannot drift.
+test("app.locals.intakeWebhookRegistered is true only when the route exists", async () => {
+  const receipt = fakeIntakeReceipt();
+  const ready = createApp({
+    pipelineSync: fakePipelineSync(),
+    mailer: fakeMailer(),
+    ...intakeOptions(receipt),
+  });
+  assert.equal(ready.locals.intakeWebhookRegistered, true);
+
+  for (const [missing, options] of [
+    ["intakeFormUrl", { intakeFormUrl: "" }],
+    [
+      "a form id in intakeFormUrl",
+      { intakeFormUrl: "https://example.com/no-digits" },
+    ],
+    ["intakeWebhookSecret", { intakeWebhookSecret: "" }],
+    ["intakeReceipt", { intakeReceipt: null }],
+  ]) {
+    const app = createApp({
+      pipelineSync: fakePipelineSync(),
+      mailer: fakeMailer(),
+      ...intakeOptions(fakeIntakeReceipt()),
+      ...options,
+    });
+    assert.equal(
+      app.locals.intakeWebhookRegistered,
+      false,
+      `expected the flag to be false with ${missing} absent`,
+    );
+  }
+});
+
+test("the intake webhook is not registered when INTAKE_FORM_URL is unset", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm(), INTAKE_SECRET);
+      assert.equal(res.status, 404);
+      assert.equal(receipt.calls.length, 0);
+    },
+    { ...intakeOptions(receipt), intakeFormUrl: "" },
+  );
+});
+
+test("POST /webhooks/jotform-intake rejects a wrong token with 401", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm(), "nope");
+      assert.equal(res.status, 401);
+      assert.equal(receipt.calls.length, 0);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("POST /webhooks/jotform-intake rejects a non-multipart body with 400", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(
+        base,
+        JSON.stringify({ a: 1 }),
+        INTAKE_SECRET,
+        {
+          "content-type": "application/json",
+        },
+      );
+      assert.equal(res.status, 400);
+      assert.equal(receipt.calls.length, 0);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("POST /webhooks/jotform-intake rejects a payload from another form with 400", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(
+        base,
+        intakeForm({ formID: "261987912769074" }),
+      );
+      assert.equal(res.status, 400);
+      assert.equal(receipt.calls.length, 0);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("POST /webhooks/jotform-intake passes the lead token and email to the receipt", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm());
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { ok: true, outcome: "recorded" });
+      assert.deepEqual(receipt.calls, [
+        {
+          leadToken: "42.1800000000.deadbeef",
+          email: "jane@example.com",
+          submissionId: "intake-001",
+        },
+      ]);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("an unmatched submission still answers 200 so Jotform stops retrying", async () => {
+  const receipt = fakeIntakeReceipt("unmatched");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm());
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { ok: true, outcome: "unmatched" });
+    },
+    intakeOptions(receipt),
+  );
+});
+
+// 14 pages of answers, including Configurable List rows, go well past the
+// 100kb that /webhooks/jotform allows. A 413 here would silently discard a
+// questionnaire the client spent half an hour on.
+test("a questionnaire-sized payload is accepted rather than rejected as too large", async () => {
+  const receipt = fakeIntakeReceipt();
+  const bulky = {};
+  for (let i = 0; i < 200; i += 1) {
+    bulky[`q${i + 20}_answer${i}`] = "x".repeat(2000);
+  }
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const body = intakeForm({ raw: bulky });
+      const res = await postIntake(base, body);
+      assert.equal(res.status, 200);
+      assert.equal(receipt.calls.length, 1);
+      assert.equal(receipt.calls[0].leadToken, "42.1800000000.deadbeef");
+    },
+    intakeOptions(receipt),
+  );
+});
+
+// ---------------------------------------------------------------------------
 // One-click decline: /decline/:itemId and Decline link in Michael's email
 // ---------------------------------------------------------------------------
 const { createLeadDecline } = require("./lib/lead-decline");

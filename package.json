@@ -30,7 +30,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.62.1",
+    "@playwright/test": "^1.65.2",
     "cspell": "^10.7.0",
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",
@@ -38,10 +38,10 @@
     "globals": "^17.9.0",
     "htmlhint": "^1.9.2",
     "husky": "^9.1.7",
-    "lighthouse": "^13.4.1",
-    "linkinator": "^8.0.3",
+    "lighthouse": "^13.7.0",
+    "linkinator": "^8.1.0",
     "lint-staged": "^17.0.8",
-    "pa11y": "^9.1.1",
+    "pa11y": "^10.0.0",
     "prettier": "^3.8.3",
     "sharp": "^0.35.6",
     "start-server-and-test": "^3.0.13",
@@ -50,7 +50,7 @@
     "vite-plugin-image-optimizer": "^2.0.3"
   },
   "dependencies": {
-    "driver.js": "^1.8.0",
+    "driver.js": "^1.14.0",
     "fuse.js": "^7.5.0",
     "web-vitals": "^6.2.3"
   },
