@@ -19,10 +19,12 @@ env:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Dolt
         run: |
@@ -58,8 +60,9 @@ jobs:
           GOOGLE_SHEETS_SA_KEY_B64: ${{ secrets.GOOGLE_SHEETS_SA_KEY_B64 }}
           DEVLOG_SHEET_ID: ${{ vars.DEVLOG_SHEET_ID }}
         run: |
-          pip install --quiet google-auth requests
+          pip install --quiet "google-auth==2.63.3" "requests==2.34.2"
+          trap 'rm -f /tmp/sheets-key.json' EXIT
           echo "${GOOGLE_SHEETS_SA_KEY_B64}" | base64 -d > /tmp/sheets-key.json
+          chmod 600 /tmp/sheets-key.json
           export GOOGLE_SHEETS_SA_KEY_FILE=/tmp/sheets-key.json
           python3 .github/scripts/dolt-to-sheet.py < full_commits.csv
-          rm -f /tmp/sheets-key.json
