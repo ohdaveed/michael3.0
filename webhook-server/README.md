@@ -167,11 +167,15 @@ Railway automatically sets `PORT`. Do not override it.
 
 ### 3. Get your public URL
 
-In the service's **Settings → Networking**, click **Generate Domain**. Railway
-assigns a URL like `https://<name>.up.railway.app`. The old
-`michael30-production.up.railway.app` host no longer exists, so every
-integration that pointed at it (Calendly, Tally, `GRAPH_NOTIFICATION_URL`)
-must be moved to the new URL.
+The live service already has one:
+`https://webhook-server-production-a5dd89ec.up.railway.app`. Use that as the
+base for every webhook URL below.
+
+Setting up a fresh service instead: go to **Settings → Networking**, click
+**Generate Domain** for a URL like `https://<name>.up.railway.app`, then point
+Calendly, Tally, Jotform and `GRAPH_NOTIFICATION_URL` at it. An older Railway
+project served this code at `michael30-production.up.railway.app`; that host
+404s now, so anything still aimed there is aimed at nothing.
 
 Test it:
 
@@ -380,10 +384,10 @@ registration).
 4. Save and click **Test webhook**. You should see a `200 ok` response and
    an email arrive at Michael's inbox.
 
-The form's existing webhook still points at the old
-`michael30-production.up.railway.app` host, and Tally has switched it off
-after repeated 404s. Edit that webhook's URL (or delete it and add a new one)
-and make sure it is switched back on.
+This webhook is already in place and enabled, pointing at `/webhooks/tally`
+on the live host. Form `4ax92A` is the earlier inline contact form that the
+Jotform consultation request replaced on the site, so whether it still
+delivers anything depends on whether that form is still published.
 
 Tally webhooks are available on the free plan.
 
