@@ -188,11 +188,11 @@ be created before both are settled; folders for real matters should wait.
 
 ## 5. Decisions needed
 
-| #   | Decision                                                              | Who     |
-| --- | --------------------------------------------------------------------- | ------- |
-| 1   | Add the `IntakeReceivedAt` column now, ahead of the rest of this plan | David   |
-| 2   | Approve the views, the Stage choice, the index and the default change | David   |
-| 3   | Correct `OnboardingSent` on the 4 existing rows (an item edit)        | David   |
-| 4   | Keep or remove the organization-wide edit link                        | Michael |
-| 5   | Matter-number format for client folders, and retention **[D13]**      | Michael |
-| 6   | Whether to build the home page                                        | David   |
+| #   | Decision                                                                              | Who     |
+| --- | ------------------------------------------------------------------------------------- | ------- |
+| 1   | ~~Add the `IntakeReceivedAt` column now~~ (done 2026-12-09); delete `IntakeReceivedA` | David   |
+| 2   | Approve the views, the Stage choice, the index and the default change                 | David   |
+| 3   | Correct `OnboardingSent` on the 4 existing rows (an item edit)                        | David   |
+| 4   | Keep or remove the organization-wide edit link                                        | Michael |
+| 5   | Matter-number format for client folders, and retention **[D13]**                      | Michael |
+| 6   | Whether to build the home page                                                        | David   |
