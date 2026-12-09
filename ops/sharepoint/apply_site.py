@@ -89,14 +89,19 @@ def call(method, url, body=None, headers=None, sp=False):
         h["Content-Type"] = VERBOSE if sp else "application/json"
     h.update(headers or {})
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers=h)
-    try:
-        with urllib.request.urlopen(req) as r:
-            raw = r.read()
-            return json.loads(raw) if raw else {}
-    except urllib.error.HTTPError as err:
-        detail = err.read().decode(errors="replace")[:300]
-        raise SystemExit(f"{method} {url.split('?')[0]} -> {err.code}: {detail}")
+    for attempt in range(6):
+        req = urllib.request.Request(url, data=data, method=method, headers=h)
+        try:
+            with urllib.request.urlopen(req) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as err:
+            if err.code in (429, 503) and attempt < 5:
+                # SharePoint throttles bursts of schema calls; honour Retry-After.
+                time.sleep(min(int(err.headers.get("Retry-After") or 2**attempt), 60))
+                continue
+            detail = err.read().decode(errors="replace")[:300]
+            raise SystemExit(f"{method} {url.split('?')[0]} -> {err.code}: {detail}")
 
 
 def sp_results(resp):
@@ -153,8 +158,21 @@ def ensure_views(list_id, views):
             call("GET", lst + "/views?$select=Title,Id,DefaultView", sp=True)
         )
     }
+
+    def set_fields(v):
+        vurl = f"{lst}/views/getbytitle('{v['title']}')"
+        call("POST", vurl + "/viewfields/removeallviewfields", sp=True)
+        for f in v["fields"]:
+            call("POST", vurl + f"/viewfields/addviewfield('{f}')", sp=True)
+
     for v in views:
         title = v["title"]
+        if title in existing:
+            vurl = f"{lst}/views/getbytitle('{title}')/viewfields"
+            current = sp_results(call("GET", vurl, sp=True)).get("Items", {})
+            current = current.get("results", current) if isinstance(current, dict) else current
+            step(f"fields of view '{title}'", list(current) != v["fields"],
+                 lambda v=v: set_fields(v))
         if title not in existing:
 
             def create(v=v):
@@ -168,19 +186,13 @@ def ensure_views(list_id, views):
                         "ViewQuery": v["query"],
                         "RowLimit": 30,
                         "Paged": True,
-                        "ViewTypeKind": 1,
                         **({"Scope": 1} if v.get("recursive") else {}),
                     },
                     sp=True,
                 )
-                vurl = f"{lst}/views/getbytitle('{v['title']}')"
-                call("POST", vurl + "/viewfields/removeallviewfields", sp=True)
-                for f in v["fields"]:
-                    call("POST", vurl + f"/viewfields/addviewfield('{f}')", sp=True)
+                set_fields(v)
 
             step(f"view '{title}'", True, create)
-        else:
-            print(f"  ok      view '{title}'")
         if v.get("default") and not existing.get(title, {}).get("DefaultView"):
             step(
                 f"make '{title}' the default view",
@@ -226,10 +238,14 @@ for title, spec in SPEC["lists"].items():
         step(
             f"{d['column']} default {current!r} -> {d['value']!r}",
             current != d["value"],
-            lambda col=col, d=d: call(
-                "PATCH",
-                GRAPH + f"/lists/{lst['id']}/columns/{col['id']}",
-                {"defaultValue": {"value": d["value"]}},
+            # Graph answers a defaultValue PATCH on a Yes/No column with
+            # success and changes nothing, so this one goes through REST.
+            lambda d=d: call(
+                "POST",
+                f"{REST}/web/lists(guid'{lst['id']}')/fields/getbyinternalnameortitle('{d['column']}')",
+                {"__metadata": {"type": "SP.Field"}, "DefaultValue": d["value"]},
+                {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"},
+                sp=True,
             ),
         )
     for name in spec.get("indexes", []):
@@ -295,48 +311,44 @@ for title, spec in SPEC["libraries"].items():
     ensure_views(lib["id"], spec.get("views", []))
 
 print("quick launch")
-nodes = sp_results(
-    call("GET", REST + "/web/navigation/QuickLaunch?$select=Id,Title,Url", sp=True)
-)
-titles = {n["Title"]: n for n in nodes}
-previous = titles.get("Home", {}).get("Id")
+QL = REST + "/web/navigation/QuickLaunch"
+
+
+def quick_launch():
+    return sp_results(call("GET", QL + "?$select=Id,Title,Url", sp=True))
+
+
+def move_after(node_id, previous_id):
+    call("POST", QL + f"/MoveAfter(nodeId={node_id},previousNodeId={previous_id})", sp=True)
+
+
+nodes = quick_launch()
+previous = next((n["Id"] for n in nodes if n["Title"] == "Home"), None)
 for title in SPEC["quick_launch_after_home"]:
-    target = list_by_title(title)
-    if title in titles:
-        print(f"  ok      link '{title}'")
-        previous = titles[title]["Id"]
-        continue
-    if target is None:
-        print(f"  would   link '{title}' (after its list exists)")
-        continue
-    url = call("GET", GRAPH + f"/lists/{target['id']}?$select=webUrl")["webUrl"]
+    nodes = quick_launch()
+    order = [n["Title"] for n in nodes]
+    node = next((n for n in nodes if n["Title"] == title), None)
+    if node is None:
+        target = list_by_title(title)
+        if target is None:
+            print(f"  would   link '{title}' (after its list exists)")
+            continue
+        url = call("GET", GRAPH + f"/lists/{target['id']}?$select=webUrl")["webUrl"]
 
-    def add(title=title, url=url, after=previous):
-        node = sp_results(
-            call(
-                "POST",
-                REST + "/web/navigation/QuickLaunch",
-                {
-                    "__metadata": {"type": "SP.NavigationNode"},
-                    "Title": title,
-                    "Url": url,
-                    "IsExternal": False,
-                },
-                sp=True,
-            )
-        )
-        if after:
-            call(
-                "POST",
-                REST + f"/web/navigation/QuickLaunch/MoveAfter({node['Id']},{after})",
-                sp=True,
-            )
-        return node["Id"]
+        def add(title=title, url=url, after=previous):
+            new = sp_results(call("POST", QL, {
+                "__metadata": {"type": "SP.NavigationNode"},
+                "Title": title, "Url": url, "IsExternal": False}, sp=True))
+            if after:
+                move_after(new["Id"], after)
 
-    step(f"link '{title}' -> {urllib.parse.urlparse(url).path}", True, add)
-    if APPLY:
-        refreshed = sp_results(
-            call("GET", REST + "/web/navigation/QuickLaunch?$select=Id,Title", sp=True)
-        )
-        previous = next((n["Id"] for n in refreshed if n["Title"] == title), previous)
+        step(f"link '{title}' -> {urllib.parse.urlparse(url).path}", True, add)
+    else:
+        prev_title = next((n["Title"] for n in nodes if n["Id"] == previous), None)
+        in_place = prev_title is None or (
+            prev_title in order and order.index(title) == order.index(prev_title) + 1)
+        step(f"link '{title}' position", not in_place,
+             lambda node=node, after=previous: move_after(node["Id"], after))
+    found = next((n["Id"] for n in quick_launch() if n["Title"] == title), None)
+    previous = found or previous
 print("done" if APPLY else "dry run complete; nothing changed")

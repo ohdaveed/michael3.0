@@ -1,6 +1,6 @@
 # Lehr Law Practice SharePoint site: survey and design plan
 
-_2026-12-09. Status: proposal, nothing built. Every change below waits for approval._
+_2026-12-09. Status: findings 1 to 4 and 6 and sections 3.1 to 3.4 applied on 2026-12-09, except the home page. Still open: correcting `OnboardingSent` on the 4 existing rows, the organization-wide link, real client folders, the home page._
 
 The coding agent can now change this site's structure (`Sites.Selected` with
 `manage` on the one site, see `docs/sharepoint-agent-access-setup.md`). This
@@ -186,7 +186,26 @@ be created before both are settled; folders for real matters should wait.
 5. Afterwards: the agent's grant goes back to `write`, and `docs/client-pipeline.md`
    §4 is updated to match what was built.
 
-## 5. Decisions needed
+## 5. As applied (2026-12-09)
+
+`ops/sharepoint/site.json` is the definition and `ops/sharepoint/apply_site.py`
+applies it (dry run by default, `--apply` to change the site). The second pass
+reported nothing to change. Read back independently afterwards:
+
+- `Stage` has `Booking Link Sent` after `New Inquiry`; `Stage` and `ConsultStart` are indexed; `OnboardingSent` defaults to `0` (No).
+- `Client Pipeline` views: All Items, **Needs my review** (default), Upcoming consults, Active matters, Waiting on client, Closed. Each view's query ran; the row counts matched the rows' stages.
+- `Pipeline Activity` views: All Items, **Recent** (default), Failures.
+- `Clients` library with `_Template` and its six subfolders, and a Recently modified view.
+- Quick launch: Home, Client Pipeline, Pipeline Activity, Clients, then the group's own links.
+- No item changed: the 4 rows' last-modified times all predate the run, and Pipeline Activity still holds 2 entries.
+
+Three things learned while applying, now handled in the script:
+
+- SharePoint REST rejects `ViewTypeKind` on a new view.
+- Graph answers a `defaultValue` change on a Yes/No column with success and changes nothing, so defaults go through REST.
+- SharePoint returns 503 under a burst of schema calls; the script retries with `Retry-After`, and checks an existing view's fields as well as its title.
+
+## 6. Decisions needed
 
 | #   | Decision                                                                                      | Who     |
 | --- | --------------------------------------------------------------------------------------------- | ------- |
