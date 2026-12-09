@@ -297,7 +297,7 @@
       "sections": [
         {
           "layout": "oneColumn",
-          "emphasis": "strong",
+          "emphasis": "neutral",
           "columns": [
             {
               "heading": "Client Matter Hub",
@@ -347,7 +347,7 @@
         },
         {
           "layout": "twoColumns",
-          "emphasis": "soft",
+          "emphasis": "neutral",
           "columns": [
             {
               "eyebrow": "Consultations",
@@ -440,7 +440,8 @@
             }
           ]
         }
-      ]
+      ],
+      "accent": "#1F4E79"
     }
   ]
 }

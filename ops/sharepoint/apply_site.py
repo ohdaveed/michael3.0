@@ -469,15 +469,22 @@ def home_html(hp):
     return "".join(parts)
 
 
-def block_html(block):
-    """One column of a hub page: a heading, paragraphs, then a link list."""
+def block_html(block, accent=None):
+    """One column of a hub page: a heading, paragraphs, then a link list.
+
+    accent colours the heading and label inline, so the page keeps its
+    colour whatever the site theme is.
+    """
     from html import escape
+
+    def tint(text):
+        return f'<span style="color:{accent};">{text}</span>' if accent else text
 
     parts = []
     if block.get("eyebrow"):
-        parts.append(f"<p><strong>{escape(block['eyebrow'].upper())}</strong></p>")
+        parts.append(f"<p><strong>{tint(escape(block['eyebrow'].upper()))}</strong></p>")
     if block.get("heading"):
-        parts.append(f"<h2>{escape(block['heading'])}</h2>")
+        parts.append(f"<h2>{tint(escape(block['heading']))}</h2>")
     for para in block.get("text", []):
         parts.append(f"<p>{escape(para)}</p>")
     items = []
@@ -544,7 +551,7 @@ if SPEC.get("home_page"):
 for hub in SPEC.get("hub_pages", []):
     wanted.append(dict(hub, sections=[
         {"layout": sec["layout"], "emphasis": sec.get("emphasis", "none"),
-         "columns": [block_html(b) for b in sec["columns"]]}
+         "columns": [block_html(b, hub.get("accent")) for b in sec["columns"]]}
         for sec in hub["sections"]]))
 for pg in wanted:
     found = existing_pages.get(pg["name"])
