@@ -75,7 +75,10 @@ test("sends once and records by + sentAt", async () => {
   assert.equal(calls.links, 1);
   assert.equal(calls.mail.length, 1);
   assert.equal(calls.mail[0].to, "jane@example.com");
-  assert.equal(calls.mail[0].text, URL_OK);
+  assert.equal(
+    calls.mail[0].text,
+    `${URL_OK}?name=Jane+Doe&email=jane%40example.com`,
+  );
   assert.deepEqual(calls.record, [
     { itemId: "9", by: "Michael", at: NOW.toISOString() },
   ]);
@@ -186,4 +189,31 @@ test("wrong-stage when the item has moved past New Inquiry", async () => {
   assert.equal(calls.links, 0);
   assert.equal(calls.mail.length, 0);
   assert.equal(calls.record.length, 0);
+});
+
+test("prefill leaves out a missing name and keeps existing query params", async () => {
+  const { approval, calls, buildEmail } = setup({
+    lead: {
+      itemId: "9",
+      firstName: "",
+      lastName: "",
+      email: "jane@example.com",
+      stage: "New Inquiry",
+      bookingLinkSentAt: null,
+    },
+  });
+  await approval.sendBookingLink("9", { by: "Michael", buildEmail });
+  assert.equal(calls.mail[0].text, `${URL_OK}?email=jane%40example.com`);
+});
+
+test("prefillBookingUrl appends to a URL that already has a query", () => {
+  const { prefillBookingUrl } = require("./booking-approval");
+  assert.equal(
+    prefillBookingUrl("https://calendly.com/d/x?month=2026-12", {
+      firstName: " Ana ",
+      lastName: "O'Neil",
+      email: "a@b.co",
+    }),
+    "https://calendly.com/d/x?month=2026-12&name=Ana+O%27Neil&email=a%40b.co",
+  );
 });
