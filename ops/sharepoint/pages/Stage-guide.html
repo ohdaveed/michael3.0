@@ -1,0 +1,21 @@
+<p>Each row in Client Pipeline is one possible matter, and its Stage shows where it stands. You set most stages yourself. The system sets a few on its own.</p>
+<h2>The one stage that emails a client</h2>
+<p>Setting a row to Consult Held emails the client the intake questionnaire straight away and sends you a confirmation. The same happens if a row is created at Consult Held. If the row has no email address, you get a reminder to send the questionnaire yourself instead.</p>
+<p>The questionnaire goes out once per row. Moving a row away from Consult Held and back does not send it again. No other stage change sends anything to a client.</p>
+<h2>What each stage means</h2>
+<table>
+<tr><th>Stage</th><th>Who sets it</th><th>What happens automatically</th></tr>
+<tr><td>New Inquiry</td><td>The system, when a consultation request arrives from the website form or the Website Assistant and no open row has that email address</td><td>You get an email about the request, with a link to approve it.</td></tr>
+<tr><td>Booking Link Sent</td><td>The system, when you approve a request. A request for the Complete Living Trust Package alone is approved automatically.</td><td>The client is emailed a link to book a consultation. Setting this stage by hand sends nothing, so use the approve link.</td></tr>
+<tr><td>Consult Scheduled</td><td>The system, when the client books</td><td>The consultation time and time zone are filled in, and Notes gets the client's reschedule and cancel links. A booking from an address with no open row creates a new row with Source "Booking".</td></tr>
+<tr><td>Consult Cancelled</td><td>The system, when the client cancels</td><td>Nothing else. The row stays open: a new booking from the same address moves it back to Consult Scheduled.</td></tr>
+<tr><td>Consult Held</td><td>You, after the consultation</td><td>The client is emailed the intake questionnaire (see above).</td></tr>
+<tr><td>Intake Under Review, Fee Agreement Sent, Engaged (Accepted), Drafting, Client Review, Signing Scheduled, Signed &amp; Paid, Funding/Follow-up</td><td>You</td><td>Nothing yet.</td></tr>
+<tr><td>Complete, Declined, Not a Fit, No Response</td><td>You</td><td>Nothing. These rows are closed, so a new request from the same address starts a new row.</td></tr>
+</table>
+<h2>When the questionnaire comes back</h2>
+<p>IntakeReceived changes to Yes and IntakeReceivedAt records the time, provided the client opened the questionnaire from the link in their email and submitted it with the same email address. Otherwise you get an email asking you to record it by hand. The stage does not change on its own: move the row to Intake Under Review when you have read it.</p>
+<h2>One email address, two open rows</h2>
+<p>Rows are matched by email address. If an address matches more than one open row, nothing is merged. The newest row gets "[NEEDS REVIEW: multiple open matters for this email]" added to its Notes, and the subject of your email starts with [NEEDS REVIEW].</p>
+<h2>Columns to leave alone</h2>
+<p>PreviousStage, CalendlyEventURI, TallySubmissionID, BookingLinkSentAt and BookingLinkSentBy are kept by the system to tell a new event from a repeat. Editing them can make it repeat or skip a step.</p>

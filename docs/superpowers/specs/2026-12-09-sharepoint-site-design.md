@@ -15,7 +15,7 @@ document records what the site holds today, compares it with
   retyped or deleted without its own approval. Adding a column, a choice value,
   an index or a view changes no item, so it gives the stage engine nothing to
   react to.
-- **No item edits as part of the design work.** Where a fix would also change
+- **No item edits as part of the design work.** (The one exception, correcting `OnboardingSent` on rows 20 and 24, was approved separately; see §5.) Where a fix would also change
   existing rows, that is called out and asked separately.
 - **Changes are applied by a script from a reviewed definition**, not by
   clicking, so the change is in a PR before it is on the site and can be
@@ -189,8 +189,7 @@ be created before both are settled; folders for real matters should wait.
 ## 5. As applied (2026-12-09)
 
 `ops/sharepoint/site.json` is the definition and `ops/sharepoint/apply_site.py`
-applies it (dry run by default, `--apply` to change the site). The second pass
-reported nothing to change. Read back independently afterwards:
+applies it (dry run by default, `--apply` to change the site). A second dry run reported nothing to change. At the time the script compared only a view's columns, not its filter, so the view filters were confirmed by reading them back separately; it now compares filters and page content as well. Read back independently afterwards:
 
 - `Stage` has `Booking Link Sent` after `New Inquiry`; `Stage` and `ConsultStart` are indexed; `OnboardingSent` defaults to `0` (No).
 - `Client Pipeline` views: All Items, **Needs my review** (default), Upcoming consults, Active matters, Waiting on client, Closed. Each view's query ran; the row counts matched the rows' stages.
@@ -219,7 +218,7 @@ Three things learned while applying, now handled in the script:
 | --- | --------------------------------------------------------------------------------------------- | ------- |
 | 1   | ~~Add the `IntakeReceivedAt` column now~~ and delete `IntakeReceivedA` (both done 2026-12-09) | David   |
 | 2   | Approve the views, the Stage choice, the index and the default change                         | David   |
-| 3   | Correct `OnboardingSent` on the 4 existing rows (an item edit)                                | David   |
+| 3   | ~~Correct `OnboardingSent` on the 4 existing rows~~ (done: rows 20 and 24 set to No)          | David   |
 | 4   | Keep or remove the organization-wide edit link                                                | Michael |
 | 5   | Matter-number format for client folders, and retention **[D13]**                              | Michael |
-| 6   | Whether to build the home page                                                                | David   |
+| 6   | ~~Whether to build the home page~~ (done: `Pipeline.aspx`)                                    | David   |

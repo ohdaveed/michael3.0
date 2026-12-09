@@ -28,7 +28,7 @@
             "InquiryReceivedAt",
             "Notes"
           ],
-          "query": "<Where><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">New Inquiry</Value></Eq></Where><OrderBy><FieldRef Name=\"InquiryReceivedAt\" Ascending=\"FALSE\" /></OrderBy>"
+          "query": "<Where><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Text\">New Inquiry</Value></Eq></Where><OrderBy><FieldRef Name=\"InquiryReceivedAt\" Ascending=\"FALSE\" /></OrderBy>"
         },
         {
           "title": "Upcoming consults",
@@ -143,6 +143,26 @@
     "intro": "The Client Pipeline list is kept up to date automatically from website requests, Calendly bookings and intake questionnaires. Start with the requests waiting for your decision.",
     "sections": [
       {
+        "heading": "Guides",
+        "links": [
+          {
+            "page": "Stage-guide.aspx",
+            "title": "Stage guide",
+            "note": "what each stage means, and the one stage that emails a client"
+          },
+          {
+            "page": "Request-flow.aspx",
+            "title": "How a request moves through the pipeline",
+            "note": "from a website request to an engaged matter"
+          },
+          {
+            "page": "Client-folders.aspx",
+            "title": "Client folders",
+            "note": "how matter folders are set up in Clients"
+          }
+        ]
+      },
+      {
         "heading": "Client Pipeline",
         "list": "Client Pipeline",
         "links": [
@@ -182,7 +202,7 @@
           },
           {
             "view": "Failures",
-            "note": "anything that went wrong; should stay empty"
+            "note": "errors the automation hit; entries stay listed after a later retry succeeds, so check the date"
           }
         ]
       },
@@ -201,5 +221,22 @@
         ]
       }
     ]
-  }
+  },
+  "pages": [
+    {
+      "name": "Stage-guide.aspx",
+      "title": "Stage guide",
+      "file": "Stage-guide.html"
+    },
+    {
+      "name": "Request-flow.aspx",
+      "title": "How a request moves through the pipeline",
+      "file": "Request-flow.html"
+    },
+    {
+      "name": "Client-folders.aspx",
+      "title": "Client folders",
+      "file": "Client-folders.html"
+    }
+  ]
 }

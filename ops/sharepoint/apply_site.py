@@ -104,6 +104,11 @@ def call(method, url, body=None, headers=None, sp=False):
             raise SystemExit(f"{method} {url.split('?')[0]} -> {err.code}: {detail}")
 
 
+def q(text):
+    """Quote a value for a SharePoint REST string literal ('' escapes ')."""
+    return urllib.parse.quote(text.replace("'", "''"), safe="")
+
+
 def sp_results(resp):
     d = resp.get("d", {})
     return d.get("results", d)
@@ -155,24 +160,28 @@ def ensure_views(list_id, views):
     existing = {
         v["Title"]: v
         for v in sp_results(
-            call("GET", lst + "/views?$select=Title,Id,DefaultView", sp=True)
+            call("GET", lst + "/views?$select=Title,Id,DefaultView,ViewQuery", sp=True)
         )
     }
 
     def set_fields(v):
-        vurl = f"{lst}/views/getbytitle('{v['title']}')"
+        vurl = f"{lst}/views/getbytitle('{q(v['title'])}')"
         call("POST", vurl + "/viewfields/removeallviewfields", sp=True)
         for f in v["fields"]:
-            call("POST", vurl + f"/viewfields/addviewfield('{f}')", sp=True)
+            call("POST", vurl + f"/viewfields/addviewfield('{q(f)}')", sp=True)
 
     for v in views:
         title = v["title"]
         if title in existing:
-            vurl = f"{lst}/views/getbytitle('{title}')/viewfields"
-            current = sp_results(call("GET", vurl, sp=True)).get("Items", {})
+            vurl = f"{lst}/views/getbytitle('{q(title)}')"
+            current = sp_results(call("GET", vurl + "/viewfields", sp=True)).get("Items", {})
             current = current.get("results", current) if isinstance(current, dict) else current
             step(f"fields of view '{title}'", list(current) != v["fields"],
                  lambda v=v: set_fields(v))
+            step(f"filter of view '{title}'", existing[title].get("ViewQuery") != v["query"],
+                 lambda vurl=vurl, v=v: call(
+                     "POST", vurl, {"__metadata": {"type": "SP.View"}, "ViewQuery": v["query"]},
+                     {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"}, sp=True))
         if title not in existing:
 
             def create(v=v):
@@ -199,7 +208,7 @@ def ensure_views(list_id, views):
                 True,
                 lambda v=v: call(
                     "POST",
-                    f"{lst}/views/getbytitle('{v['title']}')",
+                    f"{lst}/views/getbytitle('{q(v['title'])}')",
                     {"__metadata": {"type": "SP.View"}, "DefaultView": True},
                     {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"},
                     sp=True,
@@ -242,7 +251,7 @@ for title, spec in SPEC["lists"].items():
             # success and changes nothing, so this one goes through REST.
             lambda d=d: call(
                 "POST",
-                f"{REST}/web/lists(guid'{lst['id']}')/fields/getbyinternalnameortitle('{d['column']}')",
+                f"{REST}/web/lists(guid'{lst['id']}')/fields/getbyinternalnameortitle('{q(d['column'])}')",
                 {"__metadata": {"type": "SP.Field"}, "DefaultValue": d["value"]},
                 {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"},
                 sp=True,
@@ -352,47 +361,77 @@ for title in SPEC["quick_launch_after_home"]:
     found = next((n["Id"] for n in quick_launch() if n["Title"] == title), None)
     previous = found or previous
 
-print("home page")
-HP = SPEC.get("home_page")
-if HP:
+print("pages")
+PAGE_DIR = Path(__file__).parent / "pages"
+
+
+def view_url(list_title, view_title):
+    found = list_by_title(list_title)
+    if not found:
+        return None
+    v = sp_results(call("GET", f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{q(view_title)}')?$select=ServerRelativeUrl", sp=True))
+    return f"https://{HOST}" + urllib.parse.quote(v["ServerRelativeUrl"])
+
+
+def home_html(hp):
     from html import escape
+    parts = [f"<p>{escape(hp['intro'])}</p>"]
+    for sec in hp["sections"]:
+        items = []
+        for link in sec["links"]:
+            if "page" in link:
+                url, label = f"{SITE_URL}/SitePages/{link['page']}", link["title"]
+            else:
+                url, label = view_url(sec["list"], link["view"]), link["view"]
+            if url:
+                items.append(f'<li><a href="{escape(url)}">{escape(label)}</a>: {escape(link["note"])}</li>')
+        parts.append(f"<h2>{escape(sec['heading'])}</h2><ul>{''.join(items)}</ul>")
+    return "".join(parts)
 
-    def view_url(list_title, view_title):
-        found = list_by_title(list_title)
-        if not found:
-            return None
-        v = sp_results(call("GET", f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{view_title}')?$select=ServerRelativeUrl", sp=True))
-        return f"https://{HOST}" + urllib.parse.quote(v["ServerRelativeUrl"])
 
-    def page_html():
-        parts = [f"<p>{escape(HP['intro'])}</p>"]
-        for sec in HP["sections"]:
-            items = []
-            for link in sec["links"]:
-                url = view_url(sec["list"], link["view"])
-                if url:
-                    items.append(f'<li><a href="{escape(url)}">{escape(link["view"])}</a>: {escape(link["note"])}</li>')
-            parts.append(f"<h2>{escape(sec['heading'])}</h2><ul>{''.join(items)}</ul>")
-        return "".join(parts)
+def canvas(html):
+    return {"horizontalSections": [{"layout": "oneColumn", "id": "1", "columns": [
+        {"id": "1", "width": 12, "webparts": [
+            {"@odata.type": "#microsoft.graph.textWebPart", "innerHtml": html}]}]}]}
 
-    pages = call("GET", GRAPH + "/pages?$select=id,name").get("value", [])
-    page = next((pg for pg in pages if pg["name"] == HP["name"]), None)
 
-    def create_page():
-        body = {
-            "@odata.type": "#microsoft.graph.sitePage", "name": HP["name"],
-            "title": HP["title"], "pageLayout": "article", "showComments": False,
-            "canvasLayout": {"horizontalSections": [{"layout": "oneColumn", "id": "1",
-                "columns": [{"id": "1", "width": 12, "webparts": [
-                    {"@odata.type": "#microsoft.graph.textWebPart", "innerHtml": page_html()}]}]}]}}
-        new = call("POST", GRAPH + "/pages", body)
-        call("POST", GRAPH + f"/pages/{new['id']}/microsoft.graph.sitePage/publish")
+def norm(html):
+    return "".join(html.split())
 
-    step(f"page {HP['name']}", page is None, create_page)
-    if HP.get("set_as_home"):
-        root = sp_results(call("GET", REST + "/web/rootfolder?$select=WelcomePage", sp=True))
-        want = f"SitePages/{HP['name']}"
-        step(f"home page {root.get('WelcomePage')} -> {want}", root.get("WelcomePage") != want,
-             lambda: call("POST", REST + "/web/rootfolder", {"__metadata": {"type": "SP.Folder"}, "WelcomePage": want},
-                          {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"}, sp=True))
+
+existing_pages = {pg["name"]: pg for pg in call("GET", GRAPH + "/pages?$select=id,name").get("value", [])}
+wanted = [dict(pg, html=(PAGE_DIR / pg["file"]).read_text()) for pg in SPEC.get("pages", [])]
+if SPEC.get("home_page"):
+    wanted.append(dict(SPEC["home_page"], html=home_html(SPEC["home_page"])))
+for pg in wanted:
+    found = existing_pages.get(pg["name"])
+    if found is None:
+        def create(pg=pg):
+            new = call("POST", GRAPH + "/pages", {
+                "@odata.type": "#microsoft.graph.sitePage", "name": pg["name"],
+                "title": pg["title"], "pageLayout": "article", "showComments": False,
+                "canvasLayout": canvas(pg["html"])})
+            call("POST", GRAPH + f"/pages/{new['id']}/microsoft.graph.sitePage/publish")
+        step(f"page {pg['name']}", True, create)
+        continue
+    full = call("GET", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage?$expand=canvasLayout")
+    try:
+        current = full["canvasLayout"]["horizontalSections"][0]["columns"][0]["webparts"][0].get("innerHtml", "")
+    except (KeyError, IndexError):
+        current = ""
+    stale = norm(current) != norm(pg["html"]) or full.get("title") != pg["title"]
+
+    def update(found=found, pg=pg):
+        call("PATCH", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage",
+             {"@odata.type": "#microsoft.graph.sitePage", "title": pg["title"], "canvasLayout": canvas(pg["html"])})
+        call("POST", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage/publish")
+    step(f"content of page {pg['name']}", stale, update)
+
+HP = SPEC.get("home_page")
+if HP and HP.get("set_as_home"):
+    root = sp_results(call("GET", REST + "/web/rootfolder?$select=WelcomePage", sp=True))
+    want = f"SitePages/{HP['name']}"
+    step(f"home page {root.get('WelcomePage')} -> {want}", root.get("WelcomePage") != want,
+         lambda: call("POST", REST + "/web/rootfolder", {"__metadata": {"type": "SP.Folder"}, "WelcomePage": want},
+                      {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"}, sp=True))
 print("done" if APPLY else "dry run complete; nothing changed")
