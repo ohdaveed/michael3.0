@@ -1,6 +1,6 @@
 # webhook-server on Railway: snapshot
 
-Captured 2026-12-07 with the Railway CLI and API. Records how
+Captured 2026-12-09 with the Railway CLI and API. Records how
 `webhook-server/` is hosted, so it can be redeployed or moved elsewhere.
 Secret values are not stored here, only variable names.
 
@@ -10,7 +10,7 @@ Secret values are not stored here, only variable names.
   returns `{"ok":true,"service":"lehr-law-webhook-server",...}`.
 - The service deploys from `main` on every push, so a merge that touches
   `webhook-server/` is a production deploy. The latest deployment succeeded
-  2026-12-07 21:15 UTC.
+  2026-12-09 05:05 UTC.
 - An earlier Railway project named `michael 3.0` served this code at
   `michael30-production.up.railway.app`. That project is gone and the host
   404s. Anything still pointing at it is pointing at nothing.
@@ -36,23 +36,46 @@ does.
 
 | Group           | Variables                                                                                                                |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`                                                                                           |
-| Jotform         | `JOTFORM_WEBHOOK_SECRET`                                                                                                 |
+| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`, `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`                                          |
+| Jotform         | `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_INTAKE_WEBHOOK_SECRET`, `INTAKE_FORM_URL`, `INTAKE_SSN_FORM_URL`                      |
 | Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE` |
 | SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                |
 | Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                  |
-| Other           | `MICHAEL_EMAIL`                                                                                                          |
+| Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                             |
+| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`, `TALLY_FORM_ID`                                                                     |
 
 There are no `SMTP_*` variables: `lib/mailer.js` sends through Microsoft
 Graph's `sendMail` with the same client credentials as the SharePoint sync,
 which replaced SMTP AUTH. Railway injects `PORT` and its own `RAILWAY_*`
 variables; another host will not need them.
 
-**Unset, and so switched off:** `LEAD_ACK_ENABLED`,
-`INTAKE_INVITE_ENABLED`, `INTAKE_FORM_URL` and
-`JOTFORM_INTAKE_WEBHOOK_SECRET`. Each one gates a feature that is deployed
-but dormant, so the lead acknowledgment, the questionnaire invite and the
-questionnaire receipt webhook all do nothing until it is set.
+**Set, and so switched on:** `LEAD_ACK_ENABLED` (added 2026-12-09), which
+sends the lead acknowledgment, and `INTAKE_FORM_URL` plus
+`JOTFORM_INTAKE_WEBHOOK_SECRET`, which register the questionnaire receipt
+webhook. The four approval variables (`CALENDLY_API_TOKEN`,
+`CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`) are
+all set, so one-click approval is live too.
+
+Because `LEAD_ACK_ENABLED` and the approval variables are on together, a
+request whose only service is the trust package now gets its Calendly link
+automatically, with no review step (`AUTO_APPROVE_LABEL` in `server.js`).
+
+**Unset, and so switched off:** `INTAKE_INVITE_ENABLED` (the questionnaire
+invite), `DECLINE_ENABLED` and `DECLINE_EMAIL_ENABLED` (one-click decline),
+`DAILY_DIGEST_ENABLED` (the morning digest) and `DOWNSTREAM_URL` (forwarding
+a copy of each lead). Each gates a feature that is deployed but dormant.
+Note that `CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
+`!== "false"`, so leaving it unset turns the chat-lead sync **on**.
+
+`TALLY_FORM_ID` is read by nothing in `webhook-server/` — a leftover from the
+retired Tally route, which now answers `410 Gone`. It can be deleted.
+
+The boot log line (`scope: "server"`, message `listening`) prints every one of
+these flags as resolved, which is the quickest way to confirm what a running
+instance actually has. As of deployment `64977509` it reads: `leadAck: true`,
+`approvals: true`, `clioGrow: true`, `jotform: true`, `intakeWebhook: true`,
+`ssnForm: true`, `chatSharepointSync: true`, `declines: false`,
+`declineEmail: false`, `dailyDigest: false`, `downstream: false`.
 
 `GRAPH_NOTIFICATION_URL` points at the Railway domain. If the service moves,
 update it and recreate the Graph subscription, or SharePoint change
