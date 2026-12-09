@@ -1,11 +1,11 @@
 import { test, expect } from "./fixtures.js";
 
 // booking-confirmed.html is where Calendly sends visitors after they book.
-// Its optional Tally questionnaire is prefilled from Calendly's event
-// details, which must never reach the address bar or analytics. Tally and
+// Its optional Jotform questionnaire is prefilled from Calendly's event
+// details, which must never reach the address bar or analytics. Jotform and
 // Calendly are never reached for real.
 const PAGE = "/booking-confirmed.html";
-const FORM = "https://tally.so/r/xValXo";
+const FORM = "https://form.jotform.com/263420162488053";
 const DETAILS =
   "invitee_full_name=Jane%20Doe&invitee_email=jane%40example.com" +
   "&event_start_time=2026-12-10T18%3A00%3A00Z";
@@ -13,7 +13,7 @@ const DETAILS =
 test.beforeEach(async ({ page }) => {
   await page
     .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+    .route(/calendly\.com|jotform\.com/, (route) => route.abort());
 });
 
 const link = (page) => page.locator("#prepQuestionnaire a");
@@ -48,8 +48,9 @@ test.describe("Booking confirmation page", () => {
     await page.goto(`${PAGE}?${DETAILS}`);
     const url = new URL(await link(page).getAttribute("href"));
     expect(url.origin + url.pathname).toBe(FORM);
-    expect(url.searchParams.get("invitee_full_name")).toBe("Jane Doe");
-    expect(url.searchParams.get("invitee_email")).toBe("jane@example.com");
+    // Jotform field unique names; see PREFILL in js/prep-questionnaire.js.
+    expect(url.searchParams.get("q3_textbox1")).toBe("Jane Doe");
+    expect(url.searchParams.get("q4_email2")).toBe("jane@example.com");
     expect(url.searchParams.get("event_start_time")).toBe(
       "2026-12-10T18:00:00Z",
     );
