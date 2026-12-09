@@ -57,6 +57,41 @@ test.describe("Booking confirmation page", () => {
     expect(await page.evaluate(() => window.location.search)).toBe("");
   });
 
+  // Calendly marks invitee_full_name and invitee_first_name "when applicable":
+  // an event type collecting one name field sends the full name, and one
+  // collecting first and last separately sends the halves.
+  test("joins the name when Calendly sends it split in two", async ({
+    page,
+  }) => {
+    await page.goto(
+      `${PAGE}?invitee_first_name=Jane&invitee_last_name=Doe` +
+        "&invitee_email=jane%40example.com",
+    );
+    const url = new URL(await link(page).getAttribute("href"));
+    expect(url.searchParams.get("q3_textbox1")).toBe("Jane Doe");
+    expect(url.searchParams.get("q4_email2")).toBe("jane@example.com");
+  });
+
+  test("keeps the full name Calendly sent rather than the halves", async ({
+    page,
+  }) => {
+    await page.goto(
+      `${PAGE}?invitee_full_name=Mary%20Anne%20Van%20Der%20Berg` +
+        "&invitee_first_name=Mary&invitee_last_name=Berg",
+    );
+    const url = new URL(await link(page).getAttribute("href"));
+    expect(url.searchParams.get("q3_textbox1")).toBe("Mary Anne Van Der Berg");
+  });
+
+  test("leaves the name off when Calendly sends neither form of it", async ({
+    page,
+  }) => {
+    await page.goto(`${PAGE}?invitee_email=jane%40example.com`);
+    const url = new URL(await link(page).getAttribute("href"));
+    expect(url.searchParams.has("q3_textbox1")).toBe(false);
+    expect(url.searchParams.get("q4_email2")).toBe("jane@example.com");
+  });
+
   test("a reload keeps the link but not the prefill", async ({ page }) => {
     await page.goto(`${PAGE}?${DETAILS}`);
     await page.reload();
@@ -66,7 +101,10 @@ test.describe("Booking confirmation page", () => {
   test("analytics never receives the invitee's details in the page URL", async ({
     page,
   }) => {
-    await page.goto(`${PAGE}?${DETAILS}&utm_source=calendly`);
+    await page.goto(
+      `${PAGE}?${DETAILS}&invitee_first_name=Jane&invitee_last_name=Doe` +
+        "&utm_source=calendly",
+    );
     const location = await page.evaluate(() => {
       const config = Array.from(window.dataLayer, (entry) =>
         Array.from(entry),
