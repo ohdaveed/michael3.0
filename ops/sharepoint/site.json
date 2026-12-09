@@ -377,7 +377,7 @@
               "eyebrow": "Client responses",
               "heading": "Waiting on the client",
               "text": [
-                "Rows here need a nudge, not a decision: a booking link unused for a week, a cancelled consultation, or a questionnaire that has not come back."
+                "These rows are waiting on the client: a booking link unused for a week, a cancelled consultation, or a questionnaire that has not come back. Follow up with the client by email or phone."
               ],
               "links": [
                 {
