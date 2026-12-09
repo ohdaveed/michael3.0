@@ -58,18 +58,25 @@ function createBookingApproval({
     if (lead.stage !== "New Inquiry") return { status: "wrong-stage", lead };
     if (!lead.email.includes("@")) return { status: "no-email", lead };
 
-    let bookingUrl;
+    let calendlyUrl;
     try {
-      bookingUrl = prefillBookingUrl(
-        await calendly.createSingleUseLink(),
-        lead,
-      );
+      calendlyUrl = await calendly.createSingleUseLink();
     } catch (err) {
       logger.error(
         { itemId, status: err.status, err: err.message },
         "booking link creation failed",
       );
       return { status: "failed", lead, stage: "calendly" };
+    }
+
+    // Calendly has already spent a single-use link by this point, so a URL
+    // that will not parse is reported separately from a failed API call.
+    let bookingUrl;
+    try {
+      bookingUrl = prefillBookingUrl(calendlyUrl, lead);
+    } catch (err) {
+      logger.error({ itemId, err: err.message }, "booking link prefill failed");
+      return { status: "failed", lead, stage: "prefill" };
     }
 
     const sent = await mailer.sendEmail(buildEmail(lead, bookingUrl));

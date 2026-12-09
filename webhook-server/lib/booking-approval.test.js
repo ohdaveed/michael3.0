@@ -7,7 +7,13 @@ const { createBookingApproval } = require("./booking-approval");
 const URL_OK = "https://calendly.com/d/abc-123";
 const NOW = new Date("2026-12-07T18:00:00.000Z");
 
-function setup({ lead, calendlyThrows, mailOk = true, recordThrows } = {}) {
+function setup({
+  lead,
+  calendlyThrows,
+  mailOk = true,
+  recordThrows,
+  linkUrl = URL_OK,
+} = {}) {
   const state = {
     lead:
       lead === undefined
@@ -37,7 +43,7 @@ function setup({ lead, calendlyThrows, mailOk = true, recordThrows } = {}) {
     createSingleUseLink: async () => {
       calls.links++;
       if (calendlyThrows) throw new Error("calendly down");
-      return URL_OK;
+      return linkUrl;
     },
   };
   const mailer = {
@@ -216,4 +222,16 @@ test("prefillBookingUrl appends to a URL that already has a query", () => {
     }),
     "https://calendly.com/d/x?month=2026-12&name=Ana+O%27Neil&email=a%40b.co",
   );
+});
+
+test("a malformed booking_url fails as stage prefill, not calendly", async () => {
+  const { approval, calls, buildEmail } = setup({ linkUrl: "not a url" });
+  const result = await approval.sendBookingLink("9", {
+    by: "Michael",
+    buildEmail,
+  });
+  assert.equal(result.status, "failed");
+  assert.equal(result.stage, "prefill");
+  assert.equal(calls.mail.length, 0);
+  assert.equal(calls.record.length, 0);
 });
