@@ -34,15 +34,15 @@ Secret values are not stored here, only variable names.
 Names as set on the service. See `webhook-server/README.md` for what each one
 does.
 
-| Group           | Variables                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`, `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`                                          |
-| Jotform         | `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_INTAKE_WEBHOOK_SECRET`, `INTAKE_FORM_URL`, `INTAKE_SSN_FORM_URL`                      |
-| Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE` |
-| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                |
-| Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                  |
-| Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                             |
-| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                      |
+| Group           | Variables                                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`, `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`                                              |
+| Jotform         | `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_INTAKE_WEBHOOK_SECRET`, `INTAKE_FORM_URL`, `INTAKE_SSN_FORM_URL`, `INTAKE_INVITE_ENABLED` |
+| Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`     |
+| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                    |
+| Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                      |
+| Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                 |
+| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                          |
 
 There are no `SMTP_*` variables: `lib/mailer.js` sends through Microsoft
 Graph's `sendMail` with the same client credentials as the SharePoint sync,
@@ -50,34 +50,49 @@ which replaced SMTP AUTH. Railway injects `PORT` and its own `RAILWAY_*`
 variables; another host will not need them.
 
 **Set, and so switched on:** `LEAD_ACK_ENABLED` (added 2026-12-09), which
-sends the lead acknowledgment, and `INTAKE_FORM_URL` plus
+sends the lead acknowledgment; `INTAKE_FORM_URL` plus
 `JOTFORM_INTAKE_WEBHOOK_SECRET`, which register the questionnaire receipt
-webhook. The four approval variables (`CALENDLY_API_TOKEN`,
-`CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`) are
-all set, so one-click approval is live too.
+webhook; and `INTAKE_INVITE_ENABLED` (added 2026-12-09), which makes the
+stage engine email the client the questionnaire and the SSN form when an item
+is moved to the `Consult Held` stage. The four approval variables
+(`CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`,
+`PUBLIC_BASE_URL`) are all set, so one-click approval is live too.
 
 Because `LEAD_ACK_ENABLED` and the approval variables are on together, a
 request whose only service is the trust package now gets its Calendly link
 automatically, with no review step (`AUTO_APPROVE_LABEL` in `server.js`).
 
-**Unset, and so switched off:** `INTAKE_INVITE_ENABLED` (the questionnaire
-invite), `DECLINE_ENABLED` and `DECLINE_EMAIL_ENABLED` (one-click decline),
-`DAILY_DIGEST_ENABLED` (the morning digest) and `DOWNSTREAM_URL` (forwarding
-a copy of each lead). Each gates a feature that is deployed but dormant.
-Note that `CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
+**Unset, and so switched off:** `DECLINE_ENABLED` and
+`DECLINE_EMAIL_ENABLED` (one-click decline), `DAILY_DIGEST_ENABLED` (the
+morning digest) and `DOWNSTREAM_URL` (forwarding a copy of each lead). Each
+gates a feature that is deployed but dormant. Note that
+`CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
 `!== "false"`, so leaving it unset turns the chat-lead sync **on**.
+
+`handleConsultHeld` checks only that the client address contains `@`, not that
+it can receive mail, so a row with a placeholder address still sends the
+invite and the bounce lands in the `MICHAEL_EMAIL` mailbox. Verified live on
+2026-12-09: two items moved to `Consult Held` each logged
+`delta processed acted: 1` and emailed their client, and the one addressed at
+`example.com` bounced.
 
 `TALLY_FORM_ID` was deleted from the service on 2026-12-09. It was a leftover
 from the retired Tally route (which now answers `410 Gone`) and was read by
 nothing under `webhook-server/`; the only remaining mentions are in
 `docs/superpowers/plans/`, which are dated records. Don't re-add it.
 
-The boot log line (`scope: "server"`, message `listening`) prints every one of
+The boot log line (`scope: "server"`, message `listening`) prints most of
 these flags as resolved, which is the quickest way to confirm what a running
-instance actually has. As of deployment `03fe076a` it reads: `leadAck: true`,
+instance actually has. As of deployment `ee485092` it reads: `leadAck: true`,
 `approvals: true`, `clioGrow: true`, `jotform: true`, `intakeWebhook: true`,
 `ssnForm: true`, `chatSharepointSync: true`, `declines: false`,
 `declineEmail: false`, `dailyDigest: false`, `downstream: false`.
+
+**`INTAKE_INVITE_ENABLED` is not among them**, so the boot log cannot confirm
+it. The flag only reaches `reportEnvUrls`, where it raises the severity of the
+`INTAKE_FORM_URL` check when that URL is bad; while the URL is valid the line
+reads `reason: valid` either way. Check the service config for this one, or
+move an item to `Consult Held` and look for `acted: 1`.
 
 `GRAPH_NOTIFICATION_URL` points at the Railway domain. If the service moves,
 update it and recreate the Graph subscription, or SharePoint change
