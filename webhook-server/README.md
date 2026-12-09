@@ -459,8 +459,11 @@ the token names.
 Michael's new-lead email carries an **Approve** button. It opens
 `/approve/:itemId` (a confirmation page; mail scanners open links, so GET
 never sends anything), and confirming there emails the client a single-use
-Calendly link. A Jotform request whose only service is the Complete Living
-Trust Package gets that link automatically, inside the acknowledgment email.
+Calendly link. With `AUTO_APPROVE_ENABLED=true`, a Jotform request whose only
+service is the Complete Living Trust Package gets that link automatically,
+inside the acknowledgment email. Unset (the default), it waits for **Approve**
+like every other request, which keeps the preliminary conflict review
+(`docs/client-pipeline.md` §6) ahead of the consultation.
 Either way the pipeline item gets `BookingLinkSentAt` / `BookingLinkSentBy`
 and moves from `New Inquiry` to `Booking Link Sent`. A link is only sent for an
 item still at `New Inquiry`, and only once per item; a second link has to be
@@ -477,6 +480,7 @@ The feature is off until all four Railway variables are set:
 | `CALENDLY_EVENT_TYPE_URI` | The consultation event type, `https://api.calendly.com/event_types/<uuid>`             |
 | `APPROVAL_SIGNING_SECRET` | `openssl rand -hex 32`; rotating it invalidates every Approve link already sent        |
 | `PUBLIC_BASE_URL`         | This service's public origin, e.g. `https://<railway-host>`, used in the Approve links |
+| `AUTO_APPROVE_ENABLED`    | Optional. `true` auto-sends the link for trust-package-only requests; unset waits      |
 
 `PUBLIC_BASE_URL` has to be the bare origin — no path, query or trailing
 segment — because `buildActionUrl` appends `/approve/<id>` to it. Nothing in

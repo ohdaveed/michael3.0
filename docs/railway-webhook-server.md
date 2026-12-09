@@ -52,19 +52,25 @@ variables; another host will not need them.
 **Set, and so switched on:** `LEAD_ACK_ENABLED` (added 2026-12-09), which
 sends the lead acknowledgment; `INTAKE_FORM_URL` plus
 `JOTFORM_INTAKE_WEBHOOK_SECRET`, which register the questionnaire receipt
-webhook; and `INTAKE_INVITE_ENABLED` (added 2026-12-09), which makes the
-stage engine email the client the questionnaire and the SSN form when an item
-is moved to the `Consult Held` stage. The four approval variables
+webhook; and `DAILY_DIGEST_ENABLED` (turned on 2026-12-09, audit #242), the
+weekday morning digest to `MICHAEL_EMAIL` that flags requests still waiting on
+him. The four approval variables
 (`CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`,
 `PUBLIC_BASE_URL`) are all set, so one-click approval is live too.
 
-Because `LEAD_ACK_ENABLED` and the approval variables are on together, a
-request whose only service is the trust package now gets its Calendly link
-automatically, with no review step (`AUTO_APPROVE_LABEL` in `server.js`).
+A request whose only service is the trust package gets its Calendly link
+automatically, with no review step, only when `AUTO_APPROVE_ENABLED=true` is
+also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
+Michael decides how the preliminary conflict check in
+`docs/client-pipeline.md` §6 fits before a consultation (audit #242).
 
 **Unset, and so switched off:** `DECLINE_ENABLED` and
-`DECLINE_EMAIL_ENABLED` (one-click decline), `DAILY_DIGEST_ENABLED` (the
-morning digest) and `DOWNSTREAM_URL` (forwarding a copy of each lead). Each
+`DECLINE_EMAIL_ENABLED` (one-click decline), `AUTO_APPROVE_ENABLED` (above)
+and `DOWNSTREAM_URL` (forwarding a copy of each lead). `INTAKE_INVITE_ENABLED`
+is set to `false` (paused 2026-12-09, audit #242): the questionnaire it links
+to has none of its show/hide conditions built yet
+(`docs/jotform-questionnaire-setup.md` §2–3), so every client would see all of
+its questions. Set it back to `true` once those are live. Each
 gates a feature that is deployed but dormant. Note that
 `CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
 `!== "false"`, so leaving it unset turns the chat-lead sync **on**.
