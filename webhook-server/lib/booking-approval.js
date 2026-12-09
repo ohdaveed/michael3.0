@@ -17,6 +17,21 @@
 const { createItemLock } = require("./pipeline-item-lock");
 const { logger: baseLogger } = require("./logger");
 
+// Calendly fills the booking form's name and email from these documented
+// query parameters. The phone number is deliberately not sent: Calendly has
+// no documented parameter for the "Send text messages to" field, and
+// `location=` would steer clients who want Zoom or Teams toward a phone call.
+function prefillBookingUrl(bookingUrl, { firstName, lastName, email }) {
+  const url = new URL(bookingUrl);
+  const name = [firstName, lastName]
+    .map((part) => (part || "").trim())
+    .filter(Boolean)
+    .join(" ");
+  if (name) url.searchParams.set("name", name);
+  if (email) url.searchParams.set("email", email.trim());
+  return url.toString();
+}
+
 function createBookingApproval({
   pipelineSync,
   calendly,
@@ -45,7 +60,10 @@ function createBookingApproval({
 
     let bookingUrl;
     try {
-      bookingUrl = await calendly.createSingleUseLink();
+      bookingUrl = prefillBookingUrl(
+        await calendly.createSingleUseLink(),
+        lead,
+      );
     } catch (err) {
       logger.error(
         { itemId, status: err.status, err: err.message },
@@ -91,4 +109,4 @@ function createBookingApproval({
   return { sendBookingLink };
 }
 
-module.exports = { createBookingApproval };
+module.exports = { createBookingApproval, prefillBookingUrl };
