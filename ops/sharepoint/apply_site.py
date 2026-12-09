@@ -351,4 +351,48 @@ for title in SPEC["quick_launch_after_home"]:
              lambda node=node, after=previous: move_after(node["Id"], after))
     found = next((n["Id"] for n in quick_launch() if n["Title"] == title), None)
     previous = found or previous
+
+print("home page")
+HP = SPEC.get("home_page")
+if HP:
+    from html import escape
+
+    def view_url(list_title, view_title):
+        found = list_by_title(list_title)
+        if not found:
+            return None
+        v = sp_results(call("GET", f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{view_title}')?$select=ServerRelativeUrl", sp=True))
+        return f"https://{HOST}" + urllib.parse.quote(v["ServerRelativeUrl"])
+
+    def page_html():
+        parts = [f"<p>{escape(HP['intro'])}</p>"]
+        for sec in HP["sections"]:
+            items = []
+            for link in sec["links"]:
+                url = view_url(sec["list"], link["view"])
+                if url:
+                    items.append(f'<li><a href="{escape(url)}">{escape(link["view"])}</a>: {escape(link["note"])}</li>')
+            parts.append(f"<h2>{escape(sec['heading'])}</h2><ul>{''.join(items)}</ul>")
+        return "".join(parts)
+
+    pages = call("GET", GRAPH + "/pages?$select=id,name").get("value", [])
+    page = next((pg for pg in pages if pg["name"] == HP["name"]), None)
+
+    def create_page():
+        body = {
+            "@odata.type": "#microsoft.graph.sitePage", "name": HP["name"],
+            "title": HP["title"], "pageLayout": "article", "showComments": False,
+            "canvasLayout": {"horizontalSections": [{"layout": "oneColumn", "id": "1",
+                "columns": [{"id": "1", "width": 12, "webparts": [
+                    {"@odata.type": "#microsoft.graph.textWebPart", "innerHtml": page_html()}]}]}]}}
+        new = call("POST", GRAPH + "/pages", body)
+        call("POST", GRAPH + f"/pages/{new['id']}/microsoft.graph.sitePage/publish")
+
+    step(f"page {HP['name']}", page is None, create_page)
+    if HP.get("set_as_home"):
+        root = sp_results(call("GET", REST + "/web/rootfolder?$select=WelcomePage", sp=True))
+        want = f"SitePages/{HP['name']}"
+        step(f"home page {root.get('WelcomePage')} -> {want}", root.get("WelcomePage") != want,
+             lambda: call("POST", REST + "/web/rootfolder", {"__metadata": {"type": "SP.Folder"}, "WelcomePage": want},
+                          {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"}, sp=True))
 print("done" if APPLY else "dry run complete; nothing changed")

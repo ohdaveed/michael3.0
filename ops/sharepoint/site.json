@@ -10,7 +10,12 @@
           "after": "New Inquiry"
         }
       ],
-      "defaults": [{ "column": "OnboardingSent", "value": "0" }],
+      "defaults": [
+        {
+          "column": "OnboardingSent",
+          "value": "0"
+        }
+      ],
       "indexes": ["Stage", "ConsultStart"],
       "views": [
         {
@@ -126,5 +131,75 @@
       ]
     }
   },
-  "quick_launch_after_home": ["Client Pipeline", "Pipeline Activity", "Clients"]
+  "quick_launch_after_home": [
+    "Client Pipeline",
+    "Pipeline Activity",
+    "Clients"
+  ],
+  "home_page": {
+    "name": "Pipeline.aspx",
+    "title": "Client pipeline",
+    "set_as_home": true,
+    "intro": "The Client Pipeline list is kept up to date automatically from website requests, Calendly bookings and intake questionnaires. Start with the requests waiting for your decision.",
+    "sections": [
+      {
+        "heading": "Client Pipeline",
+        "list": "Client Pipeline",
+        "links": [
+          {
+            "view": "Needs my review",
+            "note": "new requests waiting for your approval"
+          },
+          {
+            "view": "Upcoming consults",
+            "note": "booked consultations, soonest first"
+          },
+          {
+            "view": "Waiting on client",
+            "note": "booking link unused for 3+ days, or questionnaire not back"
+          },
+          {
+            "view": "Active matters",
+            "note": "from consult held to funding, grouped by stage"
+          },
+          {
+            "view": "Closed",
+            "note": "complete, declined, no response, not a fit, cancelled"
+          },
+          {
+            "view": "All Items",
+            "note": "every row and column"
+          }
+        ]
+      },
+      {
+        "heading": "Pipeline Activity",
+        "list": "Pipeline Activity",
+        "links": [
+          {
+            "view": "Recent",
+            "note": "what the automation did in the last 30 days"
+          },
+          {
+            "view": "Failures",
+            "note": "anything that went wrong; should stay empty"
+          }
+        ]
+      },
+      {
+        "heading": "Client files",
+        "list": "Clients",
+        "links": [
+          {
+            "view": "All Documents",
+            "note": "one folder per matter, copied from _Template"
+          },
+          {
+            "view": "Recently modified",
+            "note": "latest changes across all matters"
+          }
+        ]
+      }
+    ]
+  }
 }
