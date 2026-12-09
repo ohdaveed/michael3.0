@@ -58,7 +58,7 @@ and the receipt then works as written. Delete the empty `IntakeReceivedA` column
 afterwards, as a separate approved step. The alternative, changing the code to
 write `IntakeReceivedA`, bakes the typo into the service and the spec.
 
-This one should not wait for the rest of the plan.
+**Done 2026-12-09:** the `IntakeReceivedAt` column was added (Graph `201`; read back as internal name `IntakeReceivedAt`, type DateTime; no item edited). Deleting `IntakeReceivedA` is still open.
 
 ### 2. `Booking Link Sent` is written but is not a Stage choice
 
