@@ -1,0 +1,130 @@
+{
+  "site_url": "https://michaellehr.sharepoint.com/sites/LehrLawPractice",
+  "description": "Private operational site for the Client Pipeline: website consultation requests, Calendly bookings and intake questionnaires, synced by webhook-server.",
+  "lists": {
+    "Client Pipeline": {
+      "choices_insert": [
+        {
+          "column": "Stage",
+          "value": "Booking Link Sent",
+          "after": "New Inquiry"
+        }
+      ],
+      "defaults": [{ "column": "OnboardingSent", "value": "0" }],
+      "indexes": ["Stage", "ConsultStart"],
+      "views": [
+        {
+          "title": "Needs my review",
+          "default": true,
+          "fields": [
+            "LinkTitle",
+            "Source",
+            "DesiredProductLabel",
+            "InquiryReceivedAt",
+            "Notes"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">New Inquiry</Value></Eq></Where><OrderBy><FieldRef Name=\"InquiryReceivedAt\" Ascending=\"FALSE\" /></OrderBy>"
+        },
+        {
+          "title": "Upcoming consults",
+          "fields": [
+            "LinkTitle",
+            "ConsultStart",
+            "ConsultTimeZone",
+            "DesiredProductLabel",
+            "Phone",
+            "Email"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Active matters",
+          "fields": [
+            "LinkTitle",
+            "Stage",
+            "StageChangedAt",
+            "DesiredProductLabel",
+            "ConflictCheckStatus",
+            "AgreementStatus"
+          ],
+          "query": "<GroupBy Collapse=\"FALSE\"><FieldRef Name=\"Stage\" /></GroupBy><Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Consult Held</Value><Value Type=\"Choice\">Intake Under Review</Value><Value Type=\"Choice\">Fee Agreement Sent</Value><Value Type=\"Choice\">Engaged (Accepted)</Value><Value Type=\"Choice\">Drafting</Value><Value Type=\"Choice\">Client Review</Value><Value Type=\"Choice\">Signing Scheduled</Value><Value Type=\"Choice\">Signed &amp; Paid</Value><Value Type=\"Choice\">Funding/Follow-up</Value></Values></In></Where><OrderBy><FieldRef Name=\"StageChangedAt\" Ascending=\"FALSE\" /></OrderBy>"
+        },
+        {
+          "title": "Waiting on client",
+          "fields": [
+            "LinkTitle",
+            "Stage",
+            "BookingLinkSentAt",
+            "StageChangedAt",
+            "IntakeReceived",
+            "Email"
+          ],
+          "query": "<Where><Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Booking Link Sent</Value></Eq><Leq><FieldRef Name=\"BookingLinkSentAt\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-3\" /></Value></Leq></And><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Or></Where><OrderBy><FieldRef Name=\"StageChangedAt\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Closed",
+          "fields": ["LinkTitle", "Stage", "StageChangedAt", "Notes"],
+          "query": "<Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Complete</Value><Value Type=\"Choice\">Declined</Value><Value Type=\"Choice\">No Response</Value><Value Type=\"Choice\">Not a Fit</Value><Value Type=\"Choice\">Consult Cancelled</Value></Values></In></Where><OrderBy><FieldRef Name=\"StageChangedAt\" Ascending=\"FALSE\" /></OrderBy>"
+        }
+      ]
+    },
+    "Pipeline Activity": {
+      "views": [
+        {
+          "title": "Recent",
+          "default": true,
+          "fields": [
+            "LinkTitle",
+            "PipelineItem",
+            "EventType",
+            "EventTimestamp",
+            "Outcome",
+            "Summary"
+          ],
+          "query": "<Where><Geq><FieldRef Name=\"EventTimestamp\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-30\" /></Value></Geq></Where><OrderBy><FieldRef Name=\"EventTimestamp\" Ascending=\"FALSE\" /></OrderBy>"
+        },
+        {
+          "title": "Failures",
+          "fields": [
+            "LinkTitle",
+            "PipelineItem",
+            "EventType",
+            "EventTimestamp",
+            "Summary",
+            "ErrorDetails"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"Outcome\" /><Value Type=\"Choice\">Failed</Value></Eq></Where><OrderBy><FieldRef Name=\"EventTimestamp\" Ascending=\"FALSE\" /></OrderBy>"
+        }
+      ]
+    }
+  },
+  "libraries": {
+    "Clients": {
+      "description": "One folder per matter, named MatterNumber - ShortName, copied from _Template. No full names or legal narratives in folder names.",
+      "folders": [
+        "_Template",
+        "_Template/01 Intake",
+        "_Template/02 Engagement and Fees",
+        "_Template/03 Drafts",
+        "_Template/04 Executed Documents",
+        "_Template/05 Funding and Transfers",
+        "_Template/06 Correspondence"
+      ],
+      "views": [
+        {
+          "title": "Recently modified",
+          "recursive": true,
+          "fields": [
+            "DocIcon",
+            "LinkFilename",
+            "FileDirRef",
+            "Modified",
+            "Editor"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"FSObjType\" /><Value Type=\"Integer\">0</Value></Eq></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
+        }
+      ]
+    }
+  },
+  "quick_launch_after_home": ["Client Pipeline", "Pipeline Activity", "Clients"]
+}
