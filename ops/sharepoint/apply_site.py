@@ -174,14 +174,30 @@ def ensure_views(list_id, views):
         title = v["title"]
         if title in existing:
             vurl = f"{lst}/views/getbytitle('{q(title)}')"
-            current = sp_results(call("GET", vurl + "/viewfields", sp=True)).get("Items", {})
-            current = current.get("results", current) if isinstance(current, dict) else current
-            step(f"fields of view '{title}'", list(current) != v["fields"],
-                 lambda v=v: set_fields(v))
-            step(f"filter of view '{title}'", existing[title].get("ViewQuery") != v["query"],
-                 lambda vurl=vurl, v=v: call(
-                     "POST", vurl, {"__metadata": {"type": "SP.View"}, "ViewQuery": v["query"]},
-                     {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"}, sp=True))
+            current = sp_results(call("GET", vurl + "/viewfields", sp=True)).get(
+                "Items", {}
+            )
+            current = (
+                current.get("results", current)
+                if isinstance(current, dict)
+                else current
+            )
+            step(
+                f"fields of view '{title}'",
+                list(current) != v["fields"],
+                lambda v=v: set_fields(v),
+            )
+            step(
+                f"filter of view '{title}'",
+                existing[title].get("ViewQuery") != v["query"],
+                lambda vurl=vurl, v=v: call(
+                    "POST",
+                    vurl,
+                    {"__metadata": {"type": "SP.View"}, "ViewQuery": v["query"]},
+                    {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"},
+                    sp=True,
+                ),
+            )
         if title not in existing:
 
             def create(v=v):
@@ -308,6 +324,20 @@ for title, spec in SPEC["libraries"].items():
     if lib is None:
         print("  (folders and views follow once the library exists)")
         continue
+    current = sp_results(
+        call("GET", f"{REST}/web/lists(guid'{lib['id']}')?$select=Description", sp=True)
+    )
+    step(
+        f"description of '{title}'",
+        current.get("Description") != spec["description"],
+        lambda lib=lib, spec=spec: call(
+            "POST",
+            f"{REST}/web/lists(guid'{lib['id']}')",
+            {"__metadata": {"type": "SP.List"}, "Description": spec["description"]},
+            {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"},
+            sp=True,
+        ),
+    )
     drive = call("GET", GRAPH + f"/lists/{lib['id']}/drive?$select=id")["id"]
     for path in spec["folders"]:
         parent, _, name = path.rpartition("/")
@@ -346,7 +376,11 @@ def quick_launch():
 
 
 def move_after(node_id, previous_id):
-    call("POST", QL + f"/MoveAfter(nodeId={node_id},previousNodeId={previous_id})", sp=True)
+    call(
+        "POST",
+        QL + f"/MoveAfter(nodeId={node_id},previousNodeId={previous_id})",
+        sp=True,
+    )
 
 
 nodes = quick_launch()
@@ -363,9 +397,19 @@ for title in SPEC["quick_launch_after_home"]:
         url = call("GET", GRAPH + f"/lists/{target['id']}?$select=webUrl")["webUrl"]
 
         def add(title=title, url=url, after=previous):
-            new = sp_results(call("POST", QL, {
-                "__metadata": {"type": "SP.NavigationNode"},
-                "Title": title, "Url": url, "IsExternal": False}, sp=True))
+            new = sp_results(
+                call(
+                    "POST",
+                    QL,
+                    {
+                        "__metadata": {"type": "SP.NavigationNode"},
+                        "Title": title,
+                        "Url": url,
+                        "IsExternal": False,
+                    },
+                    sp=True,
+                )
+            )
             if after:
                 move_after(new["Id"], after)
 
@@ -373,9 +417,13 @@ for title in SPEC["quick_launch_after_home"]:
     else:
         prev_title = next((n["Title"] for n in nodes if n["Id"] == previous), None)
         in_place = prev_title is None or (
-            prev_title in order and order.index(title) == order.index(prev_title) + 1)
-        step(f"link '{title}' position", not in_place,
-             lambda node=node, after=previous: move_after(node["Id"], after))
+            prev_title in order and order.index(title) == order.index(prev_title) + 1
+        )
+        step(
+            f"link '{title}' position",
+            not in_place,
+            lambda node=node, after=previous: move_after(node["Id"], after),
+        )
     found = next((n["Id"] for n in quick_launch() if n["Title"] == title), None)
     previous = found or previous
 
@@ -388,7 +436,13 @@ def view_url(list_title, view_title):
     if not found:
         return None
     try:
-        v = sp_results(call("GET", f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{q(view_title)}')?$select=ServerRelativeUrl", sp=True))
+        v = sp_results(
+            call(
+                "GET",
+                f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{q(view_title)}')?$select=ServerRelativeUrl",
+                sp=True,
+            )
+        )
     except SystemExit:
         if APPLY:
             raise
@@ -398,6 +452,7 @@ def view_url(list_title, view_title):
 
 def home_html(hp):
     from html import escape
+
     parts = [f"<p>{escape(hp['intro'])}</p>"]
     for sec in hp["sections"]:
         items = []
@@ -407,54 +462,111 @@ def home_html(hp):
             else:
                 url, label = view_url(sec["list"], link["view"]), link["view"]
             if url:
-                items.append(f'<li><a href="{escape(url)}">{escape(label)}</a>: {escape(link["note"])}</li>')
+                items.append(
+                    f'<li><a href="{escape(url)}">{escape(label)}</a>: {escape(link["note"])}</li>'
+                )
         parts.append(f"<h2>{escape(sec['heading'])}</h2><ul>{''.join(items)}</ul>")
     return "".join(parts)
 
 
 def canvas(html):
-    return {"horizontalSections": [{"layout": "oneColumn", "id": "1", "columns": [
-        {"id": "1", "width": 12, "webparts": [
-            {"@odata.type": "#microsoft.graph.textWebPart", "innerHtml": html}]}]}]}
+    return {
+        "horizontalSections": [
+            {
+                "layout": "oneColumn",
+                "id": "1",
+                "columns": [
+                    {
+                        "id": "1",
+                        "width": 12,
+                        "webparts": [
+                            {
+                                "@odata.type": "#microsoft.graph.textWebPart",
+                                "innerHtml": html,
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
 
 
 def norm(html):
     return "".join(html.split())
 
 
-existing_pages = {pg["name"]: pg for pg in call("GET", GRAPH + "/pages?$select=id,name").get("value", [])}
-wanted = [dict(pg, html=(PAGE_DIR / pg["file"]).read_text()) for pg in SPEC.get("pages", [])]
+existing_pages = {
+    pg["name"]: pg
+    for pg in call("GET", GRAPH + "/pages?$select=id,name").get("value", [])
+}
+wanted = [
+    dict(pg, html=(PAGE_DIR / pg["file"]).read_text()) for pg in SPEC.get("pages", [])
+]
 if SPEC.get("home_page"):
     wanted.append(dict(SPEC["home_page"], html=home_html(SPEC["home_page"])))
 for pg in wanted:
     found = existing_pages.get(pg["name"])
     if found is None:
+
         def create(pg=pg):
-            new = call("POST", GRAPH + "/pages", {
-                "@odata.type": "#microsoft.graph.sitePage", "name": pg["name"],
-                "title": pg["title"], "pageLayout": "article", "showComments": False,
-                "canvasLayout": canvas(pg["html"])})
+            new = call(
+                "POST",
+                GRAPH + "/pages",
+                {
+                    "@odata.type": "#microsoft.graph.sitePage",
+                    "name": pg["name"],
+                    "title": pg["title"],
+                    "pageLayout": "article",
+                    "showComments": False,
+                    "canvasLayout": canvas(pg["html"]),
+                },
+            )
             call("POST", GRAPH + f"/pages/{new['id']}/microsoft.graph.sitePage/publish")
+
         step(f"page {pg['name']}", True, create)
         continue
-    full = call("GET", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage?$expand=canvasLayout")
+    full = call(
+        "GET",
+        GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage?$expand=canvasLayout",
+    )
     try:
-        current = full["canvasLayout"]["horizontalSections"][0]["columns"][0]["webparts"][0].get("innerHtml", "")
+        current = full["canvasLayout"]["horizontalSections"][0]["columns"][0][
+            "webparts"
+        ][0].get("innerHtml", "")
     except (KeyError, IndexError):
         current = ""
     stale = norm(current) != norm(pg["html"]) or full.get("title") != pg["title"]
 
     def update(found=found, pg=pg):
-        call("PATCH", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage",
-             {"@odata.type": "#microsoft.graph.sitePage", "title": pg["title"], "canvasLayout": canvas(pg["html"])})
+        call(
+            "PATCH",
+            GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage",
+            {
+                "@odata.type": "#microsoft.graph.sitePage",
+                "title": pg["title"],
+                "canvasLayout": canvas(pg["html"]),
+            },
+        )
         call("POST", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage/publish")
+
     step(f"content of page {pg['name']}", stale, update)
 
 HP = SPEC.get("home_page")
 if HP and HP.get("set_as_home"):
-    root = sp_results(call("GET", REST + "/web/rootfolder?$select=WelcomePage", sp=True))
+    root = sp_results(
+        call("GET", REST + "/web/rootfolder?$select=WelcomePage", sp=True)
+    )
     want = f"SitePages/{HP['name']}"
-    step(f"home page {root.get('WelcomePage')} -> {want}", root.get("WelcomePage") != want,
-         lambda: call("POST", REST + "/web/rootfolder", {"__metadata": {"type": "SP.Folder"}, "WelcomePage": want},
-                      {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"}, sp=True))
+    step(
+        f"home page {root.get('WelcomePage')} -> {want}",
+        root.get("WelcomePage") != want,
+        lambda: call(
+            "POST",
+            REST + "/web/rootfolder",
+            {"__metadata": {"type": "SP.Folder"}, "WelcomePage": want},
+            {"X-HTTP-Method": "MERGE", "IF-MATCH": "*"},
+            sp=True,
+        ),
+    )
 print("done" if APPLY else "dry run complete; nothing changed")
