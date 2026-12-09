@@ -117,6 +117,7 @@ Things that break silently if only one side is changed:
 - `docs/client-pipeline.md` — the Microsoft 365 Client Pipeline build specification. Source of truth for the product contract, SharePoint list structure, Flows A–G, engagement gates, and the open decisions for Michael. Read the relevant section before touching webhook-server pipeline logic.
 - `docs/webhooks.md` — external webhook and CI/CD notification setup: deploy notifications, the two Jotform routes, the retired Tally → Relay.app/Zapier/Clio wiring, Slack.
 - `docs/railway-webhook-server.md` — a dated snapshot of how `webhook-server` is hosted on Railway: project, service, root directory, domain and variable names.
+- `docs/sharepoint-agent-access-setup.md` — admin steps to give the coding agent its own `Sites.Selected` identity with write on the Client Pipeline site only, credentials in Doppler. Not set up yet.
 - `docs/jotform-questionnaire-setup.md` — the by-hand Jotform builder steps for the intake questionnaire and the encrypted SSN form, including the receipt webhook's setup. `docs/intake-form-handoff.md` is its superseded predecessor, kept for history.
 - `docs/jotform-ai-agent.md` — the unbuilt Jotform AI agent: knowledge base, instructions, test checklist.
 - `docs/jotform-integrations-review.md` — which Jotform integrations are worth using, judged against the as-built pipeline.
