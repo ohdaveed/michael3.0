@@ -1,6 +1,6 @@
 # Lehr Law Practice SharePoint site: survey and design plan
 
-_2026-12-09. Status: findings 1 to 4 and 6 and sections 3.1 to 3.4 applied on 2026-12-09, except the home page. Still open: correcting `OnboardingSent` on the 4 existing rows, the organization-wide link, real client folders, the home page._
+_2026-12-09. Status: applied on 2026-12-09, including the home page and the row corrections in §5. Open: the code gap in §5 (`OnboardingSent` has no writer), deleting the orphaned sharing-link group (needs a site owner), and client folders (wait for the first engagement)._
 
 The coding agent can now change this site's structure (`Sites.Selected` with
 `manage` on the one site, see `docs/sharepoint-agent-access-setup.md`). This
@@ -204,6 +204,14 @@ Three things learned while applying, now handled in the script:
 - SharePoint REST rejects `ViewTypeKind` on a new view.
 - Graph answers a `defaultValue` change on a Yes/No column with success and changes nothing, so defaults go through REST.
 - SharePoint returns 503 under a burst of schema calls; the script retries with `Retry-After`, and checks an existing view's fields as well as its title.
+
+### Follow-up the same day
+
+- **Rows.** `OnboardingSent` set to No on rows 20 and 24 (both at Consult Scheduled, so no questionnaire had gone out). Rows 21 and 23 were left at Yes: the Consult Held handler emailed them the questionnaire, which is what the column records. The edits caused no stage-engine activity; Pipeline Activity still holds 2 entries.
+- **Code gap this exposed.** Nothing writes `OnboardingSent` or `OnboardingSentAt`. The old default of Yes hid that. With the default now No, a row that reaches Consult Held gets the invite email but keeps `OnboardingSent = No`. Fix: have `handleConsultHeld` in `webhook-server/lib/stage-engine.js` write both fields after the invite is sent. That is a Railway deploy, so it is its own PR.
+- **Organization-wide link.** Its target no longer exists (no file, folder, list or item has its ID) and its group has no members, so it grants nothing. Removing the group needs a site owner (the agent's `manage` role gets 403): Site settings → People and groups → the group starting `SharingLinks.77740d9b`.
+- **Client folders.** Not created. §4.5 names a folder `MatterNumber - ShortName` and creates it at engagement; none of the 4 rows is engaged or has a `MatterID`, so folders now would need invented matter numbers. `_Template` is ready.
+- **Home page.** `Pipeline.aspx` ("Client pipeline") is published and is now the site's welcome page: a short intro and links to the ten views, each with a one-line description (all 10 links resolve). Graph's page API does not support the List web part, so the page links to the views instead of embedding them. The old `Home.aspx` is still in Site Pages; setting the welcome page back to `SitePages/Home.aspx` restores it.
 
 ## 6. Decisions needed
 
