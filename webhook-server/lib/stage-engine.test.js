@@ -368,6 +368,31 @@ test("Consult Held with the invite enabled emails the client a pre-filled link a
   assert.equal(url.searchParams.get("cellphone[full]"), "415-555-0100");
 });
 
+test("a sent invite marks OnboardingSent in the same write that advances PreviousStage", async () => {
+  const { engine, sp } = makeEngine({ intakeInvite: INVITE_ON });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(sp.calls.updates.length, 1);
+  const { fields } = sp.calls.updates[0];
+  assert.equal(fields.PreviousStage, "Consult Held");
+  assert.equal(fields.OnboardingSent, true);
+  assert.match(fields.OnboardingSentAt, /^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("no invite sent leaves OnboardingSent untouched", async () => {
+  for (const intakeInvite of [undefined, INVITE_ON]) {
+    const { engine, sp } = makeEngine({ intakeInvite });
+    const fields = intakeInvite
+      ? { ...CONSULT_HELD_ITEM.fields, Email: "" }
+      : CONSULT_HELD_ITEM.fields;
+    await engine.processItem({ ...CONSULT_HELD_ITEM, fields });
+    assert.equal(sp.calls.updates.length, 1);
+    assert.equal("OnboardingSent" in sp.calls.updates[0].fields, false);
+    assert.equal("OnboardingSentAt" in sp.calls.updates[0].fields, false);
+  }
+});
+
 test("Consult Held with the invite disabled sends only Michael's manual reminder", async () => {
   for (const intakeInvite of [
     undefined,

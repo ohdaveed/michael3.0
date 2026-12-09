@@ -92,6 +92,7 @@ function createStageEngine({
         );
       }
     }
+    const sentAt = new Date().toISOString();
 
     const michaelRes = await mailer.sendEmail({
       to: michaelEmail,
@@ -115,6 +116,10 @@ function createStageEngine({
         `michael notification failed: ${michaelRes.error || "unknown"}`,
       );
     }
+    // Returned rather than written here: processItem folds these into the
+    // write that advances PreviousStage, so recording the invite adds no
+    // extra item update and no extra change notification.
+    return sendInvite ? { OnboardingSent: true, OnboardingSentAt: sentAt } : {};
   }
 
   // Later phases add cases here (Fee Agreement Sent, Engaged (Accepted),
@@ -144,8 +149,9 @@ function createStageEngine({
       });
       return { action: "no-op-duplicate", itemId: item.id, eventKey };
     }
+    let handlerFields;
     try {
-      await handler(item);
+      handlerFields = (await handler(item)) || {};
     } catch (err) {
       // A partial failure must not write the Success record — the next
       // notification for this item retries the whole case.
@@ -191,6 +197,7 @@ function createStageEngine({
     // Last step: advance PreviousStage so the self-triggered notification
     // from this write sees Stage === PreviousStage and no-ops.
     await sharepointClient.updatePipelineItem(item.id, {
+      ...handlerFields,
       PreviousStage: fields.Stage,
       StageChangedAt: new Date().toISOString(),
     });
