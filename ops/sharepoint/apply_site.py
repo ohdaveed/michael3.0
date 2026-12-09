@@ -224,23 +224,41 @@ for title, spec in SPEC["lists"].items():
             f"list '{title}' not found; this script never creates the live lists"
         )
     cols = columns(lst["id"])
+    for c in spec.get("add_columns", []):
+        # Added only, never changed: an existing column of the same name is
+        # left as it is, so this cannot alter a column the code already uses.
+        step(
+            f"add column '{c['name']}'",
+            c["name"] not in cols,
+            lambda c=c: call("POST", GRAPH + f"/lists/{lst['id']}/columns", c),
+        )
+    if APPLY and any(c["name"] not in cols for c in spec.get("add_columns", [])):
+        cols = columns(lst["id"])
+    # Every insert for a column is applied to one working list, so an
+    # insert can anchor on a value added earlier in the same run.
+    wanted_choices = {}
     for ins in spec.get("choices_insert", []):
-        col = cols[ins["column"]]
-        choices = col["choice"]["choices"]
-        if ins["value"] not in choices:
-            new = list(choices)
+        new = wanted_choices.setdefault(
+            ins["column"], list(cols[ins["column"]]["choice"]["choices"])
+        )
+        if ins["value"] not in new:
+            if ins["after"] not in new:
+                raise SystemExit(
+                    f"{ins['column']}: anchor choice '{ins['after']}' not found"
+                )
             new.insert(new.index(ins["after"]) + 1, ins["value"])
-            step(
-                f"{ins['column']} choice '{ins['value']}'",
-                True,
-                lambda col=col, new=new: call(
-                    "PATCH",
-                    GRAPH + f"/lists/{lst['id']}/columns/{col['id']}",
-                    {"choice": {**col["choice"], "choices": new}},
-                ),
-            )
-        else:
-            step(f"{ins['column']} choice '{ins['value']}'", False, None)
+    for name, new in wanted_choices.items():
+        col = cols[name]
+        added = [c for c in new if c not in col["choice"]["choices"]]
+        step(
+            f"{name} choices {added or 'complete'}",
+            bool(added),
+            lambda col=col, new=new: call(
+                "PATCH",
+                GRAPH + f"/lists/{lst['id']}/columns/{col['id']}",
+                {"choice": {**col["choice"], "choices": new}},
+            ),
+        )
     for d in spec.get("defaults", []):
         col = cols[d["column"]]
         current = (col.get("defaultValue") or {}).get("value")
@@ -369,7 +387,12 @@ def view_url(list_title, view_title):
     found = list_by_title(list_title)
     if not found:
         return None
-    v = sp_results(call("GET", f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{q(view_title)}')?$select=ServerRelativeUrl", sp=True))
+    try:
+        v = sp_results(call("GET", f"{REST}/web/lists(guid'{found['id']}')/views/getbytitle('{q(view_title)}')?$select=ServerRelativeUrl", sp=True))
+    except SystemExit:
+        if APPLY:
+            raise
+        return None  # a view this dry run would create; its link comes after --apply
     return f"https://{HOST}" + urllib.parse.quote(v["ServerRelativeUrl"])
 
 

@@ -3,11 +3,39 @@
   "description": "Private operational site for the Client Pipeline: website consultation requests, Calendly bookings and intake questionnaires, synced by webhook-server.",
   "lists": {
     "Client Pipeline": {
+      "add_columns": [
+        {
+          "name": "ClosedReason",
+          "displayName": "Closed reason",
+          "description": "Why a request was closed. Set by the Decline link in the new-request email.",
+          "choice": {
+            "choices": [
+              "Outside practice area",
+              "Not a fit",
+              "At capacity",
+              "Conflict",
+              "Closed silently"
+            ],
+            "displayAs": "dropDownMenu",
+            "allowTextEntry": false
+          }
+        }
+      ],
       "choices_insert": [
         {
           "column": "Stage",
           "value": "Booking Link Sent",
           "after": "New Inquiry"
+        },
+        {
+          "column": "Source",
+          "value": "Phone",
+          "after": "Booking"
+        },
+        {
+          "column": "Source",
+          "value": "Referral",
+          "after": "Phone"
         }
       ],
       "defaults": [
@@ -40,19 +68,22 @@
             "Phone",
             "Email"
           ],
-          "query": "<Where><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq><Geq><FieldRef Name=\"ConsultStart\" /><Value Type=\"DateTime\"><Today /></Value></Geq></And></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
         },
         {
-          "title": "Active matters",
+          "title": "Consults to mark as held",
           "fields": [
             "LinkTitle",
-            "Stage",
-            "StageChangedAt",
+            "ConsultStart",
             "DesiredProductLabel",
-            "ConflictCheckStatus",
-            "AgreementStatus"
+            "Email"
           ],
-          "query": "<GroupBy Collapse=\"FALSE\"><FieldRef Name=\"Stage\" /></GroupBy><Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Consult Held</Value><Value Type=\"Choice\">Intake Under Review</Value><Value Type=\"Choice\">Fee Agreement Sent</Value><Value Type=\"Choice\">Engaged (Accepted)</Value><Value Type=\"Choice\">Drafting</Value><Value Type=\"Choice\">Client Review</Value><Value Type=\"Choice\">Signing Scheduled</Value><Value Type=\"Choice\">Signed &amp; Paid</Value><Value Type=\"Choice\">Funding/Follow-up</Value></Values></In></Where><OrderBy><FieldRef Name=\"StageChangedAt\" Ascending=\"FALSE\" /></OrderBy>"
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq><Lt><FieldRef Name=\"ConsultStart\" /><Value Type=\"DateTime\"><Today /></Value></Lt></And></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Questionnaire to send",
+          "fields": ["LinkTitle", "ConsultStart", "Email", "Modified"],
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><Or><IsNull><FieldRef Name=\"OnboardingSent\" /></IsNull><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
         },
         {
           "title": "Waiting on client",
@@ -60,16 +91,28 @@
             "LinkTitle",
             "Stage",
             "BookingLinkSentAt",
-            "StageChangedAt",
-            "IntakeReceived",
+            "OnboardingSentAt",
+            "Modified",
             "Email"
           ],
-          "query": "<Where><Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Booking Link Sent</Value></Eq><Leq><FieldRef Name=\"BookingLinkSentAt\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-3\" /></Value></Leq></And><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Or></Where><OrderBy><FieldRef Name=\"StageChangedAt\" Ascending=\"TRUE\" /></OrderBy>"
+          "query": "<Where><Or><Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Booking Link Sent</Value></Eq><Leq><FieldRef Name=\"BookingLinkSentAt\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-7\" /></Value></Leq></And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Cancelled</Value></Eq></Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><And><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">1</Value></Eq><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></And></Or></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Active matters",
+          "fields": [
+            "LinkTitle",
+            "Stage",
+            "Modified",
+            "DesiredProductLabel",
+            "ConflictCheckStatus",
+            "AgreementStatus"
+          ],
+          "query": "<GroupBy Collapse=\"FALSE\"><FieldRef Name=\"Stage\" /></GroupBy><Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Consult Held</Value><Value Type=\"Choice\">Intake Under Review</Value><Value Type=\"Choice\">Fee Agreement Sent</Value><Value Type=\"Choice\">Engaged (Accepted)</Value><Value Type=\"Choice\">Drafting</Value><Value Type=\"Choice\">Client Review</Value><Value Type=\"Choice\">Signing Scheduled</Value><Value Type=\"Choice\">Signed &amp; Paid</Value><Value Type=\"Choice\">Funding/Follow-up</Value></Values></In></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
         },
         {
           "title": "Closed",
-          "fields": ["LinkTitle", "Stage", "StageChangedAt", "Notes"],
-          "query": "<Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Complete</Value><Value Type=\"Choice\">Declined</Value><Value Type=\"Choice\">No Response</Value><Value Type=\"Choice\">Not a Fit</Value><Value Type=\"Choice\">Consult Cancelled</Value></Values></In></Where><OrderBy><FieldRef Name=\"StageChangedAt\" Ascending=\"FALSE\" /></OrderBy>"
+          "fields": ["LinkTitle", "Stage", "ClosedReason", "Modified", "Notes"],
+          "query": "<Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Complete</Value><Value Type=\"Choice\">Declined</Value><Value Type=\"Choice\">No Response</Value><Value Type=\"Choice\">Not a Fit</Value></Values></In></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
         }
       ]
     },
@@ -175,8 +218,16 @@
             "note": "booked consultations, soonest first"
           },
           {
+            "view": "Consults to mark as held",
+            "note": "consults whose date has passed; setting one to Consult Held emails the client the questionnaire"
+          },
+          {
+            "view": "Questionnaire to send",
+            "note": "rows at Consult Held where the questionnaire has not gone out; send it, then set OnboardingSent to Yes"
+          },
+          {
             "view": "Waiting on client",
-            "note": "booking link unused for 3+ days, or questionnaire not back"
+            "note": "booking link unused after a week, cancelled consults, and questionnaires not yet returned"
           },
           {
             "view": "Active matters",
@@ -184,7 +235,7 @@
           },
           {
             "view": "Closed",
-            "note": "complete, declined, no response, not a fit, cancelled"
+            "note": "complete, declined, not a fit or no response"
           },
           {
             "view": "All Items",
