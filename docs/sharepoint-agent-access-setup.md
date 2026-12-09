@@ -117,7 +117,7 @@ The agent reads credentials from **Doppler** at run time; they are never pasted 
    | `AGENT_SHAREPOINT_SITE_ID`     | The site ID from step 3             |
    | `AGENT_SHAREPOINT_LIST_ID`     | The Client Pipeline list ID (below) |
 
-3. Set **restricted visibility** on `AGENT_GRAPH_CERT_PRIVATE_KEY` in the Doppler dashboard.
+3. Leave `AGENT_GRAPH_CERT_PRIVATE_KEY` at Doppler's default visibility. **Restricted** visibility would block it: a restricted value cannot be read by a personal or CLI token, and the agent reads the key through `doppler run` with the CLI token. Protect it instead by keeping the `lehr-law-agent` project's access to the person running the agent.
 
 Find the list ID:
 
