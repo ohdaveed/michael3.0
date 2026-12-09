@@ -212,6 +212,37 @@ Three things learned while applying, now handled in the script:
 - **Client folders.** Not created. §4.5 names a folder `MatterNumber - ShortName` and creates it at engagement; none of the 4 rows is engaged or has a `MatterID`, so folders now would need invented matter numbers. `_Template` is ready.
 - **Home page.** `Pipeline.aspx` ("Client pipeline") is published and is now the site's welcome page: a short intro and links to the ten views, each with a one-line description (all 10 links resolve). Graph's page API does not support the List web part, so the page links to the views instead of embedding them. The old `Home.aspx` is still in Site Pages; setting the welcome page back to `SitePages/Home.aspx` restores it.
 
+### After the review (2026-12-09)
+
+A fresh reviewer agent checked the site against the code. Changes applied
+through `site.json`, each confirmed by a clean second dry run:
+
+- **`ClosedReason` column added** (Choice: Outside practice area, Not a fit,
+  At capacity, Conflict, Closed silently, matching `decline-email.js`).
+  `recordLeadDeclined` writes it, so before this every decline write would
+  have failed once `DECLINE_ENABLED` was set. The survey in §1–2 missed it.
+- **`Source` gained Phone and Referral**, as §4.1 of `client-pipeline.md`
+  lists.
+- **Views changed to match the code:**
+  - _Upcoming consults_ shows today onward, plus bookings with no date.
+  - New _Consults to mark as held_ lists booked consults whose date has passed.
+  - New _Questionnaire to send_ lists Consult Held rows where `OnboardingSent` is not Yes.
+  - _Consult Cancelled_ moved from _Closed_ to _Waiting on client_, because `sharepoint.js` treats it as open.
+  - _Waiting on client_ waits 7 days on an unused booking link and counts a questionnaire only once it was sent.
+  - Views sort and show `Modified`, not `StageChangedAt`, which only the Consult Held step and the decline path write.
+- **Three guide pages:** Stage guide, How a request moves through the
+  pipeline, and Client folders, linked from a Guides section on the home
+  page. The home page's Failures note was wrong: Failed entries stay after a
+  later retry succeeds.
+- **`apply_site.py` now:**
+  - compares view filters and page content;
+  - updates existing pages;
+  - adds columns but never changes existing ones;
+  - escapes apostrophes in REST titles.
+
+Graph adds a new column to the list's default view. The script removes it
+again in the same run.
+
 ## 6. Decisions needed
 
 | #   | Decision                                                                                      | Who     |

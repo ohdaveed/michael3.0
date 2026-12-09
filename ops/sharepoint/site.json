@@ -68,7 +68,7 @@
             "Phone",
             "Email"
           ],
-          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq><Geq><FieldRef Name=\"ConsultStart\" /><Value Type=\"DateTime\"><Today /></Value></Geq></And></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq><Or><IsNull><FieldRef Name=\"ConsultStart\" /></IsNull><Geq><FieldRef Name=\"ConsultStart\" /><Value Type=\"DateTime\"><Today /></Value></Geq></Or></And></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
         },
         {
           "title": "Consults to mark as held",
@@ -148,7 +148,7 @@
   },
   "libraries": {
     "Clients": {
-      "description": "One folder per matter, named MatterNumber - ShortName, copied from _Template. No full names or legal narratives in folder names.",
+      "description": "One folder per matter, named with the MatterID and a short label, copied from _Template. No full names or legal narratives in folder names.",
       "folders": [
         "_Template",
         "_Template/01 Intake",
