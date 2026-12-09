@@ -81,27 +81,40 @@ The agent's app should be listed once, with the role you chose. The webhook serv
 
 ## 4. Create a credential
 
-A certificate is the stronger choice; a client secret is acceptable if it expires soon.
+Use a certificate, not a client secret. SharePoint's own REST API, which site-design work needs for views and navigation, accepts app-only calls only with a certificate, and a certificate's private key never has to be typed or pasted anywhere.
 
-- **Certificate (preferred):** generate a self-signed certificate, upload the public `.cer` under **Certificates & secrets** → **Certificates**, and give the private key to the person running the agent through the secret store in step 5. Never email it.
-- **Client secret:** **Certificates & secrets** → **Client secrets** → **New client secret**. Set the expiry to **6 months or less**. Copy the value immediately; Entra shows it only once.
+Generate it on the machine that runs the agent, with the private key going straight into Doppler (step 5) and the local copy deleted:
+
+```bash
+umask 077
+openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 180 \
+  -subj "/CN=Lehr Law Coding Agent (Client Pipeline)" -keyout key.pem -out cert.pem
+doppler secrets set AGENT_GRAPH_CERT_PRIVATE_KEY --project lehr-law-agent --config prd --no-interactive < key.pem >/dev/null
+doppler secrets set AGENT_GRAPH_CERT_PEM --project lehr-law-agent --config prd --no-interactive < cert.pem >/dev/null
+shred -u key.pem
+openssl x509 -in cert.pem -outform der -out agent.cer
+openssl x509 -in cert.pem -noout -enddate -fingerprint -sha1
+```
+
+Upload `agent.cer` (the public half only) in the app → **Certificates & secrets** → **Certificates** → **Upload certificate**, and check that the thumbprint Entra shows matches the SHA-1 fingerprint printed above. Keep the validity at 180 days or less.
 
 ## 5. Store the credential
 
 The agent reads credentials from **Doppler** at run time; they are never pasted into chat, committed to the repo, or written into a file in the project.
 
-1. Create a Doppler project for this repo's agent access, for example `lehr-law-agent`, with a `prd` config. (None of the existing Doppler projects covers this repo.)
-2. Add these secrets:
+1. Create a Doppler project for this repo's agent access, `lehr-law-agent`, with a `prd` config. (None of the other Doppler projects covers this repo.)
+2. Add these secrets (the two certificate entries come from step 4):
 
-   | Secret                      | Value                                                   |
-   | --------------------------- | ------------------------------------------------------- |
-   | `AGENT_GRAPH_TENANT_ID`     | Directory (tenant) ID from step 1                       |
-   | `AGENT_GRAPH_CLIENT_ID`     | Application (client) ID from step 1                     |
-   | `AGENT_GRAPH_CLIENT_SECRET` | The secret value from step 4 (or the certificate's key) |
-   | `AGENT_SHAREPOINT_SITE_ID`  | The site ID from step 3                                 |
-   | `AGENT_SHAREPOINT_LIST_ID`  | The Client Pipeline list ID (below)                     |
+   | Secret                         | Value                               |
+   | ------------------------------ | ----------------------------------- |
+   | `AGENT_GRAPH_TENANT_ID`        | Directory (tenant) ID from step 1   |
+   | `AGENT_GRAPH_CLIENT_ID`        | Application (client) ID from step 1 |
+   | `AGENT_GRAPH_CERT_PRIVATE_KEY` | The certificate's private key (PEM) |
+   | `AGENT_GRAPH_CERT_PEM`         | The certificate's public half (PEM) |
+   | `AGENT_SHAREPOINT_SITE_ID`     | The site ID from step 3             |
+   | `AGENT_SHAREPOINT_LIST_ID`     | The Client Pipeline list ID (below) |
 
-3. Set **restricted visibility** on `AGENT_GRAPH_CLIENT_SECRET` in the Doppler dashboard.
+3. Set **restricted visibility** on `AGENT_GRAPH_CERT_PRIVATE_KEY` in the Doppler dashboard.
 
 Find the list ID:
 
@@ -113,21 +126,48 @@ These names are deliberately different from the webhook server's `GRAPH_*` and `
 
 ## 6. Check it works
 
-The person running the agent can confirm read access without writing anything:
+Save this as `agent_check.py` outside the repo. It signs in as the app with the certificate, reads one Client Pipeline item and prints only status codes, never the token or any list data:
+
+```python
+import base64, hashlib, json, os, time, uuid, urllib.parse, urllib.request, urllib.error
+import jwt
+from cryptography import x509
+from cryptography.hazmat.primitives.serialization import Encoding
+
+e = os.environ
+tenant, client = e["AGENT_GRAPH_TENANT_ID"], e["AGENT_GRAPH_CLIENT_ID"]
+cert = x509.load_pem_x509_certificate(e["AGENT_GRAPH_CERT_PEM"].encode())
+x5t = base64.urlsafe_b64encode(hashlib.sha1(cert.public_bytes(Encoding.DER)).digest()).decode().rstrip("=")
+token_url = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
+now = int(time.time())
+assertion = jwt.encode(
+    {"aud": token_url, "iss": client, "sub": client, "jti": str(uuid.uuid4()), "nbf": now, "exp": now + 300},
+    e["AGENT_GRAPH_CERT_PRIVATE_KEY"], algorithm="RS256", headers={"x5t": x5t})
+body = urllib.parse.urlencode({
+    "client_id": client, "scope": "https://graph.microsoft.com/.default", "grant_type": "client_credentials",
+    "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+    "client_assertion": assertion}).encode()
+try:
+    token = json.load(urllib.request.urlopen(urllib.request.Request(token_url, data=body)))["access_token"]
+except urllib.error.HTTPError as err:
+    raise SystemExit(f"token: {err.code}")
+print("token: 200")
+url = (f"https://graph.microsoft.com/v1.0/sites/{e['AGENT_SHAREPOINT_SITE_ID']}"
+       f"/lists/{e['AGENT_SHAREPOINT_LIST_ID']}/items?$top=1&$select=id")
+try:
+    print("list read:", urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "Bearer " + token})).status)
+except urllib.error.HTTPError as err:
+    print("list read:", err.code)
+```
+
+Run it:
 
 ```bash
 doppler run --project lehr-law-agent --config prd -- \
-  sh -c 'curl -s -o /dev/null -w "%{http_code}\n" \
-    -H "Authorization: Bearer $(curl -s -X POST \
-      "https://login.microsoftonline.com/$AGENT_GRAPH_TENANT_ID/oauth2/v2.0/token" \
-      -d "client_id=$AGENT_GRAPH_CLIENT_ID" \
-      --data-urlencode "client_secret=$AGENT_GRAPH_CLIENT_SECRET" \
-      -d "scope=https://graph.microsoft.com/.default" \
-      -d "grant_type=client_credentials" | jq -r .access_token)" \
-    "https://graph.microsoft.com/v1.0/sites/$AGENT_SHAREPOINT_SITE_ID/lists/$AGENT_SHAREPOINT_LIST_ID/items?\$top=1"'
+  uv run --no-project --with pyjwt --with cryptography python -I agent_check.py
 ```
 
-`200` means the grant works. `403` means step 3 has not taken effect for this app; `401` means the credential is wrong or expired. The command prints only the status code, never the token or any list data.
+`list read: 200` means the grant works. `403` means step 3 has not taken effect for this app. A token error of `401` means the certificate upload in step 4 is missing, or its thumbprint doesn't match the stored key.
 
 ## Optional: a test list
 
@@ -141,4 +181,4 @@ The webhook server only watches the real list, so changes to a test list trigger
 ## Revoking or rotating
 
 - **Revoke immediately:** delete the app's permission on the site (`DELETE https://graph.microsoft.com/v1.0/sites/{site-id}/permissions/{permission-id}`), or delete the app registration. Either stops the agent at once; the webhook server is unaffected.
-- **Rotate:** set a reminder a month before the secret or certificate expires. Create the new credential, update `AGENT_GRAPH_CLIENT_SECRET` in Doppler, run the check in step 6, then delete the old credential from the app.
+- **Rotate:** set a reminder a month before the certificate expires. Generate a new certificate as in step 4 (which overwrites both Doppler entries), upload it, run the check in step 6, then delete the old certificate from the app.
