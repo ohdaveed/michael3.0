@@ -58,7 +58,7 @@ and the receipt then works as written. Delete the empty `IntakeReceivedA` column
 afterwards, as a separate approved step. The alternative, changing the code to
 write `IntakeReceivedA`, bakes the typo into the service and the spec.
 
-**Done 2026-12-09:** the `IntakeReceivedAt` column was added (Graph `201`; read back as internal name `IntakeReceivedAt`, type DateTime; no item edited). Deleting `IntakeReceivedA` is still open.
+**Done 2026-12-09:** the `IntakeReceivedAt` column was added (Graph `201`; read back as internal name `IntakeReceivedAt`, type DateTime; no item edited). The empty `IntakeReceivedA` column was then deleted (Graph `204`; it held no value on any of the 4 rows and nothing in the repo referred to it).
 
 ### 2. `Booking Link Sent` is written but is not a Stage choice
 
@@ -188,11 +188,11 @@ be created before both are settled; folders for real matters should wait.
 
 ## 5. Decisions needed
 
-| #   | Decision                                                                              | Who     |
-| --- | ------------------------------------------------------------------------------------- | ------- |
-| 1   | ~~Add the `IntakeReceivedAt` column now~~ (done 2026-12-09); delete `IntakeReceivedA` | David   |
-| 2   | Approve the views, the Stage choice, the index and the default change                 | David   |
-| 3   | Correct `OnboardingSent` on the 4 existing rows (an item edit)                        | David   |
-| 4   | Keep or remove the organization-wide edit link                                        | Michael |
-| 5   | Matter-number format for client folders, and retention **[D13]**                      | Michael |
-| 6   | Whether to build the home page                                                        | David   |
+| #   | Decision                                                                                      | Who     |
+| --- | --------------------------------------------------------------------------------------------- | ------- |
+| 1   | ~~Add the `IntakeReceivedAt` column now~~ and delete `IntakeReceivedA` (both done 2026-12-09) | David   |
+| 2   | Approve the views, the Stage choice, the index and the default change                         | David   |
+| 3   | Correct `OnboardingSent` on the 4 existing rows (an item edit)                                | David   |
+| 4   | Keep or remove the organization-wide edit link                                                | Michael |
+| 5   | Matter-number format for client folders, and retention **[D13]**                              | Michael |
+| 6   | Whether to build the home page                                                                | David   |
