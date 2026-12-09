@@ -185,6 +185,11 @@ v1 (Web3Forms email parsing) are all retired.
 
 ## 4. SharePoint structure
 
+**As built (2026-12-09):** the site's structure is defined in
+`ops/sharepoint/site.json` and applied by `ops/sharepoint/apply_site.py`; see
+`docs/superpowers/specs/2026-12-09-sharepoint-site-design.md` for what exists
+and what was left out. `Matter Tasks` and `Product Playbooks` are not built.
+
 One **private** team site (e.g. "Lehr Law Practice"): restricted
 membership, MFA enforced for members, audit logging on, external sharing
 limited to the file-request mechanism in §8.
