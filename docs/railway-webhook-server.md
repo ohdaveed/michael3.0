@@ -42,7 +42,7 @@ does.
 | SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                |
 | Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                  |
 | Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                             |
-| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`, `TALLY_FORM_ID`                                                                     |
+| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                      |
 
 There are no `SMTP_*` variables: `lib/mailer.js` sends through Microsoft
 Graph's `sendMail` with the same client credentials as the SharePoint sync,
@@ -67,12 +67,14 @@ a copy of each lead). Each gates a feature that is deployed but dormant.
 Note that `CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
 `!== "false"`, so leaving it unset turns the chat-lead sync **on**.
 
-`TALLY_FORM_ID` is read by nothing in `webhook-server/` — a leftover from the
-retired Tally route, which now answers `410 Gone`. It can be deleted.
+`TALLY_FORM_ID` was deleted from the service on 2026-12-09. It was a leftover
+from the retired Tally route (which now answers `410 Gone`) and was read by
+nothing under `webhook-server/`; the only remaining mentions are in
+`docs/superpowers/plans/`, which are dated records. Don't re-add it.
 
 The boot log line (`scope: "server"`, message `listening`) prints every one of
 these flags as resolved, which is the quickest way to confirm what a running
-instance actually has. As of deployment `64977509` it reads: `leadAck: true`,
+instance actually has. As of deployment `03fe076a` it reads: `leadAck: true`,
 `approvals: true`, `clioGrow: true`, `jotform: true`, `intakeWebhook: true`,
 `ssnForm: true`, `chatSharepointSync: true`, `declines: false`,
 `declineEmail: false`, `dailyDigest: false`, `downstream: false`.
