@@ -469,27 +469,58 @@ def home_html(hp):
     return "".join(parts)
 
 
-def canvas(html):
-    return {
-        "horizontalSections": [
-            {
-                "layout": "oneColumn",
-                "id": "1",
-                "columns": [
-                    {
-                        "id": "1",
-                        "width": 12,
-                        "webparts": [
-                            {
-                                "@odata.type": "#microsoft.graph.textWebPart",
-                                "innerHtml": html,
-                            }
-                        ],
-                    }
-                ],
-            }
-        ]
-    }
+def block_html(block):
+    """One column of a hub page: a heading, paragraphs, then a link list."""
+    from html import escape
+
+    parts = []
+    if block.get("eyebrow"):
+        parts.append(f"<p><strong>{escape(block['eyebrow'].upper())}</strong></p>")
+    if block.get("heading"):
+        parts.append(f"<h2>{escape(block['heading'])}</h2>")
+    for para in block.get("text", []):
+        parts.append(f"<p>{escape(para)}</p>")
+    items = []
+    for link in block.get("links", []):
+        if "page" in link:
+            url, label = f"{SITE_URL}/SitePages/{link['page']}", link["title"]
+        elif "view" in link:
+            url, label = view_url(link["list"], link["view"]), link["view"]
+        else:
+            url, label = SITE_URL + link["path"], link["title"]
+        if url:
+            note = f": {escape(link['note'])}" if link.get("note") else ""
+            items.append(f'<li><a href="{escape(url)}">{escape(label)}</a>{note}</li>')
+    if items:
+        parts.append(f"<ul>{''.join(items)}</ul>")
+    return "".join(parts)
+
+
+def canvas(sections):
+    """sections: [{"layout", "emphasis", "columns": [html, ...]}]."""
+    widths = {"oneColumn": [12], "twoColumns": [6, 6], "threeColumns": [4, 4, 4],
+              "oneThirdLeftColumn": [4, 8], "oneThirdRightColumn": [8, 4]}
+    out = []
+    for i, sec in enumerate(sections, start=1):
+        out.append({
+            "layout": sec["layout"], "id": str(i), "emphasis": sec.get("emphasis", "none"),
+            "columns": [
+                {"id": str(j), "width": w, "webparts": [
+                    {"@odata.type": "#microsoft.graph.textWebPart", "innerHtml": html}]}
+                for j, (w, html) in enumerate(zip(widths[sec["layout"]], sec["columns"]), start=1)
+            ],
+        })
+    return {"horizontalSections": out}
+
+
+def page_shape(full):
+    """The live page reduced to what canvas() sets, for comparison."""
+    shape = []
+    for sec in (full.get("canvasLayout") or {}).get("horizontalSections", []):
+        shape.append((sec.get("layout"), sec.get("emphasis") or "none",
+                      [norm("".join(w.get("innerHtml", "") for w in c.get("webparts", [])))
+                       for c in sec.get("columns", [])]))
+    return shape
 
 
 def norm(html):
@@ -500,11 +531,21 @@ existing_pages = {
     pg["name"]: pg
     for pg in call("GET", GRAPH + "/pages?$select=id,name").get("value", [])
 }
+def single(html):
+    return [{"layout": "oneColumn", "columns": [html]}]
+
+
 wanted = [
-    dict(pg, html=(PAGE_DIR / pg["file"]).read_text()) for pg in SPEC.get("pages", [])
+    dict(pg, sections=single((PAGE_DIR / pg["file"]).read_text()))
+    for pg in SPEC.get("pages", [])
 ]
 if SPEC.get("home_page"):
-    wanted.append(dict(SPEC["home_page"], html=home_html(SPEC["home_page"])))
+    wanted.append(dict(SPEC["home_page"], sections=single(home_html(SPEC["home_page"]))))
+for hub in SPEC.get("hub_pages", []):
+    wanted.append(dict(hub, sections=[
+        {"layout": sec["layout"], "emphasis": sec.get("emphasis", "none"),
+         "columns": [block_html(b) for b in sec["columns"]]}
+        for sec in hub["sections"]]))
 for pg in wanted:
     found = existing_pages.get(pg["name"])
     if found is None:
@@ -519,7 +560,7 @@ for pg in wanted:
                     "title": pg["title"],
                     "pageLayout": "article",
                     "showComments": False,
-                    "canvasLayout": canvas(pg["html"]),
+                    "canvasLayout": canvas(pg["sections"]),
                 },
             )
             call("POST", GRAPH + f"/pages/{new['id']}/microsoft.graph.sitePage/publish")
@@ -530,13 +571,9 @@ for pg in wanted:
         "GET",
         GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage?$expand=canvasLayout",
     )
-    try:
-        current = full["canvasLayout"]["horizontalSections"][0]["columns"][0][
-            "webparts"
-        ][0].get("innerHtml", "")
-    except (KeyError, IndexError):
-        current = ""
-    stale = norm(current) != norm(pg["html"]) or full.get("title") != pg["title"]
+    want_shape = [(sec["layout"], sec.get("emphasis", "none"), [norm(h) for h in sec["columns"]])
+                  for sec in pg["sections"]]
+    stale = page_shape(full) != want_shape or full.get("title") != pg["title"]
 
     def update(found=found, pg=pg):
         call(
@@ -545,7 +582,7 @@ for pg in wanted:
             {
                 "@odata.type": "#microsoft.graph.sitePage",
                 "title": pg["title"],
-                "canvasLayout": canvas(pg["html"]),
+                "canvasLayout": canvas(pg["sections"]),
             },
         )
         call("POST", GRAPH + f"/pages/{found['id']}/microsoft.graph.sitePage/publish")

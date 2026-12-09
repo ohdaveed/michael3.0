@@ -289,5 +289,158 @@
       "title": "Client folders",
       "file": "Client-folders.html"
     }
+  ],
+  "hub_pages": [
+    {
+      "name": "Practice-Hub-v2.aspx",
+      "title": "Client Matter Hub",
+      "sections": [
+        {
+          "layout": "oneColumn",
+          "emphasis": "strong",
+          "columns": [
+            {
+              "heading": "Client Matter Hub",
+              "text": [
+                "Each link opens a view of the Client Pipeline list. Work from the top down: new requests first, then consultations, then matters already under way.",
+                "One stage change emails a client: setting a row to Consult Held sends the intake questionnaire straight away. Every other stage change only updates the list."
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "oneThirdRightColumn",
+          "emphasis": "none",
+          "columns": [
+            {
+              "eyebrow": "Client pipeline",
+              "heading": "Requests to review",
+              "text": [
+                "New consultation requests from the website form and the Website Assistant land here. Use the Approve link in the request email to send the client a booking link; that moves the row to Booking Link Sent."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Needs my review",
+                  "note": "new requests, newest first"
+                }
+              ]
+            },
+            {
+              "heading": "Guides",
+              "links": [
+                {
+                  "page": "Stage-guide.aspx",
+                  "title": "Stage guide"
+                },
+                {
+                  "page": "Request-flow.aspx",
+                  "title": "How a request moves through the pipeline"
+                },
+                {
+                  "page": "Client-folders.aspx",
+                  "title": "Client folders"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "twoColumns",
+          "emphasis": "soft",
+          "columns": [
+            {
+              "eyebrow": "Consultations",
+              "heading": "Before and after each consultation",
+              "text": [
+                "Bookings and cancellations update these views on their own."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Upcoming consults",
+                  "note": "today onward, with time and time zone"
+                },
+                {
+                  "list": "Client Pipeline",
+                  "view": "Consults to mark as held",
+                  "note": "booked consults whose date has passed"
+                },
+                {
+                  "list": "Client Pipeline",
+                  "view": "Questionnaire to send",
+                  "note": "Consult Held rows where the questionnaire has not gone out"
+                }
+              ]
+            },
+            {
+              "eyebrow": "Client responses",
+              "heading": "Waiting on the client",
+              "text": [
+                "Rows here need a nudge, not a decision: a booking link unused for a week, a cancelled consultation, or a questionnaire that has not come back."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Waiting on client",
+                  "note": "oldest first"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "twoColumns",
+          "emphasis": "none",
+          "columns": [
+            {
+              "eyebrow": "Matter progress",
+              "heading": "Matters under way",
+              "text": [
+                "From Intake Under Review onward you move each row yourself, and no emails go out."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Active matters",
+                  "note": "grouped by stage"
+                },
+                {
+                  "list": "Client Pipeline",
+                  "view": "Closed",
+                  "note": "complete, declined, not a fit or no response"
+                }
+              ]
+            },
+            {
+              "eyebrow": "Records",
+              "heading": "Documents and activity",
+              "links": [
+                {
+                  "path": "/Clients/Forms/AllItems.aspx",
+                  "title": "Client documents",
+                  "note": "one folder per engaged matter"
+                },
+                {
+                  "list": "Clients",
+                  "view": "Recently modified",
+                  "note": "latest files across all matters"
+                },
+                {
+                  "list": "Pipeline Activity",
+                  "view": "Recent",
+                  "note": "what the automation did in the last 30 days"
+                },
+                {
+                  "list": "Pipeline Activity",
+                  "view": "Failures",
+                  "note": "failed steps; an entry stays after a later retry succeeds"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
