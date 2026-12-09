@@ -368,16 +368,61 @@ test("Consult Held with the invite enabled emails the client a pre-filled link a
   assert.equal(url.searchParams.get("cellphone[full]"), "415-555-0100");
 });
 
-test("a sent invite marks OnboardingSent in the same write that advances PreviousStage", async () => {
-  const { engine, sp } = makeEngine({ intakeInvite: INVITE_ON });
+test("a sent invite records OnboardingSent before the stage write, so a retry sees it", async () => {
+  const log = [];
+  const { engine, sp } = makeEngine({ intakeInvite: INVITE_ON, log });
 
   await engine.processItem(CONSULT_HELD_ITEM);
 
+  assert.equal(sp.calls.updates.length, 2);
+  const flag = sp.calls.updates[0].fields;
+  assert.equal(flag.OnboardingSent, true);
+  assert.match(flag.OnboardingSentAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal("PreviousStage" in flag, false);
+  assert.equal(sp.calls.updates[1].fields.PreviousStage, "Consult Held");
+  assert.equal(log.indexOf("update") < log.indexOf("record:Success"), true);
+});
+
+test("a row already marked OnboardingSent is not sent the questionnaire again", async () => {
+  const { engine, mail, sp } = makeEngine({ intakeInvite: INVITE_ON });
+
+  const result = await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, OnboardingSent: true },
+  });
+
+  assert.notEqual(result.action, "failed");
+  assert.equal(
+    mail.calls.some((c) => c.to === "jane@example.com"),
+    false,
+  );
+  assert.match(mail.calls[0].subject, /already sent to/);
   assert.equal(sp.calls.updates.length, 1);
-  const { fields } = sp.calls.updates[0];
-  assert.equal(fields.PreviousStage, "Consult Held");
-  assert.equal(fields.OnboardingSent, true);
-  assert.match(fields.OnboardingSentAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal("OnboardingSent" in sp.calls.updates[0].fields, false);
+});
+
+test("a failed OnboardingSent write still advances the stage and tells Michael to set it", async () => {
+  const sp = fakeSharepoint();
+  const update = sp.updatePipelineItem;
+  sp.updatePipelineItem = async (itemId, fields) => {
+    if ("OnboardingSent" in fields) {
+      const err = new Error("graph 503");
+      err.status = 503;
+      throw err;
+    }
+    return update(itemId, fields);
+  };
+  const { engine, mail } = makeEngine({
+    sharepoint: sp,
+    intakeInvite: INVITE_ON,
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.notEqual(result.action, "failed");
+  const note = mail.calls.find((c) => c.to === "michael@example.com");
+  assert.match(note.text, /set OnboardingSent to Yes on the item by hand/);
+  assert.equal(sp.calls.updates.at(-1).fields.PreviousStage, "Consult Held");
 });
 
 test("no invite sent leaves OnboardingSent untouched", async () => {
@@ -420,13 +465,12 @@ test("Consult Held with the invite enabled but no client email falls back to a m
 });
 
 test("a failed client invite send records Failed and does not advance PreviousStage", async () => {
-  let n = 0;
   const calls = [];
   const mail = {
     calls,
     sendEmail: async (input) => {
       calls.push(input);
-      if (++n === 2) throw new Error("mail send failed");
+      if (input.to === "jane@example.com") throw new Error("mail send failed");
     },
   };
   const { engine, act, sp } = makeEngine({
@@ -439,6 +483,32 @@ test("a failed client invite send records Failed and does not advance PreviousSt
   assert.equal(result.action, "failed");
   assert.equal(act.calls.records[0].outcome, "Failed");
   assert.equal(sp.calls.updates.length, 0);
+});
+
+test("Michael's notification failing after a sent invite does not fail the case", async () => {
+  for (const failure of ["throw", "not-ok"]) {
+    const calls = [];
+    const mail = {
+      calls,
+      sendEmail: async (input) => {
+        calls.push(input);
+        if (input.to !== "michael@example.com") return { ok: true };
+        if (failure === "throw") throw new Error("mail send failed");
+        return { ok: false, error: "graph 503" };
+      },
+    };
+    const { engine, act, sp } = makeEngine({
+      intakeInvite: INVITE_ON,
+      mailer: mail,
+    });
+
+    const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+    assert.notEqual(result.action, "failed");
+    assert.equal(act.calls.records[0].outcome, "Success");
+    assert.equal(sp.calls.updates[0].fields.OnboardingSent, true);
+    assert.equal(sp.calls.updates.at(-1).fields.PreviousStage, "Consult Held");
+  }
 });
 
 test("when client invite sendEmail returns { ok: false }, transition fails and Michael is not falsely notified", async () => {
