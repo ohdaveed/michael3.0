@@ -49,6 +49,7 @@ const { createLeadDecline } = require("./lib/lead-decline");
 const { createDailyDigest } = require("./lib/daily-digest");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
 const { verifyPublicBaseUrl } = require("./lib/public-base-url");
+const { reportEnvUrls } = require("./lib/env-urls");
 const {
   renderConfirmPage,
   renderDeclineConfirmPage,
@@ -2172,6 +2173,17 @@ if (require.main === module) {
         },
       );
     }
+
+    // The same bug class in two more variables (issue #225): checked only for
+    // non-emptiness, then used to build something a human clicks. Shape checks
+    // only — neither host can be asked "are you ours" — and log-only, so a
+    // wrong value is visible here rather than in front of a client.
+    reportEnvUrls({
+      intakeFormUrl: INTAKE_FORM_URL,
+      inviteEnabled: INTAKE_INVITE_ENABLED,
+      calendlyEventTypeUri: CALENDLY_EVENT_TYPE_URI,
+      log: logger.child({ scope: "env-urls" }),
+    });
   });
 
   let digestHandle = null;

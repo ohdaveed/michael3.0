@@ -497,6 +497,30 @@ would turn a misconfiguration into an outage. **If that `error` line is in the
 deploy log, every Approve and Decline link being emailed is dead** — fix the
 variable, which redeploys the service, then confirm the `info` line appears.
 
+`INTAKE_FORM_URL` and `CALENDLY_EVENT_TYPE_URI` had the same weakness and get
+the same treatment at boot, in `lib/env-urls.js`, logged under
+`scope: "env-urls"`. These are shape checks only: neither host can be asked
+whether it is ours, so the service cannot confirm the value is _right_, only
+that it is not obviously broken.
+
+- `INTAKE_FORM_URL` is checked whenever it is set, not only when
+  `INTAKE_INVITE_ENABLED` is on, because `POST /webhooks/jotform-intake` takes
+  its expected form id from the same variable and is live while the invite is
+  off. An `error` means `formIdFromUrl` yields no id, so the receipt route
+  rejects every submission and any invite carries a dead questionnaire link. A
+  host outside `form.jotform.com` / `submit.jotform.com` only **warns**:
+  Jotform serves other domains, so being off that list is worth a look rather
+  than an alarm.
+- `CALENDLY_EVENT_TYPE_URI` must be an `api.calendly.com/event_types/<id>` URL.
+  The mistake this catches is pasting the public scheduling link
+  (`https://calendly.com/<user>/<slug>`), which is a perfectly valid URL and
+  would otherwise surface as a `502 Not sent` page in front of Michael. The id
+  itself is not pattern-matched — Calendly's ids are opaque, and a stricter
+  rule risked rejecting the real value.
+
+Neither check disables anything, for the same reason as above: a guard that
+quietly switches off a working invite is the same silent failure in reverse.
+
 Before turning it on, add the `Booking Link Sent` stage and the
 `BookingLinkSentAt` (date/time) and `BookingLinkSentBy` (choice: Michael, Auto)
 columns to the Client Pipeline list, and get Michael's sign-off on the two client
