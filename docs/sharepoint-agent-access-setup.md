@@ -1,5 +1,7 @@
 # Giving the coding agent write access to the Client Pipeline list
 
+_Checked against Microsoft Learn on 2026-12-09: app registration labels, the site-permission request body, and the role names._
+
 Instructions for the Microsoft 365 administrator of the lehr-law.com tenant. They give an AI coding agent, used to maintain this repo, permission to read and write items in the SharePoint **Client Pipeline** list, and nothing else in the tenant.
 
 The agent cannot do this itself. Its existing Microsoft 365 connector is read-only (`Sites.Read.All`, `Files.Read.All` and similar), and that connector has no tool for list items at all. This setup gives it a separate, narrowly scoped identity instead.
@@ -19,8 +21,8 @@ The webhook server subscribes to changes on the Client Pipeline list (the Flow E
 
 ## 1. Create the app registration
 
-1. Open the [Microsoft Entra admin center](https://entra.microsoft.com) → **Identity** → **Applications** → **App registrations** → **New registration**.
-2. **Name:** `Lehr Law Coding Agent (Client Pipeline)`. **Supported account types:** this organizational directory only. Leave the redirect URI empty. Select **Register**.
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com) and sign in with a lehr-law.com admin account. In the left menu, open **Entra ID** → **App registrations** (older layouts: **Identity** → **Applications** → **App registrations**), or go straight to [App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade). Select **New registration**.
+2. **Name:** `Lehr Law Coding Agent (Client Pipeline)`. **Supported account types:** the single-tenant option. Current versions of the page label it **Single tenant only – <your organization>**; older versions say **Accounts in this organizational directory only (… – Single tenant)**. Do not pick a multitenant or personal-account option. If every option mentions personal Microsoft accounts, you are signed in with the wrong account. Leave the redirect URI empty. Select **Register**.
 3. From the app's **Overview** page, note the **Application (client) ID** and the **Directory (tenant) ID**.
 
 ## 2. Add the one permission and consent to it
@@ -59,11 +61,15 @@ Content-Type: application/json
 
 **Choosing the role:**
 
-| Role     | Allows                                                | Use when                                                                                                                                                          |
-| -------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read`   | Reading items                                         | The agent only needs to look things up.                                                                                                                           |
-| `write`  | Reading, creating, editing and deleting items         | **Default.** Covers maintaining list items.                                                                                                                       |
-| `manage` | `write`, plus creating and changing lists and columns | Only for a specific schema change, such as adding a column. Grant it for that task, then `PATCH` the permission back to `write` (or delete and re-grant `write`). |
+| Role    | Allows                                                     | Use when                                                                                                                                                          |
+| ------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`  | Reading items                                              | The agent only needs to look things up.                                                                                                                           |
+| `write` | Reading, creating, editing and deleting items              | **Default.** Covers maintaining list items.                                                                                                                       |
+| `owner` | Site-owner level: `write`, plus managing lists and columns | Only for a specific schema change, such as adding a column. Grant it for that task, then `PATCH` the permission back to `write` (or delete and re-grant `write`). |
+
+Microsoft Graph's current documentation lists four roles: `read`, `write`, `owner` and `fullcontrol` ([selected permissions overview](https://learn.microsoft.com/graph/permissions-selected-overview)). Some older SharePoint articles list `manage` in place of `owner`; use `owner`. Never grant `fullcontrol` to the agent: it includes the right to change who has access.
+
+Granting a `Sites.Selected` permission itself requires a Global Administrator, or an app holding `Sites.FullControl.All`, which is why step 3 runs as an admin.
 
 Confirm the grant took:
 
