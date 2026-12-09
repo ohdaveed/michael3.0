@@ -25,12 +25,13 @@ The webhook server subscribes to changes on the Client Pipeline list (the Flow E
 2. **Name:** `Lehr Law Coding Agent (Client Pipeline)`. **Supported account types:** the single-tenant option. Current versions of the page label it **Single tenant only – <your organization>**; older versions say **Accounts in this organizational directory only (… – Single tenant)**. Do not pick a multitenant or personal-account option. If every option mentions personal Microsoft accounts, you are signed in with the wrong account. Leave the redirect URI empty. Select **Register**.
 3. From the app's **Overview** page, note the **Application (client) ID** and the **Directory (tenant) ID**.
 
-## 2. Add the one permission and consent to it
+## 2. Add the permission and consent to it
 
 1. In the app → **API permissions** → **Add a permission** → **Microsoft Graph** → **Application permissions**.
-2. Search for and add **`Sites.Selected`**. Add nothing else.
-3. Remove the default delegated `User.Read` permission if it was added; the agent does not sign in as a user.
-4. Select **Grant admin consent for** your organization and confirm. The status column should read "Granted".
+2. Search for and add **`Sites.Selected`**.
+3. For site-design work (views, navigation, site settings), also add it under SharePoint's own API: **Add a permission** → **Microsoft APIs** → **SharePoint** → **Application permissions** → **`Sites.Selected`**. The site grant in section 3 covers both APIs. Add nothing else.
+4. Remove the default delegated `User.Read` permission if it was added; the agent does not sign in as a user.
+5. Select **Grant admin consent for** your organization and confirm. The status column should read "Granted".
 
 ## 3. Grant the app access to the one site
 
@@ -61,13 +62,15 @@ Content-Type: application/json
 
 **Choosing the role:**
 
-| Role    | Allows                                                     | Use when                                                                                                                                                          |
-| ------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read`  | Reading items                                              | The agent only needs to look things up.                                                                                                                           |
-| `write` | Reading, creating, editing and deleting items              | **Default.** Covers maintaining list items.                                                                                                                       |
-| `owner` | Site-owner level: `write`, plus managing lists and columns | Only for a specific schema change, such as adding a column. Grant it for that task, then `PATCH` the permission back to `write` (or delete and re-grant `write`). |
+| Role     | Allows                                                                  | Use when                                                                                                                              |
+| -------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`   | Reading items                                                           | The agent only needs to look things up.                                                                                               |
+| `write`  | Reading, creating, editing and deleting items                           | **Default.** Covers maintaining list items.                                                                                           |
+| `manage` | `write`, plus creating and changing lists, libraries, columns and views | Only for site-design work, such as adding a library or a column. Grant it for that task, then `PATCH` the permission back to `write`. |
 
-Microsoft Graph's current documentation lists four roles: `read`, `write`, `owner` and `fullcontrol` ([selected permissions overview](https://learn.microsoft.com/graph/permissions-selected-overview)). Some older SharePoint articles list `manage` in place of `owner`; use `owner`. Never grant `fullcontrol` to the agent: it includes the right to change who has access.
+For a whole site, Graph accepts `read`, `write`, `manage` and `fullcontrol`. The selected-permissions overview also lists `owner`, but a site-level request with `owner` returns `400 Bad Request` (tested 2026-12-09); `owner` applies to lists and containers. Never grant `fullcontrol` to the agent: it includes the right to change who has access.
+
+To change the role later, send `PATCH https://graph.microsoft.com/v1.0/sites/{site-id}/permissions/{permission-id}` with a body such as `{ "roles": ["manage"] }`. The permission ID is the `id` returned when the grant was created, or listed by `GET …/sites/{site-id}/permissions`.
 
 Granting a `Sites.Selected` permission itself requires a Global Administrator, or an app holding `Sites.FullControl.All`, which is why step 3 runs as an admin.
 
