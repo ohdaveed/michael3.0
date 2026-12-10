@@ -121,14 +121,20 @@ test.describe("Active nav link", () => {
     }
   });
 
-  test("marks Services active on child practice pages and keeps About off on bare home", async ({
+  test("marks About current on about.html and off on the homepage", async ({
     page,
   }) => {
+    await page.goto("/about.html");
+    await expect(
+      page.locator('.nav-links a[href="about.html"]'),
+    ).toHaveAttribute("aria-current", "page");
     await page.goto("/index.html");
     await expect(
-      page.locator('.nav-links a[href="/#about"]'),
+      page.locator('.nav-links a[href="about.html"]'),
     ).not.toHaveAttribute("aria-current", /.*/);
+  });
 
+  test("marks Services active on child practice pages", async ({ page }) => {
     for (const url of [
       "/estate-planning.html",
       "/living-trusts.html",
