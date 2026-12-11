@@ -78,6 +78,10 @@ const JOTFORM_WEBHOOK_SECRET = (
 // it goes in front of leads — set LEAD_ACK_ENABLED=true in Railway once
 // approved.
 const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
+// Off by default: until Michael decides how a preliminary conflict check fits
+// before a consultation (docs/client-pipeline.md §6), trust-package requests
+// wait for his Approve click like every other request.
+const AUTO_APPROVE_ENABLED = process.env.AUTO_APPROVE_ENABLED === "true";
 // Client-facing intake questionnaire invitation, sent on "Consult Held".
 // Off by default: the email copy needs Michael's approval first. Both vars
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
@@ -369,6 +373,7 @@ function createApp({
   mailer = buildDefaultMailer(),
   clioGrowClient = buildDefaultClioGrowClient(),
   leadAckEnabled = LEAD_ACK_ENABLED,
+  autoApproveEnabled = AUTO_APPROVE_ENABLED,
   stageEngine = null,
   graphClientState = GRAPH_CLIENT_STATE,
   calendlySigningKey = CALENDLY_SIGNING_KEY,
@@ -712,11 +717,12 @@ ${rows
             decline.tokens.sign(syncResult.itemId),
           )
         : null;
-    // Auto-approval: Jotform only, exactly the trust package, one pipeline
+    // Auto-approval: opted in with AUTO_APPROVE_ENABLED, Jotform only, exactly the trust package, one pipeline
     // item to record against, and only while the acknowledgment email is
     // enabled, because the booking link travels inside it.
     let auto = null;
     const autoEligible =
+      autoApproveEnabled &&
       source === "jotform" &&
       approveUrl &&
       leadAckEnabled &&

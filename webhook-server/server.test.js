@@ -1974,6 +1974,7 @@ async function runJotform({
   status,
   approvalOn = true,
   leadAck = true,
+  autoApprove = true,
 }) {
   const mailer = fakeMailer();
   const h = autoHarness(mailer, { status });
@@ -1994,6 +1995,7 @@ async function runJotform({
       mailer,
       jotformWebhookSecret: JOTFORM_SECRET,
       leadAckEnabled: leadAck,
+      autoApproveEnabled: autoApprove,
       approval: approvalOn ? h.approval : null,
     },
   );
@@ -2018,6 +2020,18 @@ test("trust-package-only Jotform request gets one email with the booking link", 
   );
   assert.ok(michael.text.includes("sent automatically"));
   assert.ok(!michael.text.includes("/approve/"));
+});
+
+test("trust-package-only with auto-approval off waits for Michael like any request", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    autoApprove: false,
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+  assert.ok(!michael.text.includes("sent automatically"));
 });
 
 test("trust package plus another service gets the plain ack and an Approve link", async () => {
@@ -2161,6 +2175,7 @@ test("trust-package-only request from an engaged client is not auto-sent (real s
       mailer,
       jotformWebhookSecret: JOTFORM_SECRET,
       leadAckEnabled: true,
+      autoApproveEnabled: true,
       approval,
     },
   );
@@ -2746,6 +2761,7 @@ test("new-lead email includes both Approve and Decline links, and auto-approved 
       mailer: autoH.mailer,
       jotformWebhookSecret: JOTFORM_SECRET,
       leadAckEnabled: true,
+      autoApproveEnabled: true,
       approval: auto.approval,
       decline: autoH.decline,
     },
