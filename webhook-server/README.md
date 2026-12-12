@@ -616,8 +616,8 @@ the feature off, the route answers `410`, which makes Clio drop the webhook.
 
 1. In Clio's developer portal (developers.clio.com), signed in as Michael,
    create an app with redirect URI
-   `<PUBLIC_BASE_URL>/oauth/clio/callback` and read-only Matters, Contacts,
-   Billing and Webhooks permissions.
+   `<PUBLIC_BASE_URL>/oauth/clio/callback`, read-only Matters, Contacts and
+   Billing permissions, and read/write Webhooks permissions.
 2. Set `CLIO_CLIENT_ID` and `CLIO_CLIENT_SECRET` in Railway. With
    `PUBLIC_BASE_URL` already set and no `CLIO_REFRESH_TOKEN`, the server
    starts in setup mode (`clioSetup: true` in the `listening` log).
