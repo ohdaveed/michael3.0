@@ -149,3 +149,44 @@
     margin-top: 0.15rem;
   }
 }
+/* about.html: headshot beside the opening paragraphs. Same 3:4 frame and
+   offset gold hairline as the home hero portrait, sized for a reading column. */
+.about-page-intro {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+.about-page-portrait {
+  margin: 0;
+}
+.about-page-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--navy);
+  outline: 1px solid var(--gold-a30);
+  outline-offset: -12px;
+}
+.about-page-portrait figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--stone);
+}
+.wte-body .about-page-portrait figcaption a {
+  color: var(--navy-mid);
+}
+@media (max-width: 640px) {
+  .about-page-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .about-page-portrait {
+    max-width: 320px;
+  }
+}

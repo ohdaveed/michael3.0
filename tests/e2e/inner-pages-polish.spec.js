@@ -18,6 +18,7 @@ for (const page of [
   "probate",
   "trust-administration",
   "bay-area-virtual",
+  "about",
   "booking-confirmed",
 ]) {
   test(`${page}: no link falls back to the browser's default blue`, async ({

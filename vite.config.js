@@ -202,6 +202,7 @@ const AI_CRAWLERS = [
 
 const LLMS_PAGE_ORDER = [
   "index.html",
+  "about.html",
   "services.html",
   "estate-planning.html",
   "living-trusts.html",
@@ -354,6 +355,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, "public/index.html"),
         notFound: resolve(import.meta.dirname, "public/404.html"),
         contact: resolve(import.meta.dirname, "public/contact.html"),
+        about: resolve(import.meta.dirname, "public/about.html"),
         faq: resolve(import.meta.dirname, "public/faq.html"),
         services: resolve(import.meta.dirname, "public/services.html"),
         estatePlanning: resolve(
