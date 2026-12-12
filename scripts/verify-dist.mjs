@@ -674,9 +674,15 @@ function checkPrivatePreviews(report, pages, distDir) {
   for (const pageRel of PRIVATE_PREVIEW_PAGES) {
     if (!pages.has(pageRel)) continue;
     const escaped = pageRel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const block = htaccess.match(
-      new RegExp(`<Files\\s+"${escaped}">([\\s\\S]*?)</Files>`, "i"),
-    );
+    // Directive names are case-insensitive in Apache, but <Files> compares the
+    // file name exactly, so only the tag is matched without regard to case.
+    const block = [
+      ...htaccess.matchAll(
+        new RegExp(`<Files\\s+"(${escaped})">([\\s\\S]*?)</Files>`, "gi"),
+      ),
+    ]
+      .filter((m) => m[1] === pageRel)
+      .map((m) => [m[0], m[2]])[0];
     const locked =
       block &&
       /^\s*AuthType\s+Basic\b/im.test(block[1]) &&

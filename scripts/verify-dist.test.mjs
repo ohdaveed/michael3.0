@@ -425,6 +425,17 @@ test("private preview: a preview page without its .htaccess login block fails", 
   assert.equal(locked.code, 0, locked.out);
   assert.match(locked.out, /OK\s+advance-health-care-directive\.html/);
 
+  // Apache matches <Files> names case-sensitively, so a block for a
+  // differently-cased name leaves the real page unprotected.
+  const wrongCase = run(
+    makeSite("preview-wrong-case", {
+      [PREVIEW]: previewPage,
+      ".htaccess": BLOCK.replace(PREVIEW, "Advance-Health-Care-Directive.html"),
+    }),
+  );
+  assert.equal(wrongCase.code, 1, wrongCase.out);
+  assert.match(wrongCase.out, /FAIL \[private-preview\]/);
+
   const absent = run(makeSite("preview-absent", {}));
   assert.doesNotMatch(absent.out, /FAIL \[private-preview\]/);
 });
