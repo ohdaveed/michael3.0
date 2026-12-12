@@ -1,6 +1,6 @@
 # Michael Lehr, Attorney at Law — Style Reference
 
-Source of truth: [tokens.css](public/css/base/tokens.css), [styles.css](public/css/styles.css), and the 47 CSS partials under `public/css/`. Built with vanilla HTML/CSS/JS (no CSS framework).
+Source of truth: [tokens.css](public/css/base/tokens.css), [styles.css](public/css/styles.css), and the 50 CSS partials under `public/css/`. Built with vanilla HTML/CSS/JS (no CSS framework).
 
 ## Tokens — Colors
 
@@ -130,7 +130,20 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
 - **Lists, Tables & Accordions** — `.faq-item` accordion (`.active` expands `max-height: 1000px`, rotates chevron `180deg`); `.pricing-list` and `.calc-output` use full-width flex rows (a `.comparison-table` no longer exists) with right-aligned Fraunces figures; `.funding-checklist-list` uses `18×18` checkboxes (`accent-color: var(--gold-text)`), gold progress bar, and line-through checked text; `.process-steps` uses `70×70` circular step badges that fill `--gold` on `.reached`.
 - **Badges & Eyebrows** — `.section-label` (uppercase eyebrow with a leading `1px` gold rule) and `.case-tag` (`--gold-a08` rectangular chip with `1px` gold border). `.hero-label` and `.pricing-badge` have both been removed, and `tests/e2e/homepage-polish.spec.js` asserts `.pricing-badge` has count `0`, so re-adding it breaks CI.
 - **Onboarding Popover (`.driver-popover`)** — Driver.js tour popover styled in dark navy with `1px solid var(--gold)` border and `4px` radius. No general modal dialog component exists.
-- **Accessibility & Motion states** — `.skip-link` (`z-index: 10001`), scroll-reveal `.animate` / `.animate.visible` (`fadeUp`, `.delay-1..4`), plus dedicated `@media` rules in `accessibility.css`, `prefers-contrast.css`, and `reduced-transparency.css` that disable motion, boost muted dark-surface text to `0.9`/`0.75` white, and replace blurred translucent chrome with solid navy/cream.
+- **Accessibility & Motion states** — see [Motion & State Feedback](#motion--state-feedback). `.skip-link` (`z-index: 10001`), scroll-reveal `.animate` / `.animate.visible` (`fadeUp`, `.delay-1..4`), plus dedicated `@media` rules in `accessibility.css`, `prefers-contrast.css`, and `reduced-transparency.css` that disable motion, boost muted dark-surface text to `0.9`/`0.75` white, and replace blurred translucent chrome with solid navy/cream.
+
+---
+
+## Motion & State Feedback
+
+Motion tokens live in `tokens.css`: `--ease-out` (`cubic-bezier(0.22, 1, 0.36, 1)`, the `fadeUp` curve), `--motion-fast` (`120ms`, a press answering a click or key) and `--motion-base` (`240ms`, something appearing in place). Component state feedback that is not part of a component's own file lives in `components/microinteractions.css`, imported last before `print.css`.
+
+- **Animate only `transform`, `opacity` and colours.** Never width, height, margin or position in the flow: the site's CLS is 0 and a layout-moving animation would break that.
+- **Press is fast, release is slow.** Buttons shorten their transition to `--motion-fast` on `:active` only, so the `scale(0.96)` press lands at once and eases back at the rest duration.
+- **Keyboard focus mirrors hover colour, not hover movement.** `:focus-visible` on `.btn-primary`, `.btn-secondary`, `.btn-secondary-dark` and `.nav-cta` takes the hover fill alongside the focus ring; lifts and tilts stay pointer-only.
+- **Appearing content rises 6px and fades in once** (`microRise`): the mobile drawer's links, the probate calculator's results and error message, each quiz question and result, and an opened FAQ answer. Elements shown with the `hidden` attribute replay the keyframe each time they reappear; nothing loops.
+- **Fields show their own state.** `.calc-input-wrapper` takes the FAQ search box's `3px var(--gold-muted)` ring on focus, and an `--error` border plus a faint red ring while `aria-invalid="true"`; the error clears as soon as the typed value is usable.
+- **Reduced motion.** The `prefers-reduced-motion: reduce` block at the end of `microinteractions.css` removes every keyframe above and the hover/press transforms on buttons, the nav CTA, the sticky CTA and the slider thumb; colour changes remain. Add any new animation to that block.
 
 ---
 

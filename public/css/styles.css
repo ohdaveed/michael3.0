@@ -51,4 +51,6 @@
 @import "base/reduced-transparency.css";
 @import "components/custom-cursor.css";
 @import "components/section-transition-dividers.css";
+/* Last before print: state feedback layered over the components above. */
+@import "components/microinteractions.css";
 @import "base/print.css";
