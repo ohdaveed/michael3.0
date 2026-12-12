@@ -23,6 +23,9 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | POST   | `/approve/:itemId`         | One-click approval: sends the client a single-use booking link, once       |
 | GET    | `/decline/:itemId`         | One-click decline: confirmation form (sends nothing)                       |
 | POST   | `/decline/:itemId`         | One-click decline: closes item in SharePoint and optionally emails client  |
+| POST   | `/webhooks/clio`           | Clio Manage webhooks: matter created, bill state changed                   |
+| GET    | `/oauth/clio/start`        | One-time Clio authorization (only while `CLIO_REFRESH_TOKEN` is unset)     |
+| GET    | `/oauth/clio/callback`     | Clio's redirect back; shows the refresh token once                         |
 
 - `POST /webhooks/tally` — **retired.** Always `410 Gone` with
   `{"error":"Tally webhook retired"}`. It parses nothing and has no side
@@ -113,6 +116,9 @@ INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_E
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
 JOTFORM_INTAKE_WEBHOOK_SECRET (optional; enables POST /webhooks/jotform-intake and signs the lead_id field)
 CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform and /api/chat-lead>
+CLIO_CLIENT_ID        (optional; Clio Manage payment sync — see "Clio Manage payment sync")
+CLIO_CLIENT_SECRET    (optional; with CLIO_CLIENT_ID)
+CLIO_REFRESH_TOKEN    (optional; minted once at /oauth/clio/start)
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
 ```
@@ -575,6 +581,54 @@ on quiet mornings. Before turning it on, confirm `Stage` is indexed on
 `Client Pipeline`, `PipelineItem` lookup is optional on `Pipeline Activity`, and
 `EventKey`/`EventTimestamp` are indexed on `Pipeline Activity`. Design:
 `docs/superpowers/specs/2026-12-07-daily-digest-and-decline-design.md`.
+
+## Clio Manage payment sync
+
+Records Clio payments on the Client Pipeline (`docs/client-pipeline.md` §9).
+It reads Clio and never writes to it, and it never changes `Stage`.
+
+- **Matter created** in Clio: the server reads the matter's client and links
+  the one open pipeline item with that email by writing `ClioMatterID`. No
+  match, several matches, a client without an email, or an item already
+  linked to another matter: Michael gets a `[Clio]` email and nothing is
+  written.
+- **Bill paid** on a linked matter: the first paid bill sets `DepositStatus`
+  to `Paid` (with `DepositPaidAt` and `DepositClioBillID`), the next sets
+  `FinalPaymentStatus`, and `PaymentStatusConfirmedBy` becomes
+  `Clio (automatic)`. Michael is emailed each time so he can correct the
+  deposit/final call. A bill already recorded is skipped, so a repeated Clio
+  event changes nothing.
+
+It watches bills rather than Clio Payments records because
+`/clio_payments/payments` returns only payments made through links the app
+itself created, which would miss every request Michael sends from Clio.
+
+**Webhooks** (`lib/clio-webhooks.js`). On boot and every 12 hours the server
+lists its webhooks, keeps an enabled one whose secret it knows, renews it
+within 48 hours of its 30-day expiry, and replaces anything else. A new
+webhook's handshake secret is never trusted as sent: it is used only once
+Clio accepts it through the authenticated `PUT /webhooks/{id}/activate` (or it
+matches the `shared_secret` the API returned). Every delivery must then carry
+a valid `X-Hook-Signature` (HMAC-SHA256 of the raw body) or gets `401`. With
+the feature off, the route answers `410`, which makes Clio drop the webhook.
+
+**Setup** (Clio's US region only, `app.clio.com`):
+
+1. In Clio's developer portal (developers.clio.com), signed in as Michael,
+   create an app with redirect URI
+   `<PUBLIC_BASE_URL>/oauth/clio/callback` and read-only Matters, Contacts,
+   Billing and Webhooks permissions.
+2. Set `CLIO_CLIENT_ID` and `CLIO_CLIENT_SECRET` in Railway. With
+   `PUBLIC_BASE_URL` already set and no `CLIO_REFRESH_TOKEN`, the server
+   starts in setup mode (`clioSetup: true` in the `listening` log).
+3. Michael opens `<PUBLIC_BASE_URL>/oauth/clio/start`, signs in to Clio and
+   clicks Allow. The page that follows shows the refresh token once; paste
+   it into Railway as `CLIO_REFRESH_TOKEN`. Manage refresh tokens do not
+   expire; revoking the app in Clio cancels it.
+4. After the redeploy the log shows `clio: true`, then a `clio-webhooks`
+   `ensured` line with `matter` and `bill` both `created`.
+5. Apply the payment columns with `ops/sharepoint/apply_site.py` (dry run
+   first), then test with a $1 bill on a test matter.
 
 ---
 

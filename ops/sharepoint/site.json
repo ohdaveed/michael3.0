@@ -19,6 +19,74 @@
             "displayAs": "dropDownMenu",
             "allowTextEntry": false
           }
+        },
+        {
+          "name": "ClioMatterID",
+          "displayName": "Clio matter ID",
+          "description": "The matching Clio Manage matter's numeric ID. Set by the Clio sync when a matter is created for this client's email, or by hand.",
+          "text": {}
+        },
+        {
+          "name": "DepositStatus",
+          "displayName": "Deposit status",
+          "description": "Set to Paid by the Clio sync when the first bill on the linked matter is paid. Requested is set by hand.",
+          "choice": {
+            "choices": ["Not requested", "Requested", "Paid"],
+            "displayAs": "dropDownMenu",
+            "allowTextEntry": false
+          }
+        },
+        {
+          "name": "DepositPaidAt",
+          "displayName": "Deposit paid",
+          "description": "Date Clio recorded the deposit bill as paid.",
+          "dateTime": {
+            "format": "dateTime"
+          }
+        },
+        {
+          "name": "DepositClioBillID",
+          "displayName": "Deposit Clio bill ID",
+          "description": "The Clio bill counted as the deposit, so a repeated Clio event is not counted twice.",
+          "text": {}
+        },
+        {
+          "name": "FinalPaymentStatus",
+          "displayName": "Final payment status",
+          "description": "Set to Paid by the Clio sync when the next bill on the linked matter is paid. Requested is set by hand.",
+          "choice": {
+            "choices": ["Not requested", "Requested", "Paid"],
+            "displayAs": "dropDownMenu",
+            "allowTextEntry": false
+          }
+        },
+        {
+          "name": "FinalPaymentPaidAt",
+          "displayName": "Final payment paid",
+          "description": "Date Clio recorded the final bill as paid.",
+          "dateTime": {
+            "format": "dateTime"
+          }
+        },
+        {
+          "name": "FinalPaymentClioBillID",
+          "displayName": "Final payment Clio bill ID",
+          "description": "The Clio bill counted as the final payment.",
+          "text": {}
+        },
+        {
+          "name": "PaymentStatusConfirmedBy",
+          "displayName": "Payment status confirmed by",
+          "description": "Who last set a payment status: Clio (automatic), or Michael's name when set by hand.",
+          "text": {}
+        },
+        {
+          "name": "PaymentStatusConfirmedAt",
+          "displayName": "Payment status confirmed",
+          "description": "When a payment status was last set.",
+          "dateTime": {
+            "format": "dateTime"
+          }
         }
       ],
       "choices_insert": [
@@ -44,7 +112,7 @@
           "value": "0"
         }
       ],
-      "indexes": ["Stage", "ConsultStart"],
+      "indexes": ["Stage", "ConsultStart", "ClioMatterID"],
       "views": [
         {
           "title": "Needs my review",
