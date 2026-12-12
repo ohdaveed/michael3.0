@@ -6,7 +6,6 @@
   "q5_phoneNumber": { "full": "(415) 555-0100" },
   "q6_services": ["Will Only", "Something not in the contract"],
   "q7_spouseName": "Sample Spouse",
-  "q8_meetingFormat": "Video call",
   "q9_leadSource": "Search engine",
   "q10_notes": "Fake note for testing.",
   "q11_form_source": "lehr-law-contact",
