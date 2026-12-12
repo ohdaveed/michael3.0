@@ -392,3 +392,39 @@ test("missing or empty required build artifacts (.htaccess, sitemap, robots, llm
     /FAIL \[artifacts\] missing required build file "images\/michael-lehr\.webp"/,
   );
 });
+
+test("private preview: a preview page without its .htaccess login block fails", () => {
+  const PREVIEW = "advance-health-care-directive.html";
+  const previewPage = good(PREVIEW, { robots: "noindex, nofollow" });
+  const BLOCK = `<Files "${PREVIEW}">\n  AuthType Basic\n  AuthName "Page preview"\n  AuthUserFile /home2/x/.htpasswds/p\n  Require valid-user\n</Files>\n`;
+
+  const unlocked = run(
+    makeSite("preview-unlocked", { [PREVIEW]: previewPage }),
+  );
+  assert.equal(unlocked.code, 1, unlocked.out);
+  assert.match(
+    unlocked.out,
+    /FAIL \[private-preview\] advance-health-care-directive\.html is built but \.htaccess has no login block for it/,
+  );
+
+  const noRequire = run(
+    makeSite("preview-no-require", {
+      [PREVIEW]: previewPage,
+      ".htaccess": BLOCK.replace("  Require valid-user\n", ""),
+    }),
+  );
+  assert.equal(noRequire.code, 1, noRequire.out);
+  assert.match(noRequire.out, /FAIL \[private-preview\]/);
+
+  const locked = run(
+    makeSite("preview-locked", {
+      [PREVIEW]: previewPage,
+      ".htaccess": `ErrorDocument 404 /404.html\n${BLOCK}`,
+    }),
+  );
+  assert.equal(locked.code, 0, locked.out);
+  assert.match(locked.out, /OK\s+advance-health-care-directive\.html/);
+
+  const absent = run(makeSite("preview-absent", {}));
+  assert.doesNotMatch(absent.out, /FAIL \[private-preview\]/);
+});
