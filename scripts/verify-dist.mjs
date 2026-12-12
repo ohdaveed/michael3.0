@@ -19,7 +19,12 @@ const SITE_ORIGIN = "https://www.lehr-law.com";
 // Apache serves for a miss. They must carry noindex, stay out of the sitemap,
 // and stay crawlable so the noindex is seen. Mirrors NOINDEX_PAGES in
 // vite.config.js.
-const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
+const NOINDEX_PAGES = [
+  "thank-you.html",
+  "booking-confirmed.html",
+  "404.html",
+  "advance-health-care-directive.html",
+];
 
 // Non-HTML files emitted directly into dist/ by vite.config.js plugins
 // (htaccessPlugin, seoFilesPlugin, staticImagesPlugin). Several are referenced
