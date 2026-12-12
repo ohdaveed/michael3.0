@@ -67,6 +67,8 @@ function makeSite(name, files) {
     "images/logo-mark-square.png": "png",
     "images/michael-lehr.webp": "webp",
     "images/og-card.jpg": "jpg",
+    "favicon.svg": "<svg></svg>",
+    "favicon.ico": "ico",
   };
   for (const [rel, content] of Object.entries({ ...base, ...files })) {
     if (content === undefined) continue;
@@ -364,6 +366,24 @@ test("missing or empty required build artifacts (.htaccess, sitemap, robots, llm
   assert.match(
     noRobots.out,
     /FAIL \[noindex\] robots\.txt not found; robots checks skipped/,
+  );
+
+  // Browsers and crawlers ask for /favicon.ico by name, and the preview
+  // sign-in page (PHP, outside the Vite bundle) links /favicon.svg.
+  const noFavicon = run(
+    makeSite("missing-favicon", {
+      "favicon.ico": undefined,
+      "favicon.svg": undefined,
+    }),
+  );
+  assert.equal(noFavicon.code, 1, noFavicon.out);
+  assert.match(
+    noFavicon.out,
+    /FAIL \[artifacts\] missing required build file "favicon\.ico"/,
+  );
+  assert.match(
+    noFavicon.out,
+    /FAIL \[artifacts\] missing required build file "favicon\.svg"/,
   );
 
   const missingStatic = run(
