@@ -30,13 +30,6 @@
   padding-top: 1.25rem;
   border-top: 1px solid var(--gold-a12);
 }
-/* Card 3's price line is a sentence rather than a figure, so it reads as
-   body copy at the shared body size. */
-.needs-grid .doc-card:last-child .needs-price {
-  font-family: var(--sans);
-  font-size: 0.95rem;
-  font-weight: 300;
-}
 .needs-grid .doc-card .btn-text {
   margin-top: auto;
   padding-top: 1.5rem;
