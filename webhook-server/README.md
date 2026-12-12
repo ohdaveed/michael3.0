@@ -114,7 +114,7 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
-FEE_AGREEMENT_DRAFTS_ENABLED (leave unset until Michael approves the fee agreement templates)
+FEE_AGREEMENT_DRAFTS_ENABLED (true makes the Fee Agreement Draft stage draft from the templates; on since 2026-12-12)
 FEE_AGREEMENT_TEMPLATE_SINGLE (template path in the site's Documents library; required with the flag)
 FEE_AGREEMENT_TEMPLATE_JOINT  (template path for couples; required with the flag)
 FEE_AGREEMENT_DRAFTS_FOLDER   (optional; defaults to "Fee Agreement Drafts")
@@ -417,7 +417,11 @@ back does not make a new one (the stage engine's event key is per stage).
 Edit the Word draft instead.
 
 Off until `FEE_AGREEMENT_DRAFTS_ENABLED=true` and both template paths are
-set. With the flag off, the stage still emails Michael a reminder to draft
+set. Both are set in production since 2026-12-12, at David's request and
+before Michael approved the template wording: the templates' first line
+reads "DRAFT TEMPLATE — NOT YET APPROVED", and drafts go only to Michael.
+A test item that day produced the Word draft and the PDF copy under the
+service's `Sites.Selected` grant, and the review email was sent. With the flag off, the stage still emails Michael a reminder to draft
 by hand. The stage choice and the `FeeQuoted`, `FeeFirstInstallment` and
 `FeeOperatingAccount` columns are in `ops/sharepoint/site.json` and are
 on the live list (a dry run on 2026-12-12 reported nothing to change).

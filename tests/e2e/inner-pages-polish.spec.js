@@ -280,6 +280,28 @@ test("the message frame fills the form column without horizontal scroll", async 
   }
 });
 
+test("the office map loads only near the viewport and marks One Sansome Street", async ({
+  page,
+}) => {
+  await page.route(/openstreetmap\.org/, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/contact.html");
+  const map = page.locator("iframe.office-map-frame");
+  await expect(map).toHaveAttribute("title", /map/i);
+  // Far below the fold on a phone: nothing requested yet.
+  expect(await map.getAttribute("src")).toBeNull();
+
+  await map.scrollIntoViewIfNeeded();
+  await expect(map).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?.*marker=37\.79043%2C-122\.40117/,
+  );
+  const { width, height } = await map.boundingBox();
+  expect(Math.round((width / height) * 3)).toBe(4);
+});
+
 // What to Expect review fixes.
 
 test("'how to prepare' links land on the preparation section, below the nav", async ({
