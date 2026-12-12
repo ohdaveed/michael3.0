@@ -129,6 +129,25 @@
     align-items: flex-start;
     text-align: left;
   }
+  .service-fee-price {
+    white-space: normal;
+  }
+  .service-fee-guide-link,
+  .service-fee-link,
+  .needs-guide a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: normal;
+  }
+  .needs-grid .doc-card .btn-text {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
   .documents-grid {
     grid-template-columns: 1fr;
   }

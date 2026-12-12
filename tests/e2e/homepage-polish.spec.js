@@ -239,3 +239,41 @@ test("the calculator offers one request button, not a second message link", asyn
   const calc = page.locator("#calcCta").locator("..");
   await expect(calc.locator('a[href*="contact.html"]')).toHaveCount(1);
 });
+
+test("the What Do You Need cards link to all four practice guides and keep CTAs aligned", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/index.html");
+
+  const needs = page.locator("#needs");
+  for (const href of [
+    "living-trusts.html",
+    "estate-planning.html",
+    "trust-administration.html",
+    "probate.html",
+  ]) {
+    const link = needs.locator(`.needs-guide a[href="${href}"]`);
+    await expect(link).toBeVisible();
+    expect((await request.get(`/${href}`)).status(), href).toBe(200);
+  }
+
+  const bottoms = await needs
+    .locator(".doc-card .btn-text")
+    .evaluateAll((as) =>
+      as.map((a) => Math.round(a.getBoundingClientRect().bottom)),
+    );
+  expect(new Set(bottoms).size).toBe(1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const heights = await needs
+    .locator(".needs-guide a, .doc-card .btn-text")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().height)),
+    );
+  for (const h of heights) {
+    expect(h).toBeGreaterThanOrEqual(44);
+  }
+});
