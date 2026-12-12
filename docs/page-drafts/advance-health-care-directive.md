@@ -68,7 +68,7 @@ Michael is a notary public and notarizes his clients' directives himself. If you
 
 - **Financial power of attorney.** The directive covers health care only. A separate durable power of attorney names who handles your money and property.
 - **HIPAA authorization.** It lets named people receive your medical information, so family can get updates and help your agent.
-- **POLST.** A POLST is a medical order signed by you and your doctor, usually for someone already seriously ill. It complements a directive and does not replace one. Michael does not prepare POLST forms; your doctor does.
+- **POLST.** A POLST is a medical order completed with your doctor. California law says it is not an advance health care directive. Your agent can sign one for you if you can no longer decide. (§ 4780) Michael does not prepare POLST forms; your doctor does.
 - **Living trust.** A trust handles property, not medical care. Every Complete Living Trust Package includes a directive, a financial power of attorney and a HIPAA authorization.
 
 ## Keeping it current
@@ -83,7 +83,7 @@ Review your directive after a marriage, divorce, new diagnosis or move, or if yo
 
 ## Cost
 
-An Advance Health Care Directive on its own starts at $250. Fees can be higher when your instructions need more drafting. Michael confirms the fee in writing before work begins. One is included in the Complete Living Trust Package, which starts at $2,495.
+An Advance Health Care Directive on its own starts at $250. Michael confirms the fee in writing during or after your initial consultation. One is included in the Complete Living Trust Package, which starts at $2,495.
 
 [Request a consultation](contact.html?service=ADVANCE_HEALTH_CARE_DIRECTIVE#message)
 
@@ -125,11 +125,15 @@ All text read on 2026-12-12 via leginfo.legislature.ca.gov (California Probate C
 - § 4698: a later conflicting directive revokes the earlier one to the extent of the conflict.
 - § 4700: the statutory form is optional and may be modified.
 - § 4701: statutory form text, including its four parts, the agent's default powers, decisions an agent cannot make, and the instruction to distribute copies.
+- § 4780: POLST and prehospital DNR forms; "is not an advance health care directive"; a decisionmaker may sign a POLST once the patient lacks capacity; completed by a health care provider.
 - § 4800: Secretary of State registry.
 
 ## Questions for Michael
 
 1. **Answered (option b, 2026-12-12): two alternates is a recommendation, not a requirement.** California law does not require any alternate; § 4701 says you "may also name an alternate agent." The draft now reads "Michael recommends naming at least one alternate, and two where you can." The AHCD card on `services.html` changed from "You will need to name two alternate agents for health care" to "Name at least one alternate health care agent, and two where you can." The financial power of attorney card on the same page made the same claim and now reads "Name at least one alternate agent, and two where you can." (Prob. Code § 4203(a): a principal "may designate one or more successor attorneys-in-fact.") Please confirm both match how you advise clients.
-2. What does the $250 standalone fee include? For example, is a HIPAA authorization included, or is the signing included?
-3. Should the page mention the Secretary of State registry, or do you have your own recommendation for where clients keep copies?
-4. Is the POLST paragraph accurate to how you advise clients?
+2. **Open: what does the $250 standalone fee include?** The page now says only "starts at $250" and that you confirm the fee in writing, matching `estate-planning.html`. (An unsourced line, "Fees can be higher when your instructions need more drafting", was deleted on 2026-12-12.) Three answers would let the page say more:
+   - (d) Is the signing session, with you notarizing, included?
+   - (e) Is a HIPAA authorization included? The site offers one only inside the trust package. Including it with a standalone directive would give the $250 directive a concrete extra.
+   - (f) Couples: is it $250 per person, or is there a couple price?
+3. **Decided 2026-12-12: mention the registry neutrally.** The page keeps "You can also register your directive with the California Secretary of State's Advance Health Care Directive Registry" (§ 4800). If you file with the registry for clients, say so, and the page can offer it.
+4. **Decided 2026-12-12: the POLST paragraph is tied to the statute.** "Usually for someone already seriously ill" was cut as a practice claim, not law. The new text rests on § 4780: a POLST "is not an advance health care directive," and a legally recognized health care decisionmaker can sign one once the patient lacks capacity. Please confirm it matches your advice.
