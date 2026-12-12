@@ -21,6 +21,7 @@ import {
   TRUST_AMENDMENT_PRICE,
   TRUST_AMENDMENT_PRICE_DISPLAY,
   TRAVEL_FEE_DISPLAY,
+  ADDITIONAL_DEED_PRICE_DISPLAY,
 } from "./public/js/pricing.js";
 import { REPLY_TIME } from "./public/js/reply-time.js";
 import { CONSULT_MINUTES, MEETING_OPTIONS } from "./public/js/consultation.js";
@@ -57,6 +58,7 @@ const GLOBAL_TOKENS = {
   AHCD_PRICE: AHCD_PRICE_DISPLAY,
   TRUST_AMENDMENT_PRICE: TRUST_AMENDMENT_PRICE_DISPLAY,
   TRAVEL_FEE: TRAVEL_FEE_DISPLAY,
+  ADDITIONAL_DEED_PRICE: ADDITIONAL_DEED_PRICE_DISPLAY,
 };
 
 function substituteGlobalTokens(html) {
@@ -177,7 +179,7 @@ Michael Lehr is a California attorney (State Bar of California #235888; J.D., Ne
 - Hours: Tuesday through Sunday, 10 AM to 7 PM Pacific
 - Meetings: by ${MEETING_OPTIONS}; evening and weekend appointments available at no extra charge
 - Fees (as stated on the site; a fee agreement is signed before work begins):
-  - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} for an individual and ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for a couple (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases); businesses, multiple parcels or custom clauses can add cost
+  - Complete Living Trust Package: starting at ${TRUST_PACKAGE_PRICE_DISPLAY} for an individual and ${TRUST_PACKAGE_COUPLE_PRICE_DISPLAY} for a couple (revocable living trust, pour-over will, powers of attorney, health care directive, HIPAA releases, and one deed transfer); each additional deed: ${ADDITIONAL_DEED_PRICE_DISPLAY} plus county recording fees; businesses or custom clauses can add cost
   - Will only: ${WILL_ONLY_PRICE_DISPLAY}; Power of Attorney: ${POA_PRICE_DISPLAY}; Advance Health Care Directive: ${AHCD_PRICE_DISPLAY}; Trust Amendment: ${TRUST_AMENDMENT_PRICE_DISPLAY}; Trust Restatement: upon consultation; fees vary depending on the scope and complexity of the legal services required
   - Probate Administration: fees set by statute (California Probate Code sections 10800 and 10810: 4% of the first $100,000, 3% of the next $100,000, 2% of the next $800,000, 1% of the next $9,000,000, 0.5% of the next $15,000,000, for the attorney and the executor each, on the gross estate value)
   - Trust Administration: quoted after a complimentary consultation
@@ -261,11 +263,18 @@ function llmsPageEntry(file, outDir) {
 // noindex pages a visitor only reaches after a form or booking.
 // advance-health-care-directive.html is a private preview behind a login in
 // public/.htaccess until Michael approves it; remove it here when it goes public.
+// preview-*.html files are drafts of public pages behind the same login (one
+// <FilesMatch> block in public/.htaccess). Every one found is built and kept
+// noindex, so adding or deleting a preview needs no edit here.
+const PREVIEW_PAGES = readdirSync(resolve(import.meta.dirname, "public"))
+  .filter((f) => /^preview-[a-z0-9-]+\.html$/.test(f))
+  .sort();
 const NOINDEX_PAGES = [
   "thank-you.html",
   "booking-confirmed.html",
   "404.html",
   "advance-health-care-directive.html",
+  ...PREVIEW_PAGES,
 ];
 
 function seoFilesPlugin() {
@@ -400,6 +409,12 @@ export default defineConfig({
         attorneyAdvertising: resolve(
           import.meta.dirname,
           "public/attorney-advertising.html",
+        ),
+        ...Object.fromEntries(
+          PREVIEW_PAGES.map((f) => [
+            f.replace(/\.html$/, ""),
+            resolve(import.meta.dirname, "public", f),
+          ]),
         ),
       },
     },

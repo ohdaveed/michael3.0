@@ -1,4 +1,5 @@
 import productContract from "./product-contract.json";
+import { useIntersectionObserver } from "./hooks.js";
 
 // Loads the Jotform consultation request into its iframe on contact.html and
 // keeps the frame sized to the form. Only contact.html has a
@@ -46,7 +47,33 @@ if (embeds.length > 0) {
     const height = Number.parseInt(px, 10);
     if (!iframe || !(height > 0)) return;
     iframe.style.height = `${height}px`;
+    // The first height message means the form has rendered.
+    const shell = iframe.closest(".jotform-shell");
+    if (shell) shell.dataset.state = "ready";
   });
+
+  // The frame is lazy, so time a slow load from when it nears the viewport,
+  // not from page load. If no height message has come by then, the status
+  // line points at the fallback links under the frame.
+  const SLOW_MS = 10000;
+  useIntersectionObserver(
+    embeds,
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        const shell = entry.target.closest(".jotform-shell");
+        const status = shell?.querySelector("[data-jotform-status]");
+        if (!status) return;
+        setTimeout(() => {
+          if (shell.dataset.state !== "loading") return;
+          shell.dataset.state = "slow";
+          status.textContent = status.dataset.slowText;
+        }, SLOW_MS);
+      });
+    },
+    { rootMargin: "200px 0px" },
+  );
 
   // An iframe never matches :focus-visible, and focus moving into a
   // cross-origin frame fires no focus event on the iframe element, only blur
