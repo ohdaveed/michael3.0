@@ -418,8 +418,11 @@ Edit the Word draft instead.
 Off until `FEE_AGREEMENT_DRAFTS_ENABLED=true` and both template paths are
 set. With the flag off, the stage still emails Michael a reminder to draft
 by hand. The stage choice and the `FeeQuoted`, `FeeFirstInstallment` and
-`FeeOperatingAccount` columns are in `ops/sharepoint/site.json`; dry-run
-`apply_site.py` before applying them to the live list.
+`FeeOperatingAccount` columns are in `ops/sharepoint/site.json` and are
+on the live list (a dry run on 2026-12-12 reported nothing to change).
+`apply_site.py` only checks that a column with a given name exists, so it
+does not catch a wrong type or display name. On 2026-12-12 `FeeQuoted` was
+showing the display name `FeeQuoted`, and it was renamed to `Fee quoted` by hand.
 
 ### The fee agreement form (`/fee-agreement`)
 
@@ -699,8 +702,8 @@ the feature off, the route answers `410`, which makes Clio drop the webhook.
    expire; revoking the app in Clio cancels it.
 4. After the redeploy the log shows `clio: true`, then a `clio-webhooks`
    `ensured` line with `matter` and `bill` both `created`.
-5. Apply the payment columns with `ops/sharepoint/apply_site.py` (dry run
-   first), then test with a $1 bill on a test matter.
+5. The payment columns are already on the live list (`apply_site.py` dry
+   run, 2026-12-12: nothing to change). Test with a $1 bill on a test matter.
 
 ---
 
