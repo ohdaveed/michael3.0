@@ -83,7 +83,7 @@ Review your directive after a marriage, divorce, new diagnosis or move, or if yo
 
 ## Cost
 
-An Advance Health Care Directive on its own starts at $250. That includes the signing session, where Michael notarizes your directive himself. Bedside signings add the flat travel fee. Michael confirms the fee in writing during or after your initial consultation. One is included in the Complete Living Trust Package, which starts at $2,495.
+An Advance Health Care Directive on its own starts at $250 per person. Each spouse or partner signs a directive of their own. The fee includes the signing session, where Michael notarizes your directive himself. Bedside signings add the flat travel fee. Michael confirms the fee in writing during or after your initial consultation. One is included in the Complete Living Trust Package, which starts at $2,495.
 
 [Request a consultation](contact.html?service=ADVANCE_HEALTH_CARE_DIRECTIVE#message)
 
@@ -131,7 +131,6 @@ All text read on 2026-12-12 via leginfo.legislature.ca.gov (California Probate C
 ## Questions for Michael
 
 1. **Answered (option b, 2026-12-12): two alternates is a recommendation, not a requirement.** California law does not require any alternate; § 4701 says you "may also name an alternate agent." The draft now reads "Michael recommends naming at least one alternate, and two where you can." The AHCD card on `services.html` changed from "You will need to name two alternate agents for health care" to "Name at least one alternate health care agent, and two where you can." The financial power of attorney card on the same page made the same claim and now reads "Name at least one alternate agent, and two where you can." (Prob. Code § 4203(a): a principal "may designate one or more successor attorneys-in-fact.") Please confirm both match how you advise clients.
-2. **Answered 2026-12-12: the $250 includes the signing session with you notarizing; it does not include a HIPAA authorization.** The page now says "That includes the signing session, where Michael notarizes your directive himself. Bedside signings add the flat travel fee." (The unsourced line "Fees can be higher when your instructions need more drafting" was deleted.) Please confirm. Still open:
-   - (f) Couples: is it $250 per person, or is there a couple price? The page says nothing about couples until you answer.
+2. **Answered 2026-12-12: the $250 includes the signing session with you notarizing; it does not include a HIPAA authorization.** The page now says "That includes the signing session, where Michael notarizes your directive himself. Bedside signings add the flat travel fee." (The unsourced line "Fees can be higher when your instructions need more drafting" was deleted.) Couples pay $250 per person; there is no couple price. The page says "starts at $250 per person. Each spouse or partner signs a directive of their own." Please confirm.
 3. **Decided 2026-12-12: mention the registry neutrally.** The page keeps "You can also register your directive with the California Secretary of State's Advance Health Care Directive Registry" (§ 4800). If you file with the registry for clients, say so, and the page can offer it.
 4. **Decided 2026-12-12: the POLST paragraph is tied to the statute.** "Usually for someone already seriously ill" was cut as a practice claim, not law. The new text rests on § 4780: a POLST "is not an advance health care directive," and a legally recognized health care decisionmaker can sign one once the patient lacks capacity. Please confirm it matches your advice.
