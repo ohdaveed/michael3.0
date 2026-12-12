@@ -46,7 +46,7 @@ test("buildIntakeInviteEmail contains the link in both bodies and names the clie
     intakeUrl,
   });
   assert.ok(subject.length > 0);
-  assert.ok(text.includes("Hi Jane,"));
+  assert.ok(text.includes("Hello Jane,"));
   assert.ok(text.includes(intakeUrl));
   assert.ok(html.includes("jane%40example.com"));
 });
@@ -139,4 +139,26 @@ test("without ssnUrl the email keeps the fallback Social Security sentence", () 
   );
   assert.ok(!flat.includes("separate encrypted form instead"));
   assert.equal((html.match(/<a /g) || []).length, 1);
+});
+
+test("buildIntakeInviteUrl carries the signed lead token as lead_id", () => {
+  const url = new URL(
+    buildIntakeInviteUrl(FORM, { leadToken: "42.1800000000.abc123" }),
+  );
+  assert.equal(url.searchParams.get("lead_id"), "42.1800000000.abc123");
+});
+
+test("buildIntakeInviteUrl omits lead_id when no token is given", () => {
+  const url = new URL(buildIntakeInviteUrl(FORM, { email: "a@b.com" }));
+  assert.equal(url.searchParams.has("lead_id"), false);
+});
+
+test("buildIntakeInviteUrl encodes spaces as %20 instead of + for Jotform prefill", () => {
+  const out = buildIntakeInviteUrl(FORM, {
+    firstName: "Mary Jane",
+    lastName: "Van Der Berg",
+  });
+  assert.ok(out.includes("Mary%20Jane"));
+  assert.ok(out.includes("Van%20Der%20Berg"));
+  assert.equal(out.includes("+"), false);
 });

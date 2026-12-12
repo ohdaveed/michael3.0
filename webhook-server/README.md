@@ -15,19 +15,19 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
 | ------ | -------------------------- | -------------------------------------------------------------------------- |
 | GET    | `/`                        | Health check                                                               |
 | POST   | `/api/chat-lead`           | Website Assistant guided concierge lead submission                         |
-| POST   | `/webhooks/tally`          | Tally form submission                                                      |
+| POST   | `/webhooks/tally`          | Retired — always `410 Gone`                                                |
 | POST   | `/webhooks/jotform`        | Jotform consultation request submission                                    |
 | POST   | `/webhooks/calendly`       | Calendly invitee.created / invitee.canceled                                |
 | POST   | `/webhooks/graph-pipeline` | Microsoft Graph change notifications for the Client Pipeline list (Flow E) |
 | GET    | `/approve/:itemId`         | One-click approval: confirmation page (sends nothing)                      |
 | POST   | `/approve/:itemId`         | One-click approval: sends the client a single-use booking link, once       |
+| GET    | `/decline/:itemId`         | One-click decline: confirmation form (sends nothing)                       |
+| POST   | `/decline/:itemId`         | One-click decline: closes item in SharePoint and optionally emails client  |
 
-- `POST /webhooks/tally` — Tally contact form (`4ax92A`) submission. Validates
-  the payload (`lib/schemas.js`), emails Michael (and optionally sends the lead
-  acknowledgment), syncs to SharePoint (`lib/pipeline-sync.js`), forwards to
-  Clio Grow Lead Inbox (`lib/clio-grow.js`, source `"Website Contact Form"`)
-  when `CLIO_GROW_INBOX_TOKEN` is set and the submission is not a SharePoint
-  `no-op-duplicate`, and optionally forwards to `DOWNSTREAM_URL`.
+- `POST /webhooks/tally` — **retired.** Always `410 Gone` with
+  `{"error":"Tally webhook retired"}`. It parses nothing and has no side
+  effects: no SharePoint row, no email, no Clio Grow submit. Both Tally forms
+  are decommissioned.
 - `POST /webhooks/jotform?token=<JOTFORM_WEBHOOK_SECRET>` — Jotform
   consultation request form (`261987912769074`). Jotform sends
   `multipart/form-data` (100 kb limit) and cannot sign its webhooks, so the
@@ -35,7 +35,7 @@ to a downstream URL (Power Automate, Relay.app, Zapier, etc.).
   constant time; with `JOTFORM_WEBHOOK_SECRET` unset every request gets `401`.
   The `formID` must equal `JOTFORM_FORM_ID` and the hidden field `form_source`
   must be `lehr-law-contact`, or the request is rejected with `400`. The form's
-  hidden-field defaults are `form_source=lehr-law-contact`, `contract_version=2`
+  hidden-field defaults are `form_source=lehr-law-contact`, `contract_version=3`
   and `page=contact`; the website AI agent submits with `page=ai-agent`. A valid
   submission goes through the same background work as Tally: SharePoint sync,
   Michael's notification email, Clio Grow Lead Inbox (source `"Website
@@ -104,7 +104,6 @@ In the Railway dashboard → your project → **Variables**, add:
 ```
 MICHAEL_EMAIL         michael@lehr-law.com
 CALENDLY_WEBHOOK_SIGNING_KEY   <required for Calendly — see below>
-TALLY_FORM_ID         4ax92A
 JOTFORM_WEBHOOK_SECRET <required for /webhooks/jotform; generate with `openssl rand -hex 32`>
 JOTFORM_FORM_ID       (optional; defaults to 261987912769074)
 DOWNSTREAM_URL        (leave blank for now, or paste a Power Automate URL)
@@ -112,7 +111,8 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
-CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform, /webhooks/tally and /api/chat-lead>
+JOTFORM_INTAKE_WEBHOOK_SECRET (optional; enables POST /webhooks/jotform-intake and signs the lead_id field)
+CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
 CHAT_SHAREPOINT_SYNC  true (default; set to false to skip SharePoint sync for chat leads)
 ```
@@ -166,11 +166,15 @@ Railway automatically sets `PORT`. Do not override it.
 
 ### 3. Get your public URL
 
-In the service's **Settings → Networking**, click **Generate Domain**. Railway
-assigns a URL like `https://<name>.up.railway.app`. The old
-`michael30-production.up.railway.app` host no longer exists, so every
-integration that pointed at it (Calendly, Tally, `GRAPH_NOTIFICATION_URL`)
-must be moved to the new URL.
+The live service already has one:
+`https://webhook-server-production-a5dd89ec.up.railway.app`. Use that as the
+base for every webhook URL below.
+
+Setting up a fresh service instead: go to **Settings → Networking**, click
+**Generate Domain** for a URL like `https://<name>.up.railway.app`, then point
+Calendly, Tally, Jotform and `GRAPH_NOTIFICATION_URL` at it. An older Railway
+project served this code at `michael30-production.up.railway.app`; that host
+404s now, so anything still aimed there is aimed at nothing.
 
 Test it:
 
@@ -367,26 +371,15 @@ registration).
 
 ---
 
-## Configure Tally webhooks
+## Tally webhooks (retired)
 
-1. Log in to [tally.so](https://tally.so) and open form **4ax92A**
-   (the contact form).
-2. Go to **Integrations → Webhooks → Connect**.
-3. Paste your Railway URL + `/webhooks/tally`:
-   ```
-   https://<your-railway-url>/webhooks/tally
-   ```
-4. Save and click **Test webhook**. You should see a `200 ok` response and
-   an email arrive at Michael's inbox.
+Both Tally forms are decommissioned and `/webhooks/tally` answers `410 Gone`.
 
-The form's existing webhook still points at the old
-`michael30-production.up.railway.app` host, and Tally has switched it off
-after repeated 404s. Edit that webhook's URL (or delete it and add a new one)
-and make sure it is switched back on.
-
-Tally webhooks are available on the free plan.
-
----
+**By hand, in Tally:** the webhook on form `4ax92A` was left in place and
+enabled, pointing at `/webhooks/tally` on the live host. Delete or disable it
+there, or Tally keeps delivering to a route that now rejects every call and
+its delivery log fills with failures. Nothing is lost either way — a
+submission to that form reaches neither Michael nor Clio Grow.
 
 ## Configure the Jotform webhook
 
@@ -406,13 +399,71 @@ The token lives in the URL, so treat the full URL as a secret: paste it into
 Jotform's settings only, never into chat, docs, or screenshots. To rotate,
 change the Railway variable and the Jotform webhook URL together.
 
+## Configure the questionnaire webhook
+
+`POST /webhooks/jotform-intake` marks a Client Pipeline row as having received
+its intake questionnaire. The answers stay in Jotform: the matter folder
+`docs/client-pipeline.md` wants them filed into is not created until
+`Engaged (Accepted)`, several stages after the questionnaire goes out.
+
+The route is not registered unless `JOTFORM_INTAKE_WEBHOOK_SECRET` is set and
+`INTAKE_FORM_URL` yields a form id, so an unconfigured deploy exposes nothing.
+
+1. Generate a secret with `openssl rand -hex 32` and set it in Railway as
+   `JOTFORM_INTAKE_WEBHOOK_SECRET`. Never commit it. The same value derives the
+   key that signs the hidden `lead_id` field, so there is no second secret.
+2. On the questionnaire form, add a **hidden field with the unique name
+   `lead_id`**. Without it no submission can be matched to a row, because an
+   email address on its own is not accepted as authority to write (see below),
+   so each one is emailed to Michael for manual entry. Set the secret no later
+   than `INTAKE_INVITE_ENABLED`: an invite sent before the secret exists
+   carries no `lead_id`.
+3. In Jotform, open that form, then **Settings -> Integrations -> Webhooks**:
+
+   ```
+   https://<railway-host>/webhooks/jotform-intake?token=<JOTFORM_INTAKE_WEBHOOK_SECRET>
+   ```
+
+4. **Add the `IntakeReceived` (Yes/No) and `IntakeReceivedAt` (Date and time)
+   columns to the Client Pipeline list.** `docs/client-pipeline.md` §4.1 lists
+   them, but they have never been created, and without them every write fails
+   with a 400. Michael is emailed when that happens rather than the submission
+   being lost, but nothing is recorded until the columns exist.
+
+The token lives in the URL, so treat the full URL as a secret: paste it into
+Jotform's settings only, never into chat, docs, or screenshots. To rotate,
+change the Railway variable and the Jotform webhook URL together. Rotating it
+also invalidates every `lead_id` already sent out, so questionnaires already in
+flight become manual entries.
+
+`lead_id` is signed rather than a bare item id, because the value passes
+through the client's browser and SharePoint item ids are sequential: an
+editable one would let a client mark another client's intake as received. The
+signing key is derived from this secret and is deliberately not shared with
+`APPROVAL_SIGNING_SECRET`, since `/approve` signs the same message shape and
+emails a booking link.
+
+**A valid token is the only thing that can identify a row.** There is no lookup
+by email address, although `docs/client-pipeline.md` §5 describes one. Matching
+on an address alone would mean anybody who knows a client's email could submit
+the public questionnaire and mark that client's intake received, which stops
+Flow G's nudges and shows Michael a false "intake done". That is the same harm
+signing the field prevents. The submitted email must also match the one the row
+holds, and a missing address on either side is refused. That check is not
+protection against a forwarded link, since the prefilled address travels in the
+same URL as the token; it catches a submission that does not belong to the row
+the token names.
+
 ## One-click approval and booking links
 
 Michael's new-lead email carries an **Approve** button. It opens
 `/approve/:itemId` (a confirmation page; mail scanners open links, so GET
 never sends anything), and confirming there emails the client a single-use
-Calendly link. A Jotform request whose only service is the Complete Living
-Trust Package gets that link automatically, inside the acknowledgment email.
+Calendly link. With `AUTO_APPROVE_ENABLED=true`, a Jotform request whose only
+service is the Complete Living Trust Package gets that link automatically,
+inside the acknowledgment email. Unset (the default), it waits for **Approve**
+like every other request, which keeps the preliminary conflict review
+(`docs/client-pipeline.md` §6) ahead of the consultation.
 Either way the pipeline item gets `BookingLinkSentAt` / `BookingLinkSentBy`
 and moves from `New Inquiry` to `Booking Link Sent`. A link is only sent for an
 item still at `New Inquiry`, and only once per item; a second link has to be
@@ -429,12 +480,101 @@ The feature is off until all four Railway variables are set:
 | `CALENDLY_EVENT_TYPE_URI` | The consultation event type, `https://api.calendly.com/event_types/<uuid>`             |
 | `APPROVAL_SIGNING_SECRET` | `openssl rand -hex 32`; rotating it invalidates every Approve link already sent        |
 | `PUBLIC_BASE_URL`         | This service's public origin, e.g. `https://<railway-host>`, used in the Approve links |
+| `AUTO_APPROVE_ENABLED`    | Optional. `true` auto-sends the link for trust-package-only requests; unset waits      |
+
+`PUBLIC_BASE_URL` has to be the bare origin — no path, query or trailing
+segment — because `buildActionUrl` appends `/approve/<id>` to it. Nothing in
+the request path reads it, so a wrong value used to be invisible: the link was
+built, the email sent, and the click landed on whatever answered at that host.
+A host missing one hyphen once sent every Approve link to Railway's edge, which
+replied `{"status":"error","code":404,"message":"Application not found"}` while
+this service logged nothing and still reported `approvals=true`, because
+`APPROVALS_CONFIGURED` only tests that the variable is non-empty.
+
+At boot the service now checks the value itself (`lib/public-base-url.js`) and
+logs under `scope: "public-base-url"` — one `info` line naming the origin when
+the host confirms it is this service, or an `error` naming the reason when it
+does not. The check retries a few times, because Railway's edge can take a
+moment to route to a freshly booted container. It never throws and never
+disables approvals: Railway probes `/` continuously, so exiting on a bad link
+would turn a misconfiguration into an outage. **If that `error` line is in the
+deploy log, every Approve and Decline link being emailed is dead** — fix the
+variable, which redeploys the service, then confirm the `info` line appears.
+
+`INTAKE_FORM_URL` and `CALENDLY_EVENT_TYPE_URI` had the same weakness and get
+the same treatment at boot, in `lib/env-urls.js`, logged under
+`scope: "env-urls"`. These are shape checks only: neither host can be asked
+whether it is ours, so the service cannot confirm the value is _right_, only
+that it is not obviously broken.
+
+- `INTAKE_FORM_URL` is checked whenever it is set, not only when
+  `INTAKE_INVITE_ENABLED` is on, because `POST /webhooks/jotform-intake` takes
+  its expected form id from the same variable and is live while the invite is
+  off. An `error` means `formIdFromUrl` yields no id, so the receipt route
+  rejects every submission and any invite carries a dead questionnaire link. A
+  host outside `form.jotform.com` / `submit.jotform.com` only **warns**:
+  Jotform serves other domains, so being off that list is worth a look rather
+  than an alarm.
+- `CALENDLY_EVENT_TYPE_URI` must be an `api.calendly.com/event_types/<id>` URL.
+  The mistake this catches is pasting the public scheduling link
+  (`https://calendly.com/<user>/<slug>`), which is a perfectly valid URL and
+  would otherwise surface as a `502 Not sent` page in front of Michael. The id
+  itself is not pattern-matched — Calendly's ids are opaque, and a stricter
+  rule risked rejecting the real value.
+
+Neither check disables anything, for the same reason as above: a guard that
+quietly switches off a working invite is the same silent failure in reverse.
 
 Before turning it on, add the `Booking Link Sent` stage and the
 `BookingLinkSentAt` (date/time) and `BookingLinkSentBy` (choice: Michael, Auto)
 columns to the Client Pipeline list, and get Michael's sign-off on the two client
 emails (`lib/lead-ack.js` with a booking link, `lib/booking-invite.js`). The
 startup log's `approvals` flag shows whether the feature is on.
+
+---
+
+## One-click decline
+
+New-lead emails and the morning digest include a secondary **Decline / Not a fit**
+link beside **Approve** when `DECLINE_ENABLED=true`, `APPROVAL_SIGNING_SECRET`,
+and `PUBLIC_BASE_URL` are set. It uses domain-separated HMAC tokens
+(`decline:<itemId>.<exp>`) so Approve and Decline links cannot be replayed
+across routes.
+
+- `GET /decline/:itemId` shows the client's name and service with reason radio
+  buttons (`Outside practice area`, `Not a fit`, `At capacity`, `Conflict of interest`,
+  `Close silently`) and an optional Bar Association of San Francisco LRIS
+  referral checkbox. Nothing is sent or written on `GET`.
+- `POST /decline/:itemId` runs under the shared per-item lock (`lib/pipeline-item-lock.js`),
+  sets `Stage` (`Not a Fit` or `Declined`), `PreviousStage`, `ClosedReason`, and
+  `StageChangedAt` in SharePoint, and writes a `lead:declined` row in
+  `Pipeline Activity` (when `SHAREPOINT_ACTIVITY_LIST_ID` is set).
+- Client-facing decline emails (`lib/decline-email.js`) stay disabled until
+  `DECLINE_EMAIL_ENABLED=true` is set after Michael approves the copy **[D17]**.
+
+---
+
+## Weekday morning digest (Flow F)
+
+When `DAILY_DIGEST_ENABLED=true` and `SHAREPOINT_ACTIVITY_LIST_ID` are set,
+`lib/daily-digest.js` checks every 5 minutes and sends one digest email to
+`MICHAEL_EMAIL` on weekday mornings (`DAILY_DIGEST_TIME`, default `07:30`
+`America/Los_Angeles`, with a noon cutoff). It records `digest:YYYY-MM-DD` in
+`Pipeline Activity` so Railway restarts never send a duplicate digest.
+
+Test against live SharePoint lists from `webhook-server/`:
+
+```bash
+node scripts/send-digest.js --dry-run          # prints counts + text body
+node scripts/send-digest.js --send             # emails MICHAEL_EMAIL once
+node scripts/send-digest.js --send --record    # also records digest:YYYY-MM-DD
+```
+
+Set `DAILY_DIGEST_SEND_WHEN_EMPTY=false` to skip sending the "All clear" heartbeat
+on quiet mornings. Before turning it on, confirm `Stage` is indexed on
+`Client Pipeline`, `PipelineItem` lookup is optional on `Pipeline Activity`, and
+`EventKey`/`EventTimestamp` are indexed on `Pipeline Activity`. Design:
+`docs/superpowers/specs/2026-12-07-daily-digest-and-decline-design.md`.
 
 ---
 
@@ -515,24 +655,15 @@ npm run dev             # node --watch server.js
 Test with curl:
 
 ```bash
-# Tally test submission
-curl -X POST http://localhost:3000/webhooks/tally \
-  -H "Content-Type: application/json" \
-  -d '{
-    "data": {
-      "submissionId": "test-001",
-      "formId": "4ax92A",
-      "fields": [
-        {"label": "First name", "value": "Jane"},
-        {"label": "Last name", "value": "Smith"},
-        {"label": "Email", "value": "jane@example.com"},
-        {"label": "Phone", "value": "415-555-0100"},
-        {"label": "Service needed", "value": "Complete Living Trust Package"},
-        {"label": "Message", "value": "Test message."},
-        {"label": "form_source", "value": "lehr-law-contact"},
-        {"label": "contract_version", "value": "2"},
-        {"label": "page", "value": "contact"}
-      ]
-    }
-  }'
+# health check — must stay unauthenticated and unlimited; Railway probes it
+curl http://localhost:3000/
+
+# the retired Tally route
+curl -i -X POST http://localhost:3000/webhooks/tally
+# -> HTTP/1.1 410 Gone
+#    {"error":"Tally webhook retired"}
 ```
+
+`/webhooks/jotform` and `/webhooks/jotform-intake` take
+`multipart/form-data` with the shared secret in the `token` query parameter,
+which is awkward to hand-roll; `server.test.js` covers both end to end.

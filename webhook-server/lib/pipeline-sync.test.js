@@ -193,6 +193,72 @@ test("a Graph failure rejects the promise instead of silently succeeding", async
   await assert.rejects(() => sync.syncTallyMessage(TALLY_INPUT), /403/);
 });
 
+test("syncTallyMessage skips blank email and preserves existing Phone when omitted", async () => {
+  let lookedUp = false;
+  const spBlank = fakeSharepointClient({
+    findOpenItemByEmail: async () => {
+      lookedUp = true;
+      return [];
+    },
+  });
+  const skipped = await createPipelineSync({
+    sharepointClient: spBlank,
+  }).syncTallyMessage({ ...TALLY_INPUT, email: "  " });
+  assert.deepEqual(skipped, { ok: true, action: "skipped-no-email" });
+  assert.equal(lookedUp, false);
+
+  const spUpdate = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "5",
+        fields: {
+          TallySubmissionID: "old-sub",
+          Phone: "415-555-9999",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  await createPipelineSync({ sharepointClient: spUpdate }).syncTallyMessage({
+    ...TALLY_INPUT,
+    phone: "(not provided)",
+  });
+  assert.equal("Phone" in spUpdate.calls.update[0].fields, false);
+});
+
+test("syncCalendlyBooking appends booking notes to existing Notes and guards blank email/eventUri", async () => {
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "8",
+        fields: {
+          Notes: "[Website Assistant: fees] [chat:chat-1]",
+          InquiryReceivedAt: "2026-01-01T00:00:00Z",
+        },
+      },
+    ],
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+  await sync.syncCalendlyBooking(CALENDLY_BOOKING_INPUT);
+  const notes = sp.calls.update[0].fields.Notes;
+  assert.ok(notes.includes("[Website Assistant: fees] [chat:chat-1]"));
+  assert.ok(notes.includes("Reschedule:"));
+  assert.ok(notes.includes("Cancel:"));
+
+  let lookedUpCancel = false;
+  const spCancel = fakeSharepointClient({
+    findItemByCalendlyEventUri: async () => {
+      lookedUpCancel = true;
+      return null;
+    },
+  });
+  const cancelRes = await createPipelineSync({
+    sharepointClient: spCancel,
+  }).syncCalendlyCancellation({ eventUri: "" });
+  assert.deepEqual(cancelRes, { ok: true, action: "no-matching-item" });
+  assert.equal(lookedUpCancel, false);
+});
+
 // --- Chat lead --------------------------------------------------------------
 
 test("syncChatLead skips SharePoint when email is blank", async () => {
@@ -393,20 +459,24 @@ test("syncChatLead updates Phone when provided on an existing item and formats t
   assert.equal("TallySubmissionID" in fields, false);
 });
 
-function approvalSharepoint(fields) {
+function approvalSharepoint(fields, extra = {}) {
   return fakeSharepointClient({
-    getPipelineItem: async (itemId) => (fields ? { id: itemId, fields } : null),
+    getPipelineItem: async (itemId) =>
+      fields ? { id: itemId, ...extra, fields } : null,
   });
 }
 
 test("getLeadForApproval maps fields", async () => {
-  const sp = approvalSharepoint({
-    FirstName: "Jane",
-    LastName: "Doe",
-    Email: "jane@example.com",
-    DesiredProductLabel: "Complete Living Trust Package",
-    Stage: "New Inquiry",
-  });
+  const sp = approvalSharepoint(
+    {
+      FirstName: "Jane",
+      LastName: "Doe",
+      Email: "jane@example.com",
+      DesiredProductLabel: "Complete Living Trust Package",
+      Stage: "New Inquiry",
+    },
+    { webUrl: "https://example.sharepoint.com/items/9" },
+  );
   const sync = createPipelineSync({ sharepointClient: sp });
 
   assert.deepEqual(await sync.getLeadForApproval("9"), {
@@ -418,7 +488,28 @@ test("getLeadForApproval maps fields", async () => {
     stage: "New Inquiry",
     bookingLinkSentAt: null,
     bookingLinkSentBy: null,
+    closedReason: null,
+    stageChangedAt: null,
+    webUrl: "https://example.sharepoint.com/items/9",
   });
+});
+
+test("getLeadForApproval maps ClosedReason and StageChangedAt when present", async () => {
+  const sp = approvalSharepoint({
+    FirstName: "Jane",
+    LastName: "Doe",
+    Email: "jane@example.com",
+    DesiredProductLabel: "Will Only",
+    Stage: "Not a Fit",
+    ClosedReason: "Outside practice area",
+    StageChangedAt: "2026-12-07T15:00:00.000Z",
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const lead = await sync.getLeadForApproval("9");
+  assert.equal(lead.closedReason, "Outside practice area");
+  assert.equal(lead.stageChangedAt, "2026-12-07T15:00:00.000Z");
+  assert.equal(lead.webUrl, null);
 });
 
 test("getLeadForApproval returns null for a missing item", async () => {
@@ -459,5 +550,26 @@ test("recordBookingLinkSent leaves Stage alone when item is Consult Scheduled", 
   assert.deepEqual(sp.calls.update[0].fields, {
     BookingLinkSentAt: "2026-12-07T10:00:00.000Z",
     BookingLinkSentBy: "Auto",
+  });
+});
+
+test("recordLeadDeclined sets Stage, PreviousStage, ClosedReason, and StageChangedAt", async () => {
+  const sp = approvalSharepoint({ Stage: "New Inquiry" });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  await sync.recordLeadDeclined("9", {
+    stage: "Not a Fit",
+    closedReason: "Outside practice area",
+    at: "2026-12-07T18:00:00.000Z",
+  });
+
+  assert.deepEqual(sp.calls.update[0], {
+    itemId: "9",
+    fields: {
+      Stage: "Not a Fit",
+      PreviousStage: "Not a Fit",
+      ClosedReason: "Outside practice area",
+      StageChangedAt: "2026-12-07T18:00:00.000Z",
+    },
   });
 });

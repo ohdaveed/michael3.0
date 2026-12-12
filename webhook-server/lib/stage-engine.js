@@ -53,25 +53,11 @@ function createStageEngine({
       f.Title ||
       `item ${item.id}`;
     const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
-    const sendInvite = inviteActive && Boolean(clientEmail);
-
-    await mailer.sendEmail({
-      to: michaelEmail,
-      subject: sendInvite
-        ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
-        : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
-      text: [
-        `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
-        ``,
-        sendInvite
-          ? `The intake questionnaire link was emailed to the client automatically.`
-          : inviteActive
-            ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually.`
-            : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Note it on the pipeline item once sent.`,
-        ``,
-        `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
-      ].join("\n"),
-    });
+    // OnboardingSent is the record that this row's client already has the
+    // questionnaire, so a retry after a later failure never sends it twice.
+    const alreadySent = f.OnboardingSent === true;
+    const sendInvite = inviteActive && Boolean(clientEmail) && !alreadySent;
+    let flagError = null;
 
     if (sendInvite) {
       const client = {
@@ -79,6 +65,15 @@ function createStageEngine({
         lastName: f.LastName,
         email: clientEmail,
         phone: f.Phone,
+        // Signed, not the bare ID: this value is in the client's hands and
+        // SharePoint item IDs are sequential, so an editable one could mark
+        // another client's row as having received intake. Without configured
+        // tokens the field is omitted, and the receipt webhook then has no way
+        // to identify a row at all: there is no fallback to email, so the
+        // submission reaches Michael as a manual entry.
+        leadToken: intakeInvite.tokens
+          ? intakeInvite.tokens.format(item.id)
+          : undefined,
       };
       const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
       const ssnUrl = ssnFormUrl
@@ -89,7 +84,78 @@ function createStageEngine({
         intakeUrl,
         ssnUrl,
       });
-      await mailer.sendEmail({ to: clientEmail, subject, text, html });
+      const inviteRes = await mailer.sendEmail({
+        to: clientEmail,
+        subject,
+        text,
+        html,
+      });
+      if (inviteRes && inviteRes.ok === false) {
+        throw new Error(
+          `intake invite email failed: ${inviteRes.error || "unknown"}`,
+        );
+      }
+      // Recorded straight after the send, before anything else can fail,
+      // so that a retry sees it and skips the send.
+      try {
+        await sharepointClient.updatePipelineItem(item.id, {
+          OnboardingSent: true,
+          OnboardingSentAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        flagError = err;
+        logger.error(
+          { itemId: item.id, status: err.status, message: err.message },
+          "invite sent but OnboardingSent not recorded",
+        );
+      }
+    }
+
+    let michaelRes;
+    try {
+      michaelRes = await mailer.sendEmail({
+        to: michaelEmail,
+        subject: sendInvite
+          ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
+          : alreadySent
+            ? `[Pipeline] Consult held — intake questionnaire already sent to ${name}`
+            : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
+        text: [
+          `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
+          ``,
+          sendInvite
+            ? `The intake questionnaire link was emailed to the client automatically.`
+            : alreadySent
+              ? `OnboardingSent is already Yes on this item, so the questionnaire was not sent again.`
+              : inviteActive
+                ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually, then set OnboardingSent to Yes.`
+                : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Set OnboardingSent to Yes on the pipeline item.`,
+          ...(flagError
+            ? [
+                ``,
+                `Recording the send failed (${flagError.status || "no status"}): set OnboardingSent to Yes on the item by hand, or the questionnaire could be sent again.`,
+              ]
+            : []),
+          ``,
+          `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
+        ].join("\n"),
+      });
+    } catch (err) {
+      michaelRes = { ok: false, error: err.message };
+    }
+    if (michaelRes && michaelRes.ok === false) {
+      // Once the client has the questionnaire, failing the case would only
+      // make the next run repeat it. Michael's note is then lost, so log it.
+      if (sendInvite) {
+        logger.warn(
+          { itemId: item.id, error: michaelRes.error },
+          "invite sent; Michael's notification failed",
+        );
+        return;
+      }
+      throw new Error(
+        `michael notification failed: ${michaelRes.error || "unknown"}`,
+      );
     }
   }
 

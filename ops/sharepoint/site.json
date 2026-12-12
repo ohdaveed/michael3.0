@@ -1,0 +1,447 @@
+{
+  "site_url": "https://michaellehr.sharepoint.com/sites/LehrLawPractice",
+  "description": "Private operational site for the Client Pipeline: website consultation requests, Calendly bookings and intake questionnaires, synced by webhook-server.",
+  "lists": {
+    "Client Pipeline": {
+      "add_columns": [
+        {
+          "name": "ClosedReason",
+          "displayName": "Closed reason",
+          "description": "Why a request was closed. Set by the Decline link in the new-request email.",
+          "choice": {
+            "choices": [
+              "Outside practice area",
+              "Not a fit",
+              "At capacity",
+              "Conflict",
+              "Closed silently"
+            ],
+            "displayAs": "dropDownMenu",
+            "allowTextEntry": false
+          }
+        }
+      ],
+      "choices_insert": [
+        {
+          "column": "Stage",
+          "value": "Booking Link Sent",
+          "after": "New Inquiry"
+        },
+        {
+          "column": "Source",
+          "value": "Phone",
+          "after": "Booking"
+        },
+        {
+          "column": "Source",
+          "value": "Referral",
+          "after": "Phone"
+        }
+      ],
+      "defaults": [
+        {
+          "column": "OnboardingSent",
+          "value": "0"
+        }
+      ],
+      "indexes": ["Stage", "ConsultStart"],
+      "views": [
+        {
+          "title": "Needs my review",
+          "default": true,
+          "fields": [
+            "LinkTitle",
+            "Source",
+            "DesiredProductLabel",
+            "InquiryReceivedAt",
+            "Notes"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Text\">New Inquiry</Value></Eq></Where><OrderBy><FieldRef Name=\"InquiryReceivedAt\" Ascending=\"FALSE\" /></OrderBy>"
+        },
+        {
+          "title": "Upcoming consults",
+          "fields": [
+            "LinkTitle",
+            "ConsultStart",
+            "ConsultTimeZone",
+            "DesiredProductLabel",
+            "Phone",
+            "Email"
+          ],
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq><Or><IsNull><FieldRef Name=\"ConsultStart\" /></IsNull><Geq><FieldRef Name=\"ConsultStart\" /><Value Type=\"DateTime\"><Today /></Value></Geq></Or></And></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Consults to mark as held",
+          "fields": [
+            "LinkTitle",
+            "ConsultStart",
+            "DesiredProductLabel",
+            "Email"
+          ],
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Scheduled</Value></Eq><Lt><FieldRef Name=\"ConsultStart\" /><Value Type=\"DateTime\"><Today /></Value></Lt></And></Where><OrderBy><FieldRef Name=\"ConsultStart\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Questionnaire to send",
+          "fields": ["LinkTitle", "ConsultStart", "Email", "Modified"],
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><Or><IsNull><FieldRef Name=\"OnboardingSent\" /></IsNull><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Waiting on client",
+          "fields": [
+            "LinkTitle",
+            "Stage",
+            "BookingLinkSentAt",
+            "OnboardingSentAt",
+            "Modified",
+            "Email"
+          ],
+          "query": "<Where><Or><Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Booking Link Sent</Value></Eq><Leq><FieldRef Name=\"BookingLinkSentAt\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-7\" /></Value></Leq></And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Cancelled</Value></Eq></Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><And><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">1</Value></Eq><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></And></Or></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
+        },
+        {
+          "title": "Active matters",
+          "fields": [
+            "LinkTitle",
+            "Stage",
+            "Modified",
+            "DesiredProductLabel",
+            "ConflictCheckStatus",
+            "AgreementStatus"
+          ],
+          "query": "<GroupBy Collapse=\"FALSE\"><FieldRef Name=\"Stage\" /></GroupBy><Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Consult Held</Value><Value Type=\"Choice\">Intake Under Review</Value><Value Type=\"Choice\">Fee Agreement Sent</Value><Value Type=\"Choice\">Engaged (Accepted)</Value><Value Type=\"Choice\">Drafting</Value><Value Type=\"Choice\">Client Review</Value><Value Type=\"Choice\">Signing Scheduled</Value><Value Type=\"Choice\">Signed &amp; Paid</Value><Value Type=\"Choice\">Funding/Follow-up</Value></Values></In></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
+        },
+        {
+          "title": "Closed",
+          "fields": ["LinkTitle", "Stage", "ClosedReason", "Modified", "Notes"],
+          "query": "<Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Complete</Value><Value Type=\"Choice\">Declined</Value><Value Type=\"Choice\">No Response</Value><Value Type=\"Choice\">Not a Fit</Value></Values></In></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
+        }
+      ]
+    },
+    "Pipeline Activity": {
+      "views": [
+        {
+          "title": "Recent",
+          "default": true,
+          "fields": [
+            "LinkTitle",
+            "PipelineItem",
+            "EventType",
+            "EventTimestamp",
+            "Outcome",
+            "Summary"
+          ],
+          "query": "<Where><Geq><FieldRef Name=\"EventTimestamp\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-30\" /></Value></Geq></Where><OrderBy><FieldRef Name=\"EventTimestamp\" Ascending=\"FALSE\" /></OrderBy>"
+        },
+        {
+          "title": "Failures",
+          "fields": [
+            "LinkTitle",
+            "PipelineItem",
+            "EventType",
+            "EventTimestamp",
+            "Summary",
+            "ErrorDetails"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"Outcome\" /><Value Type=\"Choice\">Failed</Value></Eq></Where><OrderBy><FieldRef Name=\"EventTimestamp\" Ascending=\"FALSE\" /></OrderBy>"
+        }
+      ]
+    }
+  },
+  "libraries": {
+    "Clients": {
+      "description": "One folder per matter, named with the MatterID and a short label, copied from _Template. No full names or legal narratives in folder names.",
+      "folders": [
+        "_Template",
+        "_Template/01 Intake",
+        "_Template/02 Engagement and Fees",
+        "_Template/03 Drafts",
+        "_Template/04 Executed Documents",
+        "_Template/05 Funding and Transfers",
+        "_Template/06 Correspondence"
+      ],
+      "views": [
+        {
+          "title": "Recently modified",
+          "recursive": true,
+          "fields": [
+            "DocIcon",
+            "LinkFilename",
+            "FileDirRef",
+            "Modified",
+            "Editor"
+          ],
+          "query": "<Where><Eq><FieldRef Name=\"FSObjType\" /><Value Type=\"Integer\">0</Value></Eq></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
+        }
+      ]
+    }
+  },
+  "quick_launch_after_home": [
+    "Client Pipeline",
+    "Pipeline Activity",
+    "Clients"
+  ],
+  "home_page": {
+    "name": "Pipeline.aspx",
+    "title": "Client pipeline",
+    "set_as_home": true,
+    "intro": "The Client Pipeline list is kept up to date automatically from website requests, Calendly bookings and intake questionnaires. Start with the requests waiting for your decision.",
+    "sections": [
+      {
+        "heading": "Guides",
+        "links": [
+          {
+            "page": "Stage-guide.aspx",
+            "title": "Stage guide",
+            "note": "what each stage means, and the one stage that emails a client"
+          },
+          {
+            "page": "Request-flow.aspx",
+            "title": "How a request moves through the pipeline",
+            "note": "from a website request to an engaged matter"
+          },
+          {
+            "page": "Client-folders.aspx",
+            "title": "Client folders",
+            "note": "how matter folders are set up in Clients"
+          }
+        ]
+      },
+      {
+        "heading": "Client Pipeline",
+        "list": "Client Pipeline",
+        "links": [
+          {
+            "view": "Needs my review",
+            "note": "new requests waiting for your approval"
+          },
+          {
+            "view": "Upcoming consults",
+            "note": "booked consultations, soonest first"
+          },
+          {
+            "view": "Consults to mark as held",
+            "note": "consults whose date has passed; setting one to Consult Held emails the client the questionnaire"
+          },
+          {
+            "view": "Questionnaire to send",
+            "note": "rows at Consult Held where the questionnaire has not gone out; send it, then set OnboardingSent to Yes"
+          },
+          {
+            "view": "Waiting on client",
+            "note": "booking link unused after a week, cancelled consults, and questionnaires not yet returned"
+          },
+          {
+            "view": "Active matters",
+            "note": "from consult held to funding, grouped by stage"
+          },
+          {
+            "view": "Closed",
+            "note": "complete, declined, not a fit or no response"
+          },
+          {
+            "view": "All Items",
+            "note": "every row and column"
+          }
+        ]
+      },
+      {
+        "heading": "Pipeline Activity",
+        "list": "Pipeline Activity",
+        "links": [
+          {
+            "view": "Recent",
+            "note": "what the automation did in the last 30 days"
+          },
+          {
+            "view": "Failures",
+            "note": "errors the automation hit; entries stay listed after a later retry succeeds, so check the date"
+          }
+        ]
+      },
+      {
+        "heading": "Client files",
+        "list": "Clients",
+        "links": [
+          {
+            "view": "All Documents",
+            "note": "one folder per matter, copied from _Template"
+          },
+          {
+            "view": "Recently modified",
+            "note": "latest changes across all matters"
+          }
+        ]
+      }
+    ]
+  },
+  "pages": [
+    {
+      "name": "Stage-guide.aspx",
+      "title": "Stage guide",
+      "file": "Stage-guide.html"
+    },
+    {
+      "name": "Request-flow.aspx",
+      "title": "How a request moves through the pipeline",
+      "file": "Request-flow.html"
+    },
+    {
+      "name": "Client-folders.aspx",
+      "title": "Client folders",
+      "file": "Client-folders.html"
+    }
+  ],
+  "hub_pages": [
+    {
+      "name": "Practice-Hub-v2.aspx",
+      "title": "Client Matter Hub",
+      "sections": [
+        {
+          "layout": "oneColumn",
+          "emphasis": "neutral",
+          "columns": [
+            {
+              "heading": "Client Matter Hub",
+              "text": [
+                "Each link opens a view of the Client Pipeline list. Work from the top down: new requests first, then consultations, then matters already under way.",
+                "One stage change emails a client: setting a row to Consult Held sends the intake questionnaire straight away. Every other stage change only updates the list."
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "oneThirdRightColumn",
+          "emphasis": "none",
+          "columns": [
+            {
+              "eyebrow": "Client pipeline",
+              "heading": "Requests to review",
+              "text": [
+                "New consultation requests from the website form and the Website Assistant land here. Use the Approve link in the request email to send the client a booking link; that moves the row to Booking Link Sent."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Needs my review",
+                  "note": "new requests, newest first"
+                }
+              ]
+            },
+            {
+              "heading": "Guides",
+              "links": [
+                {
+                  "page": "Stage-guide.aspx",
+                  "title": "Stage guide"
+                },
+                {
+                  "page": "Request-flow.aspx",
+                  "title": "How a request moves through the pipeline"
+                },
+                {
+                  "page": "Client-folders.aspx",
+                  "title": "Client folders"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "twoColumns",
+          "emphasis": "neutral",
+          "columns": [
+            {
+              "eyebrow": "Consultations",
+              "heading": "Before and after each consultation",
+              "text": [
+                "Bookings and cancellations update these views on their own."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Upcoming consults",
+                  "note": "today onward, with time and time zone"
+                },
+                {
+                  "list": "Client Pipeline",
+                  "view": "Consults to mark as held",
+                  "note": "booked consults whose date has passed"
+                },
+                {
+                  "list": "Client Pipeline",
+                  "view": "Questionnaire to send",
+                  "note": "Consult Held rows where the questionnaire has not gone out"
+                }
+              ]
+            },
+            {
+              "eyebrow": "Client responses",
+              "heading": "Waiting on the client",
+              "text": [
+                "These rows are waiting on the client: a booking link unused for a week, a cancelled consultation, or a questionnaire that has not come back. Follow up with the client by email or phone."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Waiting on client",
+                  "note": "oldest first"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "twoColumns",
+          "emphasis": "none",
+          "columns": [
+            {
+              "eyebrow": "Matter progress",
+              "heading": "Matters under way",
+              "text": [
+                "From Intake Under Review onward you move each row yourself, and no emails go out."
+              ],
+              "links": [
+                {
+                  "list": "Client Pipeline",
+                  "view": "Active matters",
+                  "note": "grouped by stage"
+                },
+                {
+                  "list": "Client Pipeline",
+                  "view": "Closed",
+                  "note": "complete, declined, not a fit or no response"
+                }
+              ]
+            },
+            {
+              "eyebrow": "Records",
+              "heading": "Documents and activity",
+              "links": [
+                {
+                  "path": "/Clients/Forms/AllItems.aspx",
+                  "title": "Client documents",
+                  "note": "one folder per engaged matter"
+                },
+                {
+                  "list": "Clients",
+                  "view": "Recently modified",
+                  "note": "latest files across all matters"
+                },
+                {
+                  "list": "Pipeline Activity",
+                  "view": "Recent",
+                  "note": "what the automation did in the last 30 days"
+                },
+                {
+                  "list": "Pipeline Activity",
+                  "view": "Failures",
+                  "note": "failed steps; an entry stays after a later retry succeeds"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "accent": "#1F4E79"
+    }
+  ]
+}

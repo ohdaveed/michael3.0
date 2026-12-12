@@ -4,6 +4,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createStageEngine, buildEventKey } = require("./stage-engine");
 const { createItemLock } = require("./pipeline-item-lock");
+const { createIntakeTokens } = require("./intake-token");
 
 function fakeSharepoint({ deltaBatches = [], log = null } = {}) {
   const calls = { delta: [], updates: [] };
@@ -357,14 +358,84 @@ test("Consult Held with the invite enabled emails the client a pre-filled link a
 
   assert.equal(result.action, "processed");
   assert.equal(mail.calls.length, 2);
-  assert.equal(mail.calls[0].to, "michael@example.com");
-  assert.match(mail.calls[0].subject, /sent to Jane Doe/);
-  assert.equal(mail.calls[1].to, "jane@example.com");
-  const link = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/)[0];
+  assert.equal(mail.calls[0].to, "jane@example.com");
+  assert.equal(mail.calls[1].to, "michael@example.com");
+  assert.match(mail.calls[1].subject, /sent to Jane Doe/);
+  const link = mail.calls[0].text.match(/https:\/\/form\.jotform\.com\S+/)[0];
   const url = new URL(link);
   assert.equal(url.searchParams.get("fulllegal[first]"), "Jane");
   assert.equal(url.searchParams.get("emailaddress"), "jane@example.com");
   assert.equal(url.searchParams.get("cellphone[full]"), "415-555-0100");
+});
+
+test("a sent invite records OnboardingSent before the stage write, so a retry sees it", async () => {
+  const log = [];
+  const { engine, sp } = makeEngine({ intakeInvite: INVITE_ON, log });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(sp.calls.updates.length, 2);
+  const flag = sp.calls.updates[0].fields;
+  assert.equal(flag.OnboardingSent, true);
+  assert.match(flag.OnboardingSentAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal("PreviousStage" in flag, false);
+  assert.equal(sp.calls.updates[1].fields.PreviousStage, "Consult Held");
+  assert.equal(log.indexOf("update") < log.indexOf("record:Success"), true);
+});
+
+test("a row already marked OnboardingSent is not sent the questionnaire again", async () => {
+  const { engine, mail, sp } = makeEngine({ intakeInvite: INVITE_ON });
+
+  const result = await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: { ...CONSULT_HELD_ITEM.fields, OnboardingSent: true },
+  });
+
+  assert.notEqual(result.action, "failed");
+  assert.equal(
+    mail.calls.some((c) => c.to === "jane@example.com"),
+    false,
+  );
+  assert.match(mail.calls[0].subject, /already sent to/);
+  assert.equal(sp.calls.updates.length, 1);
+  assert.equal("OnboardingSent" in sp.calls.updates[0].fields, false);
+});
+
+test("a failed OnboardingSent write still advances the stage and tells Michael to set it", async () => {
+  const sp = fakeSharepoint();
+  const update = sp.updatePipelineItem;
+  sp.updatePipelineItem = async (itemId, fields) => {
+    if ("OnboardingSent" in fields) {
+      const err = new Error("graph 503");
+      err.status = 503;
+      throw err;
+    }
+    return update(itemId, fields);
+  };
+  const { engine, mail } = makeEngine({
+    sharepoint: sp,
+    intakeInvite: INVITE_ON,
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.notEqual(result.action, "failed");
+  const note = mail.calls.find((c) => c.to === "michael@example.com");
+  assert.match(note.text, /set OnboardingSent to Yes on the item by hand/);
+  assert.equal(sp.calls.updates.at(-1).fields.PreviousStage, "Consult Held");
+});
+
+test("no invite sent leaves OnboardingSent untouched", async () => {
+  for (const intakeInvite of [undefined, INVITE_ON]) {
+    const { engine, sp } = makeEngine({ intakeInvite });
+    const fields = intakeInvite
+      ? { ...CONSULT_HELD_ITEM.fields, Email: "" }
+      : CONSULT_HELD_ITEM.fields;
+    await engine.processItem({ ...CONSULT_HELD_ITEM, fields });
+    assert.equal(sp.calls.updates.length, 1);
+    assert.equal("OnboardingSent" in sp.calls.updates[0].fields, false);
+    assert.equal("OnboardingSentAt" in sp.calls.updates[0].fields, false);
+  }
 });
 
 test("Consult Held with the invite disabled sends only Michael's manual reminder", async () => {
@@ -394,13 +465,12 @@ test("Consult Held with the invite enabled but no client email falls back to a m
 });
 
 test("a failed client invite send records Failed and does not advance PreviousStage", async () => {
-  let n = 0;
   const calls = [];
   const mail = {
     calls,
     sendEmail: async (input) => {
       calls.push(input);
-      if (++n === 2) throw new Error("mail send failed");
+      if (input.to === "jane@example.com") throw new Error("mail send failed");
     },
   };
   const { engine, act, sp } = makeEngine({
@@ -415,6 +485,60 @@ test("a failed client invite send records Failed and does not advance PreviousSt
   assert.equal(sp.calls.updates.length, 0);
 });
 
+test("Michael's notification failing after a sent invite does not fail the case", async () => {
+  for (const failure of ["throw", "not-ok"]) {
+    const calls = [];
+    const mail = {
+      calls,
+      sendEmail: async (input) => {
+        calls.push(input);
+        if (input.to !== "michael@example.com") return { ok: true };
+        if (failure === "throw") throw new Error("mail send failed");
+        return { ok: false, error: "graph 503" };
+      },
+    };
+    const { engine, act, sp } = makeEngine({
+      intakeInvite: INVITE_ON,
+      mailer: mail,
+    });
+
+    const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+    assert.notEqual(result.action, "failed");
+    assert.equal(act.calls.records[0].outcome, "Success");
+    assert.equal(sp.calls.updates[0].fields.OnboardingSent, true);
+    assert.equal(sp.calls.updates.at(-1).fields.PreviousStage, "Consult Held");
+  }
+});
+
+test("when client invite sendEmail returns { ok: false }, transition fails and Michael is not falsely notified", async () => {
+  const calls = [];
+  const mail = {
+    calls,
+    sendEmail: async (input) => {
+      calls.push(input);
+      if (input.to === "jane@example.com") {
+        return { ok: false, error: "graph 503" };
+      }
+      return { ok: true };
+    },
+  };
+  const { engine, act, sp } = makeEngine({
+    intakeInvite: INVITE_ON,
+    mailer: mail,
+  });
+
+  const result = await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(result.action, "failed");
+  assert.equal(act.calls.records[0].outcome, "Failed");
+  assert.equal(sp.calls.updates.length, 0);
+  assert.equal(
+    calls.some((c) => c.subject.includes("intake questionnaire sent to")),
+    false,
+  );
+});
+
 const SSN_FORM = "https://form.jotform.com/999";
 
 test("Consult Held with an SSN form set links it, pre-filled, in the client invite", async () => {
@@ -427,7 +551,8 @@ test("Consult Held with an SSN form set links it, pre-filled, in the client invi
     fields: { ...CONSULT_HELD_ITEM.fields, Phone: "415-555-0100" },
   });
 
-  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const clientEmail = mail.calls.find((c) => c.to === "jane@example.com");
+  const links = clientEmail.text.match(/https:\/\/form\.jotform\.com\S+/g);
   const ssn = new URL(links.find((l) => l.startsWith(SSN_FORM)));
   assert.equal(ssn.searchParams.get("fulllegal[first]"), "Jane");
   assert.equal(ssn.searchParams.get("emailaddress"), "jane@example.com");
@@ -454,7 +579,8 @@ test("the SSN link leaves out a missing phone rather than sending 'undefined'", 
     fields: { ...CONSULT_HELD_ITEM.fields, Phone: undefined },
   });
 
-  const links = mail.calls[1].text.match(/https:\/\/form\.jotform\.com\S+/g);
+  const clientEmail = mail.calls.find((c) => c.to === "jane@example.com");
+  const links = clientEmail.text.match(/https:\/\/form\.jotform\.com\S+/g);
   const ssn = links.find((l) => l.startsWith(SSN_FORM));
   assert.ok(ssn, "SSN link present");
   assert.ok(!ssn.includes("cellphone"));
@@ -470,6 +596,56 @@ test("a malformed SSN form URL falls back to the plain sentence and still sends 
 
   assert.equal(result.action, "processed");
   assert.equal(mail.calls.length, 2);
-  const flat = mail.calls[1].text.replace(/\s+/g, " ");
+  const clientEmail = mail.calls.find((c) => c.to === "jane@example.com");
+  const flat = clientEmail.text.replace(/\s+/g, " ");
   assert.ok(flat.includes("Michael will ask for them separately"));
+});
+
+function clientLink(mail) {
+  const toClient = mail.calls.find((c) => c.to === "jane@example.com");
+  assert.ok(toClient, "the client was emailed");
+  return new URL(toClient.text.match(/https:\/\/form\.jotform\.com\/\S+/)[0]);
+}
+
+test("the questionnaire link carries a signed lead token for this item", async () => {
+  const tokens = createIntakeTokens({ secret: "test-intake-secret" });
+  const { engine, mail } = makeEngine({
+    intakeInvite: { ...INVITE_ON, tokens },
+  });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  const value = clientLink(mail).searchParams.get("lead_id");
+  assert.deepEqual(tokens.parse(value), { itemId: "42", status: "ok" });
+  assert.notEqual(value, "42", "the bare item id must not be the token");
+});
+
+test("without configured tokens the questionnaire link carries no lead_id", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  await engine.processItem(CONSULT_HELD_ITEM);
+
+  assert.equal(clientLink(mail).searchParams.has("lead_id"), false);
+});
+
+// Guards against the questionnaire receipt webhook re-triggering this case:
+// /webhooks/jotform-intake patches IntakeReceived on the pipeline item, which
+// fires a Graph change notification back into the engine. The item is still at
+// "Consult Held", so without the self-update guard the client would be emailed
+// the questionnaire again moments after submitting it.
+test("an IntakeReceived update on a Consult Held item sends no second invite", async () => {
+  const { engine, mail } = makeEngine({ intakeInvite: INVITE_ON });
+
+  const result = await engine.processItem({
+    ...CONSULT_HELD_ITEM,
+    fields: {
+      ...CONSULT_HELD_ITEM.fields,
+      PreviousStage: "Consult Held",
+      IntakeReceived: true,
+      IntakeReceivedAt: "2026-12-07T18:00:00.000Z",
+    },
+  });
+
+  assert.equal(result.action, "skip");
+  assert.equal(mail.calls.length, 0);
 });

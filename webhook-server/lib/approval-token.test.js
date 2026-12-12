@@ -2,7 +2,11 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { createApprovalTokens, buildApprovalUrl } = require("./approval-token");
+const {
+  createApprovalTokens,
+  buildApprovalUrl,
+  buildDeclineUrl,
+} = require("./approval-token");
 
 const T0 = 1_800_000_000_000;
 
@@ -67,5 +71,29 @@ test("buildApprovalUrl strips a trailing slash and encodes the item id", () => {
   assert.equal(
     buildApprovalUrl("https://x.up.railway.app", "a/b", { exp: 1, sig: "ab" }),
     "https://x.up.railway.app/approve/a%2Fb?exp=1&sig=ab",
+  );
+});
+
+test("decline tokens round-trip and cannot be replayed across actions", () => {
+  const approve = tokens();
+  const decline = tokens({ action: "decline" });
+
+  const approveTok = approve.sign("12");
+  const declineTok = decline.sign("12");
+
+  assert.equal(decline.verify("12", declineTok.exp, declineTok.sig), "ok");
+  assert.notEqual(approveTok.sig, declineTok.sig);
+  assert.equal(decline.verify("12", approveTok.exp, approveTok.sig), "invalid");
+  assert.equal(approve.verify("12", declineTok.exp, declineTok.sig), "invalid");
+});
+
+test("buildDeclineUrl strips a trailing slash and encodes the item id", () => {
+  assert.equal(
+    buildDeclineUrl("https://x.up.railway.app/", "12", { exp: 1, sig: "ab" }),
+    "https://x.up.railway.app/decline/12?exp=1&sig=ab",
+  );
+  assert.equal(
+    buildDeclineUrl("https://x.up.railway.app", "a/b", { exp: 1, sig: "ab" }),
+    "https://x.up.railway.app/decline/a%2Fb?exp=1&sig=ab",
   );
 });

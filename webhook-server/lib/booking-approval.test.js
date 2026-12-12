@@ -7,7 +7,13 @@ const { createBookingApproval } = require("./booking-approval");
 const URL_OK = "https://calendly.com/d/abc-123";
 const NOW = new Date("2026-12-07T18:00:00.000Z");
 
-function setup({ lead, calendlyThrows, mailOk = true, recordThrows } = {}) {
+function setup({
+  lead,
+  calendlyThrows,
+  mailOk = true,
+  recordThrows,
+  linkUrl = URL_OK,
+} = {}) {
   const state = {
     lead:
       lead === undefined
@@ -37,7 +43,7 @@ function setup({ lead, calendlyThrows, mailOk = true, recordThrows } = {}) {
     createSingleUseLink: async () => {
       calls.links++;
       if (calendlyThrows) throw new Error("calendly down");
-      return URL_OK;
+      return linkUrl;
     },
   };
   const mailer = {
@@ -75,7 +81,10 @@ test("sends once and records by + sentAt", async () => {
   assert.equal(calls.links, 1);
   assert.equal(calls.mail.length, 1);
   assert.equal(calls.mail[0].to, "jane@example.com");
-  assert.equal(calls.mail[0].text, URL_OK);
+  assert.equal(
+    calls.mail[0].text,
+    `${URL_OK}?name=Jane+Doe&email=jane%40example.com`,
+  );
   assert.deepEqual(calls.record, [
     { itemId: "9", by: "Michael", at: NOW.toISOString() },
   ]);
@@ -184,6 +193,45 @@ test("wrong-stage when the item has moved past New Inquiry", async () => {
   assert.equal(result.status, "wrong-stage");
   assert.equal(result.lead.stage, "Engaged (Accepted)");
   assert.equal(calls.links, 0);
+  assert.equal(calls.mail.length, 0);
+  assert.equal(calls.record.length, 0);
+});
+
+test("prefill leaves out a missing name and keeps existing query params", async () => {
+  const { approval, calls, buildEmail } = setup({
+    lead: {
+      itemId: "9",
+      firstName: "",
+      lastName: "",
+      email: "jane@example.com",
+      stage: "New Inquiry",
+      bookingLinkSentAt: null,
+    },
+  });
+  await approval.sendBookingLink("9", { by: "Michael", buildEmail });
+  assert.equal(calls.mail[0].text, `${URL_OK}?email=jane%40example.com`);
+});
+
+test("prefillBookingUrl appends to a URL that already has a query", () => {
+  const { prefillBookingUrl } = require("./booking-approval");
+  assert.equal(
+    prefillBookingUrl("https://calendly.com/d/x?month=2026-12", {
+      firstName: " Ana ",
+      lastName: "O'Neil",
+      email: "a@b.co",
+    }),
+    "https://calendly.com/d/x?month=2026-12&name=Ana+O%27Neil&email=a%40b.co",
+  );
+});
+
+test("a malformed booking_url fails as stage prefill, not calendly", async () => {
+  const { approval, calls, buildEmail } = setup({ linkUrl: "not a url" });
+  const result = await approval.sendBookingLink("9", {
+    by: "Michael",
+    buildEmail,
+  });
+  assert.equal(result.status, "failed");
+  assert.equal(result.stage, "prefill");
   assert.equal(calls.mail.length, 0);
   assert.equal(calls.record.length, 0);
 });

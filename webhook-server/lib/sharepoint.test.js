@@ -231,3 +231,42 @@ test("getPipelineItem rethrows a 500", async () => {
 
   await assert.rejects(sp.getPipelineItem("7"), /boom/);
 });
+
+test("listOpenPipelineItems filters out closed stages and follows nextLink", async () => {
+  let call = 0;
+  const graphClient = fakeGraphClient(() => {
+    call += 1;
+    if (call === 1) {
+      return {
+        value: [{ id: "1", fields: { Stage: "New Inquiry" } }],
+        "@odata.nextLink":
+          "https://graph.microsoft.com/v1.0/sites/s/lists/l/items?$skiptoken=p2",
+      };
+    }
+    return {
+      value: [{ id: "2", fields: { Stage: "Consult Scheduled" } }],
+    };
+  });
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.listOpenPipelineItems();
+
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ["1", "2"],
+  );
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(decodedPath, /Stage ne 'Complete'/);
+  assert.match(decodedPath, /Stage ne 'Declined'/);
+  assert.match(decodedPath, /Stage ne 'Not a Fit'/);
+  assert.match(decodedPath, /Stage ne 'No Response'/);
+  assert.match(decodedPath, /\$top=200/);
+  assert.equal(
+    graphClient.calls[0].options.headers.Prefer,
+    "HonorNonIndexedQueriesWarningMayFailRandomly",
+  );
+  assert.equal(
+    graphClient.calls[1].path,
+    "/sites/s/lists/l/items?$skiptoken=p2",
+  );
+});

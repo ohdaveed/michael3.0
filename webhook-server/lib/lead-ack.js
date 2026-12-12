@@ -31,8 +31,8 @@ const SIGN_OFF_HTML =
 function noRelationshipNote(action) {
   return [
     `${action} does not create an attorney-client relationship.`,
-    `Please hold off on sharing confidential details (finances, beneficiaries,`,
-    `health information) until Michael asks for them.`,
+    `Please refrain from sharing confidential details (finances, beneficiaries,`,
+    `health information) until Michael requests them.`,
   ];
 }
 
@@ -40,8 +40,8 @@ function noRelationshipNote(action) {
 // already promises a complimentary consultation and a written fee agreement
 // before any work. Payment timing is Michael's to state, so it is left out.
 const FEE_NOTE = [
-  `The consultation is complimentary, and there's no obligation to go further.`,
-  `If you decide to work with Michael, he'll give you a written fee agreement`,
+  `The consultation is complimentary, and there is no obligation to proceed.`,
+  `If you decide to work with Michael, he will provide a written fee agreement`,
   `before any work begins.`,
 ];
 
@@ -66,23 +66,23 @@ function signOffHtml(action) {
 // read naturally mid-sentence ("about Will Only"), and the client knows what
 // they asked about.
 function buildLeadAckEmail({ firstName, bookingUrl }) {
-  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const greeting = firstName ? `Hello ${firstName},` : "Hello,";
 
   if (bookingUrl) {
-    const thanks = "Thanks for requesting a consultation.";
+    const thanks = "Thank you for requesting a consultation.";
     const action = "Requesting a consultation";
     const text = [
       greeting,
       ``,
-      `${thanks} You can choose a time`,
+      `${thanks} You may choose a time`,
       `with Michael now:`,
       ``,
       bookingUrl,
       ``,
-      `This link is just for you and works once. If none of the times suit`,
-      `you, reply to this email.`,
+      `This link is personal to you and may be used once. If none of the`,
+      `available times work for you, please reply to this email.`,
       ``,
-      `What happens next: ${WHAT_TO_EXPECT_URL}`,
+      `What to expect next: ${WHAT_TO_EXPECT_URL}`,
       ``,
       ...FEE_NOTE,
       ``,
@@ -94,14 +94,15 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
     const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#0b1d33">
   <p>${escapeHtml(greeting)}</p>
-  <p>${escapeHtml(thanks)} You can choose a time with Michael now.</p>
+  <p>${escapeHtml(thanks)} You may choose a time with Michael now.</p>
   ${bookingButtonHtml(bookingUrl)}
   <p>
-    This link is just for you and works once. If none of the times suit you,
-    reply to this email.
+    This link is personal to you and may be used once. If none of the
+    available times work for you, please reply to this email.
   </p>
   <p>
-    Here is <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
+    In the meantime, you may review
+    <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
   </p>${signOffHtml(action)}
 </div>`;
 
@@ -112,18 +113,18 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
     };
   }
 
-  const received = "Michael has your message.";
+  const received = "Michael has received your message.";
   const action = "Sending a message";
   const text = [
     greeting,
     ``,
-    `Thanks for reaching out. ${received} He reads every`,
+    `Thank you for reaching out. ${received} He reads every`,
     `message himself and usually replies within ${REPLY_TIME}.`,
     ``,
-    `What happens next: ${WHAT_TO_EXPECT_URL}`,
+    `What to expect next: ${WHAT_TO_EXPECT_URL}`,
     ``,
-    `If your matter is a good fit, Michael will email you a link to choose a`,
-    `consultation time.`,
+    `If your matter is a good fit, Michael will email you a link to schedule a`,
+    `consultation.`,
     ``,
     ...FEE_NOTE,
     ``,
@@ -137,16 +138,16 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
   <h2 style="color:#0b1d33">${escapeHtml(received.replace(/\.$/, ""))}</h2>
   <p>${escapeHtml(greeting)}</p>
   <p>
-    Thanks for reaching out. Michael reads every message himself and usually
-    replies within ${REPLY_TIME}.
+    Thank you for reaching out. Michael reads every message himself and
+    usually replies within ${REPLY_TIME}.
   </p>
   <p>
-    In the meantime, here is
+    In the meantime, you may review
     <a href="${WHAT_TO_EXPECT_URL}" style="color:#0b1d33">what to expect next</a>.
   </p>
   <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
-    If your matter is a good fit, Michael will email you a link to choose a
-    consultation time.
+    If your matter is a good fit, Michael will email you a link to schedule a
+    consultation.
   </div>${signOffHtml(action)}
 </div>`;
 

@@ -115,3 +115,87 @@ test("recordActivity includes errorDetails on failure records", async () => {
   assert.equal(body.fields.Outcome, "Failed");
   assert.equal(body.fields.ErrorDetails, "Graph 503");
 });
+
+test("recordActivity omits PipelineItemLookupId when pipelineItemId is null and supports actorOrFlow", async () => {
+  const graphClient = fakeGraphClient(() => ({ id: "101" }));
+  const activity = createPipelineActivityClient({
+    graphClient,
+    siteId: "site",
+    listId: "list",
+  });
+
+  await activity.recordActivity({
+    pipelineItemId: null,
+    eventType: "digest:daily",
+    eventKey: "digest:2026-12-07",
+    summary: "Daily digest sent",
+    outcome: "Success",
+    actorOrFlow: "daily-digest",
+  });
+
+  const body = JSON.parse(graphClient.calls[0].options.body);
+  assert.equal("PipelineItemLookupId" in body.fields, false);
+  assert.equal(body.fields.ActorOrFlow, "daily-digest");
+  assert.equal(body.fields.EventKey, "digest:2026-12-07");
+});
+
+test("listRecentFailedActivities filters by Failed outcome and timestamp, follows nextLink, and sorts newest first", async () => {
+  let call = 0;
+  const graphClient = fakeGraphClient(() => {
+    call += 1;
+    if (call === 1) {
+      return {
+        value: [
+          {
+            id: "1",
+            fields: {
+              EventTimestamp: "2026-12-05T10:00:00.000Z",
+              Summary: "older",
+            },
+          },
+        ],
+        "@odata.nextLink":
+          "https://graph.microsoft.com/v1.0/sites/site/lists/list/items?$skiptoken=p2",
+      };
+    }
+    return {
+      value: [
+        {
+          id: "2",
+          fields: {
+            EventTimestamp: "2026-12-07T10:00:00.000Z",
+            Summary: "newer",
+          },
+        },
+      ],
+    };
+  });
+  const activity = createPipelineActivityClient({
+    graphClient,
+    siteId: "site",
+    listId: "list",
+  });
+
+  const items = await activity.listRecentFailedActivities(
+    "2026-12-01T00:00:00.000Z",
+  );
+
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ["2", "1"],
+  );
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(decodedPath, /fields\/Outcome eq 'Failed'/);
+  assert.match(
+    decodedPath,
+    /fields\/EventTimestamp ge '2026-12-01T00:00:00\.000Z'/,
+  );
+  assert.equal(
+    graphClient.calls[0].options.headers.Prefer,
+    "HonorNonIndexedQueriesWarningMayFailRandomly",
+  );
+  assert.equal(
+    graphClient.calls[1].path,
+    "/sites/site/lists/list/items?$skiptoken=p2",
+  );
+});

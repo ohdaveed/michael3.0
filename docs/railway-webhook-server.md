@@ -1,44 +1,107 @@
 # webhook-server on Railway: snapshot
 
-Captured 2026-12-02 with the Railway CLI. Records how `webhook-server/` was
-hosted, so it can be redeployed or moved elsewhere. Secret values are not
-stored here, only variable names.
+Captured 2026-12-09 with the Railway CLI and API. Records how
+`webhook-server/` is hosted, so it can be redeployed or moved elsewhere.
+Secret values are not stored here, only variable names.
 
 ## Status
 
-- **Not serving.** The last three deployments are all `REMOVED`; the newest is
-  from 2026-08-10 (commit `12167f7`).
-- `GET https://michael30-production.up.railway.app/` returns 404.
-- While it is down, Tally leads, Calendly bookings and SharePoint pipeline
-  updates are not processed by this service.
+- **Serving.** `GET https://webhook-server-production-a5dd89ec.up.railway.app/`
+  returns `{"ok":true,"service":"lehr-law-webhook-server",...}`.
+- The service deploys from `main` on every push, so a merge that touches
+  `webhook-server/` is a production deploy. The latest deployment succeeded
+  2026-12-09 05:05 UTC.
+- An earlier Railway project named `michael 3.0` served this code at
+  `michael30-production.up.railway.app`. That project is gone and the host
+  404s. Anything still pointing at it is pointing at nothing.
 
 ## Project layout
 
-- Railway project `michael 3.0`, one environment (`production`), one service
-  (`michael3.0`).
-- Source: this GitHub repo.
-- Public domain: `michael30-production.up.railway.app`. No custom domain.
-- Service settings: no root directory, start command, build command or health
-  check path is set on the service, and the repo has no `railway.json` or
-  `nixpacks.toml`. `CLAUDE.md` expects the root directory to be
-  `webhook-server/`, and the health check to be `/`. Set both on any redeploy.
+- Railway project `lehr-law-webhook-server` (created 2026-12-03) in the
+  personal workspace, one environment (`production`), one service
+  (`webhook-server`).
+- Source: GitHub `ohdaveed/michael3.0`, branch `main`, root directory
+  `/webhook-server`. The service cannot read anything above that directory,
+  which is why `product-contract.json` is duplicated into it.
+- Public domain: `webhook-server-production-a5dd89ec.up.railway.app`. No
+  custom domain.
+- Builder Railpack; start command `npm start`; health check path `/`; one
+  replica in `iad`. The repo has no `railway.json` or `nixpacks.toml`, so
+  these live only on the service and have to be set again on any redeploy.
 
 ## Environment variables
 
 Names as set on the service. See `webhook-server/README.md` for what each one
 does.
 
-| Group           | Variables                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`                                                                                           |
-| Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE` |
-| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                |
-| Email (SMTP)    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`                                                          |
-| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`, `TALLY_FORM_ID`, `PORT`                                                             |
+| Group           | Variables                                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`, `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`                                              |
+| Jotform         | `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_INTAKE_WEBHOOK_SECRET`, `INTAKE_FORM_URL`, `INTAKE_SSN_FORM_URL`, `INTAKE_INVITE_ENABLED` |
+| Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`     |
+| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                    |
+| Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                      |
+| Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                 |
+| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                          |
 
-Railway also injects its own `RAILWAY_*` variables; another host will not need
-them.
+There are no `SMTP_*` variables: `lib/mailer.js` sends through Microsoft
+Graph's `sendMail` with the same client credentials as the SharePoint sync,
+which replaced SMTP AUTH. Railway injects `PORT` and its own `RAILWAY_*`
+variables; another host will not need them.
+
+**Set, and so switched on:** `LEAD_ACK_ENABLED` (added 2026-12-09), which
+sends the lead acknowledgment; `INTAKE_FORM_URL` plus
+`JOTFORM_INTAKE_WEBHOOK_SECRET`, which register the questionnaire receipt
+webhook; and `DAILY_DIGEST_ENABLED` (turned on 2026-12-09, audit #242), the
+weekday morning digest to `MICHAEL_EMAIL` that flags requests still waiting on
+him. The four approval variables
+(`CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`,
+`PUBLIC_BASE_URL`) are all set, so one-click approval is live too.
+
+A request whose only service is the trust package gets its Calendly link
+automatically, with no review step, only when `AUTO_APPROVE_ENABLED=true` is
+also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
+Michael decides how the preliminary conflict check in
+`docs/client-pipeline.md` §6 fits before a consultation (audit #242).
+
+**Unset, and so switched off:** `DECLINE_ENABLED` and
+`DECLINE_EMAIL_ENABLED` (one-click decline), `AUTO_APPROVE_ENABLED` (above)
+and `DOWNSTREAM_URL` (forwarding a copy of each lead). `INTAKE_INVITE_ENABLED`
+is set to `false` (paused 2026-12-09, audit #242): the questionnaire it links
+to has none of its show/hide conditions built yet
+(`docs/jotform-questionnaire-setup.md` §2–3), so every client would see all of
+its questions. Set it back to `true` once those are live. Each
+gates a feature that is deployed but dormant. Note that
+`CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
+`!== "false"`, so leaving it unset turns the chat-lead sync **on**.
+
+`handleConsultHeld` checks only that the client address contains `@`, not that
+it can receive mail, so a row with a placeholder address still sends the
+invite and the bounce lands in the `MICHAEL_EMAIL` mailbox. Verified live on
+2026-12-09: two items moved to `Consult Held` each logged
+`delta processed acted: 1` and emailed their client, and the one addressed at
+`example.com` bounced.
+
+`TALLY_FORM_ID` was deleted from the service on 2026-12-09. It was a leftover
+from the retired Tally route (which now answers `410 Gone`) and was read by
+nothing under `webhook-server/`; the only remaining mentions are in
+`docs/superpowers/plans/`, which are dated records. Don't re-add it.
+
+The boot log line (`scope: "server"`, message `listening`) prints most of
+these flags as resolved, which is the quickest way to confirm what a running
+instance actually has. As of deployment `ee485092` it reads: `leadAck: true`,
+`approvals: true`, `clioGrow: true`, `jotform: true`, `intakeWebhook: true`,
+`ssnForm: true`, `chatSharepointSync: true`, `declines: false`,
+`declineEmail: false`, `dailyDigest: false`, `downstream: false`.
+
+**`INTAKE_INVITE_ENABLED` is not among them**, so the boot log cannot confirm
+it. The flag only reaches `reportEnvUrls`, where it raises the severity of the
+`INTAKE_FORM_URL` check when that URL is bad; while the URL is valid the line
+reads `reason: valid` either way. Check the service config for this one, or
+move an item to `Consult Held` and look for `acted: 1`.
 
 `GRAPH_NOTIFICATION_URL` points at the Railway domain. If the service moves,
 update it and recreate the Graph subscription, or SharePoint change
-notifications keep going to the dead URL.
+notifications keep going to the dead URL. This snapshot does not record its
+current value, so check it against the domain above before assuming the
+subscription is healthy.

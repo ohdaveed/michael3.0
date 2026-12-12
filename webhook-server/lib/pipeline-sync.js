@@ -36,6 +36,9 @@ function createPipelineSync({ sharepointClient }) {
     phone,
     service,
   }) {
+    if (!email || !String(email).trim()) {
+      return { ok: true, action: "skipped-no-email" };
+    }
     const openItems = await sharepointClient.findOpenItemByEmail(email);
 
     if (openItems.length > 1) {
@@ -47,14 +50,17 @@ function createPipelineSync({ sharepointClient }) {
       if (item.fields.TallySubmissionID === submissionId) {
         return { ok: true, action: "no-op-duplicate", itemId: item.id };
       }
-      await sharepointClient.updatePipelineItem(item.id, {
+      const updateFields = {
         FirstName: firstName,
         LastName: lastName,
-        Phone: phone,
         DesiredProductLabel: service,
         DesiredProductCode: mapLabelToCode(service),
         TallySubmissionID: submissionId,
-      });
+      };
+      if (phone && phone !== "(not provided)") {
+        updateFields.Phone = phone;
+      }
+      await sharepointClient.updatePipelineItem(item.id, updateFields);
       return { ok: true, action: "updated", itemId: item.id };
     }
 
@@ -84,19 +90,23 @@ function createPipelineSync({ sharepointClient }) {
     cancelUrl,
     rescheduleUrl,
   }) {
+    if (!email || !String(email).trim()) {
+      return { ok: true, action: "skipped-no-email" };
+    }
     const openItems = await sharepointClient.findOpenItemByEmail(email);
 
     if (openItems.length > 1) {
       return flagMultipleMatches(sharepointClient, openItems);
     }
 
+    const bookingNotes = `Reschedule: ${rescheduleUrl}\nCancel: ${cancelUrl}`;
     const bookingFields = {
       Stage: "Consult Scheduled",
       ConsultStart: startTime,
       ConsultEnd: endTime,
       ConsultTimeZone: timeZone,
       CalendlyEventURI: eventUri,
-      Notes: `Reschedule: ${rescheduleUrl}\nCancel: ${cancelUrl}`,
+      Notes: bookingNotes,
     };
 
     if (openItems.length === 1) {
@@ -104,7 +114,11 @@ function createPipelineSync({ sharepointClient }) {
       if (item.fields.CalendlyEventURI === eventUri) {
         return { ok: true, action: "no-op-duplicate", itemId: item.id };
       }
-      await sharepointClient.updatePipelineItem(item.id, bookingFields);
+      const existingNotes = (item.fields && item.fields.Notes) || "";
+      await sharepointClient.updatePipelineItem(item.id, {
+        ...bookingFields,
+        Notes: [existingNotes.trim(), bookingNotes].filter(Boolean).join("\n"),
+      });
       return { ok: true, action: "updated", itemId: item.id };
     }
 
@@ -123,6 +137,9 @@ function createPipelineSync({ sharepointClient }) {
   }
 
   async function syncCalendlyCancellation({ eventUri }) {
+    if (!eventUri || !String(eventUri).trim()) {
+      return { ok: true, action: "no-matching-item" };
+    }
     const item = await sharepointClient.findItemByCalendlyEventUri(eventUri);
     if (!item) {
       return { ok: true, action: "no-matching-item" };
@@ -210,6 +227,9 @@ function createPipelineSync({ sharepointClient }) {
       stage: f.Stage || "",
       bookingLinkSentAt: f.BookingLinkSentAt || null,
       bookingLinkSentBy: f.BookingLinkSentBy || null,
+      closedReason: f.ClosedReason || null,
+      stageChangedAt: f.StageChangedAt || null,
+      webUrl: item.webUrl || null,
     };
   }
 
@@ -224,6 +244,17 @@ function createPipelineSync({ sharepointClient }) {
     await sharepointClient.updatePipelineItem(itemId, fields);
   }
 
+  // Sets PreviousStage = stage in the same PATCH so Flow E treats this
+  // update as a self-update no-op.
+  async function recordLeadDeclined(itemId, { stage, closedReason, at }) {
+    await sharepointClient.updatePipelineItem(itemId, {
+      Stage: stage,
+      PreviousStage: stage,
+      ClosedReason: closedReason,
+      StageChangedAt: at,
+    });
+  }
+
   return {
     syncTallyMessage,
     syncCalendlyBooking,
@@ -231,6 +262,7 @@ function createPipelineSync({ sharepointClient }) {
     syncChatLead,
     getLeadForApproval,
     recordBookingLinkSent,
+    recordLeadDeclined,
   };
 }
 
