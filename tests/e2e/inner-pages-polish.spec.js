@@ -219,7 +219,7 @@ test("Results case title sits beside the outcome box on desktop, under it on a p
 
 // Contact review fixes.
 
-test("the request form comes before Direct Contact on a phone and stays on the right on desktop", async ({
+test("the request form comes before Direct Contact on a phone and takes the wider left column on desktop", async ({
   page,
 }) => {
   const boxes = () =>
@@ -230,8 +230,10 @@ test("the request form comes before Direct Contact on a phone and stays on the r
       return {
         formTop: form.top,
         formLeft: form.left,
+        formWidth: form.width,
         detailsTop: details.top,
         detailsLeft: details.left,
+        detailsWidth: details.width,
       };
     });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -244,8 +246,12 @@ test("the request form comes before Direct Contact on a phone and stays on the r
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/contact.html");
   b = await boxes();
-  expect(b.formLeft).toBeGreaterThan(b.detailsLeft);
+  expect(b.formLeft).toBeLessThan(b.detailsLeft);
   expect(Math.abs(b.formTop - b.detailsTop)).toBeLessThan(2);
+  // About 60/40 of the two columns' combined width.
+  const share = b.formWidth / (b.formWidth + b.detailsWidth);
+  expect(share).toBeGreaterThan(0.57);
+  expect(share).toBeLessThan(0.63);
 });
 
 test("the message frame fills the form column without horizontal scroll", async ({
