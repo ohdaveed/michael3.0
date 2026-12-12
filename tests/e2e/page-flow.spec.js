@@ -85,6 +85,7 @@ test.describe("Homepage", () => {
       "trust-bar",
       "needs",
       "about",
+      "why-probate",
       "probate-cost",
       "pricing",
       "funded",
@@ -93,6 +94,45 @@ test.describe("Homepage", () => {
       "parent-note",
       "request",
     ]);
+  });
+
+  test("why-probate sits before the calculator, compares side by side on desktop, stacks on mobile, and links to documents", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+
+    const isBefore = await page
+      .locator("#why-probate")
+      .evaluate((el) => el.nextElementSibling?.id === "probate-cost");
+    expect(isBefore).toBe(true);
+
+    const cards = page.locator(".why-probate-card");
+    await expect(cards).toHaveCount(2);
+    const firstBox = await cards.nth(0).boundingBox();
+    const secondBox = await cards.nth(1).boundingBox();
+    expect(secondBox.x).toBeGreaterThanOrEqual(firstBox.x + firstBox.width);
+
+    for (const width of [375, 320]) {
+      await page.setViewportSize({ width, height: 812 });
+      const stacked = await page.evaluate(() => {
+        const els = document.querySelectorAll(".why-probate-card");
+        const a = els[0].getBoundingClientRect();
+        const b = els[1].getBoundingClientRect();
+        return {
+          bTop: b.top,
+          aBottom: a.bottom,
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        };
+      });
+      expect(stacked.bTop).toBeGreaterThanOrEqual(stacked.aBottom);
+      expect(stacked.scrollWidth).toBeLessThanOrEqual(stacked.clientWidth);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator(".why-probate-bridge a").click();
+    await expect(page).toHaveURL(/\/services\.html#documents$/);
   });
 });
 
