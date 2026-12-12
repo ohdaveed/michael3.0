@@ -57,4 +57,39 @@ test.describe("Services page", () => {
       "saved on this device",
     );
   });
+
+  test("the service chooser surfaces direct links to all four practice guides", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/services.html");
+    const chooser = page.locator("#which-service");
+    const guideHrefs = [
+      "living-trusts.html",
+      "estate-planning.html",
+      "probate.html",
+      "trust-administration.html",
+    ];
+
+    for (const href of guideHrefs) {
+      const link = chooser.locator(`a.service-fee-guide-link[href="${href}"]`);
+      await expect(link).toBeVisible();
+      expect((await request.get(`/${href}`)).status(), href).toBe(200);
+    }
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    const guideOverflow = await chooser
+      .locator(".service-fee-guide")
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(guideOverflow).toBe(false);
+
+    const heights = await chooser
+      .locator(".service-fee-guide-link, .service-fee-link")
+      .evaluateAll((els) =>
+        els.map((el) => Math.round(el.getBoundingClientRect().height)),
+      );
+    for (const h of heights) {
+      expect(h).toBeGreaterThanOrEqual(44);
+    }
+  });
 });
