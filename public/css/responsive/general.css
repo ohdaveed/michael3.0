@@ -163,9 +163,6 @@
     grid-column: auto;
     grid-row: auto;
   }
-  .contact-details-column {
-    position: static;
-  }
   .form-urgent {
     display: block;
   }
