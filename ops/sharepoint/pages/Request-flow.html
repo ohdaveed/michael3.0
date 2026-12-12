@@ -1,0 +1,11 @@
+<p>This is the path a consultation request takes, and where you step in.</p>
+<ol>
+<li><p>A request comes in from the consultation form on lehr-law.com or from the Website Assistant. A row appears at New Inquiry in the Needs my review view, and you get an email about it.</p></li>
+<li><p>You decide. The approve link in that email sends the client a single-use link to book a consultation, and the row moves to Booking Link Sent. A request for the Complete Living Trust Package alone is approved without waiting for you.</p></li>
+<li><p>The client books. The row moves to Consult Scheduled and shows in Upcoming consults with the time and time zone. If the client cancels, it moves to Consult Cancelled and shows in Waiting on client, and a new booking moves it back.</p></li>
+<li><p>After the consultation, set the row to Consult Held. That emails the client the intake questionnaire. Consults to mark as held lists every booked consult whose date has passed, and Questionnaire to send lists any row at Consult Held where the questionnaire has not gone out.</p></li>
+<li><p>The questionnaire comes back. IntakeReceived changes to Yes. Read it, then move the row to Intake Under Review.</p></li>
+<li><p>From there you move the row through the remaining stages yourself. No emails go out at these stages.</p></li>
+</ol>
+<h2>Checking the automation</h2>
+<p>Pipeline Activity lists what the system did: each stage it processed and each questionnaire it recorded. A Failed entry comes with an [ALERT] email to you. Entries are never removed, so a failure stays listed after a later attempt succeeds. Check the date and look for a Success entry for the same row after it.</p>

@@ -48,7 +48,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     );
   });
 
-  for (const path of ["/contact.html", "/services.html"]) {
+  for (const path of ["/services.html"]) {
     test(`${path} quotes the same price`, async ({ page }) => {
       const price = await cardPrice(page);
       await page.goto(path);

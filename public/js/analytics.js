@@ -22,14 +22,14 @@ function linkLocation(link) {
 document.addEventListener("click", (event) => {
   if (typeof window.gtag !== "function") return;
 
-  const bookLink = event.target.closest('a[data-cta="book-consult"]');
-  if (bookLink) {
-    window.gtag("event", "book_consult_click", {
-      link_location: linkLocation(bookLink),
+  // Consultation-request links also go to contact.html#message; checking
+  // them first keeps them out of send_message_click below.
+  const requestLink = event.target.closest('a[data-cta="request-consult"]');
+  if (requestLink) {
+    window.gtag("event", "request_consult_click", {
+      link_location: linkLocation(requestLink),
       page_path: window.location.pathname,
     });
-    // Booking links either open a new tab or scroll to #book on the same
-    // page, so there is no navigation race with the event being sent.
     return;
   }
 
@@ -74,17 +74,4 @@ document.addEventListener("click", (event) => {
       page_path: window.location.pathname,
     });
   }
-});
-
-// A completed booking in the on-page Calendly frame (index.html #book).
-// Calendly posts the invitee's details with this message; only the fact of
-// the booking is sent, never event.data.payload.
-window.addEventListener("message", (event) => {
-  if (typeof window.gtag !== "function") return;
-  if (event.origin !== "https://calendly.com") return;
-  if (event.data?.event !== "calendly.event_scheduled") return;
-  window.gtag("event", "book_consult_scheduled", {
-    link_location: "home-inline",
-    page_path: window.location.pathname,
-  });
 });

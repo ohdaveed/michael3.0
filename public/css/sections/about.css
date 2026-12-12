@@ -17,13 +17,15 @@
   max-width: 40em;
 }
 .about-lead a,
-.about-benefits a {
+.about-benefits a,
+.about-credentials a {
   color: var(--gold-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .about-lead a:hover,
-.about-benefits a:hover {
+.about-benefits a:hover,
+.about-credentials a:hover {
   color: var(--navy-mid);
 }
 .about-benefits {

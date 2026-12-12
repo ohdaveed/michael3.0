@@ -1,5 +1,5 @@
 // Uncaught JavaScript errors → GA4 "js_error", so a broken calculator, quiz
-// or booking embed shows up in reports instead of failing silently.
+// or form embed shows up in reports instead of failing silently.
 // Imported first in main.js so it is listening before the other modules run.
 //
 // Messages can echo page data, so they are scrubbed of anything shaped like

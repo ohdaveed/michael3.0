@@ -4,6 +4,7 @@
 .why-probate {
   padding: 6rem 0;
   background: var(--white);
+  scroll-margin-top: 90px;
 }
 .why-probate-header {
   max-width: 44rem;

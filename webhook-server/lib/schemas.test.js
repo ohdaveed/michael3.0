@@ -7,6 +7,10 @@ const {
   parseTallyWebhook,
   parseCalendlyWebhook,
   parseGraphNotification,
+  parseChatLead,
+  parseJotformWebhook,
+  parseClioEvent,
+  parseClioHandshake,
 } = require("./schemas");
 
 // --- Tally ------------------------------------------------------------------
@@ -182,4 +186,205 @@ test("preserves unrecognised Tally field keys", () => {
   });
   assert.equal(result.ok, true);
   assert.equal(result.data.data.fields[0].newTallyProperty, "kept");
+});
+
+// --- Chat lead --------------------------------------------------------------
+
+test("parseChatLead accepts email-only or phone-only lead and defaults serviceCode to NOT_SURE_OTHER", () => {
+  const phoneOnly = parseChatLead({
+    firstName: " Jane ",
+    lastName: " Doe ",
+    email: "",
+    phone: " (415) 555-0100 ",
+    message: " Please call me back. ",
+    extraField: "preserved",
+  });
+  assert.equal(phoneOnly.ok, true);
+  assert.equal(phoneOnly.data.firstName, "Jane");
+  assert.equal(phoneOnly.data.lastName, "Doe");
+  assert.equal(phoneOnly.data.email, "");
+  assert.equal(phoneOnly.data.phone, "(415) 555-0100");
+  assert.equal(phoneOnly.data.message, "Please call me back.");
+  assert.equal(phoneOnly.data.serviceCode, "NOT_SURE_OTHER");
+  assert.equal(phoneOnly.data.topic, "");
+  assert.equal(phoneOnly.data.referringUrl, "");
+  assert.equal(phoneOnly.data.website, "");
+  assert.equal(phoneOnly.data.extraField, "preserved");
+
+  const emailOnly = parseChatLead({
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    phone: "",
+    serviceCode: "TRUST_PACKAGE",
+    topic: "fees",
+    referringUrl: "https://www.lehr-law.com/services.html",
+    submissionId: "chat-1",
+    message: "Question about living trusts.",
+  });
+  assert.equal(emailOnly.ok, true);
+  assert.equal(emailOnly.data.email, "jane@example.com");
+  assert.equal(emailOnly.data.phone, "");
+  assert.equal(emailOnly.data.serviceCode, "TRUST_PACKAGE");
+  assert.equal(emailOnly.data.topic, "fees");
+  assert.equal(emailOnly.data.submissionId, "chat-1");
+
+  const omittedOptionalContact = parseChatLead({
+    firstName: "Jane",
+    lastName: "Doe",
+    phone: "4155550100",
+    message: "Callback please.",
+  });
+  assert.equal(omittedOptionalContact.ok, true);
+  assert.equal(omittedOptionalContact.data.email, "");
+});
+
+test("parseChatLead rejects missing contact info, short phone, invalid serviceCode, or missing name", () => {
+  assert.equal(
+    parseChatLead({
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "",
+      phone: "123",
+      message: "Hi",
+    }).ok,
+    false,
+  );
+
+  assert.equal(
+    parseChatLead({
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "",
+      phone: "",
+      message: "Hi",
+    }).ok,
+    false,
+  );
+
+  assert.equal(
+    parseChatLead({
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "jane@example.com",
+      phone: "",
+      serviceCode: "BOGUS",
+      message: "Hi",
+    }).ok,
+    false,
+  );
+
+  assert.equal(
+    parseChatLead({
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "not-an-email",
+      phone: "(415) 555-0100",
+      message: "Hi",
+    }).ok,
+    false,
+  );
+
+  assert.equal(
+    parseChatLead({
+      firstName: "   ",
+      lastName: "Doe",
+      email: "jane@example.com",
+      phone: "",
+      message: "Hi",
+    }).ok,
+    false,
+  );
+
+  assert.equal(
+    parseChatLead({
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "jane@example.com",
+      phone: "",
+      message: "   ",
+    }).ok,
+    false,
+  );
+
+  assert.equal(parseChatLead(null).ok, false);
+});
+
+// --- Jotform ----------------------------------------------------------------
+
+test("parseJotformWebhook accepts formID, submissionID and a JSON rawRequest", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    submissionID: "2",
+    rawRequest: JSON.stringify({ q3_email: "a@b.co" }),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.rawRequest.q3_email, "a@b.co");
+});
+
+test("parseJotformWebhook rejects a rawRequest that is not JSON", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    submissionID: "2",
+    rawRequest: "{oops",
+  });
+  assert.equal(result.ok, false);
+});
+
+test("parseJotformWebhook rejects a missing submissionID", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    rawRequest: "{}",
+  });
+  assert.equal(result.ok, false);
+});
+
+test("parseJotformWebhook keeps unknown top-level keys", () => {
+  const result = parseJotformWebhook({
+    formID: "1",
+    submissionID: "2",
+    rawRequest: "{}",
+    pretty: "Email:a@b.co",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.pretty, "Email:a@b.co");
+});
+
+// --- Clio -------------------------------------------------------------------
+
+test("accepts a Clio event and keeps the extra fields", () => {
+  const result = parseClioEvent({
+    data: { id: 152, etag: '"abc"', state: "paid" },
+    meta: { event: "updated", webhook_id: 1234 },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.data.id, 152);
+  assert.equal(result.data.data.state, "paid");
+  assert.equal(result.data.meta.webhook_id, 1234);
+});
+
+test("rejects a Clio event with no record id", () => {
+  const result = parseClioEvent({
+    data: {},
+    meta: { event: "created", webhook_id: 1 },
+  });
+  assert.equal(result.ok, false);
+});
+
+test("rejects a Clio event with a non-numeric id", () => {
+  const result = parseClioEvent({
+    data: { id: "../matters" },
+    meta: { event: "created", webhook_id: 1 },
+  });
+  assert.equal(result.ok, false);
+});
+
+test("accepts a Clio handshake body", () => {
+  const result = parseClioHandshake({ data: { webhook_id: "77" } });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.data.webhook_id, 77);
+});
+
+test("rejects a Clio handshake with no webhook id", () => {
+  assert.equal(parseClioHandshake({ data: {} }).ok, false);
 });

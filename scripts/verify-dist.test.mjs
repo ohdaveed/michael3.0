@@ -61,6 +61,12 @@ function makeSite(name, files) {
     }),
     "sitemap.xml": `<urlset><url><loc>https://www.lehr-law.com/</loc></url></urlset>`,
     "robots.txt": "User-agent: *\nAllow: /\nDisallow:\n",
+    "llms.txt": "# Michael Lehr, Attorney at Law\n",
+    ".htaccess": "ErrorDocument 404 /404.html\n",
+    "images/logo-mark.svg": "<svg></svg>",
+    "images/logo-mark-square.png": "png",
+    "images/michael-lehr.webp": "webp",
+    "images/og-card.jpg": "jpg",
   };
   for (const [rel, content] of Object.entries({ ...base, ...files })) {
     if (content === undefined) continue;
@@ -327,4 +333,98 @@ test("nested pages resolve relative links from their own directory", () => {
     }),
   );
   assert.equal(code, 0, out);
+});
+
+test("missing or empty required build artifacts (.htaccess, sitemap, robots, llms, static images) fail", () => {
+  const noSitemap = run(
+    makeSite("missing-sitemap", {
+      "sitemap.xml": undefined,
+    }),
+  );
+  assert.equal(noSitemap.code, 1);
+  assert.match(
+    noSitemap.out,
+    /FAIL \[artifacts\] missing required build file "sitemap\.xml"/,
+  );
+  assert.match(
+    noSitemap.out,
+    /FAIL \[noindex\] sitemap\.xml not found; sitemap checks skipped/,
+  );
+
+  const noRobots = run(
+    makeSite("missing-robots", {
+      "robots.txt": undefined,
+    }),
+  );
+  assert.equal(noRobots.code, 1);
+  assert.match(
+    noRobots.out,
+    /FAIL \[artifacts\] missing required build file "robots\.txt"/,
+  );
+  assert.match(
+    noRobots.out,
+    /FAIL \[noindex\] robots\.txt not found; robots checks skipped/,
+  );
+
+  const missingStatic = run(
+    makeSite("missing-static", {
+      ".htaccess": "",
+      "llms.txt": undefined,
+      "images/og-card.jpg": undefined,
+      "images/michael-lehr.webp": undefined,
+    }),
+  );
+  assert.equal(missingStatic.code, 1);
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] required build file "\.htaccess" is empty/,
+  );
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] missing required build file "llms\.txt"/,
+  );
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] missing required build file "images\/og-card\.jpg"/,
+  );
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] missing required build file "images\/michael-lehr\.webp"/,
+  );
+});
+
+test("private preview: a preview page without its .htaccess login block fails", () => {
+  const PREVIEW = "advance-health-care-directive.html";
+  const previewPage = good(PREVIEW, { robots: "noindex, nofollow" });
+  const BLOCK = `<Files "${PREVIEW}">\n  AuthType Basic\n  AuthName "Page preview"\n  AuthUserFile /home2/x/.htpasswds/p\n  Require valid-user\n</Files>\n`;
+
+  const unlocked = run(
+    makeSite("preview-unlocked", { [PREVIEW]: previewPage }),
+  );
+  assert.equal(unlocked.code, 1, unlocked.out);
+  assert.match(
+    unlocked.out,
+    /FAIL \[private-preview\] advance-health-care-directive\.html is built but \.htaccess has no login block for it/,
+  );
+
+  const noRequire = run(
+    makeSite("preview-no-require", {
+      [PREVIEW]: previewPage,
+      ".htaccess": BLOCK.replace("  Require valid-user\n", ""),
+    }),
+  );
+  assert.equal(noRequire.code, 1, noRequire.out);
+  assert.match(noRequire.out, /FAIL \[private-preview\]/);
+
+  const locked = run(
+    makeSite("preview-locked", {
+      [PREVIEW]: previewPage,
+      ".htaccess": `ErrorDocument 404 /404.html\n${BLOCK}`,
+    }),
+  );
+  assert.equal(locked.code, 0, locked.out);
+  assert.match(locked.out, /OK\s+advance-health-care-directive\.html/);
+
+  const absent = run(makeSite("preview-absent", {}));
+  assert.doesNotMatch(absent.out, /FAIL \[private-preview\]/);
 });

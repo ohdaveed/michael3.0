@@ -19,15 +19,17 @@ as a pre-deploy gate in GitHub Actions. Set `NO_COLOR=1` for plain output.
 
 ### What it checks
 
-Every `.html` file in the build, plus `robots.txt` and `sitemap.xml` when they
-exist.
+Every `.html` file in the build, plus the required root and static build
+artifacts (`.htaccess`, `robots.txt`, `sitemap.xml`, `llms.txt`, and
+`images/<STATIC_IMAGES>`).
 
 | Check        | Rule                                                                                                                                                                                                                                                                                                                                                                                                                         | Level                                           |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `artifacts`  | `.htaccess`, `robots.txt`, `sitemap.xml`, `llms.txt`, and the four `STATIC_IMAGES` files under `images/` (`logo-mark.svg`, `logo-mark-square.png`, `michael-lehr.webp`, `og-card.jpg`) exist in `dist/` and are non-empty.                                                                                                                                                                                                   | FAIL                                            |
 | `links`      | Every local `href`/`src`/`srcset`/`poster` (`<a>`, `<link>`, `<img>`, `<script>`, `<source>` …) resolves to a file in the build. Every `#fragment`, same-page or cross-page, matches an `id` (or `<a name>`) on the target page. Query strings are ignored. `tel:`, `mailto:`, external URLs and a bare `#` are skipped.                                                                                                     | FAIL                                            |
 | `json-ld`    | Each `<script type="application/ld+json">` parses, and each root has `@context` and `@type`. With `@graph`, every graph node needs a `@type`.                                                                                                                                                                                                                                                                                | FAIL                                            |
-| `seo`        | Indexable pages (everything except `thank-you.html` and `booking-confirmed.html`): a non-empty `<title>` and `<meta name="description">`, each unique across those pages, and exactly one `<link rel="canonical">` on `https://www.lehr-law.com/` that points at a page in the build. A canonical pointing at a _different_ page is a WARN.                                                                                  | FAIL / WARN                                     |
-| `noindex`    | `thank-you.html` and `booking-confirmed.html` carry `noindex` in `<meta name="robots">` and are not listed in `sitemap.xml`. A `robots.txt` `Disallow:` that matches either page is a WARN, because a crawler that is blocked never sees the `noindex`. A post-action page that is missing from the build is a WARN.                                                                                                         | FAIL / WARN                                     |
+| `seo`        | Indexable pages (everything except the three in `NOINDEX_PAGES`: `thank-you.html`, `booking-confirmed.html` and `404.html`): a non-empty `<title>` and `<meta name="description">`, each unique across those pages, and exactly one `<link rel="canonical">` on `https://www.lehr-law.com/` that points at a page in the build. A canonical pointing at a _different_ page is a WARN.                                        | FAIL / WARN                                     |
+| `noindex`    | `thank-you.html`, `booking-confirmed.html` and `404.html` carry `noindex` in `<meta name="robots">` and are not listed in `sitemap.xml` (`sitemap.xml` and `robots.txt` must exist). A `robots.txt` `Disallow:` that matches any noindex page is a WARN, because a crawler that is blocked never sees the `noindex`. A post-action page that is missing from the build is a WARN.                                            | FAIL / WARN                                     |
 | `regression` | Retired wording, matched case-insensitively: `elder law`, `public benefits`, `abuse prevention`, `google meet`, `45-60`/`45–60`, `60 minutes`, `5,980`, `fee floor`, `statutory minimum`. Scans visible text, the `content`/`alt`/`title`/`aria-label`/`placeholder`/`value` attributes, and JSON-LD strings.                                                                                                                | WARN on the 3 legal pages, FAIL everywhere else |
 | `sb37`       | California attorney-advertising basics on every page, including post-action pages. The visible body names `Michael Lehr`, gives `San Francisco` or `One Sansome`, and links to `disclaimer.html` or `attorney-advertising.html`. Outcome-guarantee phrases (`guarantee results`, `guaranteed outcome`, `we guarantee`) are flagged unless a negation comes right before them (`not`, `no`, `never`, `cannot`, `does not` …). | FAIL; guarantee phrases WARN                    |
 
@@ -77,7 +79,8 @@ validator on it, asserting on the report and the exit code. The cases cover the
 failure paths a clean build never reaches: broken links, anchors and assets;
 invalid JSON-LD; duplicate or missing SEO tags; noindex, sitemap and robots
 problems; WARN-versus-FAIL for regression hits; SB 37 gaps; and the
-guarantee-negation rule. They aren't wired into `package.json` or CI yet.
+guarantee-negation rule; and missing or empty required build artifacts. Wired
+into `.github/workflows/ci.yml` alongside `verify-dist.mjs --dir dist`.
 
 ## Other scripts
 

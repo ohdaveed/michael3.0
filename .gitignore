@@ -53,6 +53,7 @@ coverage/
 !.claude/skills/lighthouse-perf-audit/
 !.claude/skills/seo-schema-check/
 .agents/
+.opencode/
 .cline/
 .codex/
 .cursor/
@@ -80,3 +81,20 @@ webhook-server/.env
 /business-tools-*.csv
 /ai-hours-*.csv
 .gstack/
+
+# node_modules symlinks in worktrees (the slash rules above match directories only)
+/node_modules
+webhook-server/node_modules
+
+# Client documents dropped in the tree while working (fee agreements, signed
+# questionnaires). None is site content, and committing one would publish a
+# client's details. Force-add with `git add -f` if a document ever belongs here.
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+
+# Windows "downloaded from the internet" markers, created by WSL interop
+*:Zone.Identifier

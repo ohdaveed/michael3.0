@@ -91,7 +91,12 @@ function createGraphClient({
     return cachedToken.accessToken;
   }
 
-  async function graphFetch(path, options = {}) {
+  // options.responseType "buffer" returns the body as a Buffer instead of
+  // parsing JSON: drive file downloads and the PDF conversion
+  // (lib/drive-files.js). fetch follows Graph's 302 to the pre-authenticated
+  // download URL itself and drops the Authorization header on that
+  // cross-origin hop, which that URL does not need.
+  async function graphFetch(path, { responseType, ...options } = {}) {
     for (let attempt = 0; ; attempt++) {
       const token = await getAccessToken();
       const res = await fetchImpl(`https://graph.microsoft.com/v1.0${path}`, {
@@ -106,6 +111,9 @@ function createGraphClient({
       if (res.ok) {
         // 204 (No Content) and 202 (Accepted, e.g. /sendMail) never carry a
         // JSON body — attempting to parse either would throw.
+        if (responseType === "buffer") {
+          return Buffer.from(await res.arrayBuffer());
+        }
         return res.status === 204 || res.status === 202 ? null : res.json();
       }
 
@@ -133,8 +141,9 @@ function createGraphClient({
       }
 
       const body = await (res.text ? res.text() : Promise.resolve(""));
+      const safePath = String(path).split("?")[0];
       const err = new Error(
-        `[graph] ${options.method || "GET"} ${path} failed: ${res.status} ${body}`,
+        `[graph] ${options.method || "GET"} ${safePath} failed: ${res.status} ${body}`,
       );
       // Carried so callers can branch on the code instead of regex-matching
       // this message — lib/sharepoint.js reads it to detect an expired

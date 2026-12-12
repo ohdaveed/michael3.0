@@ -27,6 +27,37 @@ RewriteRule ^index\.html$ https://www.lehr-law.com/ [L,R=301]
 # URL here would turn every miss into a redirect.
 ErrorDocument 404 /404.html
 
+# Login prompt (HTTP Basic Auth) on the Advance Health Care Directive guide
+# while Michael reviews its statements of law. Remove this block once he
+# approves the page. The password file lives outside the document root and
+# is created by hand (htpasswd or cPanel Directory Privacy), never committed;
+# the login is kept in 1Password. Deliberately not wrapped in <IfModule>: if
+# mod_auth_basic were missing, the page would fail closed with a 500 rather
+# than be served to everyone. no-store keeps Bluehost's caching proxy from
+# storing a logged-in response and replaying it to the next visitor.
+# Auth runs before mod_rewrite in .htaccess, so without the <If> a plain-HTTP
+# request would get the login prompt and send the password in cleartext before
+# the HTTPS redirect above. <Else> is exactly the case that redirect catches
+# (HTTPS off and not proxied HTTPS), so it answers 301 and never the page.
+<Files "advance-health-care-directive.html">
+  <If "%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'">
+    AuthType Basic
+    AuthName "Page preview"
+    AuthUserFile /home2/jdpgyomy/.htpasswds/ahcd-preview
+    Require valid-user
+  </If>
+  <Else>
+    Require all granted
+  </Else>
+  <IfModule mod_expires.c>
+    ExpiresActive Off
+  </IfModule>
+  <IfModule mod_headers.c>
+    Header always set Cache-Control "private, no-store"
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </IfModule>
+</Files>
+
 # Security headers
 <IfModule mod_headers.c>
   # One year, www only. Add includeSubDomains only after every subdomain
@@ -36,12 +67,18 @@ ErrorDocument 404 /404.html
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
-  # No page uses these. An empty list also denies them to the Calendly and
-  # Tally iframes, which need none of them to book a free call or send a form.
+  # No page uses these. An empty list also denies them to the Jotform
+  # iframe, which needs none of them to send a consultation request.
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
-  # Baseline CSP allowing self-hosted assets plus GA4, Calendly, Tally, and Clio Grow chat.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tally.so https://*.clio.com https://*.cliogrow.com; style-src 'self' 'unsafe-inline' https://*.clio.com https://*.cliogrow.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.clio.com https://*.cliogrow.com; font-src 'self' https://*.clio.com https://*.cliogrow.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://tally.so https://*.clio.com https://*.cliogrow.com wss://*.clio.com wss://*.cliogrow.com; frame-src 'self' https://calendly.com https://tally.so https://*.clio.com https://*.cliogrow.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://tally.so https://*.cliogrow.com"
+  # Baseline CSP allowing self-hosted assets plus GA4 and the Jotform form.
+  # GA4 sends one hit to several hosts, so three more are listed by name:
+  # analytics.google.com (a bare host, which the *.analytics.google.com
+  # wildcard does not cover), www.google.com, and stats.g.doubleclick.net,
+  # the last two only while Google Signals is on in the GA4 property. Each
+  # goes in connect-src for the fetch and img-src for the beacon fallback;
+  # omitting either leaves the hit blocked and logs a console error.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com; frame-src 'self' https://form.jotform.com https://submit.jotform.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 </IfModule>
 
 # Text compression

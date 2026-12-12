@@ -1764,7 +1764,7 @@ SHAREPOINT_LIST_ID=
 Edit `webhook-server/README.md`, adding a new section after the existing "Configure Calendly webhooks" section (before "Configure Tally webhooks"):
 
 ````markdown
----
+***
 
 ## SharePoint Client Pipeline sync
 

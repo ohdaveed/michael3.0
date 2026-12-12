@@ -16,13 +16,16 @@
     dataLayer.push(arguments);
   }
   // Calendly's confirmation redirect can append the invitee's name and email
-  // to the URL. GA reads the full URL as page_location, so drop those keys
-  // first (see the rule at the top of js/analytics.js).
+  // to the URL, and the Jotform redirect adds lead=jotform (read by
+  // js/lead-thanks.js). GA reads the full URL as page_location, so drop those
+  // keys first (see the rule at the top of js/analytics.js).
   function analyticsLocation() {
     var url = new URL(window.location.href);
     Array.from(url.searchParams.keys()).forEach(function (key) {
       if (
-        /^(invitee_|event_|answer_|a\d+$|assigned_to|text_reminder)/.test(key)
+        /^(invitee_|event_|answer_|a\d+$|assigned_to|text_reminder|lead$)/.test(
+          key,
+        )
       ) {
         url.searchParams.delete(key);
       }
@@ -30,24 +33,8 @@
     return url.href;
   }
   gtag("js", new Date());
-  gtag("config", "G-9PV0J0XLVC", { page_location: analyticsLocation() });
-</script>
-<!-- Clio Grow website chat -->
-<script>
-  (function (growSubdomain) {
-    var script = document.createElement("script");
-
-    script.async = true;
-    script.type = "text/javascript";
-    script.crossOrigin = "anonymous";
-    script.src = "https://grow.clio.com/chat/grow-embed.js";
-
-    script.onload = function GrowChatbotInit() {
-      if (typeof GrowChatbot !== "undefined") {
-        GrowChatbot.init({ growSubdomain: growSubdomain });
-      }
-    };
-
-    document.head.appendChild(script);
-  })("https://lehr-law.cliogrow.com/");
+  gtag("config", "G-9PV0J0XLVC", {
+    page_location: analyticsLocation(),
+    allow_ad_personalization_signals: false,
+  });
 </script>

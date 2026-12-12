@@ -19,7 +19,39 @@ const SITE_ORIGIN = "https://www.lehr-law.com";
 // Apache serves for a miss. They must carry noindex, stay out of the sitemap,
 // and stay crawlable so the noindex is seen. Mirrors NOINDEX_PAGES in
 // vite.config.js.
-const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
+const NOINDEX_PAGES = [
+  "thank-you.html",
+  "booking-confirmed.html",
+  "404.html",
+  "advance-health-care-directive.html",
+];
+
+// Pages built before they may be public. Each must have a Basic Auth block,
+// <Files "<page>"> ... Require valid-user ... </Files>, in dist/.htaccess, or
+// the deploy would publish it to everyone. The login lives in its own PR
+// (a broken .htaccess takes the site down), so this check is what stops the
+// page PR from deploying ahead of it. Remove a page here when it goes public.
+const PRIVATE_PREVIEW_PAGES = ["advance-health-care-directive.html"];
+
+// Non-HTML files emitted directly into dist/ by vite.config.js plugins
+// (htaccessPlugin, seoFilesPlugin, staticImagesPlugin). Several are referenced
+// only by Apache, crawlers, JSON-LD, or absolute og:image URLs, so HTML link
+// scanning alone would not catch a missing output. Mirrors STATIC_IMAGES in
+// vite.config.js.
+const STATIC_IMAGES = [
+  "logo-mark.svg",
+  "logo-mark-square.png",
+  "michael-lehr.webp",
+  "og-card.jpg",
+];
+
+const REQUIRED_BUILD_FILES = [
+  ".htaccess",
+  "robots.txt",
+  "sitemap.xml",
+  "llms.txt",
+  ...STATIC_IMAGES.map((file) => `images/${file}`),
+];
 
 // Attorney-controlled legal pages: regression hits here are surfaced for
 // review (WARN) instead of blocking unrelated deploys (FAIL).
@@ -636,6 +668,60 @@ function robotsRuleMatches(rule, urlPath) {
   return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(urlPath);
 }
 
+function checkPrivatePreviews(report, pages, distDir) {
+  const CHECK = "private-preview";
+  const htaccess = readOptional(distDir, ".htaccess") ?? "";
+  for (const pageRel of PRIVATE_PREVIEW_PAGES) {
+    if (!pages.has(pageRel)) continue;
+    const escaped = pageRel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const block = htaccess.match(
+      new RegExp(`<Files\\s+"${escaped}">([\\s\\S]*?)</Files>`, "i"),
+    );
+    const locked =
+      block &&
+      /^\s*AuthType\s+Basic\b/im.test(block[1]) &&
+      /^\s*AuthUserFile\s+\S+/im.test(block[1]) &&
+      /^\s*Require\s+valid-user\b/im.test(block[1]);
+    if (locked) {
+      report.pass(pageRel, CHECK, ".htaccess requires a login for this page");
+    } else {
+      report.fail(
+        pageRel,
+        CHECK,
+        `${pageRel} is built but .htaccess has no login block for it (<Files> with AuthType Basic, AuthUserFile and Require valid-user)`,
+      );
+    }
+  }
+}
+
+function checkBuildArtifacts(report, distDir) {
+  const CHECK = "artifacts";
+  let missing = 0;
+  for (const rel of REQUIRED_BUILD_FILES) {
+    const targetPath = path.join(distDir, ...rel.split("/"));
+    let stat = null;
+    try {
+      stat = fs.statSync(targetPath);
+    } catch {
+      // missing
+    }
+    if (!stat || !stat.isFile()) {
+      missing++;
+      report.fail("(site)", CHECK, `missing required build file "${rel}"`);
+    } else if (stat.size === 0) {
+      missing++;
+      report.fail("(site)", CHECK, `required build file "${rel}" is empty`);
+    }
+  }
+  if (missing === 0) {
+    report.pass(
+      "(site)",
+      CHECK,
+      `all ${REQUIRED_BUILD_FILES.length} required root/static build artifacts present`,
+    );
+  }
+}
+
 function checkNoindexPages(report, pages, distDir) {
   const CHECK = "noindex";
   const sitemap = readOptional(distDir, "sitemap.xml");
@@ -705,13 +791,13 @@ function checkNoindexPages(report, pages, distDir) {
   }
 
   if (sitemap === null)
-    report.warn(
+    report.fail(
       "(site)",
       CHECK,
       "sitemap.xml not found; sitemap checks skipped",
     );
   if (robots === null)
-    report.warn("(site)", CHECK, "robots.txt not found; robots checks skipped");
+    report.fail("(site)", CHECK, "robots.txt not found; robots checks skipped");
 }
 
 // String values anywhere inside parsed JSON-LD (raw text if it won't parse).
@@ -922,8 +1008,10 @@ export function verifyDist(distDir) {
     checkRegressions(report, rel, page);
     checkDisclosure(report, rel, page);
   }
+  checkBuildArtifacts(report, distDir);
   checkSeo(report, indexable, pages, distDir);
   checkNoindexPages(report, pages, distDir);
+  checkPrivatePreviews(report, pages, distDir);
   return report;
 }
 

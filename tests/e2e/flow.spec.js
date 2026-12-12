@@ -1,62 +1,52 @@
 import { test, expect } from "./fixtures.js";
 
-// Flow fixes from audit #102. Calendly and Tally are never reached for real.
+// Flow fixes from audit #102. Jotform is never reached for real.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
-test.describe("Nav booking links", () => {
-  test("on the homepage, the desktop nav CTA scrolls to the calendar", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/index.html");
-    const cta = page.locator(".nav-actions .nav-cta");
-    await expect(cta).toHaveAttribute("href", "#book");
-    await expect(cta).not.toHaveAttribute("target", /.*/);
-    await expect(cta).not.toContainText("new tab");
-    // WCAG 2.5.3 Label in Name: visible text stays in the accessible name.
-    await expect(cta).not.toHaveAttribute("aria-label", /.*/);
-    await expect(cta).toHaveAccessibleName(/Complimentary Consultation/i);
+test.describe("Nav consultation links", () => {
+  for (const path of ["/index.html", "/services.html"]) {
+    test(`on ${path}, both nav CTAs request a consultation in the same tab`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      // The bar's button keeps the short label: the full one pushes it past
+      // the viewport between 1241px and 1280px. The drawer is full width, so
+      // it carries the label every in-page CTA uses.
+      const LABELS = {
+        ".nav-actions .nav-cta": "Request a consultation",
+        ".nav-drawer-cta": "Request a complimentary consultation",
+      };
+      for (const [sel, label] of Object.entries(LABELS)) {
+        const cta = page.locator(sel);
+        await expect(cta).toHaveAttribute("href", "contact.html#message");
+        await expect(cta).toHaveAttribute("data-cta", "request-consult");
+        await expect(cta).not.toHaveAttribute("target", /.*/);
+        // WCAG 2.5.3 Label in Name: visible text is the accessible name.
+        await expect(cta).not.toHaveAttribute("aria-label", /.*/);
+        await expect(cta).toHaveText(label);
+      }
+      // The drawer copy is display:none at this width, so only the bar's
+      // link has a computed name.
+      await expect(page.locator(".nav-actions .nav-cta")).toHaveAccessibleName(
+        "Request a consultation",
+      );
+    });
+  }
 
-    let popup = false;
-    page.on("popup", () => (popup = true));
-    await cta.click();
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement?.id))
-      .toBe("book");
-    expect(popup).toBe(false);
-  });
-
-  test("on the homepage, the drawer CTA closes the menu and reaches #book", async ({
+  test("on a phone, the drawer CTA opens the request form", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/index.html");
     await page.locator(".mobile-toggle").click();
-    const cta = page.locator(".nav-drawer-cta");
-    await expect(cta).toHaveAttribute("href", "#book");
-    await cta.click();
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement?.id))
-      .toBe("book");
-    await expect(page.locator(".mobile-toggle")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-  });
-
-  test("on a page without the calendar, nav CTAs still open Calendly in a new tab", async ({
-    page,
-  }) => {
-    await page.goto("/services.html");
-    for (const sel of [".nav-actions .nav-cta", ".nav-drawer-cta"]) {
-      const cta = page.locator(sel);
-      await expect(cta).toHaveAttribute("href", /^https:\/\/calendly\.com\//);
-      await expect(cta).toHaveAttribute("target", "_blank");
-    }
+    await Promise.all([
+      page.waitForURL(/contact\.html#message$/),
+      page.locator(".nav-drawer-cta").click(),
+    ]);
+    await expect(page.locator("#message")).toBeAttached();
   });
 });
 
@@ -107,47 +97,5 @@ test.describe("Send a message", () => {
     );
     expect(top).toBeGreaterThanOrEqual(navBottom);
     expect(top).toBeLessThan(844 / 2);
-  });
-});
-
-test.describe("Booking calendar fallback", () => {
-  test("a blocked calendar shows a message, not a blank box; Calendly's first message removes it", async ({
-    page,
-  }) => {
-    await page.goto("/index.html");
-    const note = page.locator(".booking-placeholder");
-    await note.scrollIntoViewIfNeeded();
-    await expect(note).toBeVisible();
-    await expect(note).toContainText("(415) 800-1795");
-    await expect(note).toHaveAttribute("aria-hidden", "true");
-
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          origin: "https://calendly.com",
-          data: { event: "calendly.page_height", payload: { height: "900" } },
-        }),
-      ),
-    );
-    await expect(note).toBeHidden();
-  });
-
-  test("a message from any other origin does not remove it", async ({
-    page,
-  }) => {
-    await page.goto("/index.html");
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          origin: "https://example.com",
-          data: { event: "calendly.page_height", payload: { height: "900" } },
-        }),
-      ),
-    );
-    await expect(page.locator(".booking-placeholder")).toBeAttached();
-    await expect(page.locator(".booking-card")).not.toHaveAttribute(
-      "data-ready",
-      /.*/,
-    );
   });
 });

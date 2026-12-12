@@ -7,13 +7,34 @@
 // PreviousStage comparison to detect real transitions (and to no-op the
 // self-triggered notification caused by this engine's own writes), an
 // EventKey idempotency check against the Pipeline Activity list, then a
-// per-stage handler. Phase 1 implements only the `Consult Held` case.
+// per-stage handler. Implemented cases: `Consult Held` and
+// `Fee Agreement Draft`.
 
 const { logger } = require("./logger");
 const {
   buildIntakeInviteUrl,
   buildIntakeInviteEmail,
 } = require("./intake-invite");
+const { safeHttpsUrl } = require("./html");
+const {
+  buildFeeAgreementData,
+  renderFeeAgreement,
+  draftBaseName,
+  buildDraftReadyEmail,
+  buildMissingFieldsEmail,
+  buildManualDraftEmail,
+} = require("./fee-agreement");
+const { DOCX_TYPE } = require("./drive-files");
+
+// An error whose handler already told Michael what to do. processItem still
+// records the failure (so the next change notification retries the case)
+// but skips the generic "[ALERT] Stage engine failed" email.
+class NotifiedError extends Error {
+  constructor(message) {
+    super(message);
+    this.alreadyNotified = true;
+  }
+}
 
 function buildEventKey(itemId, fields) {
   return `${itemId}|${fields.Stage}|${fields.TimelineVersion ?? 0}`;
@@ -28,8 +49,29 @@ function createStageEngine({
   // Optional: { enabled, formUrl }. Off unless both are set, so the draft
   // client copy never goes out until Michael approves it.
   intakeInvite = {},
+  // Optional: { enabled, templateSingle, templateJoint, draftsFolder,
+  // driveFiles }. Off unless enabled and both templates are set; Michael
+  // then gets a reminder to draft by hand. Drafting only: nothing is sent
+  // to the client (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md).
+  feeAgreement = {},
+  now = () => new Date(),
 }) {
   const inviteActive = Boolean(intakeInvite.enabled && intakeInvite.formUrl);
+  // Optional, so a malformed value falls back to the plain sentence rather
+  // than failing the whole invite.
+  const ssnFormUrl = safeHttpsUrl(intakeInvite.ssnFormUrl);
+
+  const feeDraftsActive = Boolean(
+    feeAgreement.enabled &&
+    feeAgreement.templateSingle &&
+    feeAgreement.templateJoint &&
+    feeAgreement.driveFiles,
+  );
+  const feeDraftsFolder = feeAgreement.draftsFolder || "Fee Agreement Drafts";
+  // Last missing-fields notice per item, so an item that stays incomplete
+  // does not email Michael again on every unrelated edit. In-memory: after a
+  // restart he may get one repeat, which is harmless.
+  const lastFeeNotice = new Map();
 
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
@@ -49,45 +91,215 @@ function createStageEngine({
       f.Title ||
       `item ${item.id}`;
     const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
-    const sendInvite = inviteActive && Boolean(clientEmail);
-
-    await mailer.sendEmail({
-      to: michaelEmail,
-      subject: sendInvite
-        ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
-        : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
-      text: [
-        `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
-        ``,
-        sendInvite
-          ? `The intake questionnaire link was emailed to the client automatically.`
-          : inviteActive
-            ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually.`
-            : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Note it on the pipeline item once sent.`,
-        ``,
-        `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
-      ].join("\n"),
-    });
+    // OnboardingSent is the record that this row's client already has the
+    // questionnaire, so a retry after a later failure never sends it twice.
+    const alreadySent = f.OnboardingSent === true;
+    const sendInvite = inviteActive && Boolean(clientEmail) && !alreadySent;
+    let flagError = null;
 
     if (sendInvite) {
-      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, {
+      const client = {
         firstName: f.FirstName,
         lastName: f.LastName,
         email: clientEmail,
         phone: f.Phone,
-      });
+        // Signed, not the bare ID: this value is in the client's hands and
+        // SharePoint item IDs are sequential, so an editable one could mark
+        // another client's row as having received intake. Without configured
+        // tokens the field is omitted, and the receipt webhook then has no way
+        // to identify a row at all: there is no fallback to email, so the
+        // submission reaches Michael as a manual entry.
+        leadToken: intakeInvite.tokens
+          ? intakeInvite.tokens.format(item.id)
+          : undefined,
+      };
+      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
+      const ssnUrl = ssnFormUrl
+        ? buildIntakeInviteUrl(ssnFormUrl, client)
+        : undefined;
       const { subject, text, html } = buildIntakeInviteEmail({
         firstName: f.FirstName,
         intakeUrl,
+        ssnUrl,
       });
-      await mailer.sendEmail({ to: clientEmail, subject, text, html });
+      const inviteRes = await mailer.sendEmail({
+        to: clientEmail,
+        subject,
+        text,
+        html,
+      });
+      if (inviteRes && inviteRes.ok === false) {
+        throw new Error(
+          `intake invite email failed: ${inviteRes.error || "unknown"}`,
+        );
+      }
+      // Recorded straight after the send, before anything else can fail,
+      // so that a retry sees it and skips the send.
+      try {
+        await sharepointClient.updatePipelineItem(item.id, {
+          OnboardingSent: true,
+          OnboardingSentAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        flagError = err;
+        logger.error(
+          { itemId: item.id, status: err.status, message: err.message },
+          "invite sent but OnboardingSent not recorded",
+        );
+      }
     }
+
+    let michaelRes;
+    try {
+      michaelRes = await mailer.sendEmail({
+        to: michaelEmail,
+        subject: sendInvite
+          ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
+          : alreadySent
+            ? `[Pipeline] Consult held — intake questionnaire already sent to ${name}`
+            : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
+        text: [
+          `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
+          ``,
+          sendInvite
+            ? `The intake questionnaire link was emailed to the client automatically.`
+            : alreadySent
+              ? `OnboardingSent is already Yes on this item, so the questionnaire was not sent again.`
+              : inviteActive
+                ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually, then set OnboardingSent to Yes.`
+                : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Set OnboardingSent to Yes on the pipeline item.`,
+          ...(flagError
+            ? [
+                ``,
+                `Recording the send failed (${flagError.status || "no status"}): set OnboardingSent to Yes on the item by hand, or the questionnaire could be sent again.`,
+              ]
+            : []),
+          ``,
+          `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
+        ].join("\n"),
+      });
+    } catch (err) {
+      michaelRes = { ok: false, error: err.message };
+    }
+    if (michaelRes && michaelRes.ok === false) {
+      // Once the client has the questionnaire, failing the case would only
+      // make the next run repeat it. Michael's note is then lost, so log it.
+      if (sendInvite) {
+        logger.warn(
+          { itemId: item.id, error: michaelRes.error },
+          "invite sent; Michael's notification failed",
+        );
+        return;
+      }
+      throw new Error(
+        `michael notification failed: ${michaelRes.error || "unknown"}`,
+      );
+    }
+  }
+
+  // Fee Agreement Draft (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md):
+  // Michael moving the item here asks for a draft. The template is filled
+  // from the item, saved as Word and PDF in the drafts folder, and Michael is
+  // emailed the links with a review checklist. Nothing goes to the client:
+  // he reviews the draft and sends it from Clio himself.
+  async function handleFeeAgreementDraft(item) {
+    const f = item.fields;
+    const name =
+      `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
+      f.Title ||
+      `item ${item.id}`;
+    const pipelineUrl = item.webUrl;
+
+    async function tellMichael(email, what) {
+      const res = await mailer.sendEmail({ to: michaelEmail, ...email });
+      if (res && res.ok === false) {
+        throw new Error(`${what} email failed: ${res.error || "unknown"}`);
+      }
+    }
+
+    if (!feeDraftsActive) {
+      await tellMichael(
+        buildManualDraftEmail({ name, pipelineUrl }),
+        "manual fee agreement",
+      );
+      return;
+    }
+
+    const today = now();
+    const built = buildFeeAgreementData(f, { now: today });
+    if (!built.ok) {
+      // Not processed yet: leaving PreviousStage behind means the next save
+      // of this item (Michael filling in the field) runs the case again.
+      const noticeKey = built.problems.join("|");
+      if (lastFeeNotice.get(item.id) !== noticeKey) {
+        await tellMichael(
+          buildMissingFieldsEmail({
+            name,
+            problems: built.problems,
+            pipelineUrl,
+          }),
+          "fee agreement missing-fields",
+        );
+        lastFeeNotice.set(item.id, noticeKey);
+      }
+      throw new NotifiedError(
+        `fee agreement not drafted: ${built.problems.length} missing or invalid field(s)`,
+      );
+    }
+    lastFeeNotice.delete(item.id);
+
+    const { driveFiles } = feeAgreement;
+    const templatePath = built.data.joint
+      ? feeAgreement.templateJoint
+      : feeAgreement.templateSingle;
+    const template = await driveFiles.downloadByPath(templatePath);
+    // A template error is a problem with the template, not this client:
+    // it fails the case with the reason, which reaches Michael in the alert.
+    const docx = renderFeeAgreement(template, built.data);
+
+    const base = `${feeDraftsFolder}/${draftBaseName(f, today)}`;
+    const docxItem = await driveFiles.uploadByPath(
+      `${base}.docx`,
+      docx,
+      DOCX_TYPE,
+    );
+
+    // The PDF is a convenience copy. If Graph cannot convert it, Michael
+    // still gets the Word draft and is told to save it as PDF himself.
+    let pdfItem = null;
+    try {
+      const pdf = await driveFiles.convertToPdf(docxItem.id);
+      pdfItem = await driveFiles.uploadByPath(
+        `${base}.pdf`,
+        pdf,
+        "application/pdf",
+      );
+    } catch (err) {
+      logger.warn(
+        { scope: "fee-agreement", itemId: item.id, status: err.status },
+        "PDF copy failed; Word draft saved",
+      );
+    }
+
+    await tellMichael(
+      buildDraftReadyEmail({
+        name,
+        data: built.data,
+        warnings: built.warnings,
+        docxUrl: docxItem.webUrl,
+        pdfUrl: pdfItem && pdfItem.webUrl,
+        pdfFailed: !pdfItem,
+        pipelineUrl,
+      }),
+      "fee agreement draft",
+    );
   }
 
   // Later phases add cases here (Fee Agreement Sent, Engaged (Accepted),
   // Signing Scheduled, Signed & Paid, Declined / Not a Fit).
   const CASE_HANDLERS = {
     "Consult Held": handleConsultHeld,
+    "Fee Agreement Draft": handleFeeAgreementDraft,
   };
 
   async function processItem(item) {
@@ -125,18 +337,21 @@ function createStageEngine({
         errorDetails: String(err.message || err),
       });
       try {
-        await mailer.sendEmail({
-          to: michaelEmail,
-          subject: `[ALERT] Stage engine failed — ${fields.Stage} (item ${item.id})`,
-          text: [
-            `Processing the "${fields.Stage}" stage failed for pipeline item ${item.id}.`,
-            ``,
-            `Error: ${String(err.message || err)}`,
-            ``,
-            `Check Railway logs. The transition will retry on the next change`,
-            `notification for this item.`,
-          ].join("\n"),
-        });
+        // The handler already emailed Michael what to fix.
+        if (!err.alreadyNotified) {
+          await mailer.sendEmail({
+            to: michaelEmail,
+            subject: `[ALERT] Stage engine failed — ${fields.Stage} (item ${item.id})`,
+            text: [
+              `Processing the "${fields.Stage}" stage failed for pipeline item ${item.id}.`,
+              ``,
+              `Error: ${String(err.message || err)}`,
+              ``,
+              `Check Railway logs. The transition will retry on the next change`,
+              `notification for this item.`,
+            ].join("\n"),
+          });
+        }
       } catch {
         // Alert email send failed; don't compound the error. The Failed
         // activity record was written; manual inspection is needed.

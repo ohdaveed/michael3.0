@@ -53,7 +53,7 @@
   justify-content: center;
   flex-wrap: wrap;
 }
-/* Secondary "keep reading" links under the booking buttons. They replace
+/* Secondary "keep reading" links under the consultation buttons. They replace
    the separate .next-steps section on pages that also end in this banner,
    so the page closes with one call to action instead of two. */
 .cta-links {
@@ -64,7 +64,17 @@
   margin-top: 2rem;
   font-size: 0.9rem;
 }
-.cta-links a {
+/* One-line route for visitors who aren't requesting a consultation (current
+   clients, referrers), under the request button on the homepage. */
+.cta-banner .cta-alt-contact {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+}
+.cta-alt-contact a {
+  white-space: nowrap;
+}
+.cta-links a,
+.cta-alt-contact a {
   color: var(--white-a70);
   text-decoration: underline;
   text-decoration-color: var(--gold-a40);
@@ -74,7 +84,9 @@
     text-decoration-color 0.2s ease;
 }
 .cta-links a:hover,
-.cta-links a:focus-visible {
+.cta-links a:focus-visible,
+.cta-alt-contact a:hover,
+.cta-alt-contact a:focus-visible {
   color: var(--gold-light);
   text-decoration-color: var(--gold-light);
 }

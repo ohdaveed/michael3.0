@@ -25,6 +25,9 @@
 // fail a test; it will quietly delete a field somewhere downstream.
 
 const { z } = require("zod");
+const contract = require("../product-contract.json");
+
+const PRODUCT_CODES = contract.products.map((p) => p.code);
 
 // --- Tally ------------------------------------------------------------------
 
@@ -130,17 +133,84 @@ const graphNotificationSchema = z.looseObject({
     .default([]),
 });
 
+// --- Website Assistant chat lead --------------------------------------------
+
+const chatLeadSchema = z
+  .looseObject({
+    firstName: z.string().trim().min(1).max(80),
+    lastName: z.string().trim().min(1).max(80),
+    message: z.string().trim().min(1).max(2000),
+    email: z
+      .string()
+      .trim()
+      .max(254)
+      .refine((v) => v === "" || z.email().safeParse(v).success, {
+        error: "Invalid email address",
+      })
+      .default(""),
+    phone: z.string().trim().max(40).default(""),
+    serviceCode: z.enum(PRODUCT_CODES).default("NOT_SURE_OTHER"),
+    topic: z.string().trim().max(120).default(""),
+    referringUrl: z.string().trim().max(500).default(""),
+    submissionId: z.string().trim().max(100).optional(),
+    website: z.string().trim().max(200).default(""),
+  })
+  .refine(
+    (data) =>
+      data.email.length > 0 || (data.phone.match(/\d/g) || []).length >= 7,
+    {
+      error:
+        "Provide an email address or a phone number with at least 7 digits",
+    },
+  );
+
+// --- Jotform webhook ---------------------------------------------------------
+
+// Jotform posts multipart form fields; rawRequest is a JSON string of the
+// answers. A non-JSON string becomes a validation issue rather than a throw.
+const jotformWebhookSchema = z.looseObject({
+  formID: z.string().min(1),
+  submissionID: z.string().min(1),
+  rawRequest: z
+    .string()
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value);
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          message: "rawRequest is not valid JSON",
+        });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.looseObject({})),
+});
+
+// --- Clio Manage webhook ------------------------------------------------------
+
+// https://docs.developers.clio.com/guides/clio-manage/webhooks/ — an event is
+// { data: { id, ...selected fields }, meta: { event, webhook_id } }, and the
+// handshake carries the new webhook's id as data.webhook_id. Ids are integers.
+const clioId = z.coerce.number().int().positive();
+
+const clioEventSchema = z.looseObject({
+  data: z.looseObject({ id: clioId }),
+  meta: z.looseObject({ event: z.string().min(1), webhook_id: clioId }),
+});
+
+const clioHandshakeSchema = z.looseObject({
+  data: z.looseObject({ webhook_id: clioId }),
+});
+
 // Returns { ok: true, data } or { ok: false, error } so callers branch on a
 // value instead of try/catch — the handlers already own their error paths.
 function parse(schema, body) {
   const result = schema.safeParse(body);
   if (result.success) return { ok: true, data: result.data };
-  const first = result.error.issues[0];
   return {
     ok: false,
-    error: first
-      ? `${first.path.join(".") || "body"}: ${first.message}`
-      : "invalid payload",
+    error: z.prettifyError(result.error) || "invalid payload",
   };
 }
 
@@ -148,7 +218,15 @@ module.exports = {
   tallyWebhookSchema,
   calendlyWebhookSchema,
   graphNotificationSchema,
+  chatLeadSchema,
+  jotformWebhookSchema,
+  clioEventSchema,
+  clioHandshakeSchema,
   parseTallyWebhook: (body) => parse(tallyWebhookSchema, body),
   parseCalendlyWebhook: (body) => parse(calendlyWebhookSchema, body),
   parseGraphNotification: (body) => parse(graphNotificationSchema, body),
+  parseChatLead: (body) => parse(chatLeadSchema, body),
+  parseJotformWebhook: (body) => parse(jotformWebhookSchema, body),
+  parseClioEvent: (body) => parse(clioEventSchema, body),
+  parseClioHandshake: (body) => parse(clioHandshakeSchema, body),
 };
