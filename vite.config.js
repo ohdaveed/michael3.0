@@ -321,7 +321,15 @@ function previewGatePlugin() {
           resolve(import.meta.dirname, "public/preview-lib.php"),
           resolve(privateDir, "lib.php"),
         );
-        for (const file of ["preview-login.php", "preview-gate.php"]) {
+        // The favicons under their own names too, besides the hashed copies
+        // in assets/: the sign-in page is PHP, outside the bundle, so it
+        // links /favicon.svg, and browsers ask for /favicon.ico by name.
+        for (const file of [
+          "preview-login.php",
+          "preview-gate.php",
+          "favicon.svg",
+          "favicon.ico",
+        ]) {
           copyFileSync(
             resolve(import.meta.dirname, "public", file),
             resolve(outDir, file),
