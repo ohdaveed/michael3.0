@@ -64,13 +64,9 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     }
   }
 
-  // Every item linked to a Clio matter, open or closed: a final payment can
-  // arrive after Michael has marked the matter Complete.
-  async function findItemsByClioMatterId(matterId) {
-    const escaped = String(matterId).replace(/'/g, "''");
-    const encodedFilter = encodeURIComponent(
-      `fields/ClioMatterID eq '${escaped}'`,
-    );
+  // Every item matching a filter, open or closed, across pages.
+  async function findAllItems(filter) {
+    const encodedFilter = encodeURIComponent(filter);
     const items = [];
     let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
     for (;;) {
@@ -85,6 +81,20 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
         return items;
       }
     }
+  }
+
+  // Every item linked to a Clio matter, open or closed: a final payment can
+  // arrive after Michael has marked the matter Complete.
+  async function findItemsByClioMatterId(matterId) {
+    const escaped = String(matterId).replace(/'/g, "''");
+    return findAllItems(`fields/ClioMatterID eq '${escaped}'`);
+  }
+
+  // Every item whose payment status the Clio sync last set, open or closed:
+  // the ones whose recorded bills it re-checks.
+  async function findItemsWithPaymentConfirmedBy(confirmedBy) {
+    const escaped = String(confirmedBy).replace(/'/g, "''");
+    return findAllItems(`fields/PaymentStatusConfirmedBy eq '${escaped}'`);
   }
 
   async function createPipelineItem(fields) {
@@ -180,6 +190,7 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     findOpenItemByEmail,
     findItemByCalendlyEventUri,
     findItemsByClioMatterId,
+    findItemsWithPaymentConfirmedBy,
     listOpenPipelineItems,
     createPipelineItem,
     getPipelineItem,

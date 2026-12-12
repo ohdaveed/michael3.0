@@ -64,13 +64,39 @@ test("why-probate sits right above the fee estimator on the home preview", async
   expect(next).toBe("probate-cost");
 });
 
-test("the home preview's how-it-works list sits right after the trust bar", async ({
+// The three questions Michael is reviewing (getting started, guardians, a
+// home at death), each in the group it will join on faq.html.
+test("the FAQ preview adds three questions to their groups and the schema", async ({
   page,
 }) => {
-  await page.goto("/preview-home.html");
-  const prev = await page
-    .locator("#remote-planning")
-    .evaluate((el) => el.previousElementSibling?.className);
-  expect(prev).toBe("trust-bar");
-  await expect(page.locator(".remote-planning-list li")).toHaveCount(6);
+  await page.goto("/preview-faq.html");
+  const groups = await page
+    .locator(".faq-group")
+    .evaluateAll((gs) =>
+      Object.fromEntries(
+        gs.map((g) => [
+          g.querySelector("h2").textContent.trim(),
+          [...g.querySelectorAll(".faq-item")].map((i) => i.id),
+        ]),
+      ),
+    );
+  expect(groups["Trusts & Wills"].at(-1)).toBe("guardian-for-children");
+  expect(groups["Cost, Timing & Updates"].at(-1)).toBe("getting-started");
+  expect(groups.Probate.at(-1)).toBe("home-at-death");
+
+  const visible = await page
+    .locator(".faq-question span")
+    .evaluateAll((spans) =>
+      spans.map((s) => s.textContent.replace(/\s+/g, " ").trim()),
+    );
+  expect(visible).toHaveLength(15);
+  const schema = await page
+    .locator('script[type="application/ld+json"]')
+    .evaluateAll((scripts) =>
+      scripts
+        .map((s) => JSON.parse(s.textContent))
+        .find((s) => s["@type"] === "FAQPage")
+        .mainEntity.map((q) => q.name),
+    );
+  expect(schema.toSorted()).toEqual(visible.toSorted());
 });

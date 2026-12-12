@@ -1,0 +1,255 @@
+/* === MICROINTERACTIONS ===
+   State feedback for controls that had none, or had it only on hover.
+   Everything here animates transform, opacity or colour, never size or
+   position in the flow, so none of it can shift layout (CLS). Each
+   keyframe runs once, when its element appears; the reduced-motion block
+   at the bottom turns all of it off. */
+
+@keyframes microRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes microFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes microSettle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --- Buttons: press answers at once, release eases back ---
+   The rest state's 0.35s transition made the scale(0.96) press land a third
+   of a second after the click. Shortening it only on :active keeps the
+   slower release. */
+.btn-primary:active,
+.btn-secondary:active,
+.btn-secondary-dark:active,
+.quiz-option-btn:active {
+  transition-duration: var(--motion-fast);
+}
+
+/* Keyboard users get the same fill a mouse hover gives, alongside the focus
+   ring, so a focused button reads as "ready" and not only "outlined". No
+   lift: that stays a pointer affordance. */
+.btn-primary:focus-visible {
+  background: var(--gold-light);
+}
+.btn-secondary:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.btn-secondary-dark:focus-visible {
+  background: var(--navy);
+  color: var(--white);
+}
+
+#nav .nav-cta {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.3s ease;
+}
+#nav .nav-cta:focus-visible {
+  background: var(--gold);
+  color: var(--navy);
+}
+#nav .nav-cta:active {
+  transform: scale(0.96);
+  transition-duration: var(--motion-fast);
+}
+
+.sticky-cta.visible:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: var(--motion-fast);
+}
+
+/* --- Links --- */
+/* Footer links on navy change colour only, which is a weak cue at 50%
+   white. The underline fades in on hover and keyboard focus; it is drawn
+   from the start in transparent, so nothing moves. */
+.footer-links-group a,
+.footer-legal a {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition:
+    color 0.3s ease,
+    text-decoration-color 0.3s ease;
+}
+.footer-links-group a:hover,
+.footer-links-group a:focus-visible,
+.footer-legal a:hover,
+.footer-legal a:focus-visible {
+  text-decoration-color: currentColor;
+}
+/* Underlined prose links thicken their rule on hover as well as darkening. */
+.process-step-content p a:not([class]),
+.doc-card p a:not([class]),
+.wte-body a:not([class]) {
+  text-decoration-thickness: 1px;
+  transition:
+    color 0.3s ease,
+    text-decoration-thickness 0.2s ease;
+}
+.process-step-content p a:not([class]):hover,
+.doc-card p a:not([class]):hover,
+.wte-body a:not([class]):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* --- Mobile menu ---
+   The drawer used to appear in a single frame. It now fades in, and its
+   links rise a few pixels behind it. The drawer itself does not slide: it
+   fills the screen below the bar, so moving it would uncover a strip of
+   page at the bottom. Closing stays instant, since the visitor has already
+   chosen where to go. */
+.nav-links.open {
+  animation: microFade var(--motion-base) var(--ease-out) both;
+}
+.nav-links.open > * {
+  animation: microRise var(--motion-base) var(--ease-out) both;
+}
+
+/* --- Form fields --- */
+/* Same focus treatment as the FAQ search box, so the two text fields on the
+   site behave alike. */
+.calc-input-wrapper {
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+}
+.calc-input-wrapper:focus-within {
+  background: var(--white);
+  box-shadow: 0 0 0 3px var(--gold-muted);
+}
+/* The message alone sat under the field; the field itself now shows it is
+   the one at fault. Cleared as soon as the typed value is usable again
+   (probate-calculator.js). */
+.calc-input-wrapper:has(.calc-field[aria-invalid="true"]) {
+  border-color: var(--error);
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12);
+}
+.calc-error:not([hidden]) {
+  animation: microRise var(--motion-base) var(--ease-out) both;
+}
+/* Slider thumb: grows while held, and carries its own soft ring when the
+   slider has keyboard focus so the thing that moves is the thing marked. */
+.calc-slider:active {
+  cursor: grabbing;
+}
+.calc-slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.calc-slider:active::-moz-range-thumb {
+  transform: scale(1.15);
+}
+.calc-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 1px var(--gold-text),
+    0 0 0 6px var(--gold-a25);
+}
+.calc-slider:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 1px var(--gold-text),
+    0 0 0 6px var(--gold-a25);
+}
+
+/* --- Probate calculator results --- */
+/* First reveal rises into place instead of appearing in one frame. */
+.calc-output:not([hidden]) {
+  animation: microRise 0.3s var(--ease-out) both;
+}
+/* Recalculating with the button or Enter, while results are already on
+   screen, gives no sign anything happened when the figure is similar. The
+   script re-adds this class on each explicit calculation; the slider's
+   live updates do not, since the moving figures are their own feedback. */
+.calc-output--updated .calc-cost {
+  animation: microSettle 0.4s ease-out both;
+}
+
+/* --- FAQ accordion --- */
+/* The answer is shown with the hidden attribute, so the max-height
+   transition in faq.css never runs and the text appears in one frame.
+   Fading it in only on opening keeps the resting state at full opacity,
+   which matters for print and for find-in-page. */
+.faq-item:hover {
+  border-color: var(--gold-a30);
+}
+.faq-item.active .faq-answer > * {
+  animation: microRise var(--motion-base) var(--ease-out) both;
+}
+
+/* --- Readiness quiz --- */
+/* Each question is new markup, so this replays per question and reads as
+   "the next one" rather than the same box changing its words. */
+.quiz-question-text,
+.quiz-options {
+  animation: microRise var(--motion-base) var(--ease-out) both;
+}
+.quiz-options {
+  animation-delay: 40ms;
+}
+.quiz-result-view:not([hidden]) {
+  animation: microRise 0.3s var(--ease-out) both;
+}
+
+/* --- Funding checklist --- */
+/* The strike-through fades in when an item is ticked, instead of snapping. */
+.funding-item-text {
+  text-decoration: line-through;
+  text-decoration-color: transparent;
+  transition:
+    color 0.25s ease,
+    text-decoration-color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-links.open,
+  .nav-links.open > *,
+  .calc-error,
+  .calc-output,
+  .calc-output--updated .calc-cost,
+  .faq-item.active .faq-answer > *,
+  .quiz-question-text,
+  .quiz-options,
+  .quiz-result-view {
+    animation: none !important;
+  }
+  /* Colour changes stay; movement goes. */
+  .btn-primary:hover,
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-secondary-dark:active,
+  .quiz-option-btn:active,
+  #nav .nav-cta:active,
+  .sticky-cta.visible:hover,
+  .sticky-cta.visible:active {
+    transform: none;
+  }
+  .calc-slider:active::-webkit-slider-thumb,
+  .calc-slider::-webkit-slider-thumb:hover {
+    transform: none;
+  }
+  .calc-slider:active::-moz-range-thumb,
+  .calc-slider::-moz-range-thumb:hover {
+    transform: none;
+  }
+}

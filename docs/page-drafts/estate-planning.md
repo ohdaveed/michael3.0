@@ -1,7 +1,7 @@
 ---
 planned_url: estate-planning.html
 seo_title: "San Francisco Estate Planning Attorney | Michael Lehr"
-meta_description: "Flat-fee estate planning in San Francisco with Michael Lehr. Living trusts from $2,495, wills, and powers of attorney. Complimentary 45-minute consult."
+meta_description: "Flat-fee estate planning in San Francisco with Michael Lehr. Living trusts from $2,950, wills, and powers of attorney. Complimentary 45-minute consult."
 primary_keyword: "San Francisco estate planning attorney"
 secondary_keywords:
   - "California estate planning"
@@ -68,7 +68,7 @@ Incapacity planning is the part of an estate plan most likely to be needed while
 
 Michael provides a written fee agreement before any legal work starts, so you know the exact cost up front.
 
-- Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
+- Complete Living Trust Package starting at **$2,950** (**$3,950** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
 - Standalone individual documents: Will **$795+**, Durable Power of Attorney **$395+**, Advance Health Care Directive **$250+**, and Trust Amendment **$595+**.
 
 Additional real estate deeds, business assignments, or custom trust provisions may carry separate quoted fees, which Michael confirms in writing during or after your initial consultation. See the [services and starting fees page](services.html) for more detail.

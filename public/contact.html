@@ -154,8 +154,8 @@
         <div class="container">
           <div class="contact-grid">
             <!-- First in source so phones, where the grid stacks, reach the form
-                 before Direct Contact; sections/contact.css keeps it in the
-                 right-hand column on wider screens. -->
+                 before Direct Contact; sections/contact.css puts it in the
+                 wider left-hand column on wider screens. -->
             <div class="contact-form-column animate" id="message">
               <h2 class="form-intro-heading">Request a consultation</h2>
               <p class="form-lede">
@@ -280,6 +280,20 @@
                     ></a
                   >
                 </p>
+                <!-- OpenStreetMap's own embed: no API key and no ad cookies.
+                     The frame carries its own attribution. js/office-map.js
+                     sets src from data-map-src once it nears the viewport;
+                     without JS, "Get directions" above still works. Its host
+                     is allowed in frame-src in public/.htaccess. -->
+                <div class="office-map">
+                  <iframe
+                    class="office-map-frame"
+                    data-map-src="https://www.openstreetmap.org/export/embed.html?bbox=-122.4052%2C37.7879%2C-122.3972%2C37.7929&amp;layer=mapnik&amp;marker=37.79043%2C-122.40117"
+                    title="Map of the office at One Sansome Street, San Francisco"
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                  ></iframe>
+                </div>
                 <h3>Availability</h3>
                 <p>
                   Tuesday to Sunday, 10 AM to 7 PM Pacific. Evenings by
