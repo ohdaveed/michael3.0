@@ -246,6 +246,8 @@ CSS;
     echo "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
         . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
         . "<meta name=\"robots\" content=\"noindex, nofollow\">\n"
+        . "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n"
+        . "<link rel=\"alternate icon\" href=\"/favicon.ico\">\n"
         . '<title>' . preview_h($heading) . " | Michael Lehr page previews</title>\n"
         . "<style>\n" . $style . "\n</style>\n</head>\n<body>\n<main>\n"
         . $body . "\n</main>\n</body>\n</html>\n";
