@@ -2610,13 +2610,21 @@ if (require.main === module) {
     // Clio webhooks: created or renewed now, then every 12 hours (renewal
     // happens within 48h of the 30-day expiry). Run after listen, because
     // creating a webhook makes Clio call /webhooks/clio straight away.
+    // Each run then re-checks the bills the sync recorded as paid, because
+    // Clio sends no webhook for some reversals (a deleted payment).
     if (app.locals.clio) {
       const clioLog = logger.child({ scope: "clio-webhooks" });
+      const syncLog = logger.child({ scope: "clio" });
       const ensureClio = () =>
         app.locals.clio.webhooks
           .ensure()
           .then((results) => clioLog.info({ results }, "ensured"))
-          .catch((err) => clioLog.error({ err: err.message }, "ensure failed"));
+          .catch((err) => clioLog.error({ err: err.message }, "ensure failed"))
+          .then(() => app.locals.clio.paymentSync.reconcile())
+          .then((summary) => syncLog.info({ summary }, "reconciled"))
+          .catch((err) =>
+            syncLog.error({ err: err.message }, "reconcile failed"),
+          );
       ensureClio();
       clioTimer = setInterval(ensureClio, 12 * 60 * 60 * 1000).unref();
     }

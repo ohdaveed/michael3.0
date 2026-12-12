@@ -625,8 +625,12 @@ calendar.
   because the payments endpoint only returns payments made through links the
   app created. Gated on `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`,
   `CLIO_REFRESH_TOKEN` and `PUBLIC_BASE_URL`; setup is in
-  `webhook-server/README.md`. Unverified against a live account until
-  Michael's first test payment: whether a trust request appears as a bill.
+  `webhook-server/README.md`. A bill that stops being paid (payment
+  deleted, bill voided or deleted) is taken back off the item, from its
+  webhook or, since Clio sends none for a deleted payment, a 12-hour
+  re-check. Tested end to end against Michael's live Clio on 2026-12-12
+  ($1 invoice, manual payment). Trust requests are out of scope: Michael
+  does not take payments into trust.
 - **Still manual:** `DepositRequestedAt`/`FinalPaymentRequestedAt` and the
   `Requested` status (no code writes them), and deciding which payment is the
   deposit when the first-then-next rule is wrong.
