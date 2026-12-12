@@ -80,8 +80,9 @@
   line-height: 1.6;
   color: var(--text-body);
 }
-/* Plain-English gloss under a legal term. */
-.pricing-feature small {
+/* Plain-English gloss under a legal term, or a fee's qualifier. */
+.pricing-feature small,
+.pricing-item small {
   display: block;
   font-size: 0.85rem;
   color: var(--stone);
