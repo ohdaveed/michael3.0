@@ -34,16 +34,17 @@ Secret values are not stored here, only variable names.
 Names as set on the service. See `webhook-server/README.md` for what each one
 does.
 
-| Group           | Variables                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`, `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`                                              |
-| Jotform         | `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_INTAKE_WEBHOOK_SECRET`, `INTAKE_FORM_URL`, `INTAKE_SSN_FORM_URL`, `INTAKE_INVITE_ENABLED` |
-| Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`     |
-| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                    |
-| Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                      |
-| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (not set as of 2026-12-12; see the webhook-server README)       |
-| Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                 |
-| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                          |
+| Group           | Variables                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calendly        | `CALENDLY_WEBHOOK_SIGNING_KEY`, `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`                                                                          |
+| Jotform         | `JOTFORM_WEBHOOK_SECRET`, `JOTFORM_INTAKE_WEBHOOK_SECRET`, `INTAKE_FORM_URL`, `INTAKE_SSN_FORM_URL`, `INTAKE_INVITE_ENABLED`                             |
+| Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`                                 |
+| SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                                                |
+| Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                                                  |
+| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (not set as of 2026-12-12; see the webhook-server README)                                   |
+| Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                                             |
+| Fee agreements  | `FEE_AGREEMENT_PAGE_USER`, `FEE_AGREEMENT_PAGE_PASSWORD` (set 2026-12-12; the form also needs `FEE_AGREEMENT_TEMPLATE_SINGLE` and `_JOINT`, not set yet) |
+| Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                                                      |
 
 There are no `SMTP_*` variables: `lib/mailer.js` sends through Microsoft
 Graph's `sendMail` with the same client credentials as the SharePoint sync,

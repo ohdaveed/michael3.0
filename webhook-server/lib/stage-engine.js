@@ -7,7 +7,8 @@
 // PreviousStage comparison to detect real transitions (and to no-op the
 // self-triggered notification caused by this engine's own writes), an
 // EventKey idempotency check against the Pipeline Activity list, then a
-// per-stage handler. Phase 1 implements only the `Consult Held` case.
+// per-stage handler. Implemented cases: `Consult Held` and
+// `Fee Agreement Draft`.
 
 const { logger } = require("./logger");
 const {
@@ -15,6 +16,25 @@ const {
   buildIntakeInviteEmail,
 } = require("./intake-invite");
 const { safeHttpsUrl } = require("./html");
+const {
+  buildFeeAgreementData,
+  renderFeeAgreement,
+  draftBaseName,
+  buildDraftReadyEmail,
+  buildMissingFieldsEmail,
+  buildManualDraftEmail,
+} = require("./fee-agreement");
+const { DOCX_TYPE } = require("./drive-files");
+
+// An error whose handler already told Michael what to do. processItem still
+// records the failure (so the next change notification retries the case)
+// but skips the generic "[ALERT] Stage engine failed" email.
+class NotifiedError extends Error {
+  constructor(message) {
+    super(message);
+    this.alreadyNotified = true;
+  }
+}
 
 function buildEventKey(itemId, fields) {
   return `${itemId}|${fields.Stage}|${fields.TimelineVersion ?? 0}`;
@@ -29,11 +49,29 @@ function createStageEngine({
   // Optional: { enabled, formUrl }. Off unless both are set, so the draft
   // client copy never goes out until Michael approves it.
   intakeInvite = {},
+  // Optional: { enabled, templateSingle, templateJoint, draftsFolder,
+  // driveFiles }. Off unless enabled and both templates are set; Michael
+  // then gets a reminder to draft by hand. Drafting only: nothing is sent
+  // to the client (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md).
+  feeAgreement = {},
+  now = () => new Date(),
 }) {
   const inviteActive = Boolean(intakeInvite.enabled && intakeInvite.formUrl);
   // Optional, so a malformed value falls back to the plain sentence rather
   // than failing the whole invite.
   const ssnFormUrl = safeHttpsUrl(intakeInvite.ssnFormUrl);
+
+  const feeDraftsActive = Boolean(
+    feeAgreement.enabled &&
+    feeAgreement.templateSingle &&
+    feeAgreement.templateJoint &&
+    feeAgreement.driveFiles,
+  );
+  const feeDraftsFolder = feeAgreement.draftsFolder || "Fee Agreement Drafts";
+  // Last missing-fields notice per item, so an item that stays incomplete
+  // does not email Michael again on every unrelated edit. In-memory: after a
+  // restart he may get one repeat, which is harmless.
+  const lastFeeNotice = new Map();
 
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
@@ -159,10 +197,109 @@ function createStageEngine({
     }
   }
 
+  // Fee Agreement Draft (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md):
+  // Michael moving the item here asks for a draft. The template is filled
+  // from the item, saved as Word and PDF in the drafts folder, and Michael is
+  // emailed the links with a review checklist. Nothing goes to the client:
+  // he reviews the draft and sends it from Clio himself.
+  async function handleFeeAgreementDraft(item) {
+    const f = item.fields;
+    const name =
+      `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
+      f.Title ||
+      `item ${item.id}`;
+    const pipelineUrl = item.webUrl;
+
+    async function tellMichael(email, what) {
+      const res = await mailer.sendEmail({ to: michaelEmail, ...email });
+      if (res && res.ok === false) {
+        throw new Error(`${what} email failed: ${res.error || "unknown"}`);
+      }
+    }
+
+    if (!feeDraftsActive) {
+      await tellMichael(
+        buildManualDraftEmail({ name, pipelineUrl }),
+        "manual fee agreement",
+      );
+      return;
+    }
+
+    const today = now();
+    const built = buildFeeAgreementData(f, { now: today });
+    if (!built.ok) {
+      // Not processed yet: leaving PreviousStage behind means the next save
+      // of this item (Michael filling in the field) runs the case again.
+      const noticeKey = built.problems.join("|");
+      if (lastFeeNotice.get(item.id) !== noticeKey) {
+        await tellMichael(
+          buildMissingFieldsEmail({
+            name,
+            problems: built.problems,
+            pipelineUrl,
+          }),
+          "fee agreement missing-fields",
+        );
+        lastFeeNotice.set(item.id, noticeKey);
+      }
+      throw new NotifiedError(
+        `fee agreement not drafted: ${built.problems.length} missing or invalid field(s)`,
+      );
+    }
+    lastFeeNotice.delete(item.id);
+
+    const { driveFiles } = feeAgreement;
+    const templatePath = built.data.joint
+      ? feeAgreement.templateJoint
+      : feeAgreement.templateSingle;
+    const template = await driveFiles.downloadByPath(templatePath);
+    // A template error is a problem with the template, not this client:
+    // it fails the case with the reason, which reaches Michael in the alert.
+    const docx = renderFeeAgreement(template, built.data);
+
+    const base = `${feeDraftsFolder}/${draftBaseName(f, today)}`;
+    const docxItem = await driveFiles.uploadByPath(
+      `${base}.docx`,
+      docx,
+      DOCX_TYPE,
+    );
+
+    // The PDF is a convenience copy. If Graph cannot convert it, Michael
+    // still gets the Word draft and is told to save it as PDF himself.
+    let pdfItem = null;
+    try {
+      const pdf = await driveFiles.convertToPdf(docxItem.id);
+      pdfItem = await driveFiles.uploadByPath(
+        `${base}.pdf`,
+        pdf,
+        "application/pdf",
+      );
+    } catch (err) {
+      logger.warn(
+        { scope: "fee-agreement", itemId: item.id, status: err.status },
+        "PDF copy failed; Word draft saved",
+      );
+    }
+
+    await tellMichael(
+      buildDraftReadyEmail({
+        name,
+        data: built.data,
+        warnings: built.warnings,
+        docxUrl: docxItem.webUrl,
+        pdfUrl: pdfItem && pdfItem.webUrl,
+        pdfFailed: !pdfItem,
+        pipelineUrl,
+      }),
+      "fee agreement draft",
+    );
+  }
+
   // Later phases add cases here (Fee Agreement Sent, Engaged (Accepted),
   // Signing Scheduled, Signed & Paid, Declined / Not a Fit).
   const CASE_HANDLERS = {
     "Consult Held": handleConsultHeld,
+    "Fee Agreement Draft": handleFeeAgreementDraft,
   };
 
   async function processItem(item) {
@@ -200,18 +337,21 @@ function createStageEngine({
         errorDetails: String(err.message || err),
       });
       try {
-        await mailer.sendEmail({
-          to: michaelEmail,
-          subject: `[ALERT] Stage engine failed — ${fields.Stage} (item ${item.id})`,
-          text: [
-            `Processing the "${fields.Stage}" stage failed for pipeline item ${item.id}.`,
-            ``,
-            `Error: ${String(err.message || err)}`,
-            ``,
-            `Check Railway logs. The transition will retry on the next change`,
-            `notification for this item.`,
-          ].join("\n"),
-        });
+        // The handler already emailed Michael what to fix.
+        if (!err.alreadyNotified) {
+          await mailer.sendEmail({
+            to: michaelEmail,
+            subject: `[ALERT] Stage engine failed — ${fields.Stage} (item ${item.id})`,
+            text: [
+              `Processing the "${fields.Stage}" stage failed for pipeline item ${item.id}.`,
+              ``,
+              `Error: ${String(err.message || err)}`,
+              ``,
+              `Check Railway logs. The transition will retry on the next change`,
+              `notification for this item.`,
+            ].join("\n"),
+          });
+        }
       } catch {
         // Alert email send failed; don't compound the error. The Failed
         // activity record was written; manual inspection is needed.

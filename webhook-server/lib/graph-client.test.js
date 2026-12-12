@@ -105,6 +105,43 @@ test("graphFetch attaches a bearer token and parses JSON on success", async () =
   assert.equal(dataCall.options.headers.Authorization, "Bearer abc123");
 });
 
+test("graphFetch returns a Buffer for responseType buffer and does not send it to fetch", async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    if (url.includes("/token")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: "abc123", expires_in: 3600 }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => new Uint8Array([37, 80, 68, 70]).buffer,
+      json: async () => {
+        throw new Error("binary body parsed as JSON");
+      },
+    };
+  };
+  const client = createGraphClient({
+    tenantId: "t",
+    clientId: "c",
+    clientSecret: "s",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  const result = await client.graphFetch("/drives/d/items/i/content", {
+    responseType: "buffer",
+  });
+
+  assert.ok(Buffer.isBuffer(result));
+  assert.equal(result.toString("latin1"), "%PDF");
+  assert.equal("responseType" in calls[1].options, false);
+});
+
 test("graphFetch throws with the status and response body on failure", async () => {
   const fetchImpl = async (url) => {
     if (url.includes("/token")) {

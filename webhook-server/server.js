@@ -48,6 +48,14 @@ const { buildLeadAckEmail } = require("./lib/lead-ack");
 const { createPipelineActivityClient } = require("./lib/pipeline-activity");
 const { createSubscriptionsClient } = require("./lib/subscriptions");
 const { createStageEngine } = require("./lib/stage-engine");
+const { createDriveFiles } = require("./lib/drive-files");
+const feeAgreementPage = require("./lib/fee-agreement-page");
+const {
+  buildFeeAgreementData,
+  renderFeeAgreement,
+  draftBaseName,
+  FeeTemplateError,
+} = require("./lib/fee-agreement");
 const { createItemLock } = require("./lib/pipeline-item-lock");
 const {
   createApprovalTokens,
@@ -115,6 +123,31 @@ const INTAKE_TOKENS = JOTFORM_INTAKE_WEBHOOK_SECRET
 // Optional: the encrypted Jotform for Social Security numbers. When set, the
 // invite links it, pre-filled like the questionnaire link.
 const INTAKE_SSN_FORM_URL = process.env.INTAKE_SSN_FORM_URL || "";
+// Fee agreement drafts, on "Fee Agreement Draft". Off by default: the
+// templates are Michael's legal text and must be approved and stored in
+// SharePoint first. Both template paths are required; they are paths in the
+// Lehr Law Practice site's default document library. Drafting only: the
+// client is never emailed (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md).
+const FEE_AGREEMENT_DRAFTS_ENABLED =
+  process.env.FEE_AGREEMENT_DRAFTS_ENABLED === "true";
+const FEE_AGREEMENT_TEMPLATE_SINGLE = (
+  process.env.FEE_AGREEMENT_TEMPLATE_SINGLE || ""
+).trim();
+const FEE_AGREEMENT_TEMPLATE_JOINT = (
+  process.env.FEE_AGREEMENT_TEMPLATE_JOINT || ""
+).trim();
+const FEE_AGREEMENT_DRAFTS_FOLDER = (
+  process.env.FEE_AGREEMENT_DRAFTS_FOLDER || "Fee Agreement Drafts"
+).trim();
+// The /fee-agreement form, behind HTTP Basic Auth. Off unless both are set,
+// the password is at least 16 characters, and both template paths are set.
+// Independent of FEE_AGREEMENT_DRAFTS_ENABLED: the form works without the
+// pipeline stage.
+const FEE_AGREEMENT_PAGE_USER = (
+  process.env.FEE_AGREEMENT_PAGE_USER || ""
+).trim();
+const FEE_AGREEMENT_PAGE_PASSWORD =
+  process.env.FEE_AGREEMENT_PAGE_PASSWORD || "";
 // Flow E — Graph change notifications on the Client Pipeline list.
 // Both must be set for the subscription bootstrap to run; the webhook
 // route itself rejects everything (401) while the clientState is unset.
@@ -350,7 +383,28 @@ function buildDefaultStageEngine(mailer, itemLock = createItemLock()) {
       ssnFormUrl: INTAKE_SSN_FORM_URL,
       tokens: INTAKE_TOKENS,
     },
+    feeAgreement: {
+      enabled: FEE_AGREEMENT_DRAFTS_ENABLED,
+      templateSingle: FEE_AGREEMENT_TEMPLATE_SINGLE,
+      templateJoint: FEE_AGREEMENT_TEMPLATE_JOINT,
+      draftsFolder: FEE_AGREEMENT_DRAFTS_FOLDER,
+      driveFiles: createDriveFiles({ graphClient }),
+    },
   });
+}
+
+function buildDefaultFeeAgreementPage() {
+  const config = {
+    user: FEE_AGREEMENT_PAGE_USER,
+    password: FEE_AGREEMENT_PAGE_PASSWORD,
+    templateSingle: FEE_AGREEMENT_TEMPLATE_SINGLE,
+    templateJoint: FEE_AGREEMENT_TEMPLATE_JOINT,
+  };
+  if (!feeAgreementPage.isConfigured(config)) return null;
+  return {
+    ...config,
+    driveFiles: createDriveFiles({ graphClient: createGraphClient() }),
+  };
 }
 
 // Questionnaire receipt. Off unless its secret is set, which is also what
@@ -448,6 +502,7 @@ function createApp({
   intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
   intakeReceipt = buildDefaultIntakeReceipt(mailer),
   intakeFormUrl = INTAKE_FORM_URL,
+  feeAgreementForm = buildDefaultFeeAgreementPage(),
   clio = buildDefaultClio(mailer, itemLock),
   clioOAuth = buildDefaultClioOAuth(),
   clioExchangeCode = exchangeClioCode,
@@ -1503,6 +1558,159 @@ ${rows
   app.use(rejectBadBody);
 
   // -------------------------------------------------------------------------
+  // GET/POST /fee-agreement
+  // Michael fills in the client's details and downloads the fee agreement
+  // draft as a Word file, without going through SharePoint. Behind HTTP Basic
+  // Auth. Nothing is emailed or saved: the draft goes only to this browser.
+  // -------------------------------------------------------------------------
+  app.locals.feeAgreementPageRegistered = false;
+  if (feeAgreementForm && feeAgreementPage.isConfigured(feeAgreementForm)) {
+    app.locals.feeAgreementPageRegistered = true;
+    const feeLog = logger.child({ scope: "fee-agreement-page" });
+    const products = productContract.products;
+
+    // Each wrong password is one try, so this caps guessing per address at
+    // 30 per 15 minutes. Michael needs a handful.
+    const feePageLimiter = rateLimit({
+      windowMs: 15 * 60_000,
+      limit: 30,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: "Too many requests. Try again in 15 minutes.",
+    });
+
+    function requireLogin(req, res, next) {
+      // Railway sets X-Forwarded-Proto. Over plain HTTP the browser would
+      // send the password in the clear, so refuse before asking for it.
+      if (req.get("x-forwarded-proto") && req.protocol !== "https") {
+        return res.status(403).send("Use https.");
+      }
+      if (
+        !feeAgreementPage.checkBasicAuth(
+          req.get("authorization"),
+          feeAgreementForm,
+        )
+      ) {
+        if (req.get("authorization")) feeLog.warn("login rejected");
+        res.setHeader(
+          "WWW-Authenticate",
+          `Basic realm="${feeAgreementPage.REALM}", charset="UTF-8"`,
+        );
+        return res.status(401).send("Sign-in required.");
+      }
+      return next();
+    }
+
+    // Browsers send the saved Basic Auth login with a form posted from any
+    // site, so a cross-site POST is refused. With no draft saved or sent the
+    // harm would be small, but the page has no reason to accept one.
+    function sameOriginOnly(req, res, next) {
+      const site = req.get("sec-fetch-site");
+      if (site && site !== "same-origin" && site !== "none") {
+        return res.status(403).send("Cross-site request refused.");
+      }
+      const origin = req.get("origin");
+      if (origin) {
+        let host;
+        try {
+          host = new URL(origin).host;
+        } catch {
+          host = "";
+        }
+        if (host !== req.get("host")) {
+          return res.status(403).send("Cross-site request refused.");
+        }
+      }
+      return next();
+    }
+
+    app.use(
+      "/fee-agreement",
+      feePageLimiter,
+      setPrivatePageHeaders,
+      requireLogin,
+    );
+
+    app.get("/fee-agreement", (req, res) => {
+      res.send(feeAgreementPage.renderFeeAgreementForm({ products }));
+    });
+
+    app.post(
+      "/fee-agreement",
+      sameOriginOnly,
+      express.urlencoded({ extended: false, limit: "8kb" }),
+      rejectBadBody,
+      async (req, res) => {
+        const body = req.body || {};
+        const fields = feeAgreementPage.formToFields(body, products);
+        const now = new Date();
+        const built = buildFeeAgreementData(fields, {
+          now,
+          labels: feeAgreementPage.FORM_LABELS,
+        });
+        if (!built.ok) {
+          return res.status(400).send(
+            feeAgreementPage.renderFeeAgreementForm({
+              products,
+              values: body,
+              problems: built.problems,
+              warnings: built.warnings,
+            }),
+          );
+        }
+        if (built.warnings.length > 0 && body.acknowledged !== "1") {
+          return res.send(
+            feeAgreementPage.renderFeeAgreementForm({
+              products,
+              values: body,
+              warnings: built.warnings,
+            }),
+          );
+        }
+        const templatePath = built.data.joint
+          ? feeAgreementForm.templateJoint
+          : feeAgreementForm.templateSingle;
+        try {
+          const template =
+            await feeAgreementForm.driveFiles.downloadByPath(templatePath);
+          const docx = renderFeeAgreement(template, built.data);
+          const fileName = `${draftBaseName(fields, now)}.docx`;
+          feeLog.info(
+            { joint: built.data.joint },
+            "fee agreement draft downloaded",
+          );
+          res.setHeader(
+            "Content-Type",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          );
+          res.setHeader(
+            "Content-Disposition",
+            `attachment; filename="fee-agreement-draft.docx"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+          );
+          return res.send(docx);
+        } catch (err) {
+          const templateProblem = err instanceof FeeTemplateError;
+          feeLog.error(
+            { err: err.message, status: err.status },
+            "fee agreement draft failed",
+          );
+          return res.status(templateProblem ? 422 : 502).send(
+            feeAgreementPage.renderFeeAgreementForm({
+              products,
+              values: body,
+              problems: [
+                templateProblem
+                  ? err.message
+                  : "The template could not be loaded from SharePoint. Try again; if it keeps failing, check the template path setting.",
+              ],
+            }),
+          );
+        }
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Health check
   // -------------------------------------------------------------------------
   app.get("/", (req, res) => {
@@ -2380,11 +2588,27 @@ if (require.main === module) {
         ),
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
         intakeWebhook: app.locals.intakeWebhookRegistered,
+        feeAgreementDrafts: Boolean(
+          FEE_AGREEMENT_DRAFTS_ENABLED &&
+          FEE_AGREEMENT_TEMPLATE_SINGLE &&
+          FEE_AGREEMENT_TEMPLATE_JOINT,
+        ),
+        feeAgreementPage: app.locals.feeAgreementPageRegistered,
         clio: Boolean(app.locals.clio),
         clioSetup: CLIO_SETUP_MODE,
       },
       "listening",
     );
+
+    if (
+      FEE_AGREEMENT_PAGE_PASSWORD &&
+      FEE_AGREEMENT_PAGE_PASSWORD.length < feeAgreementPage.MIN_PASSWORD_LENGTH
+    ) {
+      logger.warn(
+        { scope: "server", minLength: feeAgreementPage.MIN_PASSWORD_LENGTH },
+        "FEE_AGREEMENT_PAGE_PASSWORD is too short, so /fee-agreement is off",
+      );
+    }
 
     // Clio webhooks: created or renewed now, then every 12 hours (renewal
     // happens within 48h of the 30-day expiry). Run after listen, because

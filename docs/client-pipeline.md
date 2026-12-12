@@ -218,7 +218,7 @@ email]` appended and the subject of Michael's email is prefixed
 | Documents           | `ClientFolderURL`, `FileRequestURL`, `FileRequestClosedAt`, `Notes`                                                                                                                                                                                                                                                                                                           |
 
 **Stages:** `New Inquiry → Booking Link Sent → Consult Scheduled → Consult Held → Intake Under
-Review → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
+Review → Fee Agreement Draft → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
 → Signing Scheduled → Signed & Paid → Funding/Follow-up → Complete`.
 Off-ramps: `Declined`, `No Response`, `Not a Fit`, `Consult Cancelled`.
 `Booking Link Sent` is set by `webhook-server` when Michael approves a request
@@ -455,6 +455,14 @@ Trigger, as designed: SharePoint "When an item is modified" on
   folder does not exist until `Engaged (Accepted)`. Michael is emailed on
   this transition either way. The nudge flow that would watch
   `IntakeReceived` is not built.
+- **`Fee Agreement Draft`** (added 2026-12-12, **as built**) → fill
+  Michael's Single or Joint template from the item and email him the Word
+  and PDF draft with a review checklist. Nothing goes to the client; he
+  sends it from Clio and sets `Fee Agreement Sent` himself. Gated on
+  `FEE_AGREEMENT_DRAFTS_ENABLED` and both template paths; with either unset
+  he gets a reminder to draft by hand. See
+  [`docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md`](superpowers/specs/2026-12-12-fee-agreement-drafts-design.md)
+  and [`docs/fee-agreement-template.md`](fee-agreement-template.md).
 - **`Fee Agreement Sent`** → send the fee agreement + engagement letter
   through the Adobe Acrobat Sign or DocuSign connector **[D11]** with
   merged fields (names, product, `FeeQuoted`, deposit per the fee
