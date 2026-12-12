@@ -35,9 +35,10 @@ export const TRUST_AMENDMENT_PRICE_DISPLAY = startingAt(TRUST_AMENDMENT_PRICE);
 // consultation itself still starts by phone (Michael, 2026-12-04).
 export const TRAVEL_FEE_DISPLAY = "$500";
 
-// The trust package includes one deed transfer. Each further deed is a flat
-// fee per deed, not a "starting at" price (2026-12-07). Shown only on the
-// login-protected preview pages until Michael confirms it.
+// The trust package includes one deed transfer. Each further deed, prepared
+// and recorded the same way, is a flat fee per deed, not a "starting at"
+// price, with county recording fees passed through on top (2026-12-07;
+// recording-fee wording 2026-12-12, pending Michael's confirmation).
 export const ADDITIONAL_DEED_PRICE = 450;
 export const ADDITIONAL_DEED_PRICE_DISPLAY =
   "$" + ADDITIONAL_DEED_PRICE.toLocaleString("en-US");
