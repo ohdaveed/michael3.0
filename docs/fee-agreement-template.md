@@ -67,23 +67,39 @@ Any section can also be negated with `^`, for example `{^joint}…{/joint}`.
 
 ## The current templates (2026-12-12)
 
-Built from David's combined-review Single and Joint drafts with his
-revisions accepted and the review comments removed. They live in the
-site's **Documents** library as `Templates/Fee Agreement - Single.docx`
-and `Templates/Fee Agreement - Joint.docx`, the paths set in Railway.
-They are not yet approved: each opens with a red line saying so, which
-comes out when Michael approves the wording.
+Built from David's combined-review Single and Joint drafts with his tracked
+changes accepted and his review comments removed. They were uploaded on
+2026-12-12 to the site's **Documents** library as
+`Templates/Fee Agreement - Single.docx` and
+`Templates/Fee Agreement - Joint.docx`, the paths set in Railway, and the
+`/fee-agreement` form fills them. Pipeline drafting stays off.
 
-- Names, emails, fee and installments are tags. Address, phone, dates and
-  signatures are blank lines filled at signing.
-- The five scope checkboxes use `{#trust_package}X{/trust_package}`, so
-  they are ticked for the trust package and left blank, with a warning to
-  Michael, for any other service.
-- One payment (`FeeFirstInstallment` equal to the fee) swaps the
-  installment sentences in Paragraphs 2 and 3 and the key-terms row for
-  "due in full when Client signs".
-- The trust-or-operating-account election stays for the client to tick
-  and initial. `FeeOperatingAccount` does not change these templates.
+They are not yet approved. Each opens with a red line saying so, which comes
+out when Michael approves the wording. The removed comments were the open
+"Decision for Michael" questions (Rule 1.15(b) wording, hourly billing for
+revisions, refund milestones, incapacity, client materials, text messages,
+and in the Joint draft the divorce warning). They still need his answers.
+
+- Names, emails, fee and installments are tags. Address, phone, signing
+  dates and signatures are blank lines filled at signing. Neither draft has
+  an agreement date (it takes effect when Michael countersigns), so
+  `{agreement_date}` is not used.
+- The five scope checkboxes are
+  `[{#trust_package}X{/trust_package}{^trust_package} {/trust_package}]`,
+  so they show `[X]` for the trust package and `[ ]` for any other service,
+  which also warns Michael to tick them by hand.
+- The Key terms row and Paragraphs 2 and 3 use `{#two_installments}` and
+  `{#one_payment}` inline. One payment (`FeeFirstInstallment` equal to the
+  fee) shows the label "Payment" and "due in full when this Agreement is
+  signed", and Paragraph 3 reads "The Flat Fee is due in full when Client
+  signs this Agreement" (Joint: "when both Clients have signed"). That
+  wording is new and is part of what Michael approves. The Rule 1.15
+  disclosure and the Client Election lines still say "each installment" in
+  a one-payment agreement.
+- The trust-or-operating-account election stays for the client to tick and
+  initial. `FeeOperatingAccount` does not change these templates.
+- Every section tag sits inside an existing paragraph, so no paragraph or
+  table row is dropped or repeated.
 
 ## What the template must still contain
 
