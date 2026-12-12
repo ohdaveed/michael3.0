@@ -151,6 +151,65 @@ test.describe("Contact page — send a message", () => {
     await expect(intro).toHaveAttribute("href", "#direct-contact");
     await expect(page.locator("#direct-contact")).toHaveText("Direct Contact");
   });
+
+  test("shows a loading status until the form reports its height", async ({
+    page,
+  }) => {
+    await mockJotform(page);
+    await page.goto("/contact.html");
+    const status = page.locator("[data-jotform-status]");
+    await expect(status).toBeVisible();
+    await expect(status).toHaveText("Loading the request form…");
+    await expect(status).toHaveAttribute("role", "status");
+
+    const frame = await waitForJotformFrame(page);
+    await frame.evaluate((id) => {
+      window.parent.postMessage(`setHeight:900:${id}`, "*");
+    }, FORM_ID);
+    await expect(page.locator(".jotform-shell")).toHaveAttribute(
+      "data-state",
+      "ready",
+    );
+    await expect(status).toBeHidden();
+  });
+
+  test("points to the fallback links when the form is slow to render", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await mockJotform(page);
+    await page.goto("/contact.html");
+    const status = page.locator("[data-jotform-status]");
+    await expect(status).toHaveText("Loading the request form…");
+
+    // The mocked form never posts a height, as when Jotform hangs.
+    await page.clock.fastForward(10_000);
+    await expect(page.locator(".jotform-shell")).toHaveAttribute(
+      "data-state",
+      "slow",
+    );
+    await expect(status).toBeVisible();
+    await expect(status).toContainText("taking longer than usual");
+    await expect(page.locator(".form-note--fallback a").first()).toBeVisible();
+
+    // A form that renders late still takes over the box.
+    const frame = await waitForJotformFrame(page);
+    await frame.evaluate((id) => {
+      window.parent.postMessage(`setHeight:900:${id}`, "*");
+    }, FORM_ID);
+    await expect(page.locator(".jotform-shell")).toHaveAttribute(
+      "data-state",
+      "ready",
+    );
+    await expect(status).toBeHidden();
+    await expect
+      .poll(() =>
+        page
+          .locator("iframe.jotform-frame")
+          .evaluate((el) => Math.round(el.getBoundingClientRect().height)),
+      )
+      .toBe(900);
+  });
 });
 
 test.describe("Thank-you page", () => {
