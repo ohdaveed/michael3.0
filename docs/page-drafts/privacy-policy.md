@@ -5,14 +5,14 @@
 **Resolves:** `LEGAL-03` and the privacy-page part of `LEGAL-06` in `docs/audits/site-audit.md`
 **Status:** Draft. Not for publication until Michael approves it and answers the editorial notes.
 
-Every statement about what the website collects was checked against the site's code on 2026-12-06 (`cb566b3`). Anything that depends on how Michael runs the practice is marked `[Editorial Note for Michael]` and has not been filled in.
+Every statement about what the website collects was checked against the site's code on 2026-12-12 (`db05550`). Anything that depends on how Michael runs the practice is marked `[Editorial Note for Michael]` and has not been filled in.
 
 ## What changed from the live page, and why
 
 | Live page says                                                         | Draft says                                                                                                                | Why                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "we," "our," "us"                                                      | "Michael Lehr" / "Michael" / "the firm"                                                                                   | Solo practice. Plural pronouns can imply a larger firm (CRPC 7.1, 7.5; `LEGAL-06`).                                                                                                                                  |
-| Generic "cookies and similar tracking technologies"                    | Names Google Analytics 4, Calendly, Tally, Microsoft 365 and Bluehost                                                     | CalOPPA (Bus. & Prof. Code § 22575) requires the categories of third parties that receive personal information. `LEGAL-03`.                                                                                          |
+| Generic "cookies and similar tracking technologies"                    | Names Google Analytics 4 (with Google signals), Jotform, Calendly, Clio, Railway, Microsoft 365 and Bluehost              | CalOPPA (Bus. & Prof. Code § 22575) requires the categories of third parties that receive personal information. `LEGAL-03`.                                                                                          |
 | Nothing on Do Not Track                                                | States how the site responds to Do Not Track signals and to Global Privacy Control                                        | Required by CalOPPA § 22575(b)(5)–(6).                                                                                                                                                                               |
 | Lists CCPA rights as if they apply                                     | Says the firm does not sell or share personal information, and offers access, correction and deletion requests regardless | The CCPA/CPRA applies to businesses above revenue or data-volume thresholds. A solo practice is very likely below them, so promising statutory rights implies obligations the firm may not have. Michael to confirm. |
 | "Information you provide … is protected by attorney-client privilege"  | Separates website inquiries (not confidential) from consultations and representation (confidential)                       | Privilege does not attach to an unsolicited web-form message. The contact form already says it is not confidential (PR #170). Matches `LEGAL-04`.                                                                    |
@@ -20,7 +20,8 @@ Every statement about what the website collects was checked against the site's c
 | "Continued use … constitutes acceptance"                               | Removed                                                                                                                   | A privacy notice is a disclosure, not a contract. The clause adds nothing and reads as overreach.                                                                                                                    |
 | "Receive a copy of your data in portable format"                       | Removed                                                                                                                   | Portability is a CCPA right. See the CCPA row above.                                                                                                                                                                 |
 | Contact: address, form, email                                          | Adds phone (415) 800-1795                                                                                                 | `LEGAL-06`.                                                                                                                                                                                                          |
-| Nothing on the website chat                                            | Names Clio Grow, says what the chat collects, and says chat messages are not confidential                                 | The chat widget was added in #182 after the live policy was written.                                                                                                                                                 |
+| Nothing on Jotform, Clio or webhook routing                            | Names Jotform (forms), Calendly (emailed booking links), Clio Grow + Clio Manage, and Railway (webhook routing)           | Tally and the Clio Grow website chat widget are retired; consultation requests and intake forms now run on Jotform, and matter/billing status syncs with Clio Manage.                                                |
+| Google signals disclosure (added in #205)                              | Kept and adapted from "we" to "Michael" / "the firm"                                                                      | Required by Google's Advertising Features policy once Google signals is active; matches `allow_ad_personalization_signals: false` (#201).                                                                            |
 | SMS section (added in #183)                                            | Kept nearly word for word, as its own section                                                                             | Carrier registration reviews this wording, so it changes only from "we" to "Michael."                                                                                                                                |
 
 ## Editorial notes for Michael
@@ -28,10 +29,10 @@ Every statement about what the website collects was checked against the site's c
 - [ ] **Client-file retention.** How long do you keep the rest of a closed client file, including the SSN form data, and will your engagement letter say so? The draft says "[RETENTION PERIOD]" and "[PURPOSE]". California sets no fixed period (State Bar Formal Opn. 2001-157). Without an agreement, the State Bar's proposed Formal Opn. Interim 19-0004 (May 2026, not final) expects notice to the client before a closed file is destroyed.
 - [ ] **Original wills held for safekeeping.** The new "Original signed documents" line follows Probate Code §§ 700–735: secure storage (§ 710), no storage fee without a signed agreement (§ 714), and the deposit ends only by return, or by transfer after an unanswered 90-day notice with notice to the State Bar (§§ 731–733). Confirm where originals are kept, and whether clients sign the § 715 safekeeping acknowledgment.
 - [ ] **CCPA position.** Confirm the firm is below the CCPA thresholds (annual gross revenue over roughly $26.6 million, or personal information of 100,000+ California consumers or households a year, or half of revenue from selling or sharing it). If so, the draft's wording stands.
-- [ ] **Clio.** The website chat runs on Clio Grow (added in #182), so Clio is now listed. Do you also use Clio Grow for intake records, or Clio Manage or Clio Payments for client files and billing? If so, say which, and the table entry will cover them.
+- [ ] **Clio.** Consultation requests forward to Clio Grow's Lead Inbox, and active matters and bill payment states sync from Clio Manage (`app.clio.com`). Confirm whether clients also pay invoices through Clio Payments (or another processor such as LawPay) so the "Who receives information" table can name payment processing accurately.
 - [ ] **Who sends text messages?** The SMS section (from #183) is kept nearly word for word, because carrier registration reviews that wording. Which service sends the texts (Clio Grow, Microsoft, another)? It belongs in the "Who receives information" table. The #183 wording says the number is not shared "for marketing or any other purpose," but the texting service necessarily receives it. The usual carrier wording is "for marketing or promotional purposes," which leaves room for the service that sends the texts. Michael to choose; changing it may mean updating the carrier registration to match.
-- [ ] **Chat assistant.** If the Clio Grow chat answers automatically (a bot or AI) instead of a person, say so in the chat greeting and here. California's B.O.T. Act (Bus. & Prof. Code § 17941) requires disclosing a bot used to encourage a purchase of services. The draft has a bracketed sentence for this.
-- [ ] **Webhook service hosting.** Contact-form and booking notifications are processed by a small server before reaching your Microsoft 365 mailbox and SharePoint list. That server was hosted on Railway, which is no longer in use. David to confirm where it runs now, so the policy names the right provider.
+- [x] **Chat assistant (deferred unless re-enabled).** The Clio Grow website chat widget was removed. If an automated assistant (custom drawer in PR #187 or Jotform AI Agent) is enabled later, add the California B.O.T. Act disclosure (Bus. & Prof. Code § 17941) here and in the chat greeting before launch.
+- [x] **Webhook service hosting.** Confirmed 2026-12-12: `webhook-server` runs on **Railway** (US region, single instance, routing form, booking and Clio events in transit without keeping a separate database). Named in the provider table below.
 - [ ] **Marketing email.** Do you send newsletters or other marketing email? If not, the "Marketing" paragraph can say so outright.
 - [ ] **Effective date.** Set on publication.
 
@@ -45,7 +46,7 @@ Michael Lehr, Attorney at Law, is a solo estate planning practice at One Sansome
 
 ## Website inquiries are not confidential
 
-Contacting Michael through this website does not create an attorney-client relationship. Please do not send confidential or time-sensitive details through the contact form, the website chat or the booking calendar. Michael treats what you send with care, but it is not protected by the attorney-client privilege until he agrees to represent you.
+Contacting Michael through this website does not create an attorney-client relationship. Please do not send confidential or time-sensitive details through the consultation request form, the booking calendar or unsolicited email. Michael treats what you send with care, but it is not protected by the attorney-client privilege until he agrees to represent you.
 
 Information you share during a consultation is kept confidential under the California Rules of Professional Conduct, Rule 1.18, even if you do not hire Michael. Once you become a client, your information is protected by Business and Professions Code § 6068(e) and the attorney-client privilege.
 
@@ -53,16 +54,16 @@ Information you share during a consultation is kept confidential under the Calif
 
 **Information you provide.**
 
-- **Contact form** (hosted by Tally): your name, email address, phone number, the service you are asking about, and your message.
-- **Website chat** (provided by Clio Grow): the messages you type, the topic you pick, and any name, email address or phone number you choose to give. [Editorial Note for Michael: if the chat answers automatically, add: "Chat replies may come from an automated assistant, not from Michael. Michael reviews the conversation before following up."]
-- **Booking calendar** (hosted by Calendly): your name, email address, phone number if you give one, the appointment time, and answers to any booking questions.
-- **Preparation questionnaire** (hosted by Tally, optional, offered after you book): the answers you choose to give. The link fills in your name, email address and appointment time from your booking, so you don't retype them.
+- **Consultation request form** (hosted by Jotform): your name, email address, phone number, the service you are asking about, and your message.
+- **Booking calendar** (hosted by Calendly, reached through a single-use scheduling link Michael emails you if your inquiry is a fit): your name, email address, phone number if you give one, the appointment time, and answers to any booking questions.
+- **Intake questionnaire and encrypted identification form** (hosted by Jotform, sent after your consultation): family, asset and planning answers you provide, plus a separate encrypted form when Social Security numbers are needed. The invitation link pre-fills your name, email address and phone number so you do not have to retype them.
 - **Text messages:** your mobile number and your messages, if you agree to receive texts.
 - **During a consultation or representation:** family, asset, property, beneficiary and financial information needed to give legal advice and prepare documents.
 
 **Information collected automatically.**
 
-- **Google Analytics 4** records pages visited, the referring site, approximate location (city level), device and browser type, and how long pages take to load. It also records whether you started or finished the planning quiz and how many planning gaps it found, along with technical error reports. These events never include your name, email, phone number, messages, quiz answers or booking details. When you arrive from a booking confirmation, your name, email and appointment time are removed from the page address before Google Analytics sees it.
+- **Google Analytics 4** records pages visited, the referring site, approximate location (city level), device and browser type, and how long pages take to load. It also records whether you started or finished the planning quiz and how many planning gaps it found, along with technical error reports. These events never include your name, email, phone number, messages, quiz answers or booking details. When you arrive on a confirmation page, query parameters containing your name, email or appointment time are stripped from the page address before Google Analytics sees it.
+- **Google signals** (part of Google Analytics): [Editorial Note for Michael/David: keep this bullet once Google signals is switched on in GA4, matching #205:] Where a visitor is signed in to a Google account and has allowed ads personalization, Google may associate that visit with the account and with the visitor's activity on other devices. This gives Michael aggregated reports on age range, gender, interests and repeat visits across devices. Michael receives those reports in aggregate only; they do not identify you, and he does not try to match them to you, to an inquiry, or to a client matter. The firm does not advertise through Google, and analytics requests are flagged so the data is not used for ads personalization.
 - **Server logs** at the site's host, Bluehost, record IP addresses, browser type and pages requested, as almost every website does.
 - **Your own device:** the trust funding checklist saves your ticked items in your browser's local storage, so they are still there when you come back. That information stays on your device. It is never sent to Michael or anyone else, and clearing your browser data deletes it.
 
@@ -83,17 +84,18 @@ Michael does not sell your personal information. He does not share it for cross-
 
 Michael uses these service providers. Each one receives only what it needs to do its job:
 
-| Provider                                                    | What it handles                                                      |
-| ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| Google (Google Analytics 4)                                 | Website usage statistics, as described above                         |
-| Calendly                                                    | Consultation bookings                                                |
-| Tally                                                       | Contact form and preparation questionnaire                           |
-| Clio (Clio Grow)                                            | Website chat conversations [and intake records, if Michael confirms] |
-| [SMS provider, to confirm]                                  | Text messages                                                        |
-| Microsoft (Microsoft 365, including Outlook and SharePoint) | Email and the firm's record of inquiries and client matters          |
-| Bluehost                                                    | Website hosting and server logs                                      |
+| Provider                                                    | What it handles                                                                                                |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Google (Google Analytics 4, including Google signals)       | Website usage and aggregated demographic/cross-device statistics, as described above                           |
+| Jotform                                                     | Consultation request form, post-consultation intake questionnaire, and encrypted identification form           |
+| Calendly                                                    | Consultation bookings (via single-use scheduling links sent by email)                                          |
+| Clio (Clio Grow and Clio Manage)                            | Prospective-client intake records, client matters, fee agreements, and billing [confirm Clio Payments if used] |
+| Railway                                                     | Webhook service that routes form, booking and billing updates between Jotform, Calendly, Clio and Microsoft    |
+| [SMS provider, to confirm]                                  | Text messages                                                                                                  |
+| Microsoft (Microsoft 365, including Outlook and SharePoint) | Email, the firm's record of inquiries and matters, and client document folders                                 |
+| Bluehost                                                    | Public website hosting and server logs                                                                         |
 
-Each provider has its own privacy policy, including [Clio's](https://www.clio.com/privacy/). Calendly, Tally and the Clio Grow chat appear inside this site's pages, but the information you type into them goes directly to those services.
+Each provider has its own privacy policy, including [Jotform's](https://www.jotform.com/privacy/), [Calendly's](https://calendly.com/legal/privacy-notice) and [Clio's](https://www.clio.com/privacy/). The consultation request form on the contact page is embedded from Jotform, so the information you type into it goes directly to Jotform.
 
 Michael may also share information:
 
@@ -107,7 +109,7 @@ The website does not change its behavior in response to browser "Do Not Track" s
 
 Google Analytics collects usage information across visits to this site. Michael does not allow other companies to track you across websites through this site.
 
-To keep Google Analytics from collecting your visits, use Google's [opt-out browser add-on](https://tools.google.com/dlpage/gaoptout) or block cookies for this site in your browser settings. The site works normally either way.
+To limit Google Analytics and Google signals collection yourself, you can turn off Ads Personalization in your Google account settings, use Google's [opt-out browser add-on](https://tools.google.com/dlpage/gaoptout), or block cookies for this site in your browser settings. The site works normally either way.
 
 ## Marketing
 

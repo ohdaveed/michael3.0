@@ -35,7 +35,7 @@ These terms apply to your use of www.lehr-law.com, the website of Michael Lehr, 
 
 ## No attorney-client relationship
 
-Using this website does not make you Michael's client. That includes reading it, using its tools, chatting in the website chat, sending the contact form, booking a consultation and sending email. Michael represents you only after a consultation, a conflict check, and an engagement agreement you both sign.
+Using this website does not make you Michael's client. That includes reading it, using its tools, sending the consultation request form, booking a consultation and sending email. Michael represents you only after a consultation, a conflict check, and an engagement agreement you both sign.
 
 Nothing on this website changes the terms of a signed engagement agreement or limits Michael's duties to his clients. If this page and an engagement agreement disagree, the engagement agreement controls.
 
@@ -45,7 +45,7 @@ The information on this website is general and is not legal advice. Estate plann
 
 ## Confidentiality
 
-Messages sent through the website chat, the contact form, the booking calendar or email before a consultation are not confidential. Please do not include sensitive details such as account numbers, health information or private family matters.
+Messages sent through the consultation request form, the booking calendar or email before a consultation are not confidential. Please do not include sensitive details such as account numbers, health information or private family matters.
 
 What you tell Michael during a consultation is kept confidential under the California Rules of Professional Conduct, Rule 1.18, even if you do not hire him. Once you become a client, your communications are protected by the attorney-client privilege and Business and Professions Code § 6068(e).
 
@@ -59,9 +59,9 @@ The site offers a planning quiz, a probate fee calculator and a trust funding ch
 - **Probate fee calculator:** estimates California statutory ordinary fees under Probate Code §§ 10800 and 10810 from the value you enter. Actual probate costs also include court filing fees, appraisal costs and any extraordinary fees, which the calculator does not include.
 - **Trust funding checklist:** lists assets that commonly need retitling into a trust. Whether a particular asset belongs in your trust depends on your plan.
 
-## Booking a consultation
+## Requesting and booking a consultation
 
-Consultations are booked through Calendly. The contact form and preparation questionnaire run on Tally, and the website chat runs on Clio Grow. When you use them, you also agree to the [Calendly participant terms](https://calendly.com/legal/participant-terms-conditions) and the [Tally terms](https://tally.so/help/terms-conditions).
+Consultation requests and post-consultation intake questionnaires run on Jotform. If Michael invites you to book a consultation, scheduling runs on Calendly through a link sent by email. When you use those forms or the booking calendar, you also agree to the [Jotform terms of use](https://www.jotform.com/terms/) and the [Calendly participant terms](https://calendly.com/legal/participant-terms-conditions).
 
 Booking a time reserves a consultation. It does not mean Michael has agreed to take your matter.
 
@@ -92,7 +92,7 @@ The text, graphics, photographs and design of this website belong to Michael Leh
 When using this website, please do not:
 
 - Submit false information, or someone else's information without their permission
-- Send spam, advertising or bulk messages through the contact form
+- Send spam, advertising or bulk messages through the consultation request form
 - Try to interfere with the site's operation or security, or reach parts of it that are not public
 - Copy large parts of the site with automated tools, except search engines and similar indexing services
 
