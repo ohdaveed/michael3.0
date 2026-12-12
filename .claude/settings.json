@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "autoMode": {
+    "environment": [
+      "**Repository visibility**: PUBLIC at github.com/ohdaveed/michael3.0. Any commit, push, issue, or PR comment is public; never place secrets, credentials, client PII, or unredacted fee agreements in tracked files, logs, or GitHub threads.",
+      "**Default / protected branch**: `main`. Merging to `main` triggers production deployments; always get explicit confirmation before merging or changing production environment variables.",
+      "**CI/CD deploy targets**: (1) Marketing site (`public/**`, `vite.config.js`, `package.json`, `.node-version`, `scripts/**`, `.github/workflows/deploy.yml`) auto-deploys to `https://www.lehr-law.com/` on Bluehost over FTPS via GitHub Actions on push to `main`. (2) `webhook-server/` auto-deploys to Railway (`lehr-law-webhook-server`, `https://webhook-server-production-a5dd89ec.up.railway.app`) on push to `main`.",
+      "**Secrets management**: Doppler (`lehr-law-agent/prd`) and Railway service variables hold process-read secrets; 1Password CLI (`op`) holds human-authenticated credentials. Never print, echo, or inline secret values in commands or chat.",
+      "**Sensitive remote targets**: Production Bluehost document root (`www.lehr-law.com`), production Railway service (`lehr-law-webhook-server`), Microsoft 365 / SharePoint `Lehr Law Practice` site (`Client Pipeline`, `Pipeline Activity`, `Clients` library), Clio Manage / Clio Grow, Jotform forms, and Calendly.",
+      "**Protected scopes**: `public/.htaccess` (a broken directive returns 500 across the whole site), legal/attorney-advertising copy requiring Michael Lehr's review before live publication, SharePoint schema/item writes (`ops/sharepoint/apply_site.py --apply`), and Railway production environment variables."
+    ]
+  }
+}

@@ -218,7 +218,7 @@ email]` appended and the subject of Michael's email is prefixed
 | Documents           | `ClientFolderURL`, `FileRequestURL`, `FileRequestClosedAt`, `Notes`                                                                                                                                                                                                                                                                                                           |
 
 **Stages:** `New Inquiry → Booking Link Sent → Consult Scheduled → Consult Held → Intake Under
-Review → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
+Review → Fee Agreement Draft → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
 → Signing Scheduled → Signed & Paid → Funding/Follow-up → Complete`.
 Off-ramps: `Declined`, `No Response`, `Not a Fit`, `Consult Cancelled`.
 `Booking Link Sent` is set by `webhook-server` when Michael approves a request
@@ -455,6 +455,14 @@ Trigger, as designed: SharePoint "When an item is modified" on
   folder does not exist until `Engaged (Accepted)`. Michael is emailed on
   this transition either way. The nudge flow that would watch
   `IntakeReceived` is not built.
+- **`Fee Agreement Draft`** (added 2026-12-12, **as built**) → fill
+  Michael's Single or Joint template from the item and email him the Word
+  and PDF draft with a review checklist. Nothing goes to the client; he
+  sends it from Clio and sets `Fee Agreement Sent` himself. Gated on
+  `FEE_AGREEMENT_DRAFTS_ENABLED` and both template paths; with either unset
+  he gets a reminder to draft by hand. See
+  [`docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md`](superpowers/specs/2026-12-12-fee-agreement-drafts-design.md)
+  and [`docs/fee-agreement-template.md`](fee-agreement-template.md).
 - **`Fee Agreement Sent`** → send the fee agreement + engagement letter
   through the Adobe Acrobat Sign or DocuSign connector **[D11]** with
   merged fields (names, product, `FeeQuoted`, deposit per the fee
@@ -574,8 +582,9 @@ calendar.
   folder contents, but uploader identity is not validated — confirm
   identity for sensitive submissions. Never one shared intake folder.
   Treat _automated_ link creation as unproven until a supported action is
-  confirmed; manual link creation is the v1 default. Policy approval
-  **[D14]**. Reference:
+  confirmed; manual link creation is the v1 default. Policy draft:
+  [`docs/external-upload-policy.md`](./external-upload-policy.md) (**[D14]**).
+  Reference:
   <https://support.microsoft.com/en-us/onedrive/create-a-file-request>
 - **Cal Bar technology duty:** document authorized users, MFA, device
   security, sharing restrictions, retention/destruction **[D13]**,
@@ -727,7 +736,8 @@ flow-owner accounts.
 12. **[D12]** Product-specific witness and notary arrangements (who
     provides the notary; witness sourcing).
 13. **[D13]** Client-file retention and destruction policy.
-14. **[D14]** External upload and sharing policy (file requests).
+14. **[D14]** External upload and sharing policy (file requests) — draft in
+    [`docs/external-upload-policy.md`](./external-upload-policy.md).
 15. **[D15]** Which milestones belong on the calendar, and their show-as
     status.
 16. **[D16]** Expedited-service pricing and service-level commitment.

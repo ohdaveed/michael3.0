@@ -9,9 +9,11 @@
     "test": "node --test lib/*.test.js server.test.js"
   },
   "dependencies": {
+    "docxtemplater": "^3.71.3",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "pino": "^10.4.0",
+    "pizzip": "^3.3.0",
     "zod": "^4.6.7"
   },
   "engines": {
