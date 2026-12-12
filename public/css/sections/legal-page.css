@@ -80,3 +80,25 @@
   margin-top: 3rem;
   text-align: center;
 }
+/* Tables in the draft legal pages (preview-privacy-policy.html). The wrapper
+   scrolls sideways on a phone instead of widening the page. */
+.legal-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+}
+.legal-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.legal-body th,
+.legal-body td {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--navy-a10);
+  text-align: left;
+  vertical-align: top;
+}
+.legal-body th {
+  background: var(--cream);
+  color: var(--text-dark);
+}

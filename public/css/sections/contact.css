@@ -139,6 +139,46 @@
   width: 100%;
   border: 0;
 }
+/* Until Jotform reports its height (jotform-embed.js sets data-state), the
+   empty frame reads as a placeholder with a status line over its top.
+   Without JS the frame never loads and the <noscript> note explains why,
+   so the status line is shown only under html.js. */
+.jotform-shell {
+  position: relative;
+}
+.jotform-shell:not([data-state="ready"]) .jotform-frame {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--gold-a20);
+}
+/* A slow form collapses the empty frame and puts the status line in flow,
+   next to the fallback links it points to. The frame stays loaded, and
+   Jotform's inline height (set with data-state="ready") wins if it renders. */
+.jotform-shell[data-state="slow"] .jotform-frame {
+  height: 0;
+}
+html.js .jotform-shell[data-state="slow"] .jotform-status {
+  position: static;
+  padding: 1.5rem;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--gold-a20);
+}
+.jotform-status {
+  display: none;
+}
+html.js .jotform-status {
+  display: block;
+  position: absolute;
+  top: 2rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--stone);
+}
+html.js .jotform-shell[data-state="ready"] .jotform-status {
+  display: none;
+}
 /* Set by jotform-embed.js when the frame is reached with Tab; matches the
    global focus ring in base/accessibility.css. */
 .jotform-frame.is-keyboard-focus {
@@ -151,7 +191,7 @@
 .form-note--fallback {
   margin-top: 1rem;
 }
-.jotform-frame + .form-note {
+.jotform-shell + .form-note {
   margin-top: 1rem;
 }
 .form-note + .form-note {

@@ -93,6 +93,9 @@
   .pricing-calculator {
     padding: 2.5rem 1.5rem 2rem;
   }
+  .why-probate + .pricing.probate-cost {
+    padding-top: 3.5rem;
+  }
   .calc-result-row {
     padding: 1rem 1.25rem;
   }

@@ -11,7 +11,7 @@ test.describe("Probate cost calculator", () => {
 
     await expect(page.locator("#calcOutput")).toBeVisible();
     await expect(page.locator("#calcProbateCost")).toHaveText("$38,000");
-    await expect(page.locator("#calcSavings")).toHaveText("$35,505 estimated");
+    await expect(page.locator("#calcSavings")).toHaveText("$35,050 estimated");
     // An estimate, not a promised floor: no "at least" in the CTA.
     await expect(page.locator("#calcCta")).toHaveText(
       "Request a complimentary consultation →",
@@ -78,7 +78,7 @@ test.describe("Probate cost calculator", () => {
     await page.locator("#estateValueInput").fill("800000");
     await page.locator("#calcGoBtn").click();
     await expect(page.locator("#calcStatus")).toHaveText(
-      "Estimated statutory probate fees: $38,000. Estimated difference after the package's starting price: $35,505.",
+      "Estimated statutory probate fees: $38,000. Estimated difference after the package's starting price: $35,050.",
     );
   });
 

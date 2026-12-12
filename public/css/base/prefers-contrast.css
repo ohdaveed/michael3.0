@@ -23,6 +23,7 @@
   .results-highlights-intro,
   .result-card p,
   .result-stat-label,
+  .why-probate-card--plan .why-probate-list p,
   .thank-you-hero .lede-secondary {
     color: rgba(255, 255, 255, 0.9);
   }
@@ -41,6 +42,9 @@
   .footer-top,
   .quiz-option-btn[data-answer="no"],
   .quiz-result-view.quiz-result--urgent,
+  .why-probate-card--plan,
+  .why-probate-card--plan h3,
+  .why-probate-card--plan .why-probate-list li,
   .result-card {
     border-color: var(--white-a55);
   }

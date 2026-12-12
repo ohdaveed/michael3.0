@@ -146,7 +146,17 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
         ? formatCurrency(savings) + " estimated"
         : "None (the package's starting price exceeds these fees)";
 
+    // An explicit recalculation over results already on screen re-runs a
+    // short settle on the figures (microinteractions.css), so a click that
+    // changes little still visibly did something. Removing the class and
+    // reading layout restarts the animation.
+    var wasShown = !output.hidden;
     output.hidden = false;
+    if (wasShown && !opts.silent) {
+      output.classList.remove("calc-output--updated");
+      void output.offsetWidth;
+      output.classList.add("calc-output--updated");
+    }
     announce(
       "Estimated statutory probate fees: " +
         probateCostEl.textContent +
@@ -164,6 +174,16 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       });
     }
   }
+
+  // Once the visitor has corrected the value, the error should not sit
+  // there until they press Calculate again.
+  input.addEventListener("input", function () {
+    if (errorMsg.hidden) return;
+    var raw = input.valueAsNumber;
+    if (Number.isFinite(raw) && raw > 0 && raw <= Number(input.max)) {
+      clearError();
+    }
+  });
 
   calcBtn.addEventListener("click", calculate);
   input.addEventListener("keydown", function (e) {
