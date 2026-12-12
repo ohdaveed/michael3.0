@@ -35,11 +35,20 @@ ErrorDocument 404 /404.html
 # mod_auth_basic were missing, the page would fail closed with a 500 rather
 # than be served to everyone. no-store keeps Bluehost's caching proxy from
 # storing a logged-in response and replaying it to the next visitor.
+# Auth runs before mod_rewrite in .htaccess, so without the <If> a plain-HTTP
+# request would get the login prompt and send the password in cleartext before
+# the HTTPS redirect above. <Else> is exactly the case that redirect catches
+# (HTTPS off and not proxied HTTPS), so it answers 301 and never the page.
 <Files "advance-health-care-directive.html">
-  AuthType Basic
-  AuthName "Page preview"
-  AuthUserFile /home2/jdpgyomy/.htpasswds/ahcd-preview
-  Require valid-user
+  <If "%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'">
+    AuthType Basic
+    AuthName "Page preview"
+    AuthUserFile /home2/jdpgyomy/.htpasswds/ahcd-preview
+    Require valid-user
+  </If>
+  <Else>
+    Require all granted
+  </Else>
   <IfModule mod_expires.c>
     ExpiresActive Off
   </IfModule>
