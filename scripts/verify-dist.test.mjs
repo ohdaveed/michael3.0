@@ -393,92 +393,111 @@ test("missing or empty required build artifacts (.htaccess, sitemap, robots, llm
   );
 });
 
-test("private preview: a preview page without its .htaccess login block fails", () => {
-  const PREVIEW = "advance-health-care-directive.html";
-  const previewPage = good(PREVIEW, { robots: "noindex, nofollow" });
-  const BLOCK = `<Files "${PREVIEW}">\n  AuthType Basic\n  AuthName "Page preview"\n  AuthUserFile /home2/x/.htpasswds/p\n  Require valid-user\n</Files>\n`;
+// The private pages are built into _preview/ (deny-all) and served only by
+// preview-gate.php after the sign-in form, via a rewrite in the root
+// .htaccess. GUIDE is gated by name; preview-*.html by pattern.
+const GUIDE = "advance-health-care-directive.html";
+const DRAFT = "preview-about.html";
+const REWRITES =
+  "ErrorDocument 404 /404.html\n" +
+  "RewriteRule ^_preview(/|$) - [F]\n" +
+  "RewriteRule ^preview/?$ preview-login.php [L]\n" +
+  "RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive)\\.html)$ preview-gate.php?page=$1 [L]\n";
 
-  const unlocked = run(
-    makeSite("preview-unlocked", { [PREVIEW]: previewPage }),
-  );
-  assert.equal(unlocked.code, 1, unlocked.out);
-  assert.match(
-    unlocked.out,
-    /FAIL \[private-preview\] advance-health-care-directive\.html is built but \.htaccess has no login block for it/,
-  );
-
-  const noRequire = run(
-    makeSite("preview-no-require", {
-      [PREVIEW]: previewPage,
-      ".htaccess": BLOCK.replace("  Require valid-user\n", ""),
+function gatedSite(name, overrides = {}) {
+  return makeSite(name, {
+    // A relative link: it must resolve from the public URL (/GUIDE), not
+    // from _preview/, where disclaimer.html does not exist.
+    [`_preview/${GUIDE}`]: good(GUIDE, {
+      robots: "noindex, nofollow",
+      body: '<a href="#main">Skip</a> <a href="disclaimer.html">Disclaimer</a>',
     }),
-  );
-  assert.equal(noRequire.code, 1, noRequire.out);
-  assert.match(noRequire.out, /FAIL \[private-preview\]/);
+    [`_preview/${DRAFT}`]: good(DRAFT, { robots: "noindex, nofollow" }),
+    "_preview/.htaccess": "Require all denied\n",
+    "_preview/lib.php": "<?php\n",
+    "preview-gate.php": "<?php\n",
+    "preview-login.php": "<?php\n",
+    ".htaccess": REWRITES,
+    ...overrides,
+  });
+}
 
-  const locked = run(
-    makeSite("preview-locked", {
-      [PREVIEW]: previewPage,
-      ".htaccess": `ErrorDocument 404 /404.html\n${BLOCK}`,
-    }),
-  );
-  assert.equal(locked.code, 0, locked.out);
-  assert.match(locked.out, /OK\s+advance-health-care-directive\.html/);
+test("private pages: gated in _preview/ behind the sign-in passes", () => {
+  const ok = run(gatedSite("gate-ok"));
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /OK\s+advance-health-care-directive\.html/);
+  assert.match(ok.out, /OK\s+preview-about\.html/);
+  assert.doesNotMatch(ok.out, /_preview\//);
 
-  // Apache matches <Files> names case-sensitively, so a block for a
-  // differently-cased name leaves the real page unprotected.
-  const wrongCase = run(
-    makeSite("preview-wrong-case", {
-      [PREVIEW]: previewPage,
-      ".htaccess": BLOCK.replace(PREVIEW, "Advance-Health-Care-Directive.html"),
-    }),
-  );
-  assert.equal(wrongCase.code, 1, wrongCase.out);
-  assert.match(wrongCase.out, /FAIL \[private-preview\]/);
-
-  const absent = run(makeSite("preview-absent", {}));
+  const absent = run(makeSite("gate-absent", {}));
   assert.doesNotMatch(absent.out, /FAIL \[private-preview\]/);
 });
 
-test("private preview: preview-*.html pages need a login and noindex", () => {
-  const PREVIEW = "preview-about.html";
-  const previewPage = good(PREVIEW, { robots: "noindex, nofollow" });
-  const MATCH = `<FilesMatch "^preview-[a-z0-9-]+\\.html$">\n  <If "%{HTTPS} == 'on'">\n    AuthType Basic\n    AuthName "Page preview"\n    AuthUserFile /home2/x/.htpasswds/p\n    Require valid-user\n  </If>\n</FilesMatch>\n`;
+test("private pages: anything that would serve them without the sign-in fails", () => {
+  const cases = {
+    // Built at the root, Apache would serve the file to anyone.
+    "gate-guide-at-root": [
+      /advance-health-care-directive\.html is built at the site root/,
+      {
+        [`_preview/${GUIDE}`]: undefined,
+        [GUIDE]: good(GUIDE, { robots: "noindex, nofollow" }),
+      },
+    ],
+    "gate-draft-at-root": [
+      /preview-about\.html is built at the site root/,
+      {
+        [`_preview/${DRAFT}`]: undefined,
+        [DRAFT]: good(DRAFT, { robots: "noindex, nofollow" }),
+      },
+    ],
+    "gate-no-forbid-rule": [
+      /\.htaccess has no RewriteRule refusing _preview\//,
+      {
+        ".htaccess": REWRITES.replace("RewriteRule ^_preview(/|$) - [F]\n", ""),
+      },
+    ],
+    "gate-no-deny": [
+      /_preview\/\.htaccess does not deny web access/,
+      { "_preview/.htaccess": "# nothing\n" },
+    ],
+    "gate-no-gate-php": [
+      /preview-gate\.php is missing/,
+      { "preview-gate.php": undefined },
+    ],
+    "gate-no-login-php": [
+      /preview-login\.php is missing/,
+      { "preview-login.php": undefined },
+    ],
+    "gate-no-lib": [
+      /_preview\/lib\.php is missing/,
+      { "_preview/lib.php": undefined },
+    ],
+    "gate-no-rewrite": [
+      /no RewriteRule in \.htaccess sends advance-health-care-directive\.html/,
+      { ".htaccess": "ErrorDocument 404 /404.html\n" },
+    ],
+    // A rewrite that does not match the page sends its URL nowhere: 404.
+    "gate-rewrite-misses-drafts": [
+      /no RewriteRule in \.htaccess sends preview-about\.html/,
+      {
+        ".htaccess": REWRITES.replace(
+          "preview-[a-z0-9-]+|",
+          "draft-[a-z0-9-]+|",
+        ),
+      },
+    ],
+  };
+  for (const [name, [message, overrides]] of Object.entries(cases)) {
+    const r = run(gatedSite(name, overrides));
+    assert.equal(r.code, 1, `${name}\n${r.out}`);
+    assert.match(r.out, /FAIL \[private-preview\]/, name);
+    assert.match(r.out, message, `${name}\n${r.out}`);
+  }
+});
 
-  const unlocked = run(
-    makeSite("preview-pattern-unlocked", { [PREVIEW]: previewPage }),
-  );
-  assert.equal(unlocked.code, 1, unlocked.out);
-  assert.match(
-    unlocked.out,
-    /FAIL \[private-preview\] preview-about\.html is built but \.htaccess has no login block for it/,
-  );
-
-  const locked = run(
-    makeSite("preview-pattern-locked", {
-      [PREVIEW]: previewPage,
-      ".htaccess": `ErrorDocument 404 /404.html\n${MATCH}`,
-    }),
-  );
-  assert.equal(locked.code, 0, locked.out);
-  assert.match(locked.out, /OK\s+preview-about\.html/);
-
-  // A pattern that does not match the file name protects nothing.
-  const otherPattern = run(
-    makeSite("preview-pattern-other", {
-      [PREVIEW]: previewPage,
-      ".htaccess": MATCH.replace("^preview-", "^draft-"),
-    }),
-  );
-  assert.equal(otherPattern.code, 1, otherPattern.out);
-  assert.match(otherPattern.out, /FAIL \[private-preview\]/);
-
-  // Behind the login or not, a preview must never ask to be indexed.
+test("private pages: a gated page must still be noindex", () => {
   const indexable = run(
-    makeSite("preview-pattern-indexable", {
-      [PREVIEW]: good(PREVIEW),
-      ".htaccess": MATCH,
-    }),
+    gatedSite("gate-indexable", { [`_preview/${DRAFT}`]: good(DRAFT) }),
   );
   assert.equal(indexable.code, 1, indexable.out);
   assert.match(indexable.out, /FAIL \[noindex\] /);

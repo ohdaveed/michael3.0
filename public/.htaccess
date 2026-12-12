@@ -27,60 +27,31 @@ RewriteRule ^index\.html$ https://www.lehr-law.com/ [L,R=301]
 # URL here would turn every miss into a redirect.
 ErrorDocument 404 /404.html
 
-# Login prompt (HTTP Basic Auth) on the Advance Health Care Directive guide
-# while Michael reviews its statements of law. Remove this block once he
-# approves the page. The password file lives outside the document root and
-# is created by hand (htpasswd or cPanel Directory Privacy), never committed;
-# the login is kept in 1Password. Deliberately not wrapped in <IfModule>: if
-# mod_auth_basic were missing, the page would fail closed with a 500 rather
-# than be served to everyone. no-store keeps Bluehost's caching proxy from
-# storing a logged-in response and replaying it to the next visitor.
-# Auth runs before mod_rewrite in .htaccess, so without the <If> a plain-HTTP
-# request would get the login prompt and send the password in cleartext before
-# the HTTPS redirect above. <Else> is exactly the case that redirect catches
-# (HTTPS off and not proxied HTTPS), so it answers 301 and never the page.
-<Files "advance-health-care-directive.html">
-  <If "%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'">
-    AuthType Basic
-    AuthName "Page preview"
-    AuthUserFile /home2/jdpgyomy/.htpasswds/ahcd-preview
-    Require valid-user
-  </If>
-  <Else>
-    Require all granted
-  </Else>
-  <IfModule mod_expires.c>
-    ExpiresActive Off
-  </IfModule>
-  <IfModule mod_headers.c>
-    Header always set Cache-Control "private, no-store"
-    Header always set X-Robots-Tag "noindex, nofollow"
-  </IfModule>
-</Files>
+# Private page previews: the Advance Health Care Directive guide and the
+# preview-*.html drafts Michael reviews before they replace public pages.
+# They sit behind a sign-in form at /preview/ (preview-login.php), which also
+# lists every preview page once signed in. The build moves each private page
+# into _preview/, whose own .htaccess denies all web access, and these rules
+# send its public URL to preview-gate.php, which reads the file from disk only
+# for a signed-in session. So if mod_rewrite or PHP stopped working, the pages
+# would 404 rather than be served to everyone. The password is the bcrypt
+# file outside the document root (/home2/jdpgyomy/.htpasswds/ahcd-preview),
+# created by hand and kept in 1Password. These come after the HTTPS redirects
+# above, so the form is never served over plain HTTP. To make the guide
+# public, take it out of the second rule below, PRIVATE_PAGES in
+# vite.config.js and GATED_PAGES in scripts/verify-dist.mjs; a preview-*.html
+# draft is always private, so delete it once its change is live.
+# _preview/ also has its own "Require all denied"; this rule refuses it
+# again in case that directive is ever ignored.
+RewriteRule ^_preview(/|$) - [F]
+RewriteRule ^preview/?$ preview-login.php [L]
+RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive)\.html)$ preview-gate.php?page=$1 [L]
 
-# The same login on every preview-*.html page: drafts of public pages that
-# Michael reviews before they replace the live ones (privacy policy, terms,
-# About, homepage and pricing changes). Same password file and realm as the
-# guide above, so one login opens all of them. Any file named preview-*.html
-# is covered the moment it is deployed; delete the file once its change is
-# merged into the public page or dropped. Same <If>/<Else> and no-store as
-# above, for the same reasons.
-<FilesMatch "^preview-[a-z0-9-]+\.html$">
-  <If "%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'">
-    AuthType Basic
-    AuthName "Page preview"
-    AuthUserFile /home2/jdpgyomy/.htpasswds/ahcd-preview
-    Require valid-user
-  </If>
-  <Else>
-    Require all granted
-  </Else>
+# The PHP sets its own no-store headers; keep mod_expires from adding a
+# cache lifetime to them.
+<FilesMatch "^preview-(login|gate)\.php$">
   <IfModule mod_expires.c>
     ExpiresActive Off
-  </IfModule>
-  <IfModule mod_headers.c>
-    Header always set Cache-Control "private, no-store"
-    Header always set X-Robots-Tag "noindex, nofollow"
   </IfModule>
 </FilesMatch>
 
