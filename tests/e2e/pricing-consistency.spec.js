@@ -268,7 +268,8 @@ test.describe("Probate fees are set by statute", () => {
 });
 
 // One deed transfer is in the package; every further deed is a flat fee
-// (2026-12-07). Each page that mentions extra deeds quotes pricing.js.
+// (2026-12-07), with county recording fees on top (2026-12-12). Each page
+// that mentions extra deeds quotes pricing.js and the recording fees.
 test.describe("additional deed fee", () => {
   test("is $450 in pricing.js", () => {
     expect(ADDITIONAL_DEED_PRICE_DISPLAY).toBe("$450");
@@ -282,6 +283,7 @@ test.describe("additional deed fee", () => {
     await expect(item.locator(".pricing-value")).toHaveText(
       ADDITIONAL_DEED_PRICE_DISPLAY,
     );
+    await expect(item).toContainText("plus county recording fees");
   });
 
   for (const path of [
@@ -293,7 +295,7 @@ test.describe("additional deed fee", () => {
     test(`${path} quotes it`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator("main")).toContainText(
-        `Each additional ${path === "/estate-planning.html" ? "real estate " : ""}deed is ${ADDITIONAL_DEED_PRICE_DISPLAY}`,
+        `Each additional ${path === "/estate-planning.html" ? "real estate " : ""}deed is ${ADDITIONAL_DEED_PRICE_DISPLAY}, plus county recording fees`,
       );
     });
   }
@@ -305,7 +307,7 @@ test.describe("additional deed fee", () => {
       .allTextContents();
     const text = schemas.join(" ");
     expect(text).toContain(
-      `Each additional deed is ${ADDITIONAL_DEED_PRICE_DISPLAY}.`,
+      `Each additional deed is ${ADDITIONAL_DEED_PRICE_DISPLAY}, plus county recording fees.`,
     );
     expect(text).not.toContain("{{");
   });
