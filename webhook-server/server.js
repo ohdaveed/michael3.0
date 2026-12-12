@@ -37,6 +37,7 @@ const { buildLeadAckEmail } = require("./lib/lead-ack");
 const { createPipelineActivityClient } = require("./lib/pipeline-activity");
 const { createSubscriptionsClient } = require("./lib/subscriptions");
 const { createStageEngine } = require("./lib/stage-engine");
+const { createDriveFiles } = require("./lib/drive-files");
 const { createItemLock } = require("./lib/pipeline-item-lock");
 const {
   createApprovalTokens,
@@ -103,6 +104,22 @@ const INTAKE_TOKENS = JOTFORM_INTAKE_WEBHOOK_SECRET
 // Optional: the encrypted Jotform for Social Security numbers. When set, the
 // invite links it, pre-filled like the questionnaire link.
 const INTAKE_SSN_FORM_URL = process.env.INTAKE_SSN_FORM_URL || "";
+// Fee agreement drafts, on "Fee Agreement Draft". Off by default: the
+// templates are Michael's legal text and must be approved and stored in
+// SharePoint first. Both template paths are required; they are paths in the
+// Lehr Law Practice site's default document library. Drafting only: the
+// client is never emailed (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md).
+const FEE_AGREEMENT_DRAFTS_ENABLED =
+  process.env.FEE_AGREEMENT_DRAFTS_ENABLED === "true";
+const FEE_AGREEMENT_TEMPLATE_SINGLE = (
+  process.env.FEE_AGREEMENT_TEMPLATE_SINGLE || ""
+).trim();
+const FEE_AGREEMENT_TEMPLATE_JOINT = (
+  process.env.FEE_AGREEMENT_TEMPLATE_JOINT || ""
+).trim();
+const FEE_AGREEMENT_DRAFTS_FOLDER = (
+  process.env.FEE_AGREEMENT_DRAFTS_FOLDER || "Fee Agreement Drafts"
+).trim();
 // Flow E — Graph change notifications on the Client Pipeline list.
 // Both must be set for the subscription bootstrap to run; the webhook
 // route itself rejects everything (401) while the clientState is unset.
@@ -288,6 +305,13 @@ function buildDefaultStageEngine(mailer, itemLock = createItemLock()) {
       formUrl: INTAKE_FORM_URL,
       ssnFormUrl: INTAKE_SSN_FORM_URL,
       tokens: INTAKE_TOKENS,
+    },
+    feeAgreement: {
+      enabled: FEE_AGREEMENT_DRAFTS_ENABLED,
+      templateSingle: FEE_AGREEMENT_TEMPLATE_SINGLE,
+      templateJoint: FEE_AGREEMENT_TEMPLATE_JOINT,
+      draftsFolder: FEE_AGREEMENT_DRAFTS_FOLDER,
+      driveFiles: createDriveFiles({ graphClient }),
     },
   });
 }
@@ -2161,6 +2185,11 @@ if (require.main === module) {
         ),
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
         intakeWebhook: app.locals.intakeWebhookRegistered,
+        feeAgreementDrafts: Boolean(
+          FEE_AGREEMENT_DRAFTS_ENABLED &&
+          FEE_AGREEMENT_TEMPLATE_SINGLE &&
+          FEE_AGREEMENT_TEMPLATE_JOINT,
+        ),
       },
       "listening",
     );

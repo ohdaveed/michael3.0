@@ -19,6 +19,28 @@
             "displayAs": "dropDownMenu",
             "allowTextEntry": false
           }
+        },
+        {
+          "name": "FeeQuoted",
+          "displayName": "Fee quoted",
+          "description": "The flat fee in the fee agreement. Read by the fee agreement draft on the Fee Agreement Draft stage.",
+          "currency": {
+            "locale": "en-US"
+          }
+        },
+        {
+          "name": "FeeFirstInstallment",
+          "displayName": "First installment",
+          "description": "Optional. Amount due on signing. Blank means half the fee in whole dollars; equal to the fee means one payment.",
+          "currency": {
+            "locale": "en-US"
+          }
+        },
+        {
+          "name": "FeeOperatingAccount",
+          "displayName": "Fee to operating account",
+          "description": "Yes puts the Rule 1.15(b) operating-account section in the fee agreement draft. No (default) keeps advance fees in trust.",
+          "boolean": {}
         }
       ],
       "choices_insert": [
@@ -36,6 +58,11 @@
           "column": "Source",
           "value": "Referral",
           "after": "Phone"
+        },
+        {
+          "column": "Stage",
+          "value": "Fee Agreement Draft",
+          "after": "Intake Under Review"
         }
       ],
       "defaults": [
@@ -107,7 +134,7 @@
             "ConflictCheckStatus",
             "AgreementStatus"
           ],
-          "query": "<GroupBy Collapse=\"FALSE\"><FieldRef Name=\"Stage\" /></GroupBy><Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Consult Held</Value><Value Type=\"Choice\">Intake Under Review</Value><Value Type=\"Choice\">Fee Agreement Sent</Value><Value Type=\"Choice\">Engaged (Accepted)</Value><Value Type=\"Choice\">Drafting</Value><Value Type=\"Choice\">Client Review</Value><Value Type=\"Choice\">Signing Scheduled</Value><Value Type=\"Choice\">Signed &amp; Paid</Value><Value Type=\"Choice\">Funding/Follow-up</Value></Values></In></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
+          "query": "<GroupBy Collapse=\"FALSE\"><FieldRef Name=\"Stage\" /></GroupBy><Where><In><FieldRef Name=\"Stage\" /><Values><Value Type=\"Choice\">Consult Held</Value><Value Type=\"Choice\">Intake Under Review</Value><Value Type=\"Choice\">Fee Agreement Draft</Value><Value Type=\"Choice\">Fee Agreement Sent</Value><Value Type=\"Choice\">Engaged (Accepted)</Value><Value Type=\"Choice\">Drafting</Value><Value Type=\"Choice\">Client Review</Value><Value Type=\"Choice\">Signing Scheduled</Value><Value Type=\"Choice\">Signed &amp; Paid</Value><Value Type=\"Choice\">Funding/Follow-up</Value></Values></In></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"FALSE\" /></OrderBy>"
         },
         {
           "title": "Closed",
@@ -397,7 +424,7 @@
               "eyebrow": "Matter progress",
               "heading": "Matters under way",
               "text": [
-                "From Intake Under Review onward you move each row yourself, and no emails go out."
+                "From Intake Under Review onward you move each row yourself. Fee Agreement Draft emails you a draft fee agreement to review; nothing goes to the client."
               ],
               "links": [
                 {

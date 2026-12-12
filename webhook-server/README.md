@@ -111,6 +111,10 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
+FEE_AGREEMENT_DRAFTS_ENABLED (leave unset until Michael approves the fee agreement templates)
+FEE_AGREEMENT_TEMPLATE_SINGLE (template path in the site's Documents library; required with the flag)
+FEE_AGREEMENT_TEMPLATE_JOINT  (template path for couples; required with the flag)
+FEE_AGREEMENT_DRAFTS_FOLDER   (optional; defaults to "Fee Agreement Drafts")
 JOTFORM_INTAKE_WEBHOOK_SECRET (optional; enables POST /webhooks/jotform-intake and signs the lead_id field)
 CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform and /api/chat-lead>
 CHAT_ALLOWED_ORIGINS  https://www.lehr-law.com (comma-separated CORS allowlist)
@@ -370,6 +374,44 @@ registration).
    item — and no repeat when the item is touched again.
 
 ---
+
+## Fee agreement drafts
+
+Moving a Client Pipeline item to `Fee Agreement Draft` asks for a draft of
+the fee agreement (`lib/fee-agreement.js`, spec
+`docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md`). The
+service:
+
+1. reads the item's names, emails, product, `FeeQuoted`, optional
+   `FeeFirstInstallment` and `FeeOperatingAccount`;
+2. fills the Single or Joint template (Joint when `JointClientFirstName` and
+   `JointClientLastName` are set) from the site's Documents library;
+3. saves `<Last>, <First> - Fee Agreement DRAFT <date>.docx` and a PDF copy
+   in `FEE_AGREEMENT_DRAFTS_FOLDER`;
+4. emails Michael the links, any warnings, and a review checklist (B&P Code
+   § 6148, Rule 1.15(b), Rule 1.4.2, e-signature consent, joint consent).
+
+**Nothing is sent to the client.** Michael edits the draft if needed,
+uploads the PDF to the client's Clio matter, sends it with Clio
+e-signature, and sets the stage to `Fee Agreement Sent` himself.
+
+If a required field is missing, Michael gets one "not drafted yet" email
+listing what to fill in. The case retries on the item's next save, so he
+does not need to move the stage again. A template tag the service does not
+fill, or a broken tag, fails the case with an `[ALERT]` naming the problem,
+rather than leaving a blank in the agreement. The tags are listed in
+`docs/fee-agreement-template.md`. If Graph cannot make the PDF copy, the
+email says so and the Word draft still arrives.
+
+Once a draft has been made, moving the item out of `Fee Agreement Draft` and
+back does not make a new one (the stage engine's event key is per stage).
+Edit the Word draft instead.
+
+Off until `FEE_AGREEMENT_DRAFTS_ENABLED=true` and both template paths are
+set. With the flag off, the stage still emails Michael a reminder to draft
+by hand. The stage choice and the `FeeQuoted`, `FeeFirstInstallment` and
+`FeeOperatingAccount` columns are in `ops/sharepoint/site.json`; dry-run
+`apply_site.py` before applying them to the live list.
 
 ## Tally webhooks (retired)
 
