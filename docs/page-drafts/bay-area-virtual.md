@@ -66,7 +66,7 @@ Once drafts are final, Michael provides clear written signing instructions cover
 
 Remote clients pay the same written flat fees as local San Francisco clients:
 
-- Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited drafting revisions, funding checklist, and one California deed transfer prepared and recorded.
+- Complete Living Trust Package starting at **$2,950** (**$3,950** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited drafting revisions, funding checklist, and one California deed transfer prepared and recorded.
 - Individual documents: Standalone Will ($795+), Power of Attorney ($395+), Advance Health Care Directive ($250+), and Trust Amendment ($595+).
 
 ## Frequently Asked Questions

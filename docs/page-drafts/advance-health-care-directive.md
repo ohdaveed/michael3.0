@@ -83,7 +83,7 @@ Review your directive after a marriage, divorce, new diagnosis or move, or if yo
 
 ## Cost
 
-An Advance Health Care Directive on its own starts at $250 per person. Each spouse or partner signs a directive of their own. The fee includes the signing session, where Michael notarizes your directive himself. Bedside signings add the flat travel fee. Michael confirms the fee in writing during or after your initial consultation. One is included in the Complete Living Trust Package, which starts at $2,495.
+An Advance Health Care Directive on its own starts at $250 per person. Each spouse or partner signs a directive of their own. The fee includes the signing session, where Michael notarizes your directive himself. Bedside signings add the flat travel fee. Michael confirms the fee in writing during or after your initial consultation. One is included in the Complete Living Trust Package, which starts at $2,950.
 
 [Request a consultation](contact.html?service=ADVANCE_HEALTH_CARE_DIRECTIVE#message)
 
