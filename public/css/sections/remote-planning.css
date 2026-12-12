@@ -1,0 +1,43 @@
+/* === HOW REMOTE PLANNING WORKS (preview-home.html) === */
+/* Short list of how planning runs without office visits. Two columns on
+   desktop, one below 768px. */
+.remote-planning {
+  padding: 5rem 0;
+  background: var(--cream);
+}
+.remote-planning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 3rem;
+  max-width: 64rem;
+}
+.remote-planning-list li {
+  position: relative;
+  padding-left: 1.75rem;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--text-body);
+}
+.remote-planning-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 0.75rem;
+  height: 1px;
+  background: var(--gold);
+}
+.remote-planning-list a {
+  color: var(--navy-mid);
+}
+@media (max-width: 768px) {
+  .remote-planning {
+    padding: 4rem 0;
+  }
+  .remote-planning-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

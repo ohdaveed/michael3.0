@@ -15,6 +15,7 @@
 @import "components/section-commons.css";
 @import "sections/about.css";
 @import "sections/why-probate.css";
+@import "sections/remote-planning.css";
 @import "sections/documents.css";
 /* After documents.css: the "What do you need?" cards reuse .doc-card. */
 @import "sections/needs.css";

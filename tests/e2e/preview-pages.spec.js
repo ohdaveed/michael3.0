@@ -63,3 +63,14 @@ test("why-probate sits right above the fee estimator on the home preview", async
     .evaluate((el) => el.nextElementSibling?.id);
   expect(next).toBe("probate-cost");
 });
+
+test("the home preview's how-it-works list sits right after the trust bar", async ({
+  page,
+}) => {
+  await page.goto("/preview-home.html");
+  const prev = await page
+    .locator("#remote-planning")
+    .evaluate((el) => el.previousElementSibling?.className);
+  expect(prev).toBe("trust-bar");
+  await expect(page.locator(".remote-planning-list li")).toHaveCount(6);
+});
