@@ -59,7 +59,7 @@ Only verified facts from `public/index.html`, `public/attorney-advertising.html`
 - [x] **Pre-HTML engineering alignment note (for dev phase, not edited in this branch):**
   - When converting these 6 drafts into `public/*.html`, align `vite.config.js` (`GLOBAL_TOKENS`, `rollupOptions.input`, `LLMS_PAGE_ORDER`) and `tests/e2e/site-facts-consistency.spec.js` so the updated remote-first consult policy (`phone, Zoom, or Microsoft Teams` and removal of excluded legacy practice terms and legacy phrasing) is consistent across all pages and E2E checks.
   - Replace hardcoded Calendly URLs and fee figures in HTML with `{{BOOKING_URL}}`, `{{TRUST_PACKAGE_PRICE}}`, `{{CONSULT_MINUTES}}`, `{{REPLY_TIME}}`, etc., per `CLAUDE.md`.
-- [x] **Starting prices synced to `main`:** the drafts now use the figures in `public/js/pricing.js` on `origin/main`: package $2,495 ($3,795 for a couple), Will $795+, Power of Attorney $395+, Advance Health Care Directive $250+, Trust Amendment $595+. Re-check them against that file before converting to HTML.
+- [x] **Starting prices synced to `main`:** the drafts now use the figures in `public/js/pricing.js` on `origin/main`: package $2,950 ($3,950 for a couple), Will $795+, Power of Attorney $395+, Advance Health Care Directive $250+, Trust Amendment $595+. Re-check them against that file before converting to HTML.
 
 ---
 

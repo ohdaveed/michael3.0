@@ -152,18 +152,19 @@ test.describe("Trust package price is consistent everywhere", () => {
 });
 
 // Fee schedule from Michael's reply of 2026-12-04 ("Website pricing: 4 quick
-// decisions"): package $2,495 single / $3,795 couple, documents "starting at",
-// Trust Restatement upon consultation, and his scope sentence.
+// decisions"): documents "starting at",
+// Trust Restatement upon consultation, and his scope sentence. The package
+// moved from his $2,495 / $3,795 to $2,950 / $3,950 on 2026-12-12 (David).
 test.describe("Michael's December 2026 fee schedule", () => {
   test("the package card shows the individual and couple prices", async ({
     page,
   }) => {
-    expect(TRUST_PACKAGE_PRICE_DISPLAY).toBe("$2,495");
-    expect(TRUST_PACKAGE_COUPLE_PRICE_DISPLAY).toBe("$3,795");
+    expect(TRUST_PACKAGE_PRICE_DISPLAY).toBe("$2,950");
+    expect(TRUST_PACKAGE_COUPLE_PRICE_DISPLAY).toBe("$3,950");
     await page.goto("/index.html");
     const card = page.locator("#pricing .pricing-card").first();
-    await expect(card.locator(".price-number")).toHaveText("$2,495");
-    await expect(card).toContainText("$3,795 for a couple");
+    await expect(card.locator(".price-number")).toHaveText("$2,950");
+    await expect(card).toContainText("$3,950 for a couple");
   });
 
   test("individual services list Trust Restatement upon consultation", async ({
@@ -189,9 +190,9 @@ test.describe("Michael's December 2026 fee schedule", () => {
 
   test("services and FAQ quote the couple price too", async ({ page }) => {
     await page.goto("/services.html");
-    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+    await expect(page.locator("main")).toContainText("$3,950 for a couple");
     await page.goto("/faq.html");
-    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+    await expect(page.locator("main")).toContainText("$3,950 for a couple");
   });
 });
 

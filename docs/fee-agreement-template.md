@@ -39,7 +39,7 @@ A tag that is not in this table stops the draft and emails Michael an
 | `{client_names}` / `{client_names_upper}` | Jane Doe and John Doe         | Both names, or one                                                         |
 | `{product_label}`                         | Complete Living Trust Package | `DesiredProductLabel`                                                      |
 | `{product_code}`                          | TRUST_PACKAGE                 | `DesiredProductCode`                                                       |
-| `{flat_fee}`                              | $3,795.00                     | `FeeQuoted`                                                                |
+| `{flat_fee}`                              | $3,950.00                     | `FeeQuoted`                                                                |
 | `{installment_1}`                         | $1,897.00                     | `FeeFirstInstallment`, or half of the fee in whole dollars                 |
 | `{installment_2}`                         | $1,898.00                     | The rest of the fee                                                        |
 | `{agreement_date}`                        | December 12, 2026             | The day the draft is made (Pacific time)                                   |

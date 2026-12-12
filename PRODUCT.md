@@ -34,7 +34,7 @@ This is the marketing site for Michael Lehr, Attorney at Law, an estate planning
 
 - Pages: home, services, process, what-to-expect, results, FAQ, contact, thank-you, plus a legal trio (privacy, disclaimer, attorney advertising).
 - Interactive tools: an estate-readiness quiz, a probate cost calculator, a trust funding checklist and an onboarding tour.
-- Pricing shown publicly: the Complete Living Trust Package costs **$2,495**, and individual services are priced separately. Use "starting at" or "consultation required" wording wherever complexity varies.
+- Pricing shown publicly: the Complete Living Trust Package costs **$2,950**, and individual services are priced separately. Use "starting at" or "consultation required" wording wherever complexity varies.
 - Static HTML/CSS/JS built with Vite and deployed to Bluehost over FTPS. No framework. See `CLAUDE.md`.
 - Single source of truth for the reply-time promise: `public/js/reply-time.js`. Never hardcode it in a page. There is no self-booking: every consultation CTA links to the request form at `contact.html#message`.
 - Analytics send codes and locations only, never names, contact details, message content or matter IDs (`public/js/analytics.js`).

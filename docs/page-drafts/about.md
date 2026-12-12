@@ -42,7 +42,7 @@ Michael focuses his California practice on four areas: [estate planning](estate-
 An estate plan works only when the documents match your family and finances and your assets are moved into the trust after signing. Here is how Michael works with clients:
 
 1. You speak directly with Michael during your initial consultation, questionnaire review, and document walkthroughs, with unlimited revisions included during the drafting stage of your [planning process](process.html).
-2. Michael quotes estate planning on a flat-fee schedule and confirms it in writing before work starts. The Complete Living Trust Package starts at $2,495 ($3,795 for a couple) and includes preparing and recording one California deed transfer, alongside standalone flat fees for wills ($795+), powers of attorney ($395+), advance health care directives ($250+), and trust amendments ($595+). He quotes probate and trust administration matters in writing after an initial consultation.
+2. Michael quotes estate planning on a flat-fee schedule and confirms it in writing before work starts. The Complete Living Trust Package starts at $2,950 ($3,950 for a couple) and includes preparing and recording one California deed transfer, alongside standalone flat fees for wills ($795+), powers of attorney ($395+), advance health care directives ($250+), and trust amendments ($595+). He quotes probate and trust administration matters in writing after an initial consultation.
 3. A signed living trust leaves property exposed to probate if deeds and accounts stay in your individual name. Michael prepares the California deed for your primary property and coaches you through bank and brokerage retitling steps.
 
 Anonymized illustrative examples appear on our [results page](results.html).
