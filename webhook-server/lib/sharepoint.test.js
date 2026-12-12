@@ -285,6 +285,21 @@ test("findItemsByClioMatterId filters on ClioMatterID without excluding closed s
   assert.doesNotMatch(decodedPath, /Stage ne/);
 });
 
+test("findItemsWithPaymentConfirmedBy filters on PaymentStatusConfirmedBy, escaping quotes", async () => {
+  const graphClient = fakeGraphClient(() => ({ value: [{ id: "4" }] }));
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.findItemsWithPaymentConfirmedBy("Clio's sync");
+
+  assert.equal(items.length, 1);
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(
+    decodedPath,
+    /fields\/PaymentStatusConfirmedBy eq 'Clio''s sync'/,
+  );
+  assert.doesNotMatch(decodedPath, /Stage ne/);
+});
+
 test("findItemsByClioMatterId follows nextLink pages", async () => {
   let n = 0;
   const graphClient = fakeGraphClient(() =>
