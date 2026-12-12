@@ -65,17 +65,20 @@ another session's uncommitted change in `public/css/components/thank-you-hero.cs
 
 ## Phase 0 — Decisions for Michael (blocking; one email)
 
-- [ ] **D1 Package price:** keep `$2,495` (his own figure, already live) or move to the draft's
-      Individual `$2,950` / Couple `$3,950`? Tiers mean a second pricing card, not a number swap.
-- [ ] **D2 Individual documents:** he wrote "$495–$795"; site lists Will `$750+`, POA `$350+`,
-      AHCD `$250+`, Trust Amendment `$500+`. Need a figure per line, and whether Trust Amendment stays.
-- [ ] **D3 Probate:** he wrote `$3,500+` but also says probate can't be flat-quoted (statutory fees).
-      Keep "Consultation Required" + a short statutory-fee explainer, or show `$3,500+`?
-- [ ] **D4 Rename** "Complete Living Trust Package" → "Comprehensive Estate Planning Package":
-      site copy only, or also the Tally dropdown and SharePoint choice? (Site-only leaves the
-      embedded Tally form on `contact.html` showing the old name.)
-- [ ] **D5 Positioning line:** "Estate Planning, Probate, and Trust Administration" — confirm wording
-      and that estate planning is the only flat-fee service.
+David chose the recommended answers on 2026-12-12 (question list: Claude Doc
+"Pricing questions for Michael"). Michael has not confirmed them yet; the
+$450 deed fee stays held in PR #193 and the preview pages until he does.
+
+- [x] **D1 Package price:** keep `$2,495` individual / `$3,795` couple (already live). Michael to
+      confirm the couple figure, which no note of his records.
+- [x] **D2 Individual documents:** answered by Michael 2026-12-04 (Will `$795+`, POA `$395+`,
+      AHCD `$250+`, Trust Amendment `$595+`, all in `public/js/pricing.js`). No change.
+- [x] **D3 Probate:** keep "Set by statute" with the statutory-fee explainer; no `$3,500+`.
+- [x] **D4 Rename:** keep "Complete Living Trust Package". No product-contract change, so Phase 2 is
+      not needed.
+- [x] **D5 Positioning line:** "Estate Planning, Probate, and Trust Administration"; estate planning
+      is the only flat-fee service, probate and trust administration are quoted after a consultation.
+- [x] **Extra deeds (PR #193):** `$450` per additional deed, plus county recording fees.
 
 ## Phase 1 — Copy edits (after Phase 0)
 
@@ -108,3 +111,58 @@ another session's uncommitted change in `public/css/components/thank-you-hero.cs
 - [ ] `grep -r` `dist/` for the old price(s) and old label → no hits.
 - [ ] Playwright screenshots of the pricing section at 375 / 768 / 1440; clean console.
 - [ ] PR → CI green → **ask before merge** (merge to `main` deploys to Bluehost) → verify live.
+
+---
+
+# PLAN — One-click consultation approval
+
+Branch: `feat/one-click-approval`. Spec: `docs/superpowers/specs/2026-12-07-one-click-approval-design.md`. Steps: `docs/superpowers/plans/2026-12-07-one-click-approval.md`. Only `webhook-server/` and docs change; merging redeploys Railway with the feature off until four env vars are set.
+
+- [x] **Task 1 — Approval links:** `lib/approval-token.js` signs and verifies `itemId.exp`; edited, expired and malformed links are rejected in tests.
+- [x] **Task 2 — Calendly client:** `lib/calendly-api.js` creates a single-use link, retries 429 only, tests green.
+- [x] **Task 3 — Pipeline state:** SharePoint item read + `recordBookingLinkSent`; `docs/client-pipeline.md` lists `Booking Link Sent`, `BookingLinkSentAt`, `BookingLinkSentBy`.
+- [x] **Task 4 — Client emails:** ack with optional booking link (unchanged without it) and the booking-invite email; copy marked as draft for Michael.
+- [x] **Task 5 — Send-once core:** `lib/booking-approval.js`; concurrent approvals send one email; failures record nothing.
+- [x] **Task 6 — Approve routes:** GET confirm page sends nothing, POST sends; Approve link in Michael's email; feature off when env is missing.
+- [x] **Task 7 — Auto-send:** Jotform requests for exactly the Complete Living Trust Package get one email with the link; every other case falls back to Approve.
+- [x] **Task 8 — Verify and PR:** `webhook-server` `npm test` and root `npm run check` green; diff limited to `webhook-server/` and docs; PR opened, not merged.
+
+## Notes
+
+- Before turning it on: add the SharePoint stage and two columns, set `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI`, `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL` in Railway, and get Michael's sign-off on both client emails.
+
+---
+
+# PLAN — Client questionnaire and encrypted SSN form
+
+Branch: `docs/client-questionnaire-spec`. Spec: `docs/superpowers/specs/2026-12-07-client-questionnaire-design.md`. Plan: `docs/superpowers/plans/2026-12-07-client-questionnaire.md`. The old questionnaire `263358336012049` no longer exists.
+
+- [x] **Design approved** (2026-12-07), with the defaults: keep the health care agent, no children's SSNs, forms in the account that holds `261987912769074`.
+- [ ] **Task 1:** the spec lists which Jotform settings the tools can set and which are by hand; the throwaway test form is deleted.
+- [x] **Task 2:** the SSN form exists (`263405216042042`) with its notice live. Jotform's AI refused the SSN fields, so they, the field names, the condition and encryption are on the click list in `docs/jotform-questionnaire-setup.md`.
+- [x] **Task 3:** questionnaire pages 1 to 7 are on the live form (`263405479823060`), in spec order. List columns are checked in Task 5.
+- [x] **Task 4:** pages 8 to 14 are live in spec order. Conditions, skip, progress bar, total, emails and field names did not take through the tool and are on the click list in `docs/jotform-questionnaire-setup.md`.
+- [ ] **Task 5** (blocked until David finishes the click list): prefill, both persona walk-throughs and save-and-resume pass live; the timed run is recorded here; test data is deleted.
+- [x] **Task 6:** the questionnaire email links the SSN form when `INTAKE_SSN_FORM_URL` is set, and `npm test` and ESLint pass.
+- [ ] **Task 7:** the time estimate, review doc and handoff docs are updated; the PR is open with CI green; merge and Railway settings wait for David.
+
+---
+
+# PLAN — Intake questionnaire webhook
+
+Branch: `feat/intake-questionnaire-webhook`. Spec: `docs/superpowers/specs/2026-12-07-intake-questionnaire-webhook-design.md`. Plan: `docs/superpowers/plans/2026-12-07-intake-questionnaire-webhook.md`. Only `webhook-server/` and docs change; merging redeploys Railway with the route unregistered until `JOTFORM_INTAKE_WEBHOOK_SECRET` is set.
+
+- [x] **Task 1 — `lead_id` prefill:** the questionnaire link carries the pipeline item id, and an item whose `IntakeReceived` just became true sends no second invite.
+- [x] **Task 2 — Payload reading:** `normalizeIntakeSubmission` returns `{ leadId, email }` with a non-numeric id treated as absent; `formIdFromUrl` derives the form id from `INTAKE_FORM_URL`.
+- [x] **Task 3 — Receipt core:** `lib/intake-receipt.js` sets `IntakeReceived`/`IntakeReceivedAt` inside the injected item lock, is a no-op on duplicate delivery, and reports an unmatched or failed submission to Michael.
+- [x] **Task 4 — Route:** `POST /webhooks/jotform-intake` registers only when its secret is set, accepts a 14-page body, and rejects another form's payload.
+- [x] **Task 5 — No matching by email:** only a verified token can name a row; a missing, expired or forged one, and a submitted address that does not equal the row's, are emailed to Michael for manual entry. See the spec's 2026-12-07 amendment.
+- [x] **Verify:** 339/339 tests pass, `npx eslint webhook-server` and `npm run format:check` clean, diff limited to `webhook-server/`, `docs/` and this file. PR #206 is open; its `webhook-server` and GitGuardian checks passed and the site `check` job was still running at hand-off.
+
+## Notes
+
+- Before turning it on: add the hidden `lead_id` field and the webhook URL to form `263405479823060`, **create the `IntakeReceived` and `IntakeReceivedAt` columns on the Client Pipeline list** (§4.1 lists them; code and README never mention them), and set `JOTFORM_INTAKE_WEBHOOK_SECRET` in Railway.
+- Filing into `01 Intake` is deliberately out of scope: Flow E creates the client folder only at `Engaged (Accepted)`, while the questionnaire goes out at `Consult Held`.
+- `michael3.0-general-contact` also edits `server.js`. Merge `main` in rather than rebasing.
+- The approved design's email fallback was dropped for security, which narrows it: see the spec's 2026-12-07 amendment. `docs/client-pipeline.md` §5 still describes the fallback and is not edited here.
+- Set `JOTFORM_INTAKE_WEBHOOK_SECRET` no later than `INTAKE_INVITE_ENABLED`: an invite sent before the secret exists carries no `lead_id`, and its submission becomes a manual entry.

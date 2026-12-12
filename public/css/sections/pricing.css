@@ -12,6 +12,14 @@
   color: var(--text-body);
   font-weight: 300;
 }
+.pricing-intro a {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pricing-intro a:hover {
+  color: var(--navy-mid);
+}
 .pricing-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -72,8 +80,9 @@
   line-height: 1.6;
   color: var(--text-body);
 }
-/* Plain-English gloss under a legal term. */
-.pricing-feature small {
+/* Plain-English gloss under a legal term, or a fee's qualifier. */
+.pricing-feature small,
+.pricing-item small {
   display: block;
   font-size: 0.85rem;
   color: var(--stone);
@@ -119,7 +128,7 @@
   text-wrap: pretty;
 }
 
-/* "for an individual · $3,795 for a couple" under the package price. */
+/* "for an individual · $3,950 for a couple" under the package price. */
 .price-couple {
   display: block;
   margin-top: 0.5rem;

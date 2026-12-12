@@ -27,6 +27,34 @@ RewriteRule ^index\.html$ https://www.lehr-law.com/ [L,R=301]
 # URL here would turn every miss into a redirect.
 ErrorDocument 404 /404.html
 
+# Private page previews: the Advance Health Care Directive guide and the
+# preview-*.html drafts Michael reviews before they replace public pages.
+# They sit behind a sign-in form at /preview/ (preview-login.php), which also
+# lists every preview page once signed in. The build moves each private page
+# into _preview/, whose own .htaccess denies all web access, and these rules
+# send its public URL to preview-gate.php, which reads the file from disk only
+# for a signed-in session. So if mod_rewrite or PHP stopped working, the pages
+# would 404 rather than be served to everyone. The password is the bcrypt
+# file outside the document root (/home2/jdpgyomy/.htpasswds/ahcd-preview),
+# created by hand and kept in 1Password. These come after the HTTPS redirects
+# above, so the form is never served over plain HTTP. To make the guide
+# public, take it out of the second rule below, PRIVATE_PAGES in
+# vite.config.js and GATED_PAGES in scripts/verify-dist.mjs; a preview-*.html
+# draft is always private, so delete it once its change is live.
+# _preview/ also has its own "Require all denied"; this rule refuses it
+# again in case that directive is ever ignored.
+RewriteRule ^_preview(/|$) - [F]
+RewriteRule ^preview/?$ preview-login.php [L]
+RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive)\.html)$ preview-gate.php?page=$1 [L]
+
+# The PHP sets its own no-store headers; keep mod_expires from adding a
+# cache lifetime to them.
+<FilesMatch "^preview-(login|gate)\.php$">
+  <IfModule mod_expires.c>
+    ExpiresActive Off
+  </IfModule>
+</FilesMatch>
+
 # Security headers
 <IfModule mod_headers.c>
   # One year, www only. Add includeSubDomains only after every subdomain
@@ -36,12 +64,18 @@ ErrorDocument 404 /404.html
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
-  # No page uses these. An empty list also denies them to the Calendly and
-  # Tally iframes, which need none of them to book a free call or send a form.
+  # No page uses these. An empty list also denies them to the Jotform
+  # iframe, which needs none of them to send a consultation request.
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
-  # Baseline CSP allowing self-hosted assets plus GA4, Calendly, Tally, and Clio Grow chat.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tally.so https://*.clio.com https://*.cliogrow.com; style-src 'self' 'unsafe-inline' https://*.clio.com https://*.cliogrow.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.clio.com https://*.cliogrow.com; font-src 'self' https://*.clio.com https://*.cliogrow.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://tally.so https://*.clio.com https://*.cliogrow.com wss://*.clio.com wss://*.cliogrow.com; frame-src 'self' https://calendly.com https://tally.so https://*.clio.com https://*.cliogrow.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://tally.so https://*.cliogrow.com"
+  # Baseline CSP allowing self-hosted assets plus GA4 and the Jotform form.
+  # GA4 sends one hit to several hosts, so three more are listed by name:
+  # analytics.google.com (a bare host, which the *.analytics.google.com
+  # wildcard does not cover), www.google.com, and stats.g.doubleclick.net,
+  # the last two only while Google Signals is on in the GA4 property. Each
+  # goes in connect-src for the fetch and img-src for the beacon fallback;
+  # omitting either leaves the hit blocked and logs a console error.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://www.googletagmanager.com; frame-src 'self' https://form.jotform.com https://submit.jotform.com; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 </IfModule>
 
 # Text compression

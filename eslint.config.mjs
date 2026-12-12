@@ -11,8 +11,9 @@ export default [
     ignores: ["dist/**", "**/node_modules/**"],
   },
 
-  // Browser modules shipped to the site. `main.js` imports these; the two
-  // modules it deliberately skips (hooks.js, booking-url.js) live here too.
+  // Browser modules shipped to the site. `main.js` imports these; the
+  // modules it deliberately skips (hooks.js, reply-time.js, consultation.js,
+  // pricing.js) live here too.
   {
     files: ["public/js/**/*.js"],
     ...js.configs.recommended,

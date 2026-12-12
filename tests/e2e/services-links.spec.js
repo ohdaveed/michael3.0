@@ -4,9 +4,7 @@ import { test, expect } from "./fixtures.js";
 // carries its own topic, the funding checklist keeps the floating pill off
 // its rows, and its progress note sits next to the progress bar.
 test.beforeEach(async ({ page }) => {
-  await page
-    .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+  await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
 
 test.describe("Services page", () => {
@@ -34,7 +32,7 @@ test.describe("Services page", () => {
     ).toHaveAttribute("href", "contact.html?service=TRUST_AMENDMENT#message");
   });
 
-  test("the floating booking pill stays off the checklist rows", async ({
+  test("the floating request pill stays off the checklist rows", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -58,5 +56,40 @@ test.describe("Services page", () => {
     await expect(page.locator(".funding-checklist-intro")).not.toContainText(
       "saved on this device",
     );
+  });
+
+  test("the service chooser surfaces direct links to all four practice guides", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/services.html");
+    const chooser = page.locator("#which-service");
+    const guideHrefs = [
+      "living-trusts.html",
+      "estate-planning.html",
+      "probate.html",
+      "trust-administration.html",
+    ];
+
+    for (const href of guideHrefs) {
+      const link = chooser.locator(`a.service-fee-guide-link[href="${href}"]`);
+      await expect(link).toBeVisible();
+      expect((await request.get(`/${href}`)).status(), href).toBe(200);
+    }
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    const guideOverflow = await chooser
+      .locator(".service-fee-guide")
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(guideOverflow).toBe(false);
+
+    const heights = await chooser
+      .locator(".service-fee-guide-link, .service-fee-link")
+      .evaluateAll((els) =>
+        els.map((el) => Math.round(el.getBoundingClientRect().height)),
+      );
+    for (const h of heights) {
+      expect(h).toBeGreaterThanOrEqual(44);
+    }
   });
 });

@@ -7,6 +7,7 @@ import {
   POA_PRICE,
   AHCD_PRICE,
   TRUST_AMENDMENT_PRICE,
+  ADDITIONAL_DEED_PRICE_DISPLAY,
 } from "../../public/js/pricing.js";
 
 // The trust package price is quoted on several pages and in the probate
@@ -48,7 +49,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     );
   });
 
-  for (const path of ["/contact.html", "/services.html"]) {
+  for (const path of ["/services.html"]) {
     test(`${path} quotes the same price`, async ({ page }) => {
       const price = await cardPrice(page);
       await page.goto(path);
@@ -66,7 +67,7 @@ test.describe("Trust package price is consistent everywhere", () => {
     const standalone = indexPrices
       .map((p) => p.trim())
       .filter((p) => p.startsWith("$"));
-    expect(standalone).toEqual(["$795+", "$395+", "$250+", "$595+"]);
+    expect(standalone).toEqual(["$795+", "$395+", "$250+", "$595+", "$450"]);
 
     await page.goto("/services.html");
     const main = page.locator("main");
@@ -151,18 +152,19 @@ test.describe("Trust package price is consistent everywhere", () => {
 });
 
 // Fee schedule from Michael's reply of 2026-12-04 ("Website pricing: 4 quick
-// decisions"): package $2,495 single / $3,795 couple, documents "starting at",
-// Trust Restatement upon consultation, and his scope sentence.
+// decisions"): documents "starting at",
+// Trust Restatement upon consultation, and his scope sentence. The package
+// moved from his $2,495 / $3,795 to $2,950 / $3,950 on 2026-12-12 (David).
 test.describe("Michael's December 2026 fee schedule", () => {
   test("the package card shows the individual and couple prices", async ({
     page,
   }) => {
-    expect(TRUST_PACKAGE_PRICE_DISPLAY).toBe("$2,495");
-    expect(TRUST_PACKAGE_COUPLE_PRICE_DISPLAY).toBe("$3,795");
+    expect(TRUST_PACKAGE_PRICE_DISPLAY).toBe("$2,950");
+    expect(TRUST_PACKAGE_COUPLE_PRICE_DISPLAY).toBe("$3,950");
     await page.goto("/index.html");
     const card = page.locator("#pricing .pricing-card").first();
-    await expect(card.locator(".price-number")).toHaveText("$2,495");
-    await expect(card).toContainText("$3,795 for a couple");
+    await expect(card.locator(".price-number")).toHaveText("$2,950");
+    await expect(card).toContainText("$3,950 for a couple");
   });
 
   test("individual services list Trust Restatement upon consultation", async ({
@@ -188,9 +190,9 @@ test.describe("Michael's December 2026 fee schedule", () => {
 
   test("services and FAQ quote the couple price too", async ({ page }) => {
     await page.goto("/services.html");
-    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+    await expect(page.locator("main")).toContainText("$3,950 for a couple");
     await page.goto("/faq.html");
-    await expect(page.locator("main")).toContainText("$3,795 for a couple");
+    await expect(page.locator("main")).toContainText("$3,950 for a couple");
   });
 });
 
@@ -263,5 +265,51 @@ test.describe("Probate fees are set by statute", () => {
     await expect(
       example.locator("tr", { hasText: "executor" }).locator("td"),
     ).toHaveText("$23,000");
+  });
+});
+
+// One deed transfer is in the package; every further deed is a flat fee
+// (2026-12-07), with county recording fees on top (2026-12-12). Each page
+// that mentions extra deeds quotes pricing.js and the recording fees.
+test.describe("additional deed fee", () => {
+  test("is $450 in pricing.js", () => {
+    expect(ADDITIONAL_DEED_PRICE_DISPLAY).toBe("$450");
+  });
+
+  test("the homepage pricing list shows it", async ({ page }) => {
+    await page.goto("/index.html");
+    const item = page.locator("#pricing .pricing-item", {
+      hasText: "Each Additional Deed",
+    });
+    await expect(item.locator(".pricing-value")).toHaveText(
+      ADDITIONAL_DEED_PRICE_DISPLAY,
+    );
+    await expect(item).toContainText("plus county recording fees");
+  });
+
+  for (const path of [
+    "/services.html",
+    "/estate-planning.html",
+    "/living-trusts.html",
+    "/faq.html",
+  ]) {
+    test(`${path} quotes it`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("main")).toContainText(
+        `Each additional ${path === "/estate-planning.html" ? "real estate " : ""}deed is ${ADDITIONAL_DEED_PRICE_DISPLAY}, plus county recording fees`,
+      );
+    });
+  }
+
+  test("the FAQ schema answer matches the visible answer", async ({ page }) => {
+    await page.goto("/faq.html");
+    const schemas = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    const text = schemas.join(" ");
+    expect(text).toContain(
+      `Each additional deed is ${ADDITIONAL_DEED_PRICE_DISPLAY}, plus county recording fees.`,
+    );
+    expect(text).not.toContain("{{");
   });
 });

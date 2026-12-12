@@ -12,6 +12,8 @@ const LIST_ID = process.env.SHAREPOINT_LIST_ID;
 const CLOSED_STAGES = ["Complete", "Declined", "Not a Fit", "No Response"];
 
 function createSharepointClient({ graphClient = createGraphClient() } = {}) {
+  const GRAPH_ORIGIN = "https://graph.microsoft.com/v1.0";
+
   async function findOpenItemByEmail(email) {
     const escapedEmail = email.replace(/'/g, "''");
     const closedFilter = CLOSED_STAGES.map(
@@ -22,12 +24,20 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     // spaces as `+`, which callers' decodeURIComponent-based path
     // inspection cannot reverse (only %20 round-trips correctly).
     const encodedFilter = encodeURIComponent(filterValue);
-    const path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
-    const data = await graphClient.graphFetch(path, {
-      method: "GET",
-      headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
-    });
-    return data.value || [];
+    const items = [];
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return items;
+      }
+    }
   }
 
   async function findItemByCalendlyEventUri(uri) {
@@ -37,12 +47,54 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     // spaces as `+`, which callers' decodeURIComponent-based path
     // inspection cannot reverse (only %20 round-trips correctly).
     const encodedFilter = encodeURIComponent(filterValue);
-    const path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
-    const data = await graphClient.graphFetch(path, {
-      method: "GET",
-      headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
-    });
-    return (data.value || [])[0] || null;
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      if (data.value && data.value.length > 0) {
+        return data.value[0];
+      }
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return null;
+      }
+    }
+  }
+
+  // Every item matching a filter, open or closed, across pages.
+  async function findAllItems(filter) {
+    const encodedFilter = encodeURIComponent(filter);
+    const items = [];
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return items;
+      }
+    }
+  }
+
+  // Every item linked to a Clio matter, open or closed: a final payment can
+  // arrive after Michael has marked the matter Complete.
+  async function findItemsByClioMatterId(matterId) {
+    const escaped = String(matterId).replace(/'/g, "''");
+    return findAllItems(`fields/ClioMatterID eq '${escaped}'`);
+  }
+
+  // Every item whose payment status the Clio sync last set, open or closed:
+  // the ones whose recorded bills it re-checks.
+  async function findItemsWithPaymentConfirmedBy(confirmedBy) {
+    const escaped = String(confirmedBy).replace(/'/g, "''");
+    return findAllItems(`fields/PaymentStatusConfirmedBy eq '${escaped}'`);
   }
 
   async function createPipelineItem(fields) {
@@ -52,9 +104,22 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     });
   }
 
+  // Returns null for an item that no longer exists (deleted in SharePoint),
+  // so an old approval link gets a clear answer rather than an error.
+  async function getPipelineItem(itemId) {
+    try {
+      return await graphClient.graphFetch(
+        `/sites/${SITE_ID}/lists/${LIST_ID}/items/${encodeURIComponent(itemId)}?expand=fields`,
+      );
+    } catch (err) {
+      if (err.status === 404) return null;
+      throw err;
+    }
+  }
+
   async function updatePipelineItem(itemId, fields) {
     return graphClient.graphFetch(
-      `/sites/${SITE_ID}/lists/${LIST_ID}/items/${itemId}/fields`,
+      `/sites/${SITE_ID}/lists/${LIST_ID}/items/${encodeURIComponent(itemId)}/fields`,
       { method: "PATCH", body: JSON.stringify(fields) },
     );
   }
@@ -67,7 +132,6 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
   // full baseline sync. `reset: true` signals a 410 Gone (expired delta
   // token, a documented delta behavior) — the caller must restart from
   // null.
-  const GRAPH_ORIGIN = "https://graph.microsoft.com/v1.0";
 
   async function fetchListDelta(deltaLink) {
     const items = [];
@@ -101,13 +165,38 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     }
   }
 
+  async function listOpenPipelineItems() {
+    const closedFilter = CLOSED_STAGES.map(
+      (s) => `fields/Stage ne '${s}'`,
+    ).join(" and ");
+    const encodedFilter = encodeURIComponent(closedFilter);
+    const items = [];
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}&$top=200`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return items;
+      }
+    }
+  }
+
   return {
     findOpenItemByEmail,
     findItemByCalendlyEventUri,
+    findItemsByClioMatterId,
+    findItemsWithPaymentConfirmedBy,
+    listOpenPipelineItems,
     createPipelineItem,
+    getPipelineItem,
     updatePipelineItem,
     fetchListDelta,
   };
 }
 
-module.exports = { createSharepointClient };
+module.exports = { createSharepointClient, CLOSED_STAGES };

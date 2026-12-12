@@ -19,7 +19,51 @@ const SITE_ORIGIN = "https://www.lehr-law.com";
 // Apache serves for a miss. They must carry noindex, stay out of the sitemap,
 // and stay crawlable so the noindex is seen. Mirrors NOINDEX_PAGES in
 // vite.config.js.
-const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
+const NOINDEX_PAGES = [
+  "thank-you.html",
+  "booking-confirmed.html",
+  "404.html",
+  "advance-health-care-directive.html",
+];
+
+// Private pages. The build (previewGatePlugin in vite.config.js) moves each
+// one into dist/_preview/, which denies all web access, and the root
+// .htaccess rewrites its public URL to preview-gate.php, which serves it only
+// after the sign-in form at /preview/. A private page found at the site root
+// would be served to anyone, so the deploy fails instead. GATED_PAGES are
+// private by name (remove one here, from PRIVATE_PAGES in vite.config.js and
+// from the .htaccess rewrite when it goes public); every preview-*.html draft
+// is always private.
+const GATED_PAGES = ["advance-health-care-directive.html"];
+const PRIVATE_DIR = "_preview";
+const PREVIEW_PAGE_RE = /^preview-[a-z0-9-]+\.html$/;
+const isPreviewPage = (rel) => PREVIEW_PAGE_RE.test(path.posix.basename(rel));
+const isGatedPage = (rel) =>
+  isPreviewPage(rel) || GATED_PAGES.includes(path.posix.basename(rel));
+
+// Non-HTML files emitted directly into dist/ by vite.config.js plugins
+// (htaccessPlugin, seoFilesPlugin, staticImagesPlugin). Several are referenced
+// only by Apache, crawlers, JSON-LD, or absolute og:image URLs, so HTML link
+// scanning alone would not catch a missing output. Mirrors STATIC_IMAGES in
+// vite.config.js.
+const STATIC_IMAGES = [
+  "logo-mark.svg",
+  "logo-mark-square.png",
+  "michael-lehr.webp",
+  "og-card.jpg",
+];
+
+const REQUIRED_BUILD_FILES = [
+  ".htaccess",
+  "robots.txt",
+  "sitemap.xml",
+  "llms.txt",
+  // Under their own names at the root, not only hashed into assets/: see
+  // previewGatePlugin in vite.config.js.
+  "favicon.ico",
+  "favicon.svg",
+  ...STATIC_IMAGES.map((file) => `images/${file}`),
+];
 
 // Attorney-controlled legal pages: regression hits here are surfaced for
 // review (WARN) instead of blocking unrelated deploys (FAIL).
@@ -398,7 +442,9 @@ function checkLinks(report, pageRel, page, pages, distDir) {
     } catch {
       // missing
     }
-    if (!stat || !stat.isFile()) {
+    // A private page is served at its public URL by preview-gate.php, though
+    // its file is in _preview/.
+    if (!pages.has(target) && (!stat || !stat.isFile())) {
       entry.problem = `target "${target}" does not exist in the build`;
       continue;
     }
@@ -636,6 +682,111 @@ function robotsRuleMatches(rule, urlPath) {
   return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(urlPath);
 }
 
+// The RewriteRule patterns in the root .htaccess that send a URL to
+// preview-gate.php. Apache's PCRE patterns here are plain enough that a JS
+// RegExp reads them the same way; an unparsable one matches nothing.
+function gateRewrites(htaccess) {
+  return [...htaccess.matchAll(/^\s*RewriteRule\s+(\S+)\s+(\S+)/gim)]
+    .filter((m) => /^\/?preview-gate\.php\?page=\$1$/.test(m[2]))
+    .map((m) => {
+      try {
+        return new RegExp(m[1]);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+}
+
+function checkPrivatePreviews(report, pages, distDir, privateFiles) {
+  const CHECK = "private-preview";
+  const gated = [...pages.keys()].filter(isGatedPage);
+  if (gated.length === 0) return;
+
+  const site = [];
+  const deny = readOptional(distDir, `${PRIVATE_DIR}/.htaccess`) ?? "";
+  if (!/^\s*Require\s+all\s+denied\b/im.test(deny)) {
+    site.push(
+      `${PRIVATE_DIR}/.htaccess does not deny web access (Require all denied)`,
+    );
+  }
+  for (const rel of [
+    `${PRIVATE_DIR}/lib.php`,
+    "preview-gate.php",
+    "preview-login.php",
+  ]) {
+    if (readOptional(distDir, rel) == null) {
+      site.push(
+        `${rel} is missing, so nobody can sign in to see the private pages`,
+      );
+    }
+  }
+  if (site.length) {
+    for (const message of site) report.fail("(site)", CHECK, message);
+  } else {
+    report.pass("(site)", CHECK, "private pages have the sign-in gate");
+  }
+
+  const htaccess = readOptional(distDir, ".htaccess") ?? "";
+  if (
+    !/^\s*RewriteRule\s+\^_preview\S*\s+-\s+\[[^\]]*\bF\b[^\]]*\]/m.test(
+      htaccess,
+    )
+  ) {
+    report.fail(
+      "(site)",
+      CHECK,
+      `.htaccess has no RewriteRule refusing ${PRIVATE_DIR}/ ([F]), the second lock on the private files`,
+    );
+  }
+  const rewrites = gateRewrites(htaccess);
+  for (const pageRel of gated) {
+    if (!privateFiles.has(pageRel)) {
+      report.fail(
+        pageRel,
+        CHECK,
+        `${pageRel} is built at the site root, where it is served without the sign-in; it belongs in ${PRIVATE_DIR}/`,
+      );
+    } else if (!rewrites.some((re) => re.test(pageRel))) {
+      report.fail(
+        pageRel,
+        CHECK,
+        `no RewriteRule in .htaccess sends ${pageRel} to preview-gate.php, so its URL would 404`,
+      );
+    } else {
+      report.pass(pageRel, CHECK, "served only after the sign-in");
+    }
+  }
+}
+
+function checkBuildArtifacts(report, distDir) {
+  const CHECK = "artifacts";
+  let missing = 0;
+  for (const rel of REQUIRED_BUILD_FILES) {
+    const targetPath = path.join(distDir, ...rel.split("/"));
+    let stat = null;
+    try {
+      stat = fs.statSync(targetPath);
+    } catch {
+      // missing
+    }
+    if (!stat || !stat.isFile()) {
+      missing++;
+      report.fail("(site)", CHECK, `missing required build file "${rel}"`);
+    } else if (stat.size === 0) {
+      missing++;
+      report.fail("(site)", CHECK, `required build file "${rel}" is empty`);
+    }
+  }
+  if (missing === 0) {
+    report.pass(
+      "(site)",
+      CHECK,
+      `all ${REQUIRED_BUILD_FILES.length} required root/static build artifacts present`,
+    );
+  }
+}
+
 function checkNoindexPages(report, pages, distDir) {
   const CHECK = "noindex";
   const sitemap = readOptional(distDir, "sitemap.xml");
@@ -643,7 +794,10 @@ function checkNoindexPages(report, pages, distDir) {
   const listed = sitemap ? sitemapPaths(sitemap) : null;
   const disallows = robots ? robotsDisallows(robots) : null;
 
-  for (const pageRel of NOINDEX_PAGES) {
+  const previews = [...pages.keys()].filter(
+    (rel) => isPreviewPage(rel) && !NOINDEX_PAGES.includes(rel),
+  );
+  for (const pageRel of [...NOINDEX_PAGES, ...previews]) {
     const page = pages.get(pageRel);
     if (!page) {
       report.warn(
@@ -705,13 +859,13 @@ function checkNoindexPages(report, pages, distDir) {
   }
 
   if (sitemap === null)
-    report.warn(
+    report.fail(
       "(site)",
       CHECK,
       "sitemap.xml not found; sitemap checks skipped",
     );
   if (robots === null)
-    report.warn("(site)", CHECK, "robots.txt not found; robots checks skipped");
+    report.fail("(site)", CHECK, "robots.txt not found; robots checks skipped");
 }
 
 // String values anywhere inside parsed JSON-LD (raw text if it won't parse).
@@ -903,17 +1057,26 @@ export function verifyDist(distDir) {
     return report;
   }
 
+  // A private page in _preview/ is checked under its public URL, because
+  // preview-gate.php serves it there and the browser resolves its relative
+  // links from there.
   const pages = new Map();
+  const privateFiles = new Set();
   for (const rel of htmlFiles) {
+    const served = rel.startsWith(`${PRIVATE_DIR}/`)
+      ? rel.slice(PRIVATE_DIR.length + 1)
+      : rel;
+    if (served !== rel) privateFiles.add(served);
     pages.set(
-      rel,
+      served,
       parsePage(fs.readFileSync(path.join(distDir, ...rel.split("/")), "utf8")),
     );
   }
+  const htmlServed = [...pages.keys()].sort();
 
   const noindex = new Set(NOINDEX_PAGES);
-  const indexable = htmlFiles.filter(
-    (rel) => !noindex.has(path.posix.basename(rel)),
+  const indexable = htmlServed.filter(
+    (rel) => !noindex.has(path.posix.basename(rel)) && !isGatedPage(rel),
   );
 
   for (const [rel, page] of pages) {
@@ -922,8 +1085,10 @@ export function verifyDist(distDir) {
     checkRegressions(report, rel, page);
     checkDisclosure(report, rel, page);
   }
+  checkBuildArtifacts(report, distDir);
   checkSeo(report, indexable, pages, distDir);
   checkNoindexPages(report, pages, distDir);
+  checkPrivatePreviews(report, pages, distDir, privateFiles);
   return report;
 }
 

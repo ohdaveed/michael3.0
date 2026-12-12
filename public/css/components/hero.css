@@ -66,6 +66,11 @@
   max-width: 34em;
   text-wrap: pretty;
 }
+/* The lede runs to two paragraphs. The 2.25rem gap belongs under the pair,
+   so the first one gets a paragraph break instead. */
+.hero-body-lead {
+  margin-bottom: 1rem;
+}
 .hero-btns {
   display: flex;
   gap: 1rem;

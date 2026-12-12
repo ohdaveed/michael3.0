@@ -16,14 +16,37 @@
   font-weight: 300;
   max-width: 40em;
 }
+.about-lead-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.about-lead-list li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+.about-lead-list li + li {
+  margin-top: 0.75rem;
+}
+.about-lead-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.9em;
+  width: 0.65rem;
+  height: 2px;
+  background: var(--gold-text);
+}
 .about-lead a,
-.about-benefits a {
+.about-benefits a,
+.about-credentials a {
   color: var(--gold-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .about-lead a:hover,
-.about-benefits a:hover {
+.about-benefits a:hover,
+.about-credentials a:hover {
   color: var(--navy-mid);
 }
 .about-benefits {

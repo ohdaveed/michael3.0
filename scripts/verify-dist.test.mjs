@@ -61,6 +61,14 @@ function makeSite(name, files) {
     }),
     "sitemap.xml": `<urlset><url><loc>https://www.lehr-law.com/</loc></url></urlset>`,
     "robots.txt": "User-agent: *\nAllow: /\nDisallow:\n",
+    "llms.txt": "# Michael Lehr, Attorney at Law\n",
+    ".htaccess": "ErrorDocument 404 /404.html\n",
+    "images/logo-mark.svg": "<svg></svg>",
+    "images/logo-mark-square.png": "png",
+    "images/michael-lehr.webp": "webp",
+    "images/og-card.jpg": "jpg",
+    "favicon.svg": "<svg></svg>",
+    "favicon.ico": "ico",
   };
   for (const [rel, content] of Object.entries({ ...base, ...files })) {
     if (content === undefined) continue;
@@ -327,4 +335,190 @@ test("nested pages resolve relative links from their own directory", () => {
     }),
   );
   assert.equal(code, 0, out);
+});
+
+test("missing or empty required build artifacts (.htaccess, sitemap, robots, llms, static images) fail", () => {
+  const noSitemap = run(
+    makeSite("missing-sitemap", {
+      "sitemap.xml": undefined,
+    }),
+  );
+  assert.equal(noSitemap.code, 1);
+  assert.match(
+    noSitemap.out,
+    /FAIL \[artifacts\] missing required build file "sitemap\.xml"/,
+  );
+  assert.match(
+    noSitemap.out,
+    /FAIL \[noindex\] sitemap\.xml not found; sitemap checks skipped/,
+  );
+
+  const noRobots = run(
+    makeSite("missing-robots", {
+      "robots.txt": undefined,
+    }),
+  );
+  assert.equal(noRobots.code, 1);
+  assert.match(
+    noRobots.out,
+    /FAIL \[artifacts\] missing required build file "robots\.txt"/,
+  );
+  assert.match(
+    noRobots.out,
+    /FAIL \[noindex\] robots\.txt not found; robots checks skipped/,
+  );
+
+  // Browsers and crawlers ask for /favicon.ico by name, and the preview
+  // sign-in page (PHP, outside the Vite bundle) links /favicon.svg.
+  const noFavicon = run(
+    makeSite("missing-favicon", {
+      "favicon.ico": undefined,
+      "favicon.svg": undefined,
+    }),
+  );
+  assert.equal(noFavicon.code, 1, noFavicon.out);
+  assert.match(
+    noFavicon.out,
+    /FAIL \[artifacts\] missing required build file "favicon\.ico"/,
+  );
+  assert.match(
+    noFavicon.out,
+    /FAIL \[artifacts\] missing required build file "favicon\.svg"/,
+  );
+
+  const missingStatic = run(
+    makeSite("missing-static", {
+      ".htaccess": "",
+      "llms.txt": undefined,
+      "images/og-card.jpg": undefined,
+      "images/michael-lehr.webp": undefined,
+    }),
+  );
+  assert.equal(missingStatic.code, 1);
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] required build file "\.htaccess" is empty/,
+  );
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] missing required build file "llms\.txt"/,
+  );
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] missing required build file "images\/og-card\.jpg"/,
+  );
+  assert.match(
+    missingStatic.out,
+    /FAIL \[artifacts\] missing required build file "images\/michael-lehr\.webp"/,
+  );
+});
+
+// The private pages are built into _preview/ (deny-all) and served only by
+// preview-gate.php after the sign-in form, via a rewrite in the root
+// .htaccess. GUIDE is gated by name; preview-*.html by pattern.
+const GUIDE = "advance-health-care-directive.html";
+const DRAFT = "preview-about.html";
+const REWRITES =
+  "ErrorDocument 404 /404.html\n" +
+  "RewriteRule ^_preview(/|$) - [F]\n" +
+  "RewriteRule ^preview/?$ preview-login.php [L]\n" +
+  "RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive)\\.html)$ preview-gate.php?page=$1 [L]\n";
+
+function gatedSite(name, overrides = {}) {
+  return makeSite(name, {
+    // A relative link: it must resolve from the public URL (/GUIDE), not
+    // from _preview/, where disclaimer.html does not exist.
+    [`_preview/${GUIDE}`]: good(GUIDE, {
+      robots: "noindex, nofollow",
+      body: '<a href="#main">Skip</a> <a href="disclaimer.html">Disclaimer</a>',
+    }),
+    [`_preview/${DRAFT}`]: good(DRAFT, { robots: "noindex, nofollow" }),
+    "_preview/.htaccess": "Require all denied\n",
+    "_preview/lib.php": "<?php\n",
+    "preview-gate.php": "<?php\n",
+    "preview-login.php": "<?php\n",
+    ".htaccess": REWRITES,
+    ...overrides,
+  });
+}
+
+test("private pages: gated in _preview/ behind the sign-in passes", () => {
+  const ok = run(gatedSite("gate-ok"));
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /OK\s+advance-health-care-directive\.html/);
+  assert.match(ok.out, /OK\s+preview-about\.html/);
+  assert.doesNotMatch(ok.out, /_preview\//);
+
+  const absent = run(makeSite("gate-absent", {}));
+  assert.doesNotMatch(absent.out, /FAIL \[private-preview\]/);
+});
+
+test("private pages: anything that would serve them without the sign-in fails", () => {
+  const cases = {
+    // Built at the root, Apache would serve the file to anyone.
+    "gate-guide-at-root": [
+      /advance-health-care-directive\.html is built at the site root/,
+      {
+        [`_preview/${GUIDE}`]: undefined,
+        [GUIDE]: good(GUIDE, { robots: "noindex, nofollow" }),
+      },
+    ],
+    "gate-draft-at-root": [
+      /preview-about\.html is built at the site root/,
+      {
+        [`_preview/${DRAFT}`]: undefined,
+        [DRAFT]: good(DRAFT, { robots: "noindex, nofollow" }),
+      },
+    ],
+    "gate-no-forbid-rule": [
+      /\.htaccess has no RewriteRule refusing _preview\//,
+      {
+        ".htaccess": REWRITES.replace("RewriteRule ^_preview(/|$) - [F]\n", ""),
+      },
+    ],
+    "gate-no-deny": [
+      /_preview\/\.htaccess does not deny web access/,
+      { "_preview/.htaccess": "# nothing\n" },
+    ],
+    "gate-no-gate-php": [
+      /preview-gate\.php is missing/,
+      { "preview-gate.php": undefined },
+    ],
+    "gate-no-login-php": [
+      /preview-login\.php is missing/,
+      { "preview-login.php": undefined },
+    ],
+    "gate-no-lib": [
+      /_preview\/lib\.php is missing/,
+      { "_preview/lib.php": undefined },
+    ],
+    "gate-no-rewrite": [
+      /no RewriteRule in \.htaccess sends advance-health-care-directive\.html/,
+      { ".htaccess": "ErrorDocument 404 /404.html\n" },
+    ],
+    // A rewrite that does not match the page sends its URL nowhere: 404.
+    "gate-rewrite-misses-drafts": [
+      /no RewriteRule in \.htaccess sends preview-about\.html/,
+      {
+        ".htaccess": REWRITES.replace(
+          "preview-[a-z0-9-]+|",
+          "draft-[a-z0-9-]+|",
+        ),
+      },
+    ],
+  };
+  for (const [name, [message, overrides]] of Object.entries(cases)) {
+    const r = run(gatedSite(name, overrides));
+    assert.equal(r.code, 1, `${name}\n${r.out}`);
+    assert.match(r.out, /FAIL \[private-preview\]/, name);
+    assert.match(r.out, message, `${name}\n${r.out}`);
+  }
+});
+
+test("private pages: a gated page must still be noindex", () => {
+  const indexable = run(
+    gatedSite("gate-indexable", { [`_preview/${DRAFT}`]: good(DRAFT) }),
+  );
+  assert.equal(indexable.code, 1, indexable.out);
+  assert.match(indexable.out, /FAIL \[noindex\] /);
 });

@@ -1,7 +1,7 @@
 ---
 planned_url: living-trusts.html
 seo_title: "San Francisco Living Trust Attorney | Michael Lehr"
-meta_description: "Revocable living trusts in San Francisco and the Bay Area from $2,495, including one recorded deed. Learn how trust funding helps avoid California probate."
+meta_description: "Revocable living trusts in San Francisco and the Bay Area from $2,950, including one recorded deed. Learn how trust funding helps avoid California probate."
 primary_keyword: "San Francisco living trust attorney"
 secondary_keywords:
   - "California revocable living trust"
@@ -25,7 +25,7 @@ internal_links_to:
 
 For San Francisco and Bay Area homeowners, a revocable living trust is often the most direct way to keep real estate and major accounts out of probate court. Once drafted and funded, the trust lets you keep control of your property while you are well, names who steps in if you become incapacitated, and directs how your successor trustee distributes assets after death.
 
-Michael Lehr, Attorney at Law (State Bar of California #235888), drafts, funds, and updates California living trusts for clients across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties. The Complete Living Trust Package starts at $2,495 and includes preparing and recording one California deed transfer.
+Michael Lehr, Attorney at Law (State Bar of California #235888), drafts, funds, and updates California living trusts for clients across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties. The Complete Living Trust Package starts at $2,950 and includes preparing and recording one California deed transfer.
 
 ## How a Revocable Living Trust Works
 
@@ -68,7 +68,7 @@ For targeted edits such as naming a new successor trustee or adjusting beneficia
 
 Michael puts your flat fee in writing before drafting starts:
 
-- Complete Living Trust Package starting at **$2,495** (**$3,795** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
+- Complete Living Trust Package starting at **$2,950** (**$3,950** for a couple): Revocable Living Trust, Pour-Over Will, General Durable Power of Attorney, Advance Health Care Directive, HIPAA Authorizations, unlimited revisions during drafting, a trust funding checklist, and one California deed transfer prepared and recorded.
 - Trust Amendment **$595+**: Targeted updates to an existing California living trust.
 
 Additional deeds, business assignments, or blended-family terms may affect pricing, which Michael confirms in writing up front. See our [planning process](process.html) and [services page](services.html).

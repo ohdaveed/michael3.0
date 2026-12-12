@@ -8,56 +8,67 @@
   font-size: 1.75rem;
   font-weight: 500;
   color: var(--text-dark);
+  margin-bottom: 0.5rem;
+}
+.form-lede {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  font-weight: 300;
   margin-bottom: 1.25rem;
+  text-wrap: pretty;
+}
+/* Phones reach the form before Direct Contact, so the urgent-call route is
+   repeated above the form there; side by side it sits in the right column. */
+.form-urgent {
+  display: none;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  font-weight: 300;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--gold-text);
+  background: var(--white, #fff);
+  margin-bottom: 1.25rem;
+}
+.form-urgent strong {
+  font-weight: 500;
+  color: var(--text-dark);
+}
+.form-urgent a {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .form-note {
   font-size: 0.85rem;
   line-height: 1.6;
   color: var(--stone);
   font-weight: 300;
+  text-wrap: pretty;
 }
 .contact-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* About 60/40: the request form is the page's main action and needs the
+     width; Direct Contact is a short list that reads fine narrower. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 4rem;
   align-items: start;
 }
-.contact-book-card {
-  background: var(--white);
-  border: 1px solid var(--gold-a20);
-  box-shadow: 0 2px 8px var(--black-a05);
-  padding: 2rem;
+/* The form comes first in the source and on the left side by side, so it
+   leads both when scanning a wide screen and on phones, where the grid
+   stacks (responsive/general.css). Direct Contact sits in the right column. */
+.contact-form-column {
+  grid-column: 1;
+  grid-row: 1;
 }
-.contact-card-title {
-  font-family: var(--serif);
-  font-size: 1.75rem;
-  font-weight: 500;
-  color: var(--text-dark);
-  margin-bottom: 0.75rem;
-}
-.contact-book-card p {
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: var(--text-body);
-  font-weight: 300;
-  margin-bottom: 1.5rem;
-}
-.contact-book-card .btn-booking {
-  display: block;
-  text-align: center;
-  padding: 1rem 1.5rem;
-  margin-bottom: 1.5rem;
-}
-/* Shown only when the form is stacked far below (see responsive/general.css). */
-.contact-write-link {
-  display: none;
-}
-.contact-book-card .booking-trust {
-  justify-content: flex-start;
-  gap: 0.4rem 1.25rem;
-}
-.contact-info {
-  margin-top: 2.5rem;
+.contact-details-column {
+  grid-column: 2;
+  grid-row: 1;
+  /* The form column runs far taller; keep the contact details in view beside
+     it instead of leaving the right column empty. */
+  position: sticky;
+  top: 100px;
 }
 .contact-info-heading {
   font-family: var(--serif);
@@ -68,7 +79,7 @@
 }
 .contact-info h3 {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: 1.15rem;
   font-weight: 500;
   color: var(--text-dark);
   margin: 2rem 0 0.75rem;
@@ -83,6 +94,7 @@
   color: var(--text-body);
   font-weight: 300;
   text-decoration: none;
+  text-wrap: pretty;
 }
 .contact-info p + p {
   margin-top: 0.75rem;
@@ -102,15 +114,39 @@
 .contact-action {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 0.15rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--gold-text);
   background: var(--white, #fff);
   min-height: 44px;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color var(--motion-base) var(--ease-out),
+    background-color var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
 }
-.contact-action:hover {
+/* The whole card is the link. Hover and keyboard focus both tint it cream,
+   darken the edge to navy and add a gold bar on the left, so it reads as one
+   control rather than a box around a link. Focus keeps the global ring
+   (base/accessibility.css) alongside the bar. */
+.contact-action:hover,
+.contact-action:focus-visible {
   border-color: var(--navy);
+  background: var(--cream-light);
+  box-shadow: inset 3px 0 0 var(--gold-text);
+}
+.contact-action:focus-visible {
+  box-shadow:
+    inset 3px 0 0 var(--gold-text),
+    0 0 0 2px rgba(11, 29, 51, 0.65);
+}
+.contact-action:active {
+  background: var(--cream);
+  transition-duration: var(--motion-fast);
+}
+.contact-action:hover .contact-action-value,
+.contact-action:focus-visible .contact-action-value {
+  color: var(--navy);
 }
 .contact-action-label {
   font-size: 0.75rem;
@@ -124,25 +160,64 @@
   color: var(--text-dark);
   overflow-wrap: anywhere;
 }
-.tally-frame {
+.jotform-frame {
   display: block;
-  /* Tally pads its form 8px on each side; widen the frame by that much so
-     the fields line up with "Prefer to write first?" and the column edge. */
-  width: calc(100% + 16px);
-  max-width: none;
-  margin-inline: -8px;
+  width: 100%;
   border: 0;
 }
-/* Set by tally-embed.js when the frame is reached with Tab; matches the
+/* Until Jotform reports its height (jotform-embed.js sets data-state), the
+   empty frame reads as a placeholder with a status line over its top.
+   Without JS the frame never loads and the <noscript> note explains why,
+   so the status line is shown only under html.js. */
+.jotform-shell {
+  position: relative;
+}
+.jotform-shell:not([data-state="ready"]) .jotform-frame {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--gold-a20);
+}
+/* A slow form collapses the empty frame and puts the status line in flow,
+   next to the fallback links it points to. The frame stays loaded, and
+   Jotform's inline height (set with data-state="ready") wins if it renders. */
+.jotform-shell[data-state="slow"] .jotform-frame {
+  height: 0;
+}
+html.js .jotform-shell[data-state="slow"] .jotform-status {
+  position: static;
+  padding: 1.5rem;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--gold-a20);
+}
+.jotform-status {
+  display: none;
+}
+html.js .jotform-status {
+  display: block;
+  position: absolute;
+  top: 2rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--stone);
+}
+html.js .jotform-shell[data-state="ready"] .jotform-status {
+  display: none;
+}
+/* Set by jotform-embed.js when the frame is reached with Tab; matches the
    global focus ring in base/accessibility.css. */
-.tally-frame.is-keyboard-focus {
+.jotform-frame.is-keyboard-focus {
   outline: 2px solid var(--gold-text);
   outline-offset: 3px;
+}
+.form-note--intro {
+  margin: -0.5rem 0 1.25rem;
 }
 .form-note--fallback {
   margin-top: 1rem;
 }
-.tally-frame + .form-note {
+.jotform-shell + .form-note {
   margin-top: 1rem;
 }
 .form-note + .form-note {

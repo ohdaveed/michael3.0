@@ -1,11 +1,11 @@
 import { test, expect } from "./fixtures.js";
 
 // booking-confirmed.html is where Calendly sends visitors after they book.
-// Its optional Tally questionnaire is prefilled from Calendly's event
-// details, which must never reach the address bar or analytics. Tally and
+// Its optional Jotform questionnaire is prefilled from Calendly's event
+// details, which must never reach the address bar or analytics. Jotform and
 // Calendly are never reached for real.
 const PAGE = "/booking-confirmed.html";
-const FORM = "https://tally.so/r/xValXo";
+const FORM = "https://form.jotform.com/263420162488053";
 const DETAILS =
   "invitee_full_name=Jane%20Doe&invitee_email=jane%40example.com" +
   "&event_start_time=2026-12-10T18%3A00%3A00Z";
@@ -13,7 +13,7 @@ const DETAILS =
 test.beforeEach(async ({ page }) => {
   await page
     .context()
-    .route(/calendly\.com|tally\.so/, (route) => route.abort());
+    .route(/calendly\.com|jotform\.com/, (route) => route.abort());
 });
 
 const link = (page) => page.locator("#prepQuestionnaire a");
@@ -48,12 +48,48 @@ test.describe("Booking confirmation page", () => {
     await page.goto(`${PAGE}?${DETAILS}`);
     const url = new URL(await link(page).getAttribute("href"));
     expect(url.origin + url.pathname).toBe(FORM);
-    expect(url.searchParams.get("invitee_full_name")).toBe("Jane Doe");
-    expect(url.searchParams.get("invitee_email")).toBe("jane@example.com");
+    // Jotform field unique names; see PREFILL in js/prep-questionnaire.js.
+    expect(url.searchParams.get("q3_textbox1")).toBe("Jane Doe");
+    expect(url.searchParams.get("q4_email2")).toBe("jane@example.com");
     expect(url.searchParams.get("event_start_time")).toBe(
       "2026-12-10T18:00:00Z",
     );
     expect(await page.evaluate(() => window.location.search)).toBe("");
+  });
+
+  // Calendly marks invitee_full_name and invitee_first_name "when applicable":
+  // an event type collecting one name field sends the full name, and one
+  // collecting first and last separately sends the halves.
+  test("joins the name when Calendly sends it split in two", async ({
+    page,
+  }) => {
+    await page.goto(
+      `${PAGE}?invitee_first_name=Jane&invitee_last_name=Doe` +
+        "&invitee_email=jane%40example.com",
+    );
+    const url = new URL(await link(page).getAttribute("href"));
+    expect(url.searchParams.get("q3_textbox1")).toBe("Jane Doe");
+    expect(url.searchParams.get("q4_email2")).toBe("jane@example.com");
+  });
+
+  test("keeps the full name Calendly sent rather than the halves", async ({
+    page,
+  }) => {
+    await page.goto(
+      `${PAGE}?invitee_full_name=Mary%20Anne%20Van%20Der%20Berg` +
+        "&invitee_first_name=Mary&invitee_last_name=Berg",
+    );
+    const url = new URL(await link(page).getAttribute("href"));
+    expect(url.searchParams.get("q3_textbox1")).toBe("Mary Anne Van Der Berg");
+  });
+
+  test("leaves the name off when Calendly sends neither form of it", async ({
+    page,
+  }) => {
+    await page.goto(`${PAGE}?invitee_email=jane%40example.com`);
+    const url = new URL(await link(page).getAttribute("href"));
+    expect(url.searchParams.has("q3_textbox1")).toBe(false);
+    expect(url.searchParams.get("q4_email2")).toBe("jane@example.com");
   });
 
   test("a reload keeps the link but not the prefill", async ({ page }) => {
@@ -65,7 +101,10 @@ test.describe("Booking confirmation page", () => {
   test("analytics never receives the invitee's details in the page URL", async ({
     page,
   }) => {
-    await page.goto(`${PAGE}?${DETAILS}&utm_source=calendly`);
+    await page.goto(
+      `${PAGE}?${DETAILS}&invitee_first_name=Jane&invitee_last_name=Doe` +
+        "&utm_source=calendly",
+    );
     const location = await page.evaluate(() => {
       const config = Array.from(window.dataLayer, (entry) =>
         Array.from(entry),

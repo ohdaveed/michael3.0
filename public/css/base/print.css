@@ -27,7 +27,6 @@
   .hero-btns,
   .process-action,
   .quiz-section,
-  .booking-section,
   .mobile-toggle {
     display: none !important;
   }
@@ -42,6 +41,8 @@
   .wte-content,
   .pricing,
   .about,
+  .why-probate,
+  .why-probate-card--plan,
   .funded,
   footer {
     background: var(--white) !important;
@@ -115,6 +116,7 @@
   .legal-callout,
   .legal-notice,
   .probate-fees,
+  .why-probate-card,
   tr {
     break-inside: avoid;
     page-break-inside: avoid;

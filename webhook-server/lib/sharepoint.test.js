@@ -196,3 +196,127 @@ test("fetchListDelta rethrows non-410 errors", async () => {
 
   await assert.rejects(() => sp.fetchListDelta(null), /503/);
 });
+
+test("getPipelineItem requests the item with fields expanded", async () => {
+  const graphClient = fakeGraphClient(() => ({
+    id: "7",
+    fields: { Stage: "New Inquiry" },
+  }));
+  const sp = createSharepointClient({ graphClient });
+
+  const item = await sp.getPipelineItem("7");
+
+  assert.deepEqual(item, { id: "7", fields: { Stage: "New Inquiry" } });
+  assert.match(graphClient.calls[0].path, /\/items\/7\?expand=fields$/);
+});
+
+test("getPipelineItem returns null on 404", async () => {
+  const graphClient = fakeGraphClient(() => {
+    const err = new Error("not found");
+    err.status = 404;
+    throw err;
+  });
+  const sp = createSharepointClient({ graphClient });
+
+  assert.equal(await sp.getPipelineItem("7"), null);
+});
+
+test("getPipelineItem rethrows a 500", async () => {
+  const graphClient = fakeGraphClient(() => {
+    const err = new Error("boom");
+    err.status = 500;
+    throw err;
+  });
+  const sp = createSharepointClient({ graphClient });
+
+  await assert.rejects(sp.getPipelineItem("7"), /boom/);
+});
+
+test("listOpenPipelineItems filters out closed stages and follows nextLink", async () => {
+  let call = 0;
+  const graphClient = fakeGraphClient(() => {
+    call += 1;
+    if (call === 1) {
+      return {
+        value: [{ id: "1", fields: { Stage: "New Inquiry" } }],
+        "@odata.nextLink":
+          "https://graph.microsoft.com/v1.0/sites/s/lists/l/items?$skiptoken=p2",
+      };
+    }
+    return {
+      value: [{ id: "2", fields: { Stage: "Consult Scheduled" } }],
+    };
+  });
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.listOpenPipelineItems();
+
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ["1", "2"],
+  );
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(decodedPath, /Stage ne 'Complete'/);
+  assert.match(decodedPath, /Stage ne 'Declined'/);
+  assert.match(decodedPath, /Stage ne 'Not a Fit'/);
+  assert.match(decodedPath, /Stage ne 'No Response'/);
+  assert.match(decodedPath, /\$top=200/);
+  assert.equal(
+    graphClient.calls[0].options.headers.Prefer,
+    "HonorNonIndexedQueriesWarningMayFailRandomly",
+  );
+  assert.equal(
+    graphClient.calls[1].path,
+    "/sites/s/lists/l/items?$skiptoken=p2",
+  );
+});
+
+test("findItemsByClioMatterId filters on ClioMatterID without excluding closed stages", async () => {
+  const graphClient = fakeGraphClient(() => ({
+    value: [{ id: "7", fields: { ClioMatterID: "123" } }],
+  }));
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.findItemsByClioMatterId("123");
+
+  assert.equal(items.length, 1);
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(decodedPath, /fields\/ClioMatterID eq '123'/);
+  assert.doesNotMatch(decodedPath, /Stage ne/);
+});
+
+test("findItemsWithPaymentConfirmedBy filters on PaymentStatusConfirmedBy, escaping quotes", async () => {
+  const graphClient = fakeGraphClient(() => ({ value: [{ id: "4" }] }));
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.findItemsWithPaymentConfirmedBy("Clio's sync");
+
+  assert.equal(items.length, 1);
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(
+    decodedPath,
+    /fields\/PaymentStatusConfirmedBy eq 'Clio''s sync'/,
+  );
+  assert.doesNotMatch(decodedPath, /Stage ne/);
+});
+
+test("findItemsByClioMatterId follows nextLink pages", async () => {
+  let n = 0;
+  const graphClient = fakeGraphClient(() =>
+    n++ === 0
+      ? {
+          value: [{ id: "1" }],
+          "@odata.nextLink": "https://graph.microsoft.com/v1.0/next-page",
+        }
+      : { value: [{ id: "2" }] },
+  );
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.findItemsByClioMatterId("9");
+
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ["1", "2"],
+  );
+  assert.equal(graphClient.calls[1].path, "/next-page");
+});
