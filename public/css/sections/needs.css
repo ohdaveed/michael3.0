@@ -1,0 +1,57 @@
+/* === WHAT DO YOU NEED (three routes into the practice) === */
+/* Reuses .doc-card from documents.css: --cream-light fill on a --white band,
+   with the same border, padding and gold hover accent. */
+.needs {
+  padding: 7rem 0;
+  background: var(--white);
+  position: relative;
+}
+.needs-header {
+  max-width: 700px;
+  margin-bottom: 4rem;
+}
+.needs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+/* The cards hold a price line and a link under the copy, so they stretch to
+   a shared height and keep the links on one baseline. */
+.needs-grid .doc-card {
+  display: flex;
+  flex-direction: column;
+}
+.needs-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.75rem;
+}
+.needs-guide a {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.25s ease;
+}
+.needs-guide a:hover {
+  color: var(--gold-text);
+}
+.needs-price {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  color: var(--gold-text);
+  line-height: 1.5;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--gold-a12);
+}
+.needs-grid .doc-card .btn-text {
+  margin-top: auto;
+  padding-top: 1.5rem;
+  align-self: flex-start;
+  /* The label wraps in a card this narrow; without this the arrow orphans
+     onto a line of its own. */
+  text-wrap: pretty;
+}

@@ -1,2 +1,40 @@
 #!/bin/sh
-npm run check && npm run build
+set -e
+
+for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
+                 "$HOME/.local/share/fnm/aliases/default/bin"; do
+  [ -d "$_hook_dir" ] || continue
+  case ":$PATH:" in
+    *":$_hook_dir:"*) ;;
+    *) PATH="$_hook_dir:$PATH" ;;
+  esac
+done
+unset _hook_dir
+export PATH
+
+stdin_file=$(mktemp)
+trap 'rm -f "$stdin_file"' EXIT
+cat > "$stdin_file"
+
+if [ "${GGSHIELD:-}" != "0" ] && command -v ggshield >/dev/null 2>&1; then
+  ggshield secret scan pre-push --no-fail-on-server-error "$@" < "$stdin_file"
+fi
+
+npm run check && npm run build && node scripts/verify-dist.mjs --dir dist
+
+if ! cmp -s public/js/product-contract.json webhook-server/product-contract.json; then
+  echo "pre-push: public/js/product-contract.json and webhook-server/product-contract.json differ" >&2
+  exit 1
+fi
+
+base_ref=""
+if git rev-parse --verify --quiet origin/main >/dev/null; then
+  base_ref=$(git merge-base HEAD origin/main 2>/dev/null || true)
+fi
+
+if [ -z "$base_ref" ] || git diff --name-only "$base_ref"...HEAD | grep -Eq '^(webhook-server/|public/js/product-contract\.json$)'; then
+  if [ ! -d webhook-server/node_modules ]; then
+    (cd webhook-server && npm ci)
+  fi
+  (cd webhook-server && npm test)
+fi

@@ -16,6 +16,9 @@ function fakePipelineSync(overrides = {}) {
       if (overrides.tallyDuplicate) {
         return { ok: true, action: "no-op-duplicate", itemId: "1" };
       }
+      if (overrides.tallyUpdated) {
+        return { ok: true, action: "updated", itemId: "1" };
+      }
       if (overrides.tallyFlagsMultiple) {
         return { ok: true, action: "flagged-multiple", itemId: "x" };
       }
@@ -111,107 +114,29 @@ const TALLY_BODY = {
   },
 };
 
-test("POST /webhooks/tally calls pipelineSync.syncTallyMessage and returns 200", async () => {
+test("POST /webhooks/tally is retired and returns 410 without calling sync, mailer, or Clio Grow", async () => {
   const sync = fakePipelineSync();
-  await withServer(sync, async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(TALLY_BODY),
-    });
-    assert.equal(res.status, 200);
-    assert.equal(sync.calls.tally.length, 1);
-    assert.equal(sync.calls.tally[0].email, "jane@example.com");
-    assert.equal(sync.calls.tally[0].service, "Will Only");
-  });
+  const mailer = fakeMailer();
+  const clioGrowClient = fakeClioGrowClient();
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/tally`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(TALLY_BODY),
+      });
+      assert.equal(res.status, 410);
+      assert.deepEqual(await res.json(), { error: "Tally webhook retired" });
+      assert.equal(sync.calls.tally.length, 0);
+      assert.equal(mailer.calls.length, 0);
+      assert.equal(clioGrowClient.calls.length, 0);
+    },
+    { mailer, clioGrowClient, leadAckEnabled: true },
+  );
 });
 
-test("POST /webhooks/tally still returns 200 when the SharePoint sync throws", async () => {
-  const sync = fakePipelineSync({ tallyThrows: true });
-  await withServer(sync, async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(TALLY_BODY),
-    });
-    assert.equal(res.status, 200);
-    assert.equal(sync.calls.tally.length, 1);
-  });
-});
-
-test("POST /webhooks/tally still returns 200 and calls pipelineSync normally when the sync flags multiple matches", async () => {
-  const sync = fakePipelineSync({ tallyFlagsMultiple: true });
-  await withServer(sync, async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(TALLY_BODY),
-    });
-    assert.equal(res.status, 200);
-    assert.equal(sync.calls.tally.length, 1);
-    assert.equal(sync.calls.tally[0].email, "jane@example.com");
-    assert.equal(sync.calls.tally[0].service, "Will Only");
-  });
-});
-
-test("POST /webhooks/tally rejects an unknown formId before calling pipelineSync", async () => {
-  const sync = fakePipelineSync();
-  await withServer(sync, async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        data: { submissionId: "x", formId: "wrong-form" },
-      }),
-    });
-    assert.equal(res.status, 400);
-    assert.equal(sync.calls.tally.length, 0);
-  });
-});
-
-const TALLY_BODY_DROPDOWN_SHAPE = {
-  data: {
-    submissionId: "test-002",
-    formId: "4ax92A",
-    fields: [
-      { label: "First name", value: "Jane" },
-      { label: "Last name", value: "Doe" },
-      { label: "Email", value: "jane@example.com" },
-      { label: "Phone", value: "415-555-0100" },
-      {
-        label: "Service needed",
-        value: ["b57cf5ca-38a1-4741-8820-eb125dafc31f"],
-        options: [
-          {
-            id: "b57cf5ca-38a1-4741-8820-eb125dafc31f",
-            text: "Complete Living Trust Package",
-          },
-          { id: "other-option-id", text: "Will Only" },
-        ],
-      },
-      { label: "Message", value: "Test message." },
-      { label: "form_source", value: "lehr-law-contact" },
-      { label: "contract_version", value: "2" },
-      { label: "page", value: "contact" },
-    ],
-  },
-};
-
-test("POST /webhooks/tally resolves a dropdown field's option ID to its display text", async () => {
-  const sync = fakePipelineSync();
-  await withServer(sync, async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(TALLY_BODY_DROPDOWN_SHAPE),
-    });
-    assert.equal(res.status, 200);
-    assert.equal(sync.calls.tally.length, 1);
-    assert.equal(sync.calls.tally[0].service, "Complete Living Trust Package");
-  });
-});
-
-// The Tally handler responds before its email sends finish — poll until the
+// The Jotform handler responds before its email sends finish — poll until the
 // background block has produced the expected number of mailer calls.
 async function until(cond, timeoutMs = 2000) {
   const start = Date.now();
@@ -223,81 +148,74 @@ async function until(cond, timeoutMs = 2000) {
   }
 }
 
-test("POST /webhooks/tally sends the lead an acknowledgment when leadAckEnabled is true", async () => {
+test("POST /webhooks/jotform sends the lead an acknowledgment when leadAckEnabled is true", async () => {
   const sync = fakePipelineSync();
   const mailer = fakeMailer();
   await withServer(
     sync,
     async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(TALLY_BODY),
-      });
+      const res = await postJotform(base, jotformForm());
       assert.equal(res.status, 200);
       await until(() => mailer.calls.length >= 2);
-      const ack = mailer.calls.find((c) => c.to === "jane@example.com");
+      const ack = mailer.calls.find(
+        (c) => c.to === "test.person@example.invalid",
+      );
       assert.ok(ack, "expected an email to the lead");
       assert.ok(ack.text.includes("what-to-expect.html"));
       assert.ok(!/calendly|book a free consultation/i.test(ack.text));
       assert.ok(!/calendly|book a free consultation/i.test(ack.html));
-      const michael = mailer.calls.find((c) => c.to !== "jane@example.com");
+      const michael = mailer.calls.find(
+        (c) => c.to !== "test.person@example.invalid",
+      );
       assert.ok(michael, "Michael's notification must still send");
     },
-    { mailer, leadAckEnabled: true },
+    { mailer, leadAckEnabled: true, jotformWebhookSecret: JOTFORM_SECRET },
   );
 });
 
-test("POST /webhooks/tally sends no lead acknowledgment when leadAckEnabled is false (default)", async () => {
+test("POST /webhooks/jotform sends no lead acknowledgment when leadAckEnabled is false (default)", async () => {
   const sync = fakePipelineSync();
   const mailer = fakeMailer();
   await withServer(
     sync,
     async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(TALLY_BODY),
-      });
+      const res = await postJotform(base, jotformForm());
       assert.equal(res.status, 200);
       await until(() => mailer.calls.length >= 1);
       // Give any stray second send a moment to appear before asserting.
       await new Promise((resolve) => setTimeout(resolve, 50));
       assert.equal(mailer.calls.length, 1);
-      assert.notEqual(mailer.calls[0].to, "jane@example.com");
+      assert.notEqual(mailer.calls[0].to, "test.person@example.invalid");
     },
-    { mailer, leadAckEnabled: false },
+    { mailer, leadAckEnabled: false, jotformWebhookSecret: JOTFORM_SECRET },
   );
 });
 
-test("POST /webhooks/tally skips the lead acknowledgment when the submission has no usable email", async () => {
+test("POST /webhooks/jotform skips the lead acknowledgment when the submission has no usable email", async () => {
   const sync = fakePipelineSync();
   const mailer = fakeMailer();
-  const body = JSON.parse(JSON.stringify(TALLY_BODY));
-  body.data.fields = body.data.fields.filter((f) => f.label !== "Email");
   await withServer(
     sync,
     async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q4_email: "" } }),
+      );
       assert.equal(res.status, 200);
       await until(() => mailer.calls.length >= 1);
       await new Promise((resolve) => setTimeout(resolve, 50));
       assert.equal(mailer.calls.length, 1);
     },
-    { mailer, leadAckEnabled: true },
+    { mailer, leadAckEnabled: true, jotformWebhookSecret: JOTFORM_SECRET },
   );
 });
 
-test("POST /webhooks/tally submits lead to Clio Grow with source Website Contact Form and blank phone when omitted", async () => {
-  const sync = fakePipelineSync();
+test("POST /webhooks/jotform submits lead to Clio Grow with blank phone when omitted and submits even when SharePoint throws", async () => {
+  const sync = fakePipelineSync({ tallyThrows: true });
   const mailer = fakeMailer();
   const clioRequests = [];
   const clioGrowClient = createClioGrowClient({
-    inboxToken: "tally-clio-secret",
+    inboxToken: "jotform-clio-secret",
     retryDelayMs: 0,
     fetchImpl: async (url, init) => {
       clioRequests.push({ url, body: JSON.parse(init.body) });
@@ -308,133 +226,24 @@ test("POST /webhooks/tally submits lead to Clio Grow with source Website Contact
   await withServer(
     sync,
     async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(TALLY_BODY),
-      });
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q5_phoneNumber: {} } }),
+      );
       assert.equal(res.status, 200);
-      await until(() => clioRequests.length === 1 && mailer.calls.length === 1);
-
+      await until(() => clioRequests.length === 1);
       assert.equal(clioRequests[0].url, "https://grow.clio.com/inbox_leads");
-      assert.equal(clioRequests[0].body.inbox_lead_token, "tally-clio-secret");
-      assert.deepEqual(clioRequests[0].body.inbox_lead, {
-        from_first: "Jane",
-        from_last: "Doe",
-        from_email: "jane@example.com",
-        from_phone: "415-555-0100",
-        from_message: "Service: Will Only\nPage: contact\n\nTest message.",
-        referring_url: "https://www.lehr-law.com/contact.html",
-        from_source: "Website Contact Form",
-      });
-
-      const noPhoneBody = JSON.parse(JSON.stringify(TALLY_BODY));
-      noPhoneBody.data.submissionId = "test-no-phone";
-      noPhoneBody.data.fields = noPhoneBody.data.fields.filter(
-        (f) => f.label !== "Phone",
+      assert.equal(
+        clioRequests[0].body.inbox_lead_token,
+        "jotform-clio-secret",
       );
-      const res2 = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(noPhoneBody),
-      });
-      assert.equal(res2.status, 200);
-      await until(() => clioRequests.length === 2);
-      assert.equal(clioRequests[1].body.inbox_lead.from_phone, "");
-    },
-    { mailer, clioGrowClient },
-  );
-});
-
-test("POST /webhooks/tally skips Clio Grow when SharePoint reports no-op-duplicate", async () => {
-  const sync = fakePipelineSync({ tallyDuplicate: true });
-  const mailer = fakeMailer();
-  const clioGrowClient = fakeClioGrowClient();
-
-  await withServer(
-    sync,
-    async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(TALLY_BODY),
-      });
-      assert.equal(res.status, 200);
-      await until(() => mailer.calls.length === 1);
-      await new Promise((resolve) => setTimeout(resolve, 40));
-      assert.equal(clioGrowClient.calls.length, 0);
-    },
-    { mailer, clioGrowClient },
-  );
-});
-
-test("POST /webhooks/tally still emails Michael and sends escaped HTML alert when Clio Grow fails", async () => {
-  const sync = fakePipelineSync();
-  const mailer = fakeMailer();
-  const clioGrowClient = createClioGrowClient({
-    inboxToken: "super-secret-tally-token",
-    retryDelayMs: 0,
-    fetchImpl: async () => ({
-      ok: false,
-      status: 503,
-      text: async () =>
-        "<html><body><b>503 Bad Gateway</b> token super-secret-tally-token</body></html>",
-    }),
-  });
-
-  const xssBody = JSON.parse(JSON.stringify(TALLY_BODY));
-  xssBody.data.fields = xssBody.data.fields.map((f) =>
-    f.label === "First name" ? { ...f, value: "Jane <script>" } : f,
-  );
-
-  await withServer(
-    sync,
-    async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(xssBody),
-      });
-      assert.equal(res.status, 200);
-      await until(() => mailer.calls.length >= 2);
-
-      const leadEmail = mailer.calls.find((c) =>
-        c.subject.startsWith("New message from"),
+      assert.equal(
+        clioRequests[0].body.inbox_lead.from_source,
+        "Website Consultation Request",
       );
-      const alertEmail = mailer.calls.find((c) =>
-        c.subject.startsWith("[ALERT] Clio Grow sync failed"),
-      );
-      assert.ok(leadEmail, "Michael's Tally email must send");
-      assert.ok(alertEmail, "Clio Grow alert email must send");
-      assert.ok(alertEmail.html, "alert email must include escaped HTML");
-      assert.ok(alertEmail.html.includes("Jane &lt;script&gt;"));
-      assert.ok(alertEmail.html.includes("&lt;b&gt;503 Bad Gateway&lt;/b&gt;"));
-      assert.equal(alertEmail.html.includes("<script>"), false);
-      assert.equal(alertEmail.html.includes("super-secret-tally-token"), false);
-      assert.equal(alertEmail.text.includes("super-secret-tally-token"), false);
+      assert.equal(clioRequests[0].body.inbox_lead.from_phone, "");
     },
-    { mailer, clioGrowClient },
-  );
-});
-
-test("POST /webhooks/tally still submits to Clio Grow when SharePoint sync throws", async () => {
-  const sync = fakePipelineSync({ tallyThrows: true });
-  const mailer = fakeMailer();
-  const clioGrowClient = fakeClioGrowClient();
-
-  await withServer(
-    sync,
-    async (base) => {
-      const res = await fetch(`${base}/webhooks/tally`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(TALLY_BODY),
-      });
-      assert.equal(res.status, 200);
-      await until(() => clioGrowClient.calls.length === 1);
-      assert.equal(clioGrowClient.calls[0].source, "Website Contact Form");
-    },
-    { mailer, clioGrowClient },
+    { mailer, clioGrowClient, jotformWebhookSecret: JOTFORM_SECRET },
   );
 });
 
@@ -743,16 +552,20 @@ test("POST /webhooks/graph-pipeline still returns 202 when background processing
 // Request body handling
 // ---------------------------------------------------------------------------
 
-test("POST /webhooks/tally rejects a body over the size limit", async () => {
+test("JSON endpoints reject a body over the size limit with 413 JSON", async () => {
   await withServer(fakePipelineSync(), async (base) => {
-    // Comfortably past the 100kb cap. The point is that this is refused up
-    // front rather than buffered — the previous hand-rolled parser had no cap.
     const oversized = JSON.stringify({
-      data: { formId: "4ax92A", fields: [], pad: "x".repeat(200_000) },
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "jane@example.com",
+      message: "x".repeat(200_000),
     });
-    const res = await fetch(`${base}/webhooks/tally`, {
+    const res = await fetch(`${base}/api/chat-lead`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://www.lehr-law.com",
+      },
       body: oversized,
     });
     assert.equal(res.status, 413);
@@ -760,31 +573,45 @@ test("POST /webhooks/tally rejects a body over the size limit", async () => {
   });
 });
 
-test("POST /webhooks/tally answers 400 for malformed JSON", async () => {
+test("JSON endpoints answer 400 JSON for malformed JSON", async () => {
   await withServer(fakePipelineSync(), async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
+    const res = await fetch(`${base}/api/chat-lead`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://www.lehr-law.com",
+      },
       body: "{not json",
     });
-    // Previously this parsed to {} and fell through to the formId check.
-    // An explicit 400 with a JSON body is the better answer to a webhook
-    // sender, and it must not be Express's default HTML 500.
     assert.equal(res.status, 400);
     assert.deepEqual(await res.json(), { error: "Invalid request body" });
   });
 });
 
-test("POST /webhooks/tally rejects a structurally invalid payload", async () => {
+test("POST /webhooks/calendly rejects a non-numeric timestamp header with 401", async () => {
   await withServer(fakePipelineSync(), async (base) => {
-    const res = await fetch(`${base}/webhooks/tally`, {
+    const res = await fetch(`${base}/webhooks/calendly`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: { fields: [] } }), // no formId
+      headers: calendlyHeaders(CALENDLY_CREATED_BODY, "not-a-number"),
+      body: JSON.stringify(CALENDLY_CREATED_BODY),
     });
-    assert.equal(res.status, 400);
-    assert.deepEqual(await res.json(), { error: "Invalid payload" });
+    assert.equal(res.status, 401);
   });
+});
+
+test("POST /webhooks/jotform rejects invalid token before buffering an oversized body", async () => {
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q10_notes: "x".repeat(120 * 1024) } }),
+        "wrong-token",
+      );
+      assert.equal(res.status, 401);
+    },
+    { jotformWebhookSecret: JOTFORM_SECRET },
+  );
 });
 
 test("POST /webhooks/calendly rejects a payload with no event type", async () => {
@@ -1833,4 +1660,1758 @@ test("a duplicate lead with a failed notification email is not logged as a total
       { mailer, jotformWebhookSecret: JOTFORM_SECRET },
     );
   });
+});
+
+// ---------------------------------------------------------------------------
+// One-click approval: /approve/:itemId and the Approve link in Michael's email
+// ---------------------------------------------------------------------------
+const { createApprovalTokens } = require("./lib/approval-token");
+
+const APPROVAL_LEAD = {
+  itemId: "1",
+  firstName: "<i>Jane</i>",
+  lastName: "Doe",
+  email: "jane@example.com",
+  service: "Will Only",
+  stage: "New Inquiry",
+  bookingLinkSentAt: null,
+  bookingLinkSentBy: null,
+};
+
+function approvalHarness({ lead = APPROVAL_LEAD, result, now } = {}) {
+  const tokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    ...(now ? { now } : {}),
+  });
+  const sendCalls = [];
+  const bookingApproval = {
+    sendBookingLink: async (itemId, options) => {
+      sendCalls.push({ itemId, ...options });
+      return (
+        result || { status: "sent", lead, sentAt: "2026-12-07T18:00:00.000Z" }
+      );
+    },
+  };
+  const sync = {
+    ...fakePipelineSync(),
+    getLeadForApproval: async () => (lead ? { ...lead } : null),
+  };
+  return {
+    tokens,
+    sendCalls,
+    sync,
+    approval: { tokens, baseUrl: "http://example.test", bookingApproval },
+  };
+}
+
+function approvePath(tokens, itemId = "1") {
+  const { exp, sig } = tokens.sign(itemId);
+  return `/approve/${itemId}?exp=${exp}&sig=${sig}`;
+}
+
+function assertPrivateHeaders(res) {
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+}
+
+test("GET /approve/:id with a valid sig shows the confirm page and does not send", async () => {
+  const h = approvalHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens));
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      const body = await res.text();
+      assert.ok(body.includes("&lt;i&gt;Jane&lt;/i&gt; Doe"));
+      assert.ok(body.includes('<form method="post"'));
+      assert.equal(h.sendCalls.length, 0);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("GET /approve/:id for a lead already sent shows when, with no form", async () => {
+  const h = approvalHarness({
+    lead: {
+      ...APPROVAL_LEAD,
+      bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
+      bookingLinkSentBy: "Auto",
+    },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const body = await (await fetch(base + approvePath(h.tokens))).text();
+      assert.ok(body.includes("2026-12-06T10:00:00.000Z"));
+      assert.ok(!body.includes("<form"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("POST /approve/:id with a valid sig sends with by Michael", async () => {
+  const h = approvalHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens), { method: "POST" });
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      assert.match(await res.text(), /Booking link sent/);
+      assert.equal(h.sendCalls.length, 1);
+      assert.equal(h.sendCalls[0].itemId, "1");
+      assert.equal(h.sendCalls[0].by, "Michael");
+      const email = h.sendCalls[0].buildEmail(
+        APPROVAL_LEAD,
+        "https://calendly.com/d/x",
+      );
+      assert.equal(email.to, "jane@example.com");
+      assert.equal(
+        email.subject,
+        "Choose a time for your consultation with Michael Lehr",
+      );
+      assert.ok(email.text.includes("https://calendly.com/d/x"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("second POST /approve/:id shows already sent", async () => {
+  const h = approvalHarness({
+    result: {
+      status: "already-sent",
+      lead: APPROVAL_LEAD,
+      sentAt: "2026-12-06T10:00:00.000Z",
+      sentBy: "Michael",
+    },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens), { method: "POST" });
+      assert.equal(res.status, 200);
+      const body = await res.text();
+      assert.match(body, /already sent/i);
+      assert.ok(body.includes("2026-12-06T10:00:00.000Z"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("POST /approve/:id reports a failed send with 502 so Michael can retry", async () => {
+  const h = approvalHarness({
+    result: { status: "failed", lead: APPROVAL_LEAD, stage: "calendly" },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens), { method: "POST" });
+      assert.equal(res.status, 502);
+      assert.match(await res.text(), /try again/i);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("approve routes reject a bad sig with 403 and an expired one with 410, revealing nothing", async () => {
+  const h = approvalHarness();
+  const old = createApprovalTokens({
+    secret: "test-approval-secret",
+    now: () => 0,
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const { exp } = h.tokens.sign("1");
+      for (const method of ["GET", "POST"]) {
+        const bad = await fetch(
+          `${base}/approve/1?exp=${exp}&sig=${"0".repeat(64)}`,
+          { method },
+        );
+        assert.equal(bad.status, 403);
+        assertPrivateHeaders(bad);
+        assert.ok(!(await bad.text()).includes("Jane"));
+
+        const expired = await fetch(base + approvePath(old), { method });
+        assert.equal(expired.status, 410);
+        assert.ok(!(await expired.text()).includes("Jane"));
+      }
+      assert.equal(h.sendCalls.length, 0);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("GET /approve/:id for a deleted item returns 404", async () => {
+  const h = approvalHarness({ lead: null });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens));
+      assert.equal(res.status, 404);
+    },
+    { approval: h.approval },
+  );
+});
+
+test("approve routes 404 when approval is not configured", async () => {
+  const h = approvalHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + approvePath(h.tokens));
+      assert.equal(res.status, 404);
+    },
+    { approval: null },
+  );
+});
+
+test("new-lead email to Michael carries a signed Approve link when sync created an item", async () => {
+  const h = approvalHarness();
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      await postJotform(base, jotformForm());
+      await until(() => mailer.calls.length >= 1);
+      const michael = mailer.calls[0];
+      const match = michael.text.match(
+        /http:\/\/example\.test\/approve\/1\?exp=(\d+)&sig=([0-9a-f]+)/,
+      );
+      assert.ok(match, "approve link in text body");
+      assert.equal(h.tokens.verify("1", match[1], match[2]), "ok");
+      assert.ok(
+        michael.html.includes(
+          `href="http://example.test/approve/1?exp=${match[1]}&amp;sig=${match[2]}"`,
+        ),
+      );
+    },
+    { mailer, approval: h.approval, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+test("no Approve link for flagged-multiple or a failed sync; Michael is told to send it by hand", async () => {
+  for (const overrides of [
+    { tallyFlagsMultiple: true },
+    { tallyThrows: true },
+  ]) {
+    const h = approvalHarness();
+    const mailer = fakeMailer();
+    await withServer(
+      fakePipelineSync(overrides),
+      async (base) => {
+        await postJotform(base, jotformForm());
+        await until(() =>
+          mailer.calls.some((m) => m.subject.includes("New message")),
+        );
+        const michael = mailer.calls.find((m) =>
+          m.subject.includes("New message"),
+        );
+        assert.ok(!michael.text.includes("/approve/"));
+        assert.ok(michael.text.includes("send the booking link by hand"));
+      },
+      { mailer, approval: h.approval, jotformWebhookSecret: JOTFORM_SECRET },
+    );
+  }
+});
+
+test("with approval off, Michael's email has no booking-link block", async () => {
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      await postJotform(base, jotformForm());
+      await until(() => mailer.calls.length >= 1);
+      const michael = mailer.calls[0];
+      assert.ok(!/booking link/i.test(michael.text));
+      assert.ok(!/booking link/i.test(michael.html));
+    },
+    { mailer, approval: null, jotformWebhookSecret: JOTFORM_SECRET },
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Auto-send for Jotform requests whose only service is the trust package
+// ---------------------------------------------------------------------------
+const TRUST = "Complete Living Trust Package";
+const AUTO_URL = "https://calendly.com/d/auto-123";
+
+// A bookingApproval fake that really sends through the given mailer, so the
+// client email the server builds can be inspected.
+function autoHarness(mailer, { status = "sent" } = {}) {
+  const tokens = createApprovalTokens({ secret: "test-approval-secret" });
+  const sendCalls = [];
+  const bookingApproval = {
+    sendBookingLink: async (itemId, options) => {
+      sendCalls.push({ itemId, by: options.by });
+      const lead = { ...APPROVAL_LEAD, email: "test.person@example.invalid" };
+      if (status === "sent") {
+        await mailer.sendEmail(options.buildEmail(lead, AUTO_URL));
+        return { status, lead, sentAt: "2026-12-07T18:00:00.000Z" };
+      }
+      if (status === "already-sent") {
+        return {
+          status,
+          lead,
+          sentAt: "2026-12-06T10:00:00.000Z",
+          sentBy: "Auto",
+        };
+      }
+      return { status, lead, stage: "calendly" };
+    },
+  };
+  return {
+    sendCalls,
+    approval: { tokens, baseUrl: "http://example.test", bookingApproval },
+  };
+}
+
+async function runJotform({
+  services,
+  syncOverrides = {},
+  status,
+  approvalOn = true,
+  leadAck = true,
+  autoApprove = true,
+}) {
+  const mailer = fakeMailer();
+  const h = autoHarness(mailer, { status });
+  await withServer(
+    fakePipelineSync(syncOverrides),
+    async (base) => {
+      const res = await postJotform(
+        base,
+        jotformForm({ raw: { q6_services: services } }),
+      );
+      assert.equal(res.status, 200);
+      await until(() =>
+        mailer.calls.some((m) => /New message/.test(m.subject)),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    },
+    {
+      mailer,
+      jotformWebhookSecret: JOTFORM_SECRET,
+      leadAckEnabled: leadAck,
+      autoApproveEnabled: autoApprove,
+      approval: approvalOn ? h.approval : null,
+    },
+  );
+  const michael = mailer.calls.find((m) => /New message/.test(m.subject));
+  const client = mailer.calls.filter(
+    (m) => m.to === "test.person@example.invalid",
+  );
+  return { michael, client, sendCalls: h.sendCalls };
+}
+
+test("trust-package-only Jotform request gets one email with the booking link", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+  });
+  assert.equal(sendCalls.length, 1);
+  assert.equal(sendCalls[0].by, "Auto");
+  assert.equal(client.length, 1);
+  assert.ok(client[0].text.includes(AUTO_URL));
+  assert.equal(
+    client[0].subject,
+    "Choose a time for your consultation with Michael Lehr",
+  );
+  assert.ok(michael.text.includes("sent automatically"));
+  assert.ok(!michael.text.includes("/approve/"));
+});
+
+test("trust-package-only with auto-approval off waits for Michael like any request", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    autoApprove: false,
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+  assert.ok(!michael.text.includes("sent automatically"));
+});
+
+test("trust package plus another service gets the plain ack and an Approve link", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST, "Will Only"],
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("another single service gets the plain ack and an Approve link", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: ["Will Only"],
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("trust-package-only but flagged-multiple: plain ack, no Approve link, send by hand", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    syncOverrides: { tallyFlagsMultiple: true },
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(!michael.text.includes("/approve/"));
+  assert.ok(michael.text.includes("send the booking link by hand"));
+});
+
+test("trust-package-only but the sync throws: plain ack, no auto-send", async () => {
+  const { client, sendCalls } = await runJotform({
+    services: [TRUST],
+    syncOverrides: { tallyThrows: true },
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+});
+
+test("trust-package-only and the automatic send fails: plain ack, Approve link plus alert", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    status: "failed",
+  });
+  assert.equal(sendCalls.length, 1);
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(michael.text.includes("could not be sent automatically"));
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("duplicate delivery of a trust-package-only request: no second client email", async () => {
+  const { michael, client } = await runJotform({
+    services: [TRUST],
+    status: "already-sent",
+    syncOverrides: { tallyDuplicate: true },
+  });
+  assert.equal(client.length, 0);
+  assert.ok(michael.text.includes("already sent on 2026-12-06T10:00:00.000Z"));
+});
+
+test("non-trust Jotform request is never auto-sent", async () => {
+  const { sendCalls } = await runJotform({
+    services: ["Will Only"],
+  });
+  assert.equal(sendCalls.length, 0);
+});
+
+test("trust-package-only with approval off behaves as before", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    approvalOn: false,
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 1);
+  assert.ok(!/booking link/i.test(michael.text));
+});
+
+test("trust-package-only with the lead acknowledgment disabled is not auto-sent", async () => {
+  const { michael, client, sendCalls } = await runJotform({
+    services: [TRUST],
+    leadAck: false,
+  });
+  assert.equal(sendCalls.length, 0);
+  assert.equal(client.length, 0);
+  assert.ok(michael.text.includes("http://example.test/approve/1?"));
+});
+
+test("a new request on a reused item that already had a link still gets the plain ack", async () => {
+  const { michael, client } = await runJotform({
+    services: [TRUST],
+    status: "already-sent",
+    syncOverrides: { tallyUpdated: true },
+  });
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  assert.ok(
+    client[0].text.replace(/\s+/g, " ").includes("reads every message himself"),
+  );
+  assert.ok(michael.text.includes("already sent on 2026-12-06T10:00:00.000Z"));
+});
+
+test("trust-package-only request from an engaged client is not auto-sent (real send-once core)", async () => {
+  const { createBookingApproval } = require("./lib/booking-approval");
+  const mailer = fakeMailer();
+  const links = [];
+  const sync = {
+    ...fakePipelineSync({ tallyUpdated: true }),
+    getLeadForApproval: async (itemId) => ({
+      ...APPROVAL_LEAD,
+      itemId,
+      email: "test.person@example.invalid",
+      stage: "Engaged (Accepted)",
+    }),
+    recordBookingLinkSent: async () => {},
+  };
+  const approval = {
+    tokens: createApprovalTokens({ secret: "test-approval-secret" }),
+    baseUrl: "http://example.test",
+    bookingApproval: createBookingApproval({
+      pipelineSync: sync,
+      calendly: { createSingleUseLink: async () => (links.push(1), AUTO_URL) },
+      mailer,
+      alertTo: "michael@example.com",
+    }),
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      await postJotform(base, jotformForm({ raw: { q6_services: [TRUST] } }));
+      await until(() =>
+        mailer.calls.some((m) => /New message/.test(m.subject)),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    },
+    {
+      mailer,
+      jotformWebhookSecret: JOTFORM_SECRET,
+      leadAckEnabled: true,
+      autoApproveEnabled: true,
+      approval,
+    },
+  );
+  assert.equal(links.length, 0);
+  const client = mailer.calls.filter(
+    (m) => m.to === "test.person@example.invalid",
+  );
+  assert.equal(client.length, 1);
+  assert.ok(!client[0].text.includes(AUTO_URL));
+  const michael = mailer.calls.find((m) => /New message/.test(m.subject));
+  assert.ok(michael.text.includes('"Engaged (Accepted)"'));
+  assert.ok(!michael.text.includes("/approve/"));
+});
+
+test("approve routes refuse an item past New Inquiry with 409 and send nothing", async () => {
+  const h = approvalHarness({
+    lead: { ...APPROVAL_LEAD, stage: "Declined" },
+    result: {
+      status: "wrong-stage",
+      lead: { ...APPROVAL_LEAD, stage: "Declined" },
+    },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const get = await fetch(base + approvePath(h.tokens));
+      assert.equal(get.status, 409);
+      const getBody = await get.text();
+      assert.ok(getBody.includes("Declined"));
+      assert.ok(!getBody.includes("<form"));
+
+      const post = await fetch(base + approvePath(h.tokens), {
+        method: "POST",
+      });
+      assert.equal(post.status, 409);
+      assert.ok((await post.text()).includes("Declined"));
+    },
+    { approval: h.approval },
+  );
+});
+
+test("already-sent pages tell Michael to send any new link by hand", async () => {
+  const h = approvalHarness({
+    lead: {
+      ...APPROVAL_LEAD,
+      bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
+      bookingLinkSentBy: "Auto",
+    },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const body = await (await fetch(base + approvePath(h.tokens))).text();
+      assert.ok(body.includes("send it by hand"));
+    },
+    { approval: h.approval },
+  );
+});
+
+// ---------------------------------------------------------------------------
+// POST /webhooks/jotform-intake
+// ---------------------------------------------------------------------------
+
+const INTAKE_SECRET = "test-intake-webhook-secret";
+const INTAKE_FORM = "https://form.jotform.com/263405479823060";
+
+function fakeIntakeReceipt(outcome = "recorded") {
+  const calls = [];
+  return {
+    calls,
+    recordIntakeReceived: async (input) => {
+      calls.push(input);
+      return { outcome };
+    },
+  };
+}
+
+function intakeForm({ formID = "263405479823060", raw = {} } = {}) {
+  const form = new FormData();
+  form.set("formID", formID);
+  form.set("submissionID", "intake-001");
+  form.set(
+    "rawRequest",
+    JSON.stringify({
+      q7_lead_id: "42.1800000000.deadbeef",
+      q3_emailaddress: "jane@example.com",
+      ...raw,
+    }),
+  );
+  return form;
+}
+
+function postIntake(base, body, token = INTAKE_SECRET, headers = {}) {
+  const query = token === null ? "" : `?token=${encodeURIComponent(token)}`;
+  return fetch(`${base}/webhooks/jotform-intake${query}`, {
+    method: "POST",
+    headers,
+    body,
+  });
+}
+
+function intakeOptions(receipt) {
+  return {
+    intakeWebhookSecret: INTAKE_SECRET,
+    intakeFormUrl: INTAKE_FORM,
+    intakeReceipt: receipt,
+  };
+}
+
+test("the intake webhook is not registered when its secret is unset", async () => {
+  await withServer(fakePipelineSync(), async (base) => {
+    const res = await postIntake(base, intakeForm(), null);
+    assert.equal(res.status, 404);
+  });
+});
+
+// The startup log reported this flag from the secret alone, so a deploy with
+// JOTFORM_INTAKE_WEBHOOK_SECRET set and INTAKE_FORM_URL missing printed
+// `intakeWebhook: true` while every Jotform delivery 404'd. The flag now
+// reports what the route gate actually did, so the two cannot drift.
+test("app.locals.intakeWebhookRegistered is true only when the route exists", async () => {
+  const receipt = fakeIntakeReceipt();
+  const ready = createApp({
+    pipelineSync: fakePipelineSync(),
+    mailer: fakeMailer(),
+    ...intakeOptions(receipt),
+  });
+  assert.equal(ready.locals.intakeWebhookRegistered, true);
+
+  for (const [missing, options] of [
+    ["intakeFormUrl", { intakeFormUrl: "" }],
+    [
+      "a form id in intakeFormUrl",
+      { intakeFormUrl: "https://example.com/no-digits" },
+    ],
+    ["intakeWebhookSecret", { intakeWebhookSecret: "" }],
+    ["intakeReceipt", { intakeReceipt: null }],
+  ]) {
+    const app = createApp({
+      pipelineSync: fakePipelineSync(),
+      mailer: fakeMailer(),
+      ...intakeOptions(fakeIntakeReceipt()),
+      ...options,
+    });
+    assert.equal(
+      app.locals.intakeWebhookRegistered,
+      false,
+      `expected the flag to be false with ${missing} absent`,
+    );
+  }
+});
+
+test("the intake webhook is not registered when INTAKE_FORM_URL is unset", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm(), INTAKE_SECRET);
+      assert.equal(res.status, 404);
+      assert.equal(receipt.calls.length, 0);
+    },
+    { ...intakeOptions(receipt), intakeFormUrl: "" },
+  );
+});
+
+test("POST /webhooks/jotform-intake rejects a wrong token with 401", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm(), "nope");
+      assert.equal(res.status, 401);
+      assert.equal(receipt.calls.length, 0);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("POST /webhooks/jotform-intake rejects a non-multipart body with 400", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(
+        base,
+        JSON.stringify({ a: 1 }),
+        INTAKE_SECRET,
+        {
+          "content-type": "application/json",
+        },
+      );
+      assert.equal(res.status, 400);
+      assert.equal(receipt.calls.length, 0);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("POST /webhooks/jotform-intake rejects a payload from another form with 400", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(
+        base,
+        intakeForm({ formID: "261987912769074" }),
+      );
+      assert.equal(res.status, 400);
+      assert.equal(receipt.calls.length, 0);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("POST /webhooks/jotform-intake passes the lead token and email to the receipt", async () => {
+  const receipt = fakeIntakeReceipt();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm());
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { ok: true, outcome: "recorded" });
+      assert.deepEqual(receipt.calls, [
+        {
+          leadToken: "42.1800000000.deadbeef",
+          email: "jane@example.com",
+          submissionId: "intake-001",
+        },
+      ]);
+    },
+    intakeOptions(receipt),
+  );
+});
+
+test("an unmatched submission still answers 200 so Jotform stops retrying", async () => {
+  const receipt = fakeIntakeReceipt("unmatched");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm());
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { ok: true, outcome: "unmatched" });
+    },
+    intakeOptions(receipt),
+  );
+});
+
+// 14 pages of answers, including Configurable List rows, go well past the
+// 100kb that /webhooks/jotform allows. A 413 here would silently discard a
+// questionnaire the client spent half an hour on.
+test("a questionnaire-sized payload is accepted rather than rejected as too large", async () => {
+  const receipt = fakeIntakeReceipt();
+  const bulky = {};
+  for (let i = 0; i < 200; i += 1) {
+    bulky[`q${i + 20}_answer${i}`] = "x".repeat(2000);
+  }
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const body = intakeForm({ raw: bulky });
+      const res = await postIntake(base, body);
+      assert.equal(res.status, 200);
+      assert.equal(receipt.calls.length, 1);
+      assert.equal(receipt.calls[0].leadToken, "42.1800000000.deadbeef");
+    },
+    intakeOptions(receipt),
+  );
+});
+
+// ---------------------------------------------------------------------------
+// One-click decline: /decline/:itemId and Decline link in Michael's email
+// ---------------------------------------------------------------------------
+const { createLeadDecline } = require("./lib/lead-decline");
+const { createBookingApproval } = require("./lib/booking-approval");
+const { createItemLock } = require("./lib/pipeline-item-lock");
+
+function declineHarness({
+  lead = APPROVAL_LEAD,
+  emailEnabled = true,
+  withApproval = true,
+} = {}) {
+  const state = { lead: lead ? { ...lead } : null };
+  const mailer = fakeMailer();
+  const itemLock = createItemLock();
+  const sync = {
+    ...fakePipelineSync(),
+    getLeadForApproval: async () => (state.lead ? { ...state.lead } : null),
+    recordBookingLinkSent: async (_id, info) => {
+      state.lead.bookingLinkSentAt = info.at;
+      state.lead.bookingLinkSentBy = info.by;
+      if (state.lead.stage === "New Inquiry") {
+        state.lead.stage = "Booking Link Sent";
+      }
+    },
+    recordLeadDeclined: async (_id, info) => {
+      state.lead.stage = info.stage;
+      state.lead.closedReason = info.closedReason;
+      state.lead.stageChangedAt = info.at;
+    },
+  };
+  const declineTokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    action: "decline",
+  });
+  const approveTokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    action: "approve",
+  });
+  const decline = {
+    tokens: declineTokens,
+    baseUrl: "http://example.test",
+    emailEnabled,
+    leadDecline: createLeadDecline({
+      pipelineSync: sync,
+      mailer,
+      alertTo: "michael@example.com",
+      emailEnabled,
+      itemLock,
+    }),
+  };
+  const approval = withApproval
+    ? {
+        tokens: approveTokens,
+        baseUrl: "http://example.test",
+        bookingApproval: createBookingApproval({
+          pipelineSync: sync,
+          calendly: {
+            createSingleUseLink: async () => "https://calendly.com/d/once",
+          },
+          mailer,
+          alertTo: "michael@example.com",
+          itemLock,
+        }),
+      }
+    : null;
+  return {
+    state,
+    mailer,
+    sync,
+    decline,
+    approval,
+    declineTokens,
+    approveTokens,
+  };
+}
+
+function declinePath(tokens, itemId = "1") {
+  const { exp, sig } = tokens.sign(itemId);
+  return `/decline/${itemId}?exp=${exp}&sig=${sig}`;
+}
+
+test("GET /decline/:id shows confirmation form without mutating or emailing", async () => {
+  const h = declineHarness({ emailEnabled: true });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(h.declineTokens));
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      const body = await res.text();
+      assert.ok(body.includes("&lt;i&gt;Jane&lt;/i&gt; Doe"));
+      assert.ok(!body.includes("jane@example.com"));
+      assert.ok(body.includes('<form method="post"'));
+      assert.ok(body.includes('name="includeReferral"'));
+      assert.equal(h.mailer.calls.length, 0);
+      assert.equal(h.state.lead.stage, "New Inquiry");
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("POST /decline/:id emails client when DECLINE_EMAIL_ENABLED=true and closes once", async () => {
+  const h = declineHarness({ emailEnabled: true });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const path = declinePath(h.declineTokens);
+      const res = await fetch(base + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=outside-practice-area&includeReferral=1",
+      });
+      assert.equal(res.status, 200);
+      assertPrivateHeaders(res);
+      const body = await res.text();
+      assert.match(body, /Request closed/);
+      assert.equal(h.state.lead.stage, "Not a Fit");
+      assert.equal(h.state.lead.closedReason, "Outside practice area");
+      assert.equal(h.mailer.calls.length, 1);
+      assert.equal(h.mailer.calls[0].to, "jane@example.com");
+      assert.ok(h.mailer.calls[0].text.includes("(415) 989-1616"));
+
+      // Second POST is idempotent and does not email again
+      const second = await fetch(base + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=not-a-fit",
+      });
+      assert.equal(second.status, 200);
+      assert.match(await second.text(), /Already closed/);
+      assert.equal(h.mailer.calls.length, 1);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("POST /decline/:id with emailEnabled=false or reason=silent closes without emailing", async () => {
+  for (const cfg of [
+    { emailEnabled: false, body: "reason=not-a-fit" },
+    { emailEnabled: true, body: "reason=silent" },
+  ]) {
+    const h = declineHarness({ emailEnabled: cfg.emailEnabled });
+    await withServer(
+      h.sync,
+      async (base) => {
+        const res = await fetch(base + declinePath(h.declineTokens), {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: cfg.body,
+        });
+        assert.equal(res.status, 200);
+        assert.match(await res.text(), /without emailing the client/);
+        assert.equal(h.mailer.calls.length, 0);
+      },
+      { approval: h.approval, decline: h.decline },
+    );
+  }
+});
+
+test("POST /decline/:id rejects missing/invalid reason with 400", async () => {
+  const h = declineHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(h.declineTokens), {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=bogus",
+      });
+      assert.equal(res.status, 400);
+      assert.match(await res.text(), /Choose a reason/);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("cross-action token replay is rejected (approve token on /decline, decline token on /approve)", async () => {
+  const h = declineHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      const approveTok = h.approveTokens.sign("1");
+      const declineTok = h.declineTokens.sign("1");
+
+      const r1 = await fetch(
+        `${base}/decline/1?exp=${approveTok.exp}&sig=${approveTok.sig}`,
+      );
+      assert.equal(r1.status, 403);
+
+      const r2 = await fetch(
+        `${base}/approve/1?exp=${declineTok.exp}&sig=${declineTok.sig}`,
+      );
+      assert.equal(r2.status, 403);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("decline routes reject bad sig (403), expired sig (410), missing item (404), and already-approved item (409)", async () => {
+  const h = declineHarness();
+  const expiredTokens = createApprovalTokens({
+    secret: "test-approval-secret",
+    now: () => 0,
+    action: "decline",
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const { exp } = h.declineTokens.sign("1");
+      const bad = await fetch(
+        `${base}/decline/1?exp=${exp}&sig=${"0".repeat(64)}`,
+      );
+      assert.equal(bad.status, 403);
+
+      const expired = await fetch(base + declinePath(expiredTokens));
+      assert.equal(expired.status, 410);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+
+  const missingH = declineHarness({ lead: null });
+  await withServer(
+    missingH.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(missingH.declineTokens));
+      assert.equal(res.status, 404);
+    },
+    { approval: missingH.approval, decline: missingH.decline },
+  );
+
+  const bookedH = declineHarness({
+    lead: {
+      ...APPROVAL_LEAD,
+      stage: "Booking Link Sent",
+      bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
+    },
+  });
+  await withServer(
+    bookedH.sync,
+    async (base) => {
+      const res = await fetch(base + declinePath(bookedH.declineTokens));
+      assert.equal(res.status, 409);
+      assert.match(await res.text(), /Booking link already sent/);
+    },
+    { approval: bookedH.approval, decline: bookedH.decline },
+  );
+});
+
+test("concurrent POST /approve/:id and POST /decline/:id serialize so client receives only one email", async () => {
+  const h = declineHarness({ emailEnabled: true });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const [aRes, dRes] = await Promise.all([
+        fetch(base + approvePath(h.approveTokens), { method: "POST" }),
+        fetch(base + declinePath(h.declineTokens), {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "reason=not-a-fit",
+        }),
+      ]);
+      assert.ok([200, 409].includes(aRes.status));
+      assert.ok([200, 409].includes(dRes.status));
+      assert.notEqual(aRes.status, dRes.status);
+      assert.equal(h.mailer.calls.length, 1);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("new-lead email includes both Approve and Decline links, and auto-approved request omits both", async () => {
+  const h = declineHarness();
+  await withServer(
+    h.sync,
+    async (base) => {
+      await postJotform(base, jotformForm());
+      await until(() =>
+        h.mailer.calls.some((m) => m.subject.includes("New message")),
+      );
+      const michael = h.mailer.calls.find((m) =>
+        m.subject.includes("New message"),
+      );
+      assert.ok(michael.text.includes("http://example.test/approve/1?"));
+      assert.ok(michael.text.includes("http://example.test/decline/1?"));
+      assert.ok(michael.html.includes("Approve and send booking link"));
+      assert.ok(michael.html.includes("Decline / Not a fit"));
+    },
+    {
+      mailer: h.mailer,
+      approval: h.approval,
+      decline: h.decline,
+      jotformWebhookSecret: JOTFORM_SECRET,
+    },
+  );
+
+  // Auto-settled Jotform TRUST_PACKAGE omits both buttons
+  const autoH = declineHarness();
+  const auto = autoHarness(autoH.mailer, { status: "sent" });
+  await withServer(
+    autoH.sync,
+    async (base) => {
+      await postJotform(base, jotformForm({ raw: { q6_services: [TRUST] } }));
+      await until(() =>
+        autoH.mailer.calls.some((m) => m.subject.includes("New message")),
+      );
+      const michael = autoH.mailer.calls.find((m) =>
+        m.subject.includes("New message"),
+      );
+      assert.ok(!michael.text.includes("/approve/"));
+      assert.ok(!michael.text.includes("/decline/"));
+    },
+    {
+      mailer: autoH.mailer,
+      jotformWebhookSecret: JOTFORM_SECRET,
+      leadAckEnabled: true,
+      autoApproveEnabled: true,
+      approval: auto.approval,
+      decline: autoH.decline,
+    },
+  );
+});
+
+test("POST /webhooks/jotform-intake alerts Michael when a token-valid payload has the wrong formID", async () => {
+  const receipt = fakeIntakeReceipt();
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postIntake(base, intakeForm({ formID: "999" }));
+      assert.equal(res.status, 400);
+      await until(() => mailer.calls.length >= 1);
+      assert.ok(mailer.calls[0].subject.includes("unknown intake formID"));
+      assert.ok(mailer.calls[0].text.includes("999"));
+      assert.equal(receipt.calls.length, 0);
+    },
+    { ...intakeOptions(receipt), mailer },
+  );
+});
+
+// --- Clio ---------------------------------------------------------------------
+
+function fakeClio({
+  secret = "clio-secret",
+  model = "bill",
+  echo = false,
+  throws = false,
+} = {}) {
+  const handshakes = [];
+  const events = [];
+  return {
+    handshakes,
+    events,
+    webhooks: {
+      recordHandshake: (id, value) => {
+        handshakes.push({ id, value });
+        return echo;
+      },
+      verify: (raw, sig) => {
+        const want = crypto
+          .createHmac("sha256", secret)
+          .update(raw || "")
+          .digest("hex");
+        return sig === want ? { webhookId: 5, model } : null;
+      },
+    },
+    paymentSync: {
+      handleEvent: async (input) => {
+        events.push(input);
+        if (throws) throw new Error("sharepoint down");
+        return { action: "recorded-deposit" };
+      },
+    },
+  };
+}
+
+async function waitFor(check, timeoutMs = 2000) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeoutMs) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+test("POST /webhooks/clio answers 410 when the Clio sync is off", async () => {
+  await withServer(fakePipelineSync(), async (base) => {
+    const res = await fetch(`${base}/webhooks/clio`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(res.status, 410);
+  });
+});
+
+test("POST /webhooks/clio records a handshake without echoing an unknown secret", async () => {
+  const clio = fakeClio();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Secret": "hs-1",
+        },
+        body: JSON.stringify({ data: { webhook_id: 42 } }),
+      });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-hook-secret"), null);
+      assert.deepEqual(clio.handshakes, [{ id: 42, value: "hs-1" }]);
+      assert.equal(clio.events.length, 0);
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio echoes a handshake the webhook client recognises", async () => {
+  const clio = fakeClio({ echo: true });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Secret": "hs-2",
+        },
+        body: JSON.stringify({ data: { webhook_id: 43 } }),
+      });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-hook-secret"), "hs-2");
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio rejects an unsigned or wrongly signed event with 401", async () => {
+  const clio = fakeClio();
+  const body = JSON.stringify({
+    data: { id: 700, state: "paid" },
+    meta: { event: "updated", webhook_id: 5 },
+  });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      for (const sig of [
+        undefined,
+        "00",
+        crypto.createHmac("sha256", "wrong").update(body).digest("hex"),
+      ]) {
+        const res = await fetch(`${base}/webhooks/clio`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(sig ? { "X-Hook-Signature": sig } : {}),
+          },
+          body,
+        });
+        assert.equal(res.status, 401);
+      }
+      assert.equal(clio.events.length, 0);
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio acknowledges a signed event and processes it for the signing webhook's model", async () => {
+  const clio = fakeClio({ model: "bill" });
+  const body = JSON.stringify({
+    data: { id: 700, state: "paid" },
+    meta: { event: "updated", webhook_id: 5 },
+  });
+  const sig = crypto
+    .createHmac("sha256", "clio-secret")
+    .update(body)
+    .digest("hex");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Signature": sig,
+        },
+        body,
+      });
+      assert.equal(res.status, 200);
+      await waitFor(() => clio.events.length === 1);
+      assert.deepEqual(clio.events[0], { model: "bill", id: 700 });
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio rejects a signed but malformed event with 400", async () => {
+  const clio = fakeClio();
+  const body = JSON.stringify({
+    data: {},
+    meta: { event: "updated", webhook_id: 5 },
+  });
+  const sig = crypto
+    .createHmac("sha256", "clio-secret")
+    .update(body)
+    .digest("hex");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Signature": sig,
+        },
+        body,
+      });
+      assert.equal(res.status, 400);
+      assert.equal(clio.events.length, 0);
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio emails an alert when background processing fails", async () => {
+  const clio = fakeClio({ model: "matter", throws: true });
+  const mailer = fakeMailer();
+  const body = JSON.stringify({
+    data: { id: 55 },
+    meta: { event: "created", webhook_id: 5 },
+  });
+  const sig = crypto
+    .createHmac("sha256", "clio-secret")
+    .update(body)
+    .digest("hex");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Signature": sig,
+        },
+        body,
+      });
+      assert.equal(res.status, 200);
+      await waitFor(() => mailer.calls.length === 1);
+      assert.match(
+        mailer.calls[0].subject,
+        /^\[ALERT\] Clio sync failed — matter 55$/,
+      );
+      assert.match(mailer.calls[0].text, /set ClioMatterID/);
+    },
+    { clio, mailer },
+  );
+});
+
+const CLIO_OAUTH = {
+  clientId: "cid",
+  clientSecret: "csecret",
+  redirectUri: "https://hooks.example.com/oauth/clio/callback",
+};
+
+test("the Clio authorize pages are absent unless setup mode is on", async () => {
+  await withServer(fakePipelineSync(), async (base) => {
+    const res = await fetch(`${base}/oauth/clio/start`, { redirect: "manual" });
+    assert.equal(res.status, 404);
+  });
+});
+
+test("GET /oauth/clio/start redirects to Clio with a signed state", async () => {
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/oauth/clio/start`, {
+        redirect: "manual",
+      });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      const to = new URL(res.headers.get("location"));
+      assert.equal(
+        to.origin + to.pathname,
+        "https://app.clio.com/oauth/authorize",
+      );
+      assert.equal(to.searchParams.get("client_id"), "cid");
+      assert.equal(to.searchParams.get("redirect_uri"), CLIO_OAUTH.redirectUri);
+      assert.match(
+        to.searchParams.get("state"),
+        /^\d+\.[0-9a-f]+\.[0-9a-f]{64}$/,
+      );
+    },
+    { clioOAuth: CLIO_OAUTH },
+  );
+});
+
+test("GET /oauth/clio/callback shows the refresh token once for a valid state", async () => {
+  const exchanges = [];
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const start = await fetch(`${base}/oauth/clio/start`, {
+        redirect: "manual",
+      });
+      const state = new URL(start.headers.get("location")).searchParams.get(
+        "state",
+      );
+      const res = await fetch(
+        `${base}/oauth/clio/callback?code=c1&state=${encodeURIComponent(state)}`,
+      );
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      const html = await res.text();
+      assert.match(html, /CLIO_REFRESH_TOKEN/);
+      assert.match(html, /rt-&lt;value&gt;/);
+      assert.deepEqual(exchanges, [
+        {
+          clientId: "cid",
+          clientSecret: "csecret",
+          code: "c1",
+          redirectUri: CLIO_OAUTH.redirectUri,
+        },
+      ]);
+    },
+    {
+      clioOAuth: CLIO_OAUTH,
+      clioExchangeCode: async (input) => {
+        exchanges.push(input);
+        return { access_token: "at", refresh_token: "rt-<value>" };
+      },
+    },
+  );
+});
+
+test("GET /oauth/clio/callback rejects a forged state without calling Clio", async () => {
+  let called = false;
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(
+        `${base}/oauth/clio/callback?code=c1&state=9999999999999.ab.cd`,
+      );
+      assert.equal(res.status, 403);
+      assert.equal(called, false);
+    },
+    {
+      clioOAuth: CLIO_OAUTH,
+      clioExchangeCode: async () => {
+        called = true;
+        return {};
+      },
+    },
+  );
+});
+
+test("GET /oauth/clio/callback reports a declined grant and a failed exchange", async () => {
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const start = await fetch(`${base}/oauth/clio/start`, {
+        redirect: "manual",
+      });
+      const state = encodeURIComponent(
+        new URL(start.headers.get("location")).searchParams.get("state"),
+      );
+      const declined = await fetch(
+        `${base}/oauth/clio/callback?error=access_denied&state=${state}`,
+      );
+      assert.equal(declined.status, 400);
+      const failed = await fetch(
+        `${base}/oauth/clio/callback?code=bad&state=${state}`,
+      );
+      assert.equal(failed.status, 502);
+      assert.doesNotMatch(await failed.text(), /bad/);
+    },
+    {
+      clioOAuth: CLIO_OAUTH,
+      clioExchangeCode: async () => {
+        throw new Error("Clio token request failed (400)");
+      },
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
+// /fee-agreement — the Basic Auth form that downloads a fee agreement draft
+// ---------------------------------------------------------------------------
+
+const { makeDocx, docxParagraphs } = require("./lib/fixtures/make-docx");
+
+const FEE_LOGIN = { user: "michael", password: "correct-horse-battery" };
+
+function feeAuth(user = FEE_LOGIN.user, pass = FEE_LOGIN.password) {
+  return `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`;
+}
+
+function feeFormHarness({ downloadThrows = false, template } = {}) {
+  const downloads = [];
+  return {
+    downloads,
+    options: {
+      feeAgreementForm: {
+        ...FEE_LOGIN,
+        templateSingle: "Templates/Single.docx",
+        templateJoint: "Templates/Joint.docx",
+        driveFiles: {
+          downloadByPath: async (path) => {
+            downloads.push(path);
+            if (downloadThrows) {
+              const err = new Error("Graph 404");
+              err.status = 404;
+              throw err;
+            }
+            return (
+              template ||
+              makeDocx([
+                "Agreement for {client_names}: {flat_fee}, {product_label}",
+              ])
+            );
+          },
+          uploadByPath: async () => {
+            throw new Error("the form must not upload");
+          },
+        },
+      },
+    },
+  };
+}
+
+function postFeeForm(base, fields, headers = {}) {
+  return fetch(`${base}/fee-agreement`, {
+    method: "POST",
+    headers: {
+      authorization: feeAuth(),
+      "content-type": "application/x-www-form-urlencoded",
+      ...headers,
+    },
+    body: new URLSearchParams(fields).toString(),
+  });
+}
+
+const FEE_FORM = {
+  firstName: "Ana",
+  lastName: "Diaz",
+  email: "ana@example.com",
+  product: "TRUST_PACKAGE",
+  fee: "950",
+};
+
+test("/fee-agreement is not registered without its login settings", async () => {
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth() },
+      });
+      assert.equal(res.status, 404);
+    },
+    { mailer, feeAgreementForm: null },
+  );
+  const short = createApp({
+    pipelineSync: fakePipelineSync(),
+    mailer,
+    feeAgreementForm: {
+      ...feeFormHarness().options.feeAgreementForm,
+      password: "short",
+    },
+  });
+  assert.equal(short.locals.feeAgreementPageRegistered, false);
+});
+
+test("GET /fee-agreement asks for a login and refuses a wrong one", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const none = await fetch(`${base}/fee-agreement`);
+      assert.equal(none.status, 401);
+      assert.match(none.headers.get("www-authenticate"), /^Basic realm=/);
+      assertPrivateHeaders(none);
+
+      const wrong = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth(FEE_LOGIN.user, "nope") },
+      });
+      assert.equal(wrong.status, 401);
+
+      const ok = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth() },
+      });
+      assert.equal(ok.status, 200);
+      assertPrivateHeaders(ok);
+      const html = await ok.text();
+      assert.ok(html.includes('<form method="post" action="/fee-agreement">'));
+      assert.ok(html.includes("Complete Living Trust Package"));
+    },
+    h.options,
+  );
+});
+
+test("/fee-agreement refuses plain http behind the proxy before asking for the password", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth(), "x-forwarded-proto": "http" },
+      });
+      assert.equal(res.status, 403);
+      assert.equal(res.headers.get("www-authenticate"), null);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement downloads the filled single-client draft", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM, {
+        "x-forwarded-proto": "https",
+      });
+      assert.equal(res.status, 200);
+      assert.equal(
+        res.headers.get("content-type"),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      );
+      assert.match(
+        res.headers.get("content-disposition"),
+        /^attachment; filename="fee-agreement-draft\.docx"; filename\*=UTF-8''Diaz%2C%20Ana%20-%20Fee%20Agreement%20DRAFT%20\d{4}-\d{2}-\d{2}\.docx$/,
+      );
+      assertPrivateHeaders(res);
+      const out = docxParagraphs(Buffer.from(await res.arrayBuffer()));
+      assert.deepEqual(out, [
+        "Agreement for Ana Diaz: $950.00, Complete Living Trust Package",
+      ]);
+      assert.deepEqual(h.downloads, ["Templates/Single.docx"]);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement uses the joint template when a second client is named", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, {
+        ...FEE_FORM,
+        jointFirstName: "Ben",
+        jointLastName: "Diaz",
+        jointEmail: "ben@example.com",
+      });
+      assert.equal(res.status, 200);
+      const out = docxParagraphs(Buffer.from(await res.arrayBuffer()));
+      assert.deepEqual(out, [
+        "Agreement for Ana Diaz and Ben Diaz: $950.00, Complete Living Trust Package",
+      ]);
+      assert.deepEqual(h.downloads, ["Templates/Joint.docx"]);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement shows missing fields in the form's own words", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, { ...FEE_FORM, fee: "" });
+      assert.equal(res.status, 400);
+      const html = await res.text();
+      assert.ok(html.includes("Flat fee is missing or not a number."));
+      assert.ok(html.includes('value="Ana"'));
+      assert.equal(h.downloads.length, 0);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement shows warnings first and downloads once they are acknowledged", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const form = { ...FEE_FORM, product: "" };
+      const first = await postFeeForm(base, form);
+      assert.equal(first.status, 200);
+      assert.match(first.headers.get("content-type"), /^text\/html/);
+      const html = await first.text();
+      assert.ok(html.includes("check the scope section by hand"));
+      assert.ok(html.includes('name="acknowledged" value="1"'));
+      assert.equal(h.downloads.length, 0);
+
+      const second = await postFeeForm(base, { ...form, acknowledged: "1" });
+      assert.equal(second.status, 200);
+      assert.match(second.headers.get("content-disposition"), /^attachment/);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement refuses a form posted from another site", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const fromOrigin = await postFeeForm(base, FEE_FORM, {
+        origin: "https://evil.example",
+      });
+      assert.equal(fromOrigin.status, 403);
+      const fromFetchSite = await postFeeForm(base, FEE_FORM, {
+        "sec-fetch-site": "cross-site",
+      });
+      assert.equal(fromFetchSite.status, 403);
+      assert.equal(h.downloads.length, 0);
+
+      const sameOrigin = await postFeeForm(base, FEE_FORM, {
+        origin: base,
+        "sec-fetch-site": "same-origin",
+      });
+      assert.equal(sameOrigin.status, 200);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement needs the login too", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM, {
+        authorization: feeAuth(FEE_LOGIN.user, "nope"),
+      });
+      assert.equal(res.status, 401);
+      assert.equal(h.downloads.length, 0);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement explains a template or SharePoint failure on the form", async () => {
+  const broken = feeFormHarness({
+    template: makeDocx(["Hourly: {hourly_rate}"]),
+  });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM);
+      assert.equal(res.status, 422);
+      assert.ok((await res.text()).includes("hourly_rate"));
+    },
+    broken.options,
+  );
+
+  const missing = feeFormHarness({ downloadThrows: true });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM);
+      assert.equal(res.status, 502);
+      assert.ok(
+        (await res.text()).includes("could not be loaded from SharePoint"),
+      );
+    },
+    missing.options,
+  );
 });

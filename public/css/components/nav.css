@@ -91,6 +91,10 @@
   text-transform: uppercase;
   transition: color 0.3s;
   position: relative;
+  /* Flex items shrink to min-content, so a two-word label such as "Example
+     Cases" breaks across two lines and makes the bar taller. The hover
+     underline is positioned against a single line too. */
+  white-space: nowrap;
 }
 .nav-links a::after {
   content: "";
@@ -169,6 +173,18 @@
   height: 2px;
   background: var(--white);
   transition: all 0.3s;
+}
+/* Open state: the three bars become an X, so the button reads as "close"
+   to sighted users as well as through its aria-label. Each outer bar moves
+   one bar height plus the 5px gap to meet the middle one. */
+.mobile-toggle[aria-expanded="true"] span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.mobile-toggle[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+}
+.mobile-toggle[aria-expanded="true"] span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
 }
 /* Mobile nav open state */
 .nav-links.open {

@@ -105,6 +105,43 @@ test("graphFetch attaches a bearer token and parses JSON on success", async () =
   assert.equal(dataCall.options.headers.Authorization, "Bearer abc123");
 });
 
+test("graphFetch returns a Buffer for responseType buffer and does not send it to fetch", async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    if (url.includes("/token")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: "abc123", expires_in: 3600 }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => new Uint8Array([37, 80, 68, 70]).buffer,
+      json: async () => {
+        throw new Error("binary body parsed as JSON");
+      },
+    };
+  };
+  const client = createGraphClient({
+    tenantId: "t",
+    clientId: "c",
+    clientSecret: "s",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  const result = await client.graphFetch("/drives/d/items/i/content", {
+    responseType: "buffer",
+  });
+
+  assert.ok(Buffer.isBuffer(result));
+  assert.equal(result.toString("latin1"), "%PDF");
+  assert.equal("responseType" in calls[1].options, false);
+});
+
 test("graphFetch throws with the status and response body on failure", async () => {
   const fetchImpl = async (url) => {
     if (url.includes("/token")) {
@@ -131,6 +168,40 @@ test("graphFetch throws with the status and response body on failure", async () 
         body: "{}",
       }),
     /403/,
+  );
+});
+
+test("graphFetch strips query strings from thrown error messages so OData filters do not leak PII", async () => {
+  const fetchImpl = async (url) => {
+    if (url.includes("/token")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: "abc123", expires_in: 3600 }),
+      };
+    }
+    return { ok: false, status: 400, text: async () => "Bad Request" };
+  };
+  const client = createGraphClient({
+    tenantId: "t",
+    clientId: "c",
+    clientSecret: "s",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  await assert.rejects(
+    () =>
+      client.graphFetch(
+        "/sites/x/lists/y/items?expand=fields&$filter=fields%2FEmail%20eq%20%27jane%40example.com%27",
+      ),
+    (err) => {
+      assert.equal(err.status, 400);
+      assert.ok(err.message.includes("/sites/x/lists/y/items failed: 400"));
+      assert.equal(err.message.includes("jane%40example.com"), false);
+      assert.equal(err.message.includes("$filter"), false);
+      return true;
+    },
   );
 });
 

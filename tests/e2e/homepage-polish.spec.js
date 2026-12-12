@@ -216,11 +216,20 @@ test("the page closes with one consultation request, after the parent note", asy
   await page.goto("/index.html");
   const closing = page.locator("main > section").last();
   await expect(closing).toHaveId("request");
-  const links = closing.locator("a");
-  await expect(links).toHaveCount(1);
-  await expect(links).toHaveAttribute("href", "contact.html#message");
-  await expect(links).toHaveAttribute("data-cta", "request-consult");
-  await expect(links).toHaveText("Request a consultation →");
+  const request = closing.locator("a[data-cta='request-consult']");
+  await expect(request).toHaveCount(1);
+  await expect(request).toHaveAttribute("href", "contact.html#message");
+  await expect(request).toHaveText("Request a complimentary consultation →");
+});
+
+test("the closing section gives non-consultation visitors Michael's email", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const email = page.locator("#request .cta-alt-contact a");
+  await expect(email).toHaveCount(1);
+  await expect(email).toHaveAttribute("href", "mailto:michael@lehr-law.com");
+  await expect(email).toHaveAttribute("data-cta", "email");
 });
 
 test("the calculator offers one request button, not a second message link", async ({
@@ -229,4 +238,42 @@ test("the calculator offers one request button, not a second message link", asyn
   await page.goto("/index.html");
   const calc = page.locator("#calcCta").locator("..");
   await expect(calc.locator('a[href*="contact.html"]')).toHaveCount(1);
+});
+
+test("the What Do You Need cards link to all four practice guides and keep CTAs aligned", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/index.html");
+
+  const needs = page.locator("#needs");
+  for (const href of [
+    "living-trusts.html",
+    "estate-planning.html",
+    "trust-administration.html",
+    "probate.html",
+  ]) {
+    const link = needs.locator(`.needs-guide a[href="${href}"]`);
+    await expect(link).toBeVisible();
+    expect((await request.get(`/${href}`)).status(), href).toBe(200);
+  }
+
+  const bottoms = await needs
+    .locator(".doc-card .btn-text")
+    .evaluateAll((as) =>
+      as.map((a) => Math.round(a.getBoundingClientRect().bottom)),
+    );
+  expect(new Set(bottoms).size).toBe(1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const heights = await needs
+    .locator(".needs-guide a, .doc-card .btn-text")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().height)),
+    );
+  for (const h of heights) {
+    expect(h).toBeGreaterThanOrEqual(44);
+  }
 });

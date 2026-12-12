@@ -19,7 +19,45 @@ const SITE_ORIGIN = "https://www.lehr-law.com";
 // Apache serves for a miss. They must carry noindex, stay out of the sitemap,
 // and stay crawlable so the noindex is seen. Mirrors NOINDEX_PAGES in
 // vite.config.js.
-const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
+const NOINDEX_PAGES = [
+  "thank-you.html",
+  "booking-confirmed.html",
+  "404.html",
+  "advance-health-care-directive.html",
+];
+
+// Pages built before they may be public. Each must have a Basic Auth block,
+// <Files "<page>"> ... Require valid-user ... </Files>, in dist/.htaccess, or
+// the deploy would publish it to everyone. The login lives in its own PR
+// (a broken .htaccess takes the site down), so this check is what stops the
+// page PR from deploying ahead of it. Remove a page here when it goes public.
+const PRIVATE_PREVIEW_PAGES = ["advance-health-care-directive.html"];
+
+// Drafts of public pages, all behind one <FilesMatch> login block. Any built
+// page with this name is treated as both noindex and a private preview, as
+// vite.config.js's PREVIEW_PAGES does when it builds them.
+const PREVIEW_PAGE_RE = /^preview-[a-z0-9-]+\.html$/;
+const isPreviewPage = (rel) => PREVIEW_PAGE_RE.test(path.posix.basename(rel));
+
+// Non-HTML files emitted directly into dist/ by vite.config.js plugins
+// (htaccessPlugin, seoFilesPlugin, staticImagesPlugin). Several are referenced
+// only by Apache, crawlers, JSON-LD, or absolute og:image URLs, so HTML link
+// scanning alone would not catch a missing output. Mirrors STATIC_IMAGES in
+// vite.config.js.
+const STATIC_IMAGES = [
+  "logo-mark.svg",
+  "logo-mark-square.png",
+  "michael-lehr.webp",
+  "og-card.jpg",
+];
+
+const REQUIRED_BUILD_FILES = [
+  ".htaccess",
+  "robots.txt",
+  "sitemap.xml",
+  "llms.txt",
+  ...STATIC_IMAGES.map((file) => `images/${file}`),
+];
 
 // Attorney-controlled legal pages: regression hits here are surfaced for
 // review (WARN) instead of blocking unrelated deploys (FAIL).
@@ -636,6 +674,92 @@ function robotsRuleMatches(rule, urlPath) {
   return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(urlPath);
 }
 
+// A <FilesMatch "regex"> block covers a page when its pattern matches the
+// file name. Apache uses PCRE; the patterns here are plain enough that a JS
+// RegExp reads them the same way. An unparsable pattern covers nothing.
+function filesMatchCovers(pattern, pageRel) {
+  try {
+    return new RegExp(pattern).test(pageRel);
+  } catch {
+    return false;
+  }
+}
+
+function checkPrivatePreviews(report, pages, distDir) {
+  const CHECK = "private-preview";
+  const htaccess = readOptional(distDir, ".htaccess") ?? "";
+  const filesMatchBlocks = [
+    ...htaccess.matchAll(/<FilesMatch\s+"([^"]+)">([\s\S]*?)<\/FilesMatch>/gi),
+  ].map((m) => ({ pattern: m[1], body: m[2] }));
+  const previewPages = [
+    ...PRIVATE_PREVIEW_PAGES,
+    ...[...pages.keys()].filter(
+      (rel) => isPreviewPage(rel) && !PRIVATE_PREVIEW_PAGES.includes(rel),
+    ),
+  ];
+  for (const pageRel of previewPages) {
+    if (!pages.has(pageRel)) continue;
+    const escaped = pageRel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Directive names are case-insensitive in Apache, but <Files> compares the
+    // file name exactly, so only the tag is matched without regard to case.
+    const bodies = [
+      ...[
+        ...htaccess.matchAll(
+          new RegExp(`<Files\\s+"(${escaped})">([\\s\\S]*?)</Files>`, "gi"),
+        ),
+      ]
+        .filter((m) => m[1] === pageRel)
+        .map((m) => m[2]),
+      ...filesMatchBlocks
+        .filter((b) => filesMatchCovers(b.pattern, pageRel))
+        .map((b) => b.body),
+    ];
+    const locked = bodies.some(
+      (body) =>
+        /^\s*AuthType\s+Basic\b/im.test(body) &&
+        /^\s*AuthUserFile\s+\S+/im.test(body) &&
+        /^\s*Require\s+valid-user\b/im.test(body),
+    );
+    if (locked) {
+      report.pass(pageRel, CHECK, ".htaccess requires a login for this page");
+    } else {
+      report.fail(
+        pageRel,
+        CHECK,
+        `${pageRel} is built but .htaccess has no login block for it (<Files> or a matching <FilesMatch> with AuthType Basic, AuthUserFile and Require valid-user)`,
+      );
+    }
+  }
+}
+
+function checkBuildArtifacts(report, distDir) {
+  const CHECK = "artifacts";
+  let missing = 0;
+  for (const rel of REQUIRED_BUILD_FILES) {
+    const targetPath = path.join(distDir, ...rel.split("/"));
+    let stat = null;
+    try {
+      stat = fs.statSync(targetPath);
+    } catch {
+      // missing
+    }
+    if (!stat || !stat.isFile()) {
+      missing++;
+      report.fail("(site)", CHECK, `missing required build file "${rel}"`);
+    } else if (stat.size === 0) {
+      missing++;
+      report.fail("(site)", CHECK, `required build file "${rel}" is empty`);
+    }
+  }
+  if (missing === 0) {
+    report.pass(
+      "(site)",
+      CHECK,
+      `all ${REQUIRED_BUILD_FILES.length} required root/static build artifacts present`,
+    );
+  }
+}
+
 function checkNoindexPages(report, pages, distDir) {
   const CHECK = "noindex";
   const sitemap = readOptional(distDir, "sitemap.xml");
@@ -643,7 +767,10 @@ function checkNoindexPages(report, pages, distDir) {
   const listed = sitemap ? sitemapPaths(sitemap) : null;
   const disallows = robots ? robotsDisallows(robots) : null;
 
-  for (const pageRel of NOINDEX_PAGES) {
+  const previews = [...pages.keys()].filter(
+    (rel) => isPreviewPage(rel) && !NOINDEX_PAGES.includes(rel),
+  );
+  for (const pageRel of [...NOINDEX_PAGES, ...previews]) {
     const page = pages.get(pageRel);
     if (!page) {
       report.warn(
@@ -705,13 +832,13 @@ function checkNoindexPages(report, pages, distDir) {
   }
 
   if (sitemap === null)
-    report.warn(
+    report.fail(
       "(site)",
       CHECK,
       "sitemap.xml not found; sitemap checks skipped",
     );
   if (robots === null)
-    report.warn("(site)", CHECK, "robots.txt not found; robots checks skipped");
+    report.fail("(site)", CHECK, "robots.txt not found; robots checks skipped");
 }
 
 // String values anywhere inside parsed JSON-LD (raw text if it won't parse).
@@ -913,7 +1040,7 @@ export function verifyDist(distDir) {
 
   const noindex = new Set(NOINDEX_PAGES);
   const indexable = htmlFiles.filter(
-    (rel) => !noindex.has(path.posix.basename(rel)),
+    (rel) => !noindex.has(path.posix.basename(rel)) && !isPreviewPage(rel),
   );
 
   for (const [rel, page] of pages) {
@@ -922,8 +1049,10 @@ export function verifyDist(distDir) {
     checkRegressions(report, rel, page);
     checkDisclosure(report, rel, page);
   }
+  checkBuildArtifacts(report, distDir);
   checkSeo(report, indexable, pages, distDir);
   checkNoindexPages(report, pages, distDir);
+  checkPrivatePreviews(report, pages, distDir);
   return report;
 }
 

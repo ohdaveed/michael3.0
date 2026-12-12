@@ -33,5 +33,8 @@
     return url.href;
   }
   gtag("js", new Date());
-  gtag("config", "G-9PV0J0XLVC", { page_location: analyticsLocation() });
+  gtag("config", "G-9PV0J0XLVC", {
+    page_location: analyticsLocation(),
+    allow_ad_personalization_signals: false,
+  });
 </script>

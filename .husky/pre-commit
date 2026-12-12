@@ -1,2 +1,13 @@
 #!/bin/sh
+for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
+                 "$HOME/.local/share/fnm/aliases/default/bin"; do
+  [ -d "$_hook_dir" ] || continue
+  case ":$PATH:" in
+    *":$_hook_dir:"*) ;;
+    *) PATH="$_hook_dir:$PATH" ;;
+  esac
+done
+unset _hook_dir
+export PATH
+
 npx lint-staged

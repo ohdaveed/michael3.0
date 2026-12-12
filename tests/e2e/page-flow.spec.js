@@ -83,6 +83,7 @@ test.describe("Homepage", () => {
     expect(order).toEqual([
       "hero",
       "trust-bar",
+      "needs",
       "about",
       "probate-cost",
       "pricing",

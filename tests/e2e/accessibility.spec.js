@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures.js";
 
@@ -91,6 +92,7 @@ const PAGES = [
   "/services.html",
   "/estate-planning.html",
   "/living-trusts.html",
+  "/advance-health-care-directive.html",
   "/probate.html",
   "/trust-administration.html",
   "/bay-area-virtual.html",
@@ -105,6 +107,10 @@ const PAGES = [
   "/disclaimer.html",
   "/attorney-advertising.html",
   "/404.html",
+  // The login-protected drafts (public/.htaccess), whichever exist now.
+  ...readdirSync(new URL("../../public/", import.meta.url))
+    .filter((f) => /^preview-[a-z0-9-]+\.html$/.test(f))
+    .map((f) => `/${f}`),
 ];
 
 for (const path of PAGES) {

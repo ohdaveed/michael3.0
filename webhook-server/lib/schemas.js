@@ -187,17 +187,30 @@ const jotformWebhookSchema = z.looseObject({
     .pipe(z.looseObject({})),
 });
 
+// --- Clio Manage webhook ------------------------------------------------------
+
+// https://docs.developers.clio.com/guides/clio-manage/webhooks/ — an event is
+// { data: { id, ...selected fields }, meta: { event, webhook_id } }, and the
+// handshake carries the new webhook's id as data.webhook_id. Ids are integers.
+const clioId = z.coerce.number().int().positive();
+
+const clioEventSchema = z.looseObject({
+  data: z.looseObject({ id: clioId }),
+  meta: z.looseObject({ event: z.string().min(1), webhook_id: clioId }),
+});
+
+const clioHandshakeSchema = z.looseObject({
+  data: z.looseObject({ webhook_id: clioId }),
+});
+
 // Returns { ok: true, data } or { ok: false, error } so callers branch on a
 // value instead of try/catch — the handlers already own their error paths.
 function parse(schema, body) {
   const result = schema.safeParse(body);
   if (result.success) return { ok: true, data: result.data };
-  const first = result.error.issues[0];
   return {
     ok: false,
-    error: first
-      ? `${first.path.join(".") || "body"}: ${first.message}`
-      : "invalid payload",
+    error: z.prettifyError(result.error) || "invalid payload",
   };
 }
 
@@ -207,9 +220,13 @@ module.exports = {
   graphNotificationSchema,
   chatLeadSchema,
   jotformWebhookSchema,
+  clioEventSchema,
+  clioHandshakeSchema,
   parseTallyWebhook: (body) => parse(tallyWebhookSchema, body),
   parseCalendlyWebhook: (body) => parse(calendlyWebhookSchema, body),
   parseGraphNotification: (body) => parse(graphNotificationSchema, body),
   parseChatLead: (body) => parse(chatLeadSchema, body),
   parseJotformWebhook: (body) => parse(jotformWebhookSchema, body),
+  parseClioEvent: (body) => parse(clioEventSchema, body),
+  parseClioHandshake: (body) => parse(clioHandshakeSchema, body),
 };
