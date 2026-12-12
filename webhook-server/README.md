@@ -673,12 +673,21 @@ It reads Clio and never writes to it, and it never changes `Stage`.
   `Clio (automatic)`. Michael is emailed each time so he can correct the
   deposit/final call. A bill already recorded is skipped, so a repeated Clio
   event changes nothing.
+- **Payment reversed**: when a bill the sync recorded is no longer paid
+  (payment deleted, bill voided or deleted), its status goes back to
+  `Requested` (bill still awaiting payment) or `Not requested` (void or
+  gone), its date and bill ID are cleared, and Michael is emailed. Clio sends
+  no webhook when a payment is deleted (seen in the 2026-12-12 live test), so
+  the 12-hour timer also re-checks every bill recorded on an item whose
+  `PaymentStatusConfirmedBy` is `Clio (automatic)` (log line `reconciled`).
+  A bill paid again later is recorded again.
 
 It watches bills rather than Clio Payments records because
 `/clio_payments/payments` returns only payments made through links the app
 itself created, which would miss every request Michael sends from Clio.
 
-**Webhooks** (`lib/clio-webhooks.js`). On boot and every 12 hours the server
+**Webhooks** (`lib/clio-webhooks.js`). On boot and every 12 hours (before the
+reversal re-check) the server
 lists its webhooks, keeps an enabled one whose secret it knows, renews it
 within 48 hours of its 30-day expiry, and replaces anything else. A new
 webhook's handshake secret is never trusted as sent: it is used only once
