@@ -41,7 +41,7 @@ does.
 | Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`                                 |
 | SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                                                |
 | Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                                                  |
-| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (not set as of 2026-12-12; see the webhook-server README)                                   |
+| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (set; live since 2026-12-12)                                                                |
 | Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                                             |
 | Fee agreements  | `FEE_AGREEMENT_PAGE_USER`, `FEE_AGREEMENT_PAGE_PASSWORD` (set 2026-12-12; the form also needs `FEE_AGREEMENT_TEMPLATE_SINGLE` and `_JOINT`, not set yet) |
 | Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                                                      |
@@ -66,7 +66,7 @@ also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
 Michael decides how the preliminary conflict check in
 `docs/client-pipeline.md` §6 fits before a consultation (audit #242).
 
-**Unset, and so switched off:** `DECLINE_ENABLED` and
+**Unset, and so switched off:** `CLIENT_FOLDERS_ENABLED` (added 2026-12-12; needs the `ClientFolderURL` column first), `DECLINE_ENABLED` and
 `DECLINE_EMAIL_ENABLED` (one-click decline), `AUTO_APPROVE_ENABLED` (above)
 and `DOWNSTREAM_URL` (forwarding a copy of each lead). `INTAKE_INVITE_ENABLED`
 is set to `false` (paused 2026-12-09, audit #242): the questionnaire it links

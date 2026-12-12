@@ -49,6 +49,7 @@ const { createPipelineActivityClient } = require("./lib/pipeline-activity");
 const { createSubscriptionsClient } = require("./lib/subscriptions");
 const { createStageEngine } = require("./lib/stage-engine");
 const { createDriveFiles } = require("./lib/drive-files");
+const { createClientFolders } = require("./lib/client-folders");
 const feeAgreementPage = require("./lib/fee-agreement-page");
 const {
   buildFeeAgreementData,
@@ -139,6 +140,10 @@ const FEE_AGREEMENT_TEMPLATE_JOINT = (
 const FEE_AGREEMENT_DRAFTS_FOLDER = (
   process.env.FEE_AGREEMENT_DRAFTS_FOLDER || "Fee Agreement Drafts"
 ).trim();
+// Client folders, on "Engaged (Accepted)": one folder per matter in the
+// Clients library, with _Template's numbered subfolders, linked from
+// ClientFolderURL. Off by default; Michael is reminded to make it by hand.
+const CLIENT_FOLDERS_ENABLED = process.env.CLIENT_FOLDERS_ENABLED === "true";
 // The /fee-agreement form, behind HTTP Basic Auth. Off unless both are set,
 // the password is at least 16 characters, and both template paths are set.
 // Independent of FEE_AGREEMENT_DRAFTS_ENABLED: the form works without the
@@ -389,6 +394,10 @@ function buildDefaultStageEngine(mailer, itemLock = createItemLock()) {
       templateJoint: FEE_AGREEMENT_TEMPLATE_JOINT,
       draftsFolder: FEE_AGREEMENT_DRAFTS_FOLDER,
       driveFiles: createDriveFiles({ graphClient }),
+    },
+    engagement: {
+      enabled: CLIENT_FOLDERS_ENABLED,
+      clientFolders: createClientFolders({ graphClient }),
     },
   });
 }
@@ -2591,6 +2600,7 @@ if (require.main === module) {
           FEE_AGREEMENT_TEMPLATE_JOINT,
         ),
         feeAgreementPage: app.locals.feeAgreementPageRegistered,
+        clientFolders: CLIENT_FOLDERS_ENABLED,
         clio: Boolean(app.locals.clio),
         clioSetup: CLIO_SETUP_MODE,
       },
