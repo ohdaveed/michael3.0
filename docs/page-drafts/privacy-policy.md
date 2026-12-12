@@ -25,7 +25,8 @@ Every statement about what the website collects was checked against the site's c
 
 ## Editorial notes for Michael
 
-- [ ] **Client-file retention.** How long do you keep client files after a matter closes, and do you keep original signed documents? The draft says "[RETENTION PERIOD]".
+- [ ] **Client-file retention.** How long do you keep the rest of a closed client file, including the SSN form data, and will your engagement letter say so? The draft says "[RETENTION PERIOD]" and "[PURPOSE]". California sets no fixed period (State Bar Formal Opn. 2001-157). Without an agreement, the State Bar's proposed Formal Opn. Interim 19-0004 (May 2026, not final) expects notice to the client before a closed file is destroyed.
+- [ ] **Original wills held for safekeeping.** The new "Original signed documents" line follows Probate Code §§ 700–735: secure storage (§ 710), no storage fee without a signed agreement (§ 714), and the deposit ends only by return, or by transfer after an unanswered 90-day notice with notice to the State Bar (§§ 731–733). Confirm where originals are kept, and whether clients sign the § 715 safekeeping acknowledgment.
 - [ ] **CCPA position.** Confirm the firm is below the CCPA thresholds (annual gross revenue over roughly $26.6 million, or personal information of 100,000+ California consumers or households a year, or half of revenue from selling or sharing it). If so, the draft's wording stands.
 - [ ] **Clio.** The website chat runs on Clio Grow (added in #182), so Clio is now listed. Do you also use Clio Grow for intake records, or Clio Manage or Clio Payments for client files and billing? If so, say which, and the table entry will cover them.
 - [ ] **Who sends text messages?** The SMS section (from #183) is kept nearly word for word, because carrier registration reviews that wording. Which service sends the texts (Clio Grow, Microsoft, another)? It belongs in the "Who receives information" table. The #183 wording says the number is not shared "for marketing or any other purpose," but the texting service necessarily receives it. The usual carrier wording is "for marketing or promotional purposes," which leaves room for the service that sends the texts. Michael to choose; changing it may mean updating the carrier registration to match.
@@ -122,6 +123,9 @@ With your consent, the firm may send conversational and appointment-related text
 
 - **Website inquiries that do not become matters:** kept as long as needed to respond, check conflicts and keep a record of who contacted the firm.
 - **Client files:** kept for [RETENTION PERIOD] after a matter ends. Some records must be kept longer by law, including trust-account records, which are kept for at least five years (CRPC 1.15).
+- **Original signed documents** that Michael holds for safekeeping, such as wills, are not destroyed without your consent. He returns them when you ask. After your death he delivers an original will to the court as California law requires (Probate Code § 8200).
+- **Identification numbers, such as Social Security numbers:** kept only as long as needed for [PURPOSE], then deleted. [Editorial Note for Michael/David: name the purpose and how long Jotform keeps these submissions.]
+- **Disposal:** records containing personal information are shredded or erased when they are no longer kept (Civil Code § 1798.81).
 - **Google Analytics data:** [Editorial Note for Michael/David: confirm the GA4 retention setting. The default is 2 months; the maximum on the free tier is 14 months.]
 
 ## Security
