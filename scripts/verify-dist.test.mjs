@@ -439,3 +439,47 @@ test("private preview: a preview page without its .htaccess login block fails", 
   const absent = run(makeSite("preview-absent", {}));
   assert.doesNotMatch(absent.out, /FAIL \[private-preview\]/);
 });
+
+test("private preview: preview-*.html pages need a login and noindex", () => {
+  const PREVIEW = "preview-about.html";
+  const previewPage = good(PREVIEW, { robots: "noindex, nofollow" });
+  const MATCH = `<FilesMatch "^preview-[a-z0-9-]+\\.html$">\n  <If "%{HTTPS} == 'on'">\n    AuthType Basic\n    AuthName "Page preview"\n    AuthUserFile /home2/x/.htpasswds/p\n    Require valid-user\n  </If>\n</FilesMatch>\n`;
+
+  const unlocked = run(
+    makeSite("preview-pattern-unlocked", { [PREVIEW]: previewPage }),
+  );
+  assert.equal(unlocked.code, 1, unlocked.out);
+  assert.match(
+    unlocked.out,
+    /FAIL \[private-preview\] preview-about\.html is built but \.htaccess has no login block for it/,
+  );
+
+  const locked = run(
+    makeSite("preview-pattern-locked", {
+      [PREVIEW]: previewPage,
+      ".htaccess": `ErrorDocument 404 /404.html\n${MATCH}`,
+    }),
+  );
+  assert.equal(locked.code, 0, locked.out);
+  assert.match(locked.out, /OK\s+preview-about\.html/);
+
+  // A pattern that does not match the file name protects nothing.
+  const otherPattern = run(
+    makeSite("preview-pattern-other", {
+      [PREVIEW]: previewPage,
+      ".htaccess": MATCH.replace("^preview-", "^draft-"),
+    }),
+  );
+  assert.equal(otherPattern.code, 1, otherPattern.out);
+  assert.match(otherPattern.out, /FAIL \[private-preview\]/);
+
+  // Behind the login or not, a preview must never ask to be indexed.
+  const indexable = run(
+    makeSite("preview-pattern-indexable", {
+      [PREVIEW]: good(PREVIEW),
+      ".htaccess": MATCH,
+    }),
+  );
+  assert.equal(indexable.code, 1, indexable.out);
+  assert.match(indexable.out, /FAIL \[noindex\] /);
+});

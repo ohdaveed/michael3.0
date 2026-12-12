@@ -33,6 +33,12 @@ const NOINDEX_PAGES = [
 // page PR from deploying ahead of it. Remove a page here when it goes public.
 const PRIVATE_PREVIEW_PAGES = ["advance-health-care-directive.html"];
 
+// Drafts of public pages, all behind one <FilesMatch> login block. Any built
+// page with this name is treated as both noindex and a private preview, as
+// vite.config.js's PREVIEW_PAGES does when it builds them.
+const PREVIEW_PAGE_RE = /^preview-[a-z0-9-]+\.html$/;
+const isPreviewPage = (rel) => PREVIEW_PAGE_RE.test(path.posix.basename(rel));
+
 // Non-HTML files emitted directly into dist/ by vite.config.js plugins
 // (htaccessPlugin, seoFilesPlugin, staticImagesPlugin). Several are referenced
 // only by Apache, crawlers, JSON-LD, or absolute og:image URLs, so HTML link
@@ -668,33 +674,59 @@ function robotsRuleMatches(rule, urlPath) {
   return new RegExp(`^${pattern}${anchored ? "$" : ""}`).test(urlPath);
 }
 
+// A <FilesMatch "regex"> block covers a page when its pattern matches the
+// file name. Apache uses PCRE; the patterns here are plain enough that a JS
+// RegExp reads them the same way. An unparsable pattern covers nothing.
+function filesMatchCovers(pattern, pageRel) {
+  try {
+    return new RegExp(pattern).test(pageRel);
+  } catch {
+    return false;
+  }
+}
+
 function checkPrivatePreviews(report, pages, distDir) {
   const CHECK = "private-preview";
   const htaccess = readOptional(distDir, ".htaccess") ?? "";
-  for (const pageRel of PRIVATE_PREVIEW_PAGES) {
+  const filesMatchBlocks = [
+    ...htaccess.matchAll(/<FilesMatch\s+"([^"]+)">([\s\S]*?)<\/FilesMatch>/gi),
+  ].map((m) => ({ pattern: m[1], body: m[2] }));
+  const previewPages = [
+    ...PRIVATE_PREVIEW_PAGES,
+    ...[...pages.keys()].filter(
+      (rel) => isPreviewPage(rel) && !PRIVATE_PREVIEW_PAGES.includes(rel),
+    ),
+  ];
+  for (const pageRel of previewPages) {
     if (!pages.has(pageRel)) continue;
     const escaped = pageRel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // Directive names are case-insensitive in Apache, but <Files> compares the
     // file name exactly, so only the tag is matched without regard to case.
-    const block = [
-      ...htaccess.matchAll(
-        new RegExp(`<Files\\s+"(${escaped})">([\\s\\S]*?)</Files>`, "gi"),
-      ),
-    ]
-      .filter((m) => m[1] === pageRel)
-      .map((m) => [m[0], m[2]])[0];
-    const locked =
-      block &&
-      /^\s*AuthType\s+Basic\b/im.test(block[1]) &&
-      /^\s*AuthUserFile\s+\S+/im.test(block[1]) &&
-      /^\s*Require\s+valid-user\b/im.test(block[1]);
+    const bodies = [
+      ...[
+        ...htaccess.matchAll(
+          new RegExp(`<Files\\s+"(${escaped})">([\\s\\S]*?)</Files>`, "gi"),
+        ),
+      ]
+        .filter((m) => m[1] === pageRel)
+        .map((m) => m[2]),
+      ...filesMatchBlocks
+        .filter((b) => filesMatchCovers(b.pattern, pageRel))
+        .map((b) => b.body),
+    ];
+    const locked = bodies.some(
+      (body) =>
+        /^\s*AuthType\s+Basic\b/im.test(body) &&
+        /^\s*AuthUserFile\s+\S+/im.test(body) &&
+        /^\s*Require\s+valid-user\b/im.test(body),
+    );
     if (locked) {
       report.pass(pageRel, CHECK, ".htaccess requires a login for this page");
     } else {
       report.fail(
         pageRel,
         CHECK,
-        `${pageRel} is built but .htaccess has no login block for it (<Files> with AuthType Basic, AuthUserFile and Require valid-user)`,
+        `${pageRel} is built but .htaccess has no login block for it (<Files> or a matching <FilesMatch> with AuthType Basic, AuthUserFile and Require valid-user)`,
       );
     }
   }
@@ -735,7 +767,10 @@ function checkNoindexPages(report, pages, distDir) {
   const listed = sitemap ? sitemapPaths(sitemap) : null;
   const disallows = robots ? robotsDisallows(robots) : null;
 
-  for (const pageRel of NOINDEX_PAGES) {
+  const previews = [...pages.keys()].filter(
+    (rel) => isPreviewPage(rel) && !NOINDEX_PAGES.includes(rel),
+  );
+  for (const pageRel of [...NOINDEX_PAGES, ...previews]) {
     const page = pages.get(pageRel);
     if (!page) {
       report.warn(
@@ -1005,7 +1040,7 @@ export function verifyDist(distDir) {
 
   const noindex = new Set(NOINDEX_PAGES);
   const indexable = htmlFiles.filter(
-    (rel) => !noindex.has(path.posix.basename(rel)),
+    (rel) => !noindex.has(path.posix.basename(rel)) && !isPreviewPage(rel),
   );
 
   for (const [rel, page] of pages) {

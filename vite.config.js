@@ -21,6 +21,7 @@ import {
   TRUST_AMENDMENT_PRICE,
   TRUST_AMENDMENT_PRICE_DISPLAY,
   TRAVEL_FEE_DISPLAY,
+  ADDITIONAL_DEED_PRICE_DISPLAY,
 } from "./public/js/pricing.js";
 import { REPLY_TIME } from "./public/js/reply-time.js";
 import { CONSULT_MINUTES, MEETING_OPTIONS } from "./public/js/consultation.js";
@@ -57,6 +58,7 @@ const GLOBAL_TOKENS = {
   AHCD_PRICE: AHCD_PRICE_DISPLAY,
   TRUST_AMENDMENT_PRICE: TRUST_AMENDMENT_PRICE_DISPLAY,
   TRAVEL_FEE: TRAVEL_FEE_DISPLAY,
+  ADDITIONAL_DEED_PRICE: ADDITIONAL_DEED_PRICE_DISPLAY,
 };
 
 function substituteGlobalTokens(html) {
@@ -261,11 +263,18 @@ function llmsPageEntry(file, outDir) {
 // noindex pages a visitor only reaches after a form or booking.
 // advance-health-care-directive.html is a private preview behind a login in
 // public/.htaccess until Michael approves it; remove it here when it goes public.
+// preview-*.html files are drafts of public pages behind the same login (one
+// <FilesMatch> block in public/.htaccess). Every one found is built and kept
+// noindex, so adding or deleting a preview needs no edit here.
+const PREVIEW_PAGES = readdirSync(resolve(import.meta.dirname, "public"))
+  .filter((f) => /^preview-[a-z0-9-]+\.html$/.test(f))
+  .sort();
 const NOINDEX_PAGES = [
   "thank-you.html",
   "booking-confirmed.html",
   "404.html",
   "advance-health-care-directive.html",
+  ...PREVIEW_PAGES,
 ];
 
 function seoFilesPlugin() {
@@ -400,6 +409,12 @@ export default defineConfig({
         attorneyAdvertising: resolve(
           import.meta.dirname,
           "public/attorney-advertising.html",
+        ),
+        ...Object.fromEntries(
+          PREVIEW_PAGES.map((f) => [
+            f.replace(/\.html$/, ""),
+            resolve(import.meta.dirname, "public", f),
+          ]),
         ),
       },
     },
