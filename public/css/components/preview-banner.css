@@ -1,0 +1,15 @@
+/* === PRIVATE PREVIEW BANNER (preview-*.html) === */
+/* Marks the login-protected drafts Michael reviews before they replace a
+   public page. In normal flow, not fixed: the top padding clears the fixed
+   #nav, so the note can wrap to any height on a phone without covering it. */
+.preview-banner {
+  padding: 6.5rem 0 1rem;
+  background: var(--gold-muted);
+  border-bottom: 3px solid var(--gold);
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.preview-banner a {
+  color: var(--navy-mid);
+}

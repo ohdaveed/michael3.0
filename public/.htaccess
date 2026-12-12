@@ -58,6 +58,32 @@ ErrorDocument 404 /404.html
   </IfModule>
 </Files>
 
+# The same login on every preview-*.html page: drafts of public pages that
+# Michael reviews before they replace the live ones (privacy policy, terms,
+# About, homepage and pricing changes). Same password file and realm as the
+# guide above, so one login opens all of them. Any file named preview-*.html
+# is covered the moment it is deployed; delete the file once its change is
+# merged into the public page or dropped. Same <If>/<Else> and no-store as
+# above, for the same reasons.
+<FilesMatch "^preview-[a-z0-9-]+\.html$">
+  <If "%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'">
+    AuthType Basic
+    AuthName "Page preview"
+    AuthUserFile /home2/jdpgyomy/.htpasswds/ahcd-preview
+    Require valid-user
+  </If>
+  <Else>
+    Require all granted
+  </Else>
+  <IfModule mod_expires.c>
+    ExpiresActive Off
+  </IfModule>
+  <IfModule mod_headers.c>
+    Header always set Cache-Control "private, no-store"
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </IfModule>
+</FilesMatch>
+
 # Security headers
 <IfModule mod_headers.c>
   # One year, www only. Add includeSubDomains only after every subdomain
