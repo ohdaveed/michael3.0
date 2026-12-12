@@ -2784,3 +2784,288 @@ test("POST /webhooks/jotform-intake alerts Michael when a token-valid payload ha
     { ...intakeOptions(receipt), mailer },
   );
 });
+
+// ---------------------------------------------------------------------------
+// /fee-agreement — the Basic Auth form that downloads a fee agreement draft
+// ---------------------------------------------------------------------------
+
+const { makeDocx, docxParagraphs } = require("./lib/fixtures/make-docx");
+
+const FEE_LOGIN = { user: "michael", password: "correct-horse-battery" };
+
+function feeAuth(user = FEE_LOGIN.user, pass = FEE_LOGIN.password) {
+  return `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`;
+}
+
+function feeFormHarness({ downloadThrows = false, template } = {}) {
+  const downloads = [];
+  return {
+    downloads,
+    options: {
+      feeAgreementForm: {
+        ...FEE_LOGIN,
+        templateSingle: "Templates/Single.docx",
+        templateJoint: "Templates/Joint.docx",
+        driveFiles: {
+          downloadByPath: async (path) => {
+            downloads.push(path);
+            if (downloadThrows) {
+              const err = new Error("Graph 404");
+              err.status = 404;
+              throw err;
+            }
+            return (
+              template ||
+              makeDocx([
+                "Agreement for {client_names}: {flat_fee}, {product_label}",
+              ])
+            );
+          },
+          uploadByPath: async () => {
+            throw new Error("the form must not upload");
+          },
+        },
+      },
+    },
+  };
+}
+
+function postFeeForm(base, fields, headers = {}) {
+  return fetch(`${base}/fee-agreement`, {
+    method: "POST",
+    headers: {
+      authorization: feeAuth(),
+      "content-type": "application/x-www-form-urlencoded",
+      ...headers,
+    },
+    body: new URLSearchParams(fields).toString(),
+  });
+}
+
+const FEE_FORM = {
+  firstName: "Ana",
+  lastName: "Diaz",
+  email: "ana@example.com",
+  product: "WILL_ONLY",
+  fee: "950",
+};
+
+test("/fee-agreement is not registered without its login settings", async () => {
+  const mailer = fakeMailer();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth() },
+      });
+      assert.equal(res.status, 404);
+    },
+    { mailer, feeAgreementForm: null },
+  );
+  const short = createApp({
+    pipelineSync: fakePipelineSync(),
+    mailer,
+    feeAgreementForm: {
+      ...feeFormHarness().options.feeAgreementForm,
+      password: "short",
+    },
+  });
+  assert.equal(short.locals.feeAgreementPageRegistered, false);
+});
+
+test("GET /fee-agreement asks for a login and refuses a wrong one", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const none = await fetch(`${base}/fee-agreement`);
+      assert.equal(none.status, 401);
+      assert.match(none.headers.get("www-authenticate"), /^Basic realm=/);
+      assertPrivateHeaders(none);
+
+      const wrong = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth(FEE_LOGIN.user, "nope") },
+      });
+      assert.equal(wrong.status, 401);
+
+      const ok = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth() },
+      });
+      assert.equal(ok.status, 200);
+      assertPrivateHeaders(ok);
+      const html = await ok.text();
+      assert.ok(html.includes('<form method="post" action="/fee-agreement">'));
+      assert.ok(html.includes("Complete Living Trust Package"));
+    },
+    h.options,
+  );
+});
+
+test("/fee-agreement refuses plain http behind the proxy before asking for the password", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/fee-agreement`, {
+        headers: { authorization: feeAuth(), "x-forwarded-proto": "http" },
+      });
+      assert.equal(res.status, 403);
+      assert.equal(res.headers.get("www-authenticate"), null);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement downloads the filled single-client draft", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM, {
+        "x-forwarded-proto": "https",
+      });
+      assert.equal(res.status, 200);
+      assert.equal(
+        res.headers.get("content-type"),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      );
+      assert.match(
+        res.headers.get("content-disposition"),
+        /^attachment; filename="fee-agreement-draft\.docx"; filename\*=UTF-8''Diaz%2C%20Ana%20-%20Fee%20Agreement%20DRAFT%20\d{4}-\d{2}-\d{2}\.docx$/,
+      );
+      assertPrivateHeaders(res);
+      const out = docxParagraphs(Buffer.from(await res.arrayBuffer()));
+      assert.deepEqual(out, ["Agreement for Ana Diaz: $950.00, Will Only"]);
+      assert.deepEqual(h.downloads, ["Templates/Single.docx"]);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement uses the joint template when a second client is named", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, {
+        ...FEE_FORM,
+        jointFirstName: "Ben",
+        jointLastName: "Diaz",
+        jointEmail: "ben@example.com",
+      });
+      assert.equal(res.status, 200);
+      const out = docxParagraphs(Buffer.from(await res.arrayBuffer()));
+      assert.deepEqual(out, [
+        "Agreement for Ana Diaz and Ben Diaz: $950.00, Will Only",
+      ]);
+      assert.deepEqual(h.downloads, ["Templates/Joint.docx"]);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement shows missing fields in the form's own words", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, { ...FEE_FORM, fee: "" });
+      assert.equal(res.status, 400);
+      const html = await res.text();
+      assert.ok(html.includes("Flat fee is missing or not a number."));
+      assert.ok(html.includes('value="Ana"'));
+      assert.equal(h.downloads.length, 0);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement shows warnings first and downloads once they are acknowledged", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const form = { ...FEE_FORM, product: "" };
+      const first = await postFeeForm(base, form);
+      assert.equal(first.status, 200);
+      assert.match(first.headers.get("content-type"), /^text\/html/);
+      const html = await first.text();
+      assert.ok(html.includes("check the scope section by hand"));
+      assert.ok(html.includes('name="acknowledged" value="1"'));
+      assert.equal(h.downloads.length, 0);
+
+      const second = await postFeeForm(base, { ...form, acknowledged: "1" });
+      assert.equal(second.status, 200);
+      assert.match(second.headers.get("content-disposition"), /^attachment/);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement refuses a form posted from another site", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const fromOrigin = await postFeeForm(base, FEE_FORM, {
+        origin: "https://evil.example",
+      });
+      assert.equal(fromOrigin.status, 403);
+      const fromFetchSite = await postFeeForm(base, FEE_FORM, {
+        "sec-fetch-site": "cross-site",
+      });
+      assert.equal(fromFetchSite.status, 403);
+      assert.equal(h.downloads.length, 0);
+
+      const sameOrigin = await postFeeForm(base, FEE_FORM, {
+        origin: base,
+        "sec-fetch-site": "same-origin",
+      });
+      assert.equal(sameOrigin.status, 200);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement needs the login too", async () => {
+  const h = feeFormHarness();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM, {
+        authorization: feeAuth(FEE_LOGIN.user, "nope"),
+      });
+      assert.equal(res.status, 401);
+      assert.equal(h.downloads.length, 0);
+    },
+    h.options,
+  );
+});
+
+test("POST /fee-agreement explains a template or SharePoint failure on the form", async () => {
+  const broken = feeFormHarness({
+    template: makeDocx(["Hourly: {hourly_rate}"]),
+  });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM);
+      assert.equal(res.status, 422);
+      assert.ok((await res.text()).includes("hourly_rate"));
+    },
+    broken.options,
+  );
+
+  const missing = feeFormHarness({ downloadThrows: true });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await postFeeForm(base, FEE_FORM);
+      assert.equal(res.status, 502);
+      assert.ok(
+        (await res.text()).includes("could not be loaded from SharePoint"),
+      );
+    },
+    missing.options,
+  );
+});

@@ -71,10 +71,22 @@ function fullName(first, last) {
   return `${(first || "").trim()} ${(last || "").trim()}`.trim();
 }
 
+// The names problems and warnings use for the fee fields. The defaults are
+// the Client Pipeline column names; the web form passes its own labels.
+const PIPELINE_LABELS = {
+  fee: "FeeQuoted",
+  firstInstallment: "FeeFirstInstallment",
+  jointEmail: "the joint client (AlternateEmail)",
+};
+
 // Reads the pipeline item and returns the template values, or the reasons it
 // cannot. `problems` block the draft; `warnings` go into Michael's email.
-function buildFeeAgreementData(fields, { now = new Date() } = {}) {
+function buildFeeAgreementData(
+  fields,
+  { now = new Date(), labels = PIPELINE_LABELS } = {},
+) {
   const f = fields || {};
+  const L = { ...PIPELINE_LABELS, ...labels };
   const problems = [];
   const warnings = [];
 
@@ -98,12 +110,12 @@ function buildFeeAgreementData(fields, { now = new Date() } = {}) {
       : "";
   if (isJoint && !client2Email) {
     warnings.push(
-      "No email for the joint client (AlternateEmail). Each signer needs their own email to sign in Clio.",
+      `No email for ${L.jointEmail}. Each signer needs their own email to sign in Clio.`,
     );
   }
 
   const feeCents = toCents(f.FeeQuoted);
-  if (feeCents === null) problems.push("FeeQuoted is missing or not a number.");
+  if (feeCents === null) problems.push(`${L.fee} is missing or not a number.`);
 
   let firstCents = null;
   if (
@@ -113,11 +125,11 @@ function buildFeeAgreementData(fields, { now = new Date() } = {}) {
   ) {
     firstCents = toCents(f.FeeFirstInstallment);
     if (firstCents === null) {
-      problems.push("FeeFirstInstallment is not a positive number.");
+      problems.push(`${L.firstInstallment} is not a positive number.`);
     }
   }
   if (feeCents !== null && firstCents !== null && firstCents > feeCents) {
-    problems.push("FeeFirstInstallment is larger than FeeQuoted.");
+    problems.push(`${L.firstInstallment} is larger than ${L.fee}.`);
   }
 
   const productLabel = f.DesiredProductLabel || "";

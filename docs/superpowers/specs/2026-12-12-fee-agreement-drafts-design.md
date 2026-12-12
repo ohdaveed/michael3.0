@@ -72,6 +72,27 @@ as `Consult Held`.
   which Railway cannot read, and Michael may quote differently. The fee is
   whatever he enters.
 
+## Web form (added 2026-12-12)
+
+David asked for a way to make the draft without SharePoint. `GET/POST
+/fee-agreement` on the Railway service is a form behind HTTP Basic Auth
+(`lib/fee-agreement-page.js`). It maps its fields onto the same pipeline
+field names, runs the same `buildFeeAgreementData` and
+`renderFeeAgreement`, and returns the Word draft as a download. It saves
+nothing and emails nobody; the only Graph call reads the template.
+
+Why on Railway and not a page on lehr-law.com behind the site's `.htaccess`
+login: the filling runs on the server, so a Bluehost page would still need
+a second, cross-origin login on the Railway endpoint. One login on one host
+is simpler.
+
+Safeguards: off unless `FEE_AGREEMENT_PAGE_USER`, a
+`FEE_AGREEMENT_PAGE_PASSWORD` of at least 16 characters and both templates
+are set; constant-time credential check; 30 requests per 15 minutes per
+address; refuses plain http behind the proxy before asking for the
+password; refuses cross-site POSTs (`Sec-Fetch-Site`, `Origin`); private
+page headers; logs only `joint`.
+
 ## Not in v1
 
 - Sending for signature, and tracking `AgreementStatus`. v2 option: an
@@ -95,4 +116,9 @@ Word draft still arrives.
 split runs, unknown and broken tags, file names, checklist, emails),
 `lib/drive-files.test.js` (Graph paths), `lib/graph-client.test.js` (buffer
 responses), `lib/stage-engine.test.js` (single, joint, PDF failure, missing
-fields and retry, template error, switched off, email failure).
+fields and retry, template error, switched off, email failure),
+`lib/fee-agreement-page.test.js` (login parsing and check, settings gate,
+form mapping, escaping, warning confirmation) and the `/fee-agreement` tests
+in `server.test.js` (off without a login, 401s, http refused, single and
+joint downloads, problems, warnings then download, cross-site refused,
+template and SharePoint failures).
