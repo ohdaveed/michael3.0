@@ -40,7 +40,7 @@ Your agent can make the health care decisions you could make yourself. That incl
 
 Your agent must follow your written instructions and any other wishes they know of. Where you left no instructions, your agent decides based on your best interest and your personal values. (§ 4684)
 
-Name at least one alternate in case your first choice is unavailable or unwilling. Michael's practice is to ask clients for two alternates.
+California law does not require an alternate, but you can name one in case your first choice is unavailable or unwilling. (§ 4701) Michael recommends naming at least one alternate, and two where you can.
 
 California limits who can serve. Your supervising health care provider generally cannot be your agent. Neither can an employee of the hospital or care facility treating you, unless they are related to you or a coworker. (§ 4659)
 
@@ -129,7 +129,7 @@ All text read on 2026-12-12 via leginfo.legislature.ca.gov (California Probate C
 
 ## Questions for Michael
 
-1. Is "two alternates" your standard practice? `services.html` says "You will need to name two alternate agents for health care." The page currently says "Michael's practice is to ask clients for two alternates."
+1. **Answered (option b, 2026-12-12): two alternates is a recommendation, not a requirement.** California law does not require any alternate; § 4701 says you "may also name an alternate agent." The draft now reads "Michael recommends naming at least one alternate, and two where you can." The AHCD card on `services.html` changed from "You will need to name two alternate agents for health care" to "Name at least one alternate health care agent, and two where you can." Please confirm this matches how you advise clients.
 2. What does the $250 standalone fee include? For example, is a HIPAA authorization included, or is the signing included?
 3. Should the page mention the Secretary of State registry, or do you have your own recommendation for where clients keep copies?
 4. Is the POLST paragraph accurate to how you advise clients?
