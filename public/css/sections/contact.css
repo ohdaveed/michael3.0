@@ -65,10 +65,9 @@
 .contact-details-column {
   grid-column: 2;
   grid-row: 1;
-  /* The form column runs far taller; keep the contact details in view beside
-     it instead of leaving the right column empty. */
-  position: sticky;
-  top: 100px;
+  /* Not sticky: with the office map the details run about as tall as the
+     form, taller than most laptop screens, so pinning them would hide the
+     urgent-call note under the fold until the end of the section. */
 }
 .contact-info-heading {
   font-family: var(--serif);
@@ -159,6 +158,20 @@
   font-size: 1.35rem;
   color: var(--text-dark);
   overflow-wrap: anywhere;
+}
+/* The office map sits under the address in Direct Contact. A fixed aspect
+   ratio reserves its space before the lazy frame loads, so nothing shifts. */
+.office-map {
+  margin-top: 1rem;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--gold-a40);
+  background: var(--cream);
+}
+.office-map-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 .jotform-frame {
   display: block;
