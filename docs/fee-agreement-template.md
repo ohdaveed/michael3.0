@@ -1,8 +1,11 @@
 # Fee agreement template tags
 
 The webhook server fills Michael's fee agreement template when a Client
-Pipeline item moves to `Fee Agreement Draft` (see
+Pipeline item moves to `Fee Agreement Draft`, or when Michael fills in the
+`/fee-agreement` form (see
 [`webhook-server/README.md`](../webhook-server/README.md#fee-agreement-drafts)).
+The form uses the same tags; where the Source column names a pipeline
+column, the form's field of the same meaning supplies it.
 This page lists the tags the template can use. The template's wording is
 Michael's legal text. It lives in SharePoint, not in this repo, and he
 approves every change to it.

@@ -21,6 +21,28 @@
           }
         },
         {
+          "name": "FeeQuoted",
+          "displayName": "Fee quoted",
+          "description": "The flat fee in the fee agreement. Read by the fee agreement draft on the Fee Agreement Draft stage.",
+          "currency": {
+            "locale": "en-US"
+          }
+        },
+        {
+          "name": "FeeFirstInstallment",
+          "displayName": "First installment",
+          "description": "Optional. Amount due on signing. Blank means half the fee in whole dollars; equal to the fee means one payment.",
+          "currency": {
+            "locale": "en-US"
+          }
+        },
+        {
+          "name": "FeeOperatingAccount",
+          "displayName": "Fee to operating account",
+          "description": "Yes puts the Rule 1.15(b) operating-account section in the fee agreement draft. No (default) keeps advance fees in trust.",
+          "boolean": {}
+        },
+        {
           "name": "ClioMatterID",
           "displayName": "Clio matter ID",
           "description": "The matching Clio Manage matter's numeric ID. Set by the Clio sync when a matter is created for this client's email, or by hand.",
@@ -87,28 +109,6 @@
           "dateTime": {
             "format": "dateTime"
           }
-        },
-        {
-          "name": "FeeQuoted",
-          "displayName": "Fee quoted",
-          "description": "The flat fee in the fee agreement. Read by the fee agreement draft on the Fee Agreement Draft stage.",
-          "currency": {
-            "locale": "en-US"
-          }
-        },
-        {
-          "name": "FeeFirstInstallment",
-          "displayName": "First installment",
-          "description": "Optional. Amount due on signing. Blank means half the fee in whole dollars; equal to the fee means one payment.",
-          "currency": {
-            "locale": "en-US"
-          }
-        },
-        {
-          "name": "FeeOperatingAccount",
-          "displayName": "Fee to operating account",
-          "description": "Yes puts the Rule 1.15(b) operating-account section in the fee agreement draft. No (default) keeps advance fees in trust.",
-          "boolean": {}
         }
       ],
       "choices_insert": [
