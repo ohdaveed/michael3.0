@@ -129,7 +129,7 @@ All text read on 2026-12-12 via leginfo.legislature.ca.gov (California Probate C
 
 ## Questions for Michael
 
-1. **Answered (option b, 2026-12-12): two alternates is a recommendation, not a requirement.** California law does not require any alternate; § 4701 says you "may also name an alternate agent." The draft now reads "Michael recommends naming at least one alternate, and two where you can." The AHCD card on `services.html` changed from "You will need to name two alternate agents for health care" to "Name at least one alternate health care agent, and two where you can." Please confirm this matches how you advise clients.
+1. **Answered (option b, 2026-12-12): two alternates is a recommendation, not a requirement.** California law does not require any alternate; § 4701 says you "may also name an alternate agent." The draft now reads "Michael recommends naming at least one alternate, and two where you can." The AHCD card on `services.html` changed from "You will need to name two alternate agents for health care" to "Name at least one alternate health care agent, and two where you can." The financial power of attorney card on the same page made the same claim and now reads "Name at least one alternate agent, and two where you can." (Prob. Code § 4203(a): a principal "may designate one or more successor attorneys-in-fact.") Please confirm both match how you advise clients.
 2. What does the $250 standalone fee include? For example, is a HIPAA authorization included, or is the signing included?
 3. Should the page mention the Secretary of State registry, or do you have your own recommendation for where clients keep copies?
 4. Is the POLST paragraph accurate to how you advise clients?
