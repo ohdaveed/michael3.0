@@ -6,6 +6,7 @@ import {
   readdirSync,
   mkdirSync,
   copyFileSync,
+  renameSync,
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 import {
@@ -277,6 +278,46 @@ const NOINDEX_PAGES = [
   ...PREVIEW_PAGES,
 ];
 
+// Private pages: the guide while Michael reviews it, and every preview-*.html
+// draft. After the rest of the build has written dist/, this moves each one
+// into dist/_preview/, which denies all web access, and adds the sign-in form
+// (preview-login.php) and the gate (preview-gate.php) that serves them to a
+// signed-in session. public/.htaccess rewrites their public URLs to the gate.
+// In dev, Vite serves them directly, with no sign-in.
+const PRIVATE_PAGES = ["advance-health-care-directive.html", ...PREVIEW_PAGES];
+
+function previewGatePlugin() {
+  return {
+    name: "preview-gate",
+    writeBundle: {
+      sequential: true,
+      order: "post",
+      handler(outputOptions) {
+        const outDir = outputOptions.dir;
+        const privateDir = resolve(outDir, "_preview");
+        mkdirSync(privateDir, { recursive: true });
+        for (const page of PRIVATE_PAGES) {
+          renameSync(resolve(outDir, page), resolve(privateDir, page));
+        }
+        writeFileSync(
+          resolve(privateDir, ".htaccess"),
+          "# Private pages, served only by preview-gate.php to a signed-in session.\nRequire all denied\n",
+        );
+        copyFileSync(
+          resolve(import.meta.dirname, "public/preview-lib.php"),
+          resolve(privateDir, "lib.php"),
+        );
+        for (const file of ["preview-login.php", "preview-gate.php"]) {
+          copyFileSync(
+            resolve(import.meta.dirname, "public", file),
+            resolve(outDir, file),
+          );
+        }
+      },
+    },
+  };
+}
+
 function seoFilesPlugin() {
   return {
     name: "seo-files",
@@ -343,6 +384,7 @@ export default defineConfig({
     notFoundLinksPlugin(),
     staticImagesPlugin(),
     htaccessPlugin(),
+    previewGatePlugin(),
     ViteImageOptimizer({
       png: {
         quality: 80,
