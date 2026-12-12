@@ -44,6 +44,14 @@
     width: 100%;
     justify-content: center;
   }
+  /* Label above figure: side by side, the savings figure ran past the
+     row's edge at 375px, widened the page at 320px, and squeezed its label
+     into a one-word column at tablet widths. */
+  .calc-result-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
   .quiz-options {
     flex-direction: column;
   }
@@ -84,6 +92,17 @@
   /* Same small-screen padding as the pricing cards above it. */
   .pricing-calculator {
     padding: 2.5rem 1.5rem 2rem;
+  }
+  .calc-result-row {
+    padding: 1rem 1.25rem;
+  }
+  /* At 320px even a stacked "$X estimated" is wider than the row, so the
+     figure may wrap before its word. */
+  .calc-cost {
+    white-space: normal;
+  }
+  .calc-cost--savings {
+    font-size: 1.4rem;
   }
   /* Desktop section padding (6-7rem) leaves 200px+ of empty band between
      blocks on a phone. Lives here, not in general.css, because quiz.css and
