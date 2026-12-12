@@ -129,6 +129,16 @@
     align-items: flex-start;
     text-align: left;
   }
+  .service-fee-price {
+    white-space: normal;
+  }
+  .service-fee-guide-link,
+  .service-fee-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: normal;
+  }
   .documents-grid {
     grid-template-columns: 1fr;
   }
