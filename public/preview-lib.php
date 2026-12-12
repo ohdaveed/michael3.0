@@ -133,28 +133,42 @@ function preview_failure_file(): string
     return sys_get_temp_dir() . '/lehr-preview-' . hash('sha256', $addr) . '.json';
 }
 
-function preview_recent_failures(): array
+// Reads the failures still inside the window. With $record, also adds one
+// for now, under an exclusive lock held across the read and the write, so
+// two sign-ins at the same moment cannot overwrite each other's count.
+function preview_failures(bool $record = false): array
 {
-    $raw = @file_get_contents(preview_failure_file());
-    $list = $raw === false ? [] : json_decode($raw, true);
-    if (!is_array($list)) {
+    $handle = @fopen(preview_failure_file(), 'c+');
+    if ($handle === false) {
         return [];
     }
+    flock($handle, $record ? LOCK_EX : LOCK_SH);
+    $list = json_decode((string) stream_get_contents($handle), true);
     $cutoff = time() - PREVIEW_FAILURE_WINDOW;
-    return array_values(array_filter($list, fn ($t) => is_int($t) && $t > $cutoff));
+    $list = is_array($list)
+        ? array_values(array_filter($list, fn ($t) => is_int($t) && $t > $cutoff))
+        : [];
+    if ($record) {
+        $list[] = time();
+        ftruncate($handle, 0);
+        rewind($handle);
+        fwrite($handle, json_encode($list));
+        fflush($handle);
+    }
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    @chmod(preview_failure_file(), 0600);
+    return $list;
 }
 
 function preview_too_many_failures(): bool
 {
-    return count(preview_recent_failures()) >= PREVIEW_MAX_FAILURES;
+    return count(preview_failures()) >= PREVIEW_MAX_FAILURES;
 }
 
 function preview_record_failure(): void
 {
-    $list = preview_recent_failures();
-    $list[] = time();
-    @file_put_contents(preview_failure_file(), json_encode($list), LOCK_EX);
-    @chmod(preview_failure_file(), 0600);
+    preview_failures(true);
 }
 
 function preview_clear_failures(): void

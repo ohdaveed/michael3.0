@@ -283,12 +283,26 @@ const NOINDEX_PAGES = [
 // into dist/_preview/, which denies all web access, and adds the sign-in form
 // (preview-login.php) and the gate (preview-gate.php) that serves them to a
 // signed-in session. public/.htaccess rewrites their public URLs to the gate.
-// In dev, Vite serves them directly, with no sign-in.
+// In dev and `vite preview`, they are served directly, with no sign-in.
 const PRIVATE_PAGES = ["advance-health-care-directive.html", ...PREVIEW_PAGES];
+
+const PRIVATE_URL_RE =
+  /^\/((?:preview-[a-z0-9-]+|advance-health-care-directive)\.html)([?#].*)?$/;
 
 function previewGatePlugin() {
   return {
     name: "preview-gate",
+    // `vite preview` (CI's E2E server and the audits) has no PHP, so serve
+    // each private page at its public URL with no sign-in, as dev does.
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const m = req.url?.match(PRIVATE_URL_RE);
+        if (m && PRIVATE_PAGES.includes(m[1])) {
+          req.url = `/_preview/${m[1]}${m[2] ?? ""}`;
+        }
+        next();
+      });
+    },
     writeBundle: {
       sequential: true,
       order: "post",
