@@ -61,6 +61,10 @@ test.describe("Advance Health Care Directive guide", () => {
     expect(visibleQuestions.map((q) => q.replace(/\s+/g, " ").trim())).toEqual(
       faq.mainEntity.map((q) => q.name),
     );
+    const visibleAnswers = await page.locator(".faq-answer").allTextContents();
+    expect(visibleAnswers.map((a) => a.replace(/\s+/g, " ").trim())).toEqual(
+      faq.mainEntity.map((q) => q.acceptedAnswer.text),
+    );
 
     const service = nodes.find((n) => n["@type"] === "Service");
     expect(service.offers.price).toBe(AHCD_PRICE);
