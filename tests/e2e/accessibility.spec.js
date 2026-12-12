@@ -91,6 +91,7 @@ const PAGES = [
   "/services.html",
   "/estate-planning.html",
   "/living-trusts.html",
+  "/advance-health-care-directive.html",
   "/probate.html",
   "/trust-administration.html",
   "/bay-area-virtual.html",

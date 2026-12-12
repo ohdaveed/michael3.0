@@ -9,6 +9,8 @@ const {
   parseGraphNotification,
   parseChatLead,
   parseJotformWebhook,
+  parseClioEvent,
+  parseClioHandshake,
 } = require("./schemas");
 
 // --- Tally ------------------------------------------------------------------
@@ -346,4 +348,43 @@ test("parseJotformWebhook keeps unknown top-level keys", () => {
   });
   assert.equal(result.ok, true);
   assert.equal(result.data.pretty, "Email:a@b.co");
+});
+
+// --- Clio -------------------------------------------------------------------
+
+test("accepts a Clio event and keeps the extra fields", () => {
+  const result = parseClioEvent({
+    data: { id: 152, etag: '"abc"', state: "paid" },
+    meta: { event: "updated", webhook_id: 1234 },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.data.id, 152);
+  assert.equal(result.data.data.state, "paid");
+  assert.equal(result.data.meta.webhook_id, 1234);
+});
+
+test("rejects a Clio event with no record id", () => {
+  const result = parseClioEvent({
+    data: {},
+    meta: { event: "created", webhook_id: 1 },
+  });
+  assert.equal(result.ok, false);
+});
+
+test("rejects a Clio event with a non-numeric id", () => {
+  const result = parseClioEvent({
+    data: { id: "../matters" },
+    meta: { event: "created", webhook_id: 1 },
+  });
+  assert.equal(result.ok, false);
+});
+
+test("accepts a Clio handshake body", () => {
+  const result = parseClioHandshake({ data: { webhook_id: "77" } });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.data.webhook_id, 77);
+});
+
+test("rejects a Clio handshake with no webhook id", () => {
+  assert.equal(parseClioHandshake({ data: {} }).ok, false);
 });

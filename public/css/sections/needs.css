@@ -21,6 +21,23 @@
   display: flex;
   flex-direction: column;
 }
+.needs-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.75rem;
+}
+.needs-guide a {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.25s ease;
+}
+.needs-guide a:hover {
+  color: var(--gold-text);
+}
 .needs-price {
   font-family: var(--serif);
   font-size: 1.15rem;
@@ -29,13 +46,6 @@
   margin-top: 1.25rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--gold-a12);
-}
-/* Card 3's price line is a sentence rather than a figure, so it reads as
-   body copy at the shared body size. */
-.needs-grid .doc-card:last-child .needs-price {
-  font-family: var(--sans);
-  font-size: 0.95rem;
-  font-weight: 300;
 }
 .needs-grid .doc-card .btn-text {
   margin-top: auto;

@@ -15,6 +15,7 @@ for (const page of [
   "what-to-expect",
   "estate-planning",
   "living-trusts",
+  "advance-health-care-directive",
   "probate",
   "trust-administration",
   "bay-area-virtual",

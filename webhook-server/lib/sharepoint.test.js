@@ -270,3 +270,38 @@ test("listOpenPipelineItems filters out closed stages and follows nextLink", asy
     "/sites/s/lists/l/items?$skiptoken=p2",
   );
 });
+
+test("findItemsByClioMatterId filters on ClioMatterID without excluding closed stages", async () => {
+  const graphClient = fakeGraphClient(() => ({
+    value: [{ id: "7", fields: { ClioMatterID: "123" } }],
+  }));
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.findItemsByClioMatterId("123");
+
+  assert.equal(items.length, 1);
+  const decodedPath = decodeURIComponent(graphClient.calls[0].path);
+  assert.match(decodedPath, /fields\/ClioMatterID eq '123'/);
+  assert.doesNotMatch(decodedPath, /Stage ne/);
+});
+
+test("findItemsByClioMatterId follows nextLink pages", async () => {
+  let n = 0;
+  const graphClient = fakeGraphClient(() =>
+    n++ === 0
+      ? {
+          value: [{ id: "1" }],
+          "@odata.nextLink": "https://graph.microsoft.com/v1.0/next-page",
+        }
+      : { value: [{ id: "2" }] },
+  );
+  const sp = createSharepointClient({ graphClient });
+
+  const items = await sp.findItemsByClioMatterId("9");
+
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ["1", "2"],
+  );
+  assert.equal(graphClient.calls[1].path, "/next-page");
+});

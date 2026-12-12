@@ -41,6 +41,7 @@ does.
 | Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`     |
 | SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                    |
 | Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                      |
+| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (not set as of 2026-12-12; see the webhook-server README)       |
 | Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                 |
 | Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                          |
 
