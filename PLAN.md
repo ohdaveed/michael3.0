@@ -65,20 +65,18 @@ another session's uncommitted change in `public/css/components/thank-you-hero.cs
 
 ## Phase 0 — Decisions for Michael (blocking; one email)
 
-David chose the recommended answers on 2026-12-12 (question list: Claude Doc
-"Pricing questions for Michael"). Michael has not confirmed them yet; the
-$450 deed fee stays held in PR #193 and the preview pages until he does.
+Final answers from David, 2026-12-12 (question list: Claude Doc "Pricing questions for
+Michael"). All are live; Phase 1 and Phase 2 below need no further work.
 
-- [x] **D1 Package price:** keep `$2,495` individual / `$3,795` couple (already live). Michael to
-      confirm the couple figure, which no note of his records.
-- [x] **D2 Individual documents:** answered by Michael 2026-12-04 (Will `$795+`, POA `$395+`,
-      AHCD `$250+`, Trust Amendment `$595+`, all in `public/js/pricing.js`). No change.
+- [x] **D1 Package price:** `$2,950` individual / `$3,950` couple (commit 355906c). Michael had
+      chosen `$2,495` / `$3,795` on 2026-12-04; David chose the higher figures.
+- [x] **D2 Individual documents:** Michael's 2026-12-04 figures (Will `$795+`, POA `$395+`,
+      AHCD `$250+`, Trust Amendment `$595+`, in `public/js/pricing.js`). No change.
 - [x] **D3 Probate:** keep "Set by statute" with the statutory-fee explainer; no `$3,500+`.
-- [x] **D4 Rename:** keep "Complete Living Trust Package". No product-contract change, so Phase 2 is
-      not needed.
-- [x] **D5 Positioning line:** "Estate Planning, Probate, and Trust Administration"; estate planning
-      is the only flat-fee service, probate and trust administration are quoted after a consultation.
-- [x] **Extra deeds (PR #193):** `$450` per additional deed, plus county recording fees.
+- [x] **D4 Rename:** keep "Complete Living Trust Package". No product-contract change.
+- [x] **D5 Positioning:** every service starts with the consultation; estate planning is flat-fee,
+      probate and trust administration are quoted after it.
+- [x] **Extra deeds:** `$450` per additional deed, as shipped in #193 (no recording-fee wording).
 
 ## Phase 1 — Copy edits (after Phase 0)
 
