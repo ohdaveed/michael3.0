@@ -17,7 +17,7 @@ They share a product taxonomy, but **not** a file: `public/js/product-contract.j
 
 See `package.json` for the full script list. The non-obvious ones:
 
-- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check` + `spell:check` (cspell over `public/**/*.{html,js,json}`; real terms go in `words` in `cspell.json`). This is the static gate only, and what `.husky/pre-push` runs (alongside `npm run build`). CI runs more than this, so a green `check` is not a green PR — for the full CI-equivalent sequence run `npm run check && npm run build && node --test scripts/verify-dist.test.mjs && node scripts/verify-dist.mjs --dir dist && npm run test:e2e`, plus the webhook-server tests below.
+- **`npm run check`** = `format:check` + `lint` (ESLint) + `html:check` + `spell:check` (cspell over `public/**/*.{html,js,json}`; real terms go in `words` in `cspell.json`). This is the static gate only; `.husky/pre-push` runs more than `check` (see Git hooks below), and CI also runs `scripts/verify-dist.test.mjs` and `npm run test:e2e`. For the full CI-equivalent sequence run `npm run check && npm run build && node --test scripts/verify-dist.test.mjs && node scripts/verify-dist.mjs --dir dist && npm run test:e2e`, plus the webhook-server tests below.
 - **Changing dependencies:** use npm 10, which CI gets with Node 22 (`.node-version`): `npm exec --package=npm@10 -- npm install <pkg>`. npm 11 (Node 24) writes a lock file that drops `lighthouse`'s nested `proxy-agent` tree, and `npm ci` then fails in CI. Before pushing, check that `npm exec --package=npm@10 -- npm ci --dry-run` passes.
 - **`npm run test:e2e`** starts its own dev server — `playwright.config.js` has a `webServer` block (`reuseExistingServer: !process.env.CI`), so you do _not_ need `npm run dev` running first.
 - **`npm run audit`** builds, serves `dist/` with `vite preview` on `:4173` (wrapped by `start-server-and-test`, which stops it afterwards), and runs `scripts/audit.mjs`: linkinator, pa11y, then Lighthouse, continuing past a failure and exiting non-zero if any failed. `links:check`, `a11y:check` and `lighthouse` do the same for one audit; the bare tools are the `*:run` scripts, which expect `npm run preview` to be up already. Audits target the production build because the dev server serves unbundled modules. pa11y reads `pa11y.json` (`--no-sandbox`, plus `--force-prefers-reduced-motion` for the same `scroll-reveal.js` reason as the axe spec below).
@@ -26,7 +26,7 @@ See `package.json` for the full script list. The non-obvious ones:
 Git hooks (husky, installed via the `prepare` script):
 
 - `.husky/pre-commit` → `npx lint-staged` (Prettier on all staged files, htmlhint on staged `public/*.html` and `public/partials/*.html`, and ESLint with `--max-warnings=0` on staged `{public/js,tests}/**/*.js` and `{vite,playwright}.config.js`).
-- `.husky/pre-push` → `npm run check && npm run build`.
+- `.husky/pre-push` → prepends non-login `PATH` (`~/.local/bin`, `~/.bun/bin`, fnm default alias), buffers `stdin` to run `ggshield secret scan pre-push --no-fail-on-server-error` when `ggshield` is installed, then runs `npm run check && npm run build && node scripts/verify-dist.mjs --dir dist`, verifies `public/js/product-contract.json` and `webhook-server/product-contract.json` are byte-identical, and runs `webhook-server` `npm test` whenever `webhook-server/` or `public/js/product-contract.json` changed against `origin/main`.
 
 Commits follow conventional commits, using the full set of types the history uses (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `style`, `refactor`, `perf`) rather than defaulting to `feat`. Explain _why_ in the body when it is not self-evident.
 
@@ -150,9 +150,10 @@ If any check shows another agent, don't switch branches, stash, commit, reset or
 git fetch origin
 git worktree add ../michael3.0-<topic> -b <type>/<topic> origin/main
 ln -s "$PWD/node_modules" ../michael3.0-<topic>/node_modules
+(cd ../michael3.0-<topic> && npx --no-install husky)
 ```
 
-The `node_modules` link is untracked. Never commit it, and delete it before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
+`npx --no-install husky` populates `.husky/_` inside the worktree (`.husky/_` is gitignored, so without it `pre-commit` and `pre-push` are silently skipped in linked worktrees). Both `node_modules` and `.husky/_` stay out of git; never commit `node_modules`, and remove `node_modules` and `.husky/_` before `git worktree remove`. Vite allows one dev server per project, so stop any `npm run dev` you started in a worktree before running `npm run test:e2e` there, or Playwright's `webServer` fails to start.
 
 **Keep PRs few and whole.** Default to one PR per working session or theme: a copy pass across several pages is one PR, even if it answers several critiques. Split work into its own PR only when part of it:
 
@@ -166,7 +167,7 @@ Never stack one PR on another. If new work depends on an open PR, commit it to t
 
 ## Agent skills
 
-Six repo skills in `.claude/skills/`, each with a `SKILL.md`. **`.gitignore` ignores the rest of `.claude/` and whitelists these six by name**, so local files (`settings.local.json`, `launch.json`, `worktrees/`) and skills installed with `npx skills add` stay out of git. Adding a repo skill therefore takes a matching `!.claude/skills/<name>/` line in `.gitignore`, or it will never be committed.
+Six repo skills in `.claude/skills/`, each with a `SKILL.md`, plus project-scoped `.claude/settings.json`. **`.gitignore` ignores the rest of `.claude/` and whitelists `.claude/settings.json` and these six skills by name**, so local files (`settings.local.json`, `launch.json`, `worktrees/`) and skills installed with `npx skills add` stay out of git. Adding a repo skill therefore takes a matching `!.claude/skills/<name>/` line in `.gitignore`, or it will never be committed.
 
 | Skill                     | Use when                                                                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
