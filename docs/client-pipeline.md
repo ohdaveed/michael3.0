@@ -582,8 +582,9 @@ calendar.
   folder contents, but uploader identity is not validated — confirm
   identity for sensitive submissions. Never one shared intake folder.
   Treat _automated_ link creation as unproven until a supported action is
-  confirmed; manual link creation is the v1 default. Policy approval
-  **[D14]**. Reference:
+  confirmed; manual link creation is the v1 default. Policy draft:
+  [`docs/external-upload-policy.md`](./external-upload-policy.md) (**[D14]**).
+  Reference:
   <https://support.microsoft.com/en-us/onedrive/create-a-file-request>
 - **Cal Bar technology duty:** document authorized users, MFA, device
   security, sharing restrictions, retention/destruction **[D13]**,
@@ -735,7 +736,8 @@ flow-owner accounts.
 12. **[D12]** Product-specific witness and notary arrangements (who
     provides the notary; witness sourcing).
 13. **[D13]** Client-file retention and destruction policy.
-14. **[D14]** External upload and sharing policy (file requests).
+14. **[D14]** External upload and sharing policy (file requests) — draft in
+    [`docs/external-upload-policy.md`](./external-upload-policy.md).
 15. **[D15]** Which milestones belong on the calendar, and their show-as
     status.
 16. **[D16]** Expedited-service pricing and service-level commitment.

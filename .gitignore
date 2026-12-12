@@ -47,11 +47,16 @@ coverage/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/a11y-audit/
+!.claude/skills/add-page/
+!.claude/skills/audit-issue/
 !.claude/skills/ftp-deploy-troubleshoot/
 !.claude/skills/image-asset-optimize/
 !.claude/skills/lehr-law-copy-qa/
 !.claude/skills/lighthouse-perf-audit/
+!.claude/skills/pr-cleanup/
+!.claude/skills/pre-pr/
 !.claude/skills/seo-schema-check/
+!.claude/skills/webhook-check/
 .agents/
 .opencode/
 .cline/
