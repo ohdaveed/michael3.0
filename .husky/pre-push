@@ -1,6 +1,25 @@
 #!/bin/sh
 set -e
 
+for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
+                 "$HOME/.local/share/fnm/aliases/default/bin"; do
+  [ -d "$_hook_dir" ] || continue
+  case ":$PATH:" in
+    *":$_hook_dir:"*) ;;
+    *) PATH="$_hook_dir:$PATH" ;;
+  esac
+done
+unset _hook_dir
+export PATH
+
+stdin_file=$(mktemp)
+trap 'rm -f "$stdin_file"' EXIT
+cat > "$stdin_file"
+
+if [ "${GGSHIELD:-}" != "0" ] && command -v ggshield >/dev/null 2>&1; then
+  ggshield secret scan pre-push --no-fail-on-server-error "$@" < "$stdin_file"
+fi
+
 npm run check && npm run build && node scripts/verify-dist.mjs --dir dist
 
 if ! cmp -s public/js/product-contract.json webhook-server/product-contract.json; then
