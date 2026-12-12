@@ -157,6 +157,32 @@ test("an unspecific product warns that scope needs checking", () => {
   assert.match(res.warnings.join(" "), /scope/);
 });
 
+test("only the trust package ticks the scope boxes; other services warn", () => {
+  const trust = buildFeeAgreementData(SINGLE, { now: NOW });
+  assert.equal(trust.data.trust_package, true);
+  assert.ok(!trust.warnings.some((w) => /checkboxes/.test(w)));
+
+  const will = buildFeeAgreementData(
+    {
+      ...SINGLE,
+      DesiredProductCode: "WILL_ONLY",
+      DesiredProductLabel: "Will Only",
+    },
+    { now: NOW },
+  );
+  assert.equal(will.data.trust_package, false);
+  assert.match(
+    will.warnings.join(" "),
+    /ticked only for the Complete Living Trust Package\. For Will Only/,
+  );
+
+  const unsure = buildFeeAgreementData(
+    { ...SINGLE, DesiredProductCode: "NOT_SURE_OTHER" },
+    { now: NOW },
+  );
+  assert.ok(!unsure.warnings.some((w) => /checkboxes/.test(w)));
+});
+
 test("renderFeeAgreement fills tags, including ones Word split across runs, and conditional sections", () => {
   const template = makeDocx([
     "Agreement between Michael Lehr and {client_names_upper}.",

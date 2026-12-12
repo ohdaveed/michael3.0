@@ -61,8 +61,29 @@ paragraph.
 | `{#one_payment}…{/one_payment}`             | `FeeFirstInstallment` equals the whole fee                                    |
 | `{#trust_account}…{/trust_account}`         | `FeeOperatingAccount` is No (the default): advance fees held in trust         |
 | `{#operating_account}…{/operating_account}` | `FeeOperatingAccount` is Yes: the Rule 1.15(b) disclosures and client consent |
+| `{#trust_package}…{/trust_package}`         | The service is the Complete Living Trust Package (ticks the scope checkboxes) |
 
 Any section can also be negated with `^`, for example `{^joint}…{/joint}`.
+
+## The current templates (2026-12-12)
+
+Built from David's combined-review Single and Joint drafts with his
+revisions accepted and the review comments removed. They live in the
+site's **Documents** library as `Templates/Fee Agreement - Single.docx`
+and `Templates/Fee Agreement - Joint.docx`, the paths set in Railway.
+They are not yet approved: each opens with a red line saying so, which
+comes out when Michael approves the wording.
+
+- Names, emails, fee and installments are tags. Address, phone, dates and
+  signatures are blank lines filled at signing.
+- The five scope checkboxes use `{#trust_package}X{/trust_package}`, so
+  they are ticked for the trust package and left blank, with a warning to
+  Michael, for any other service.
+- One payment (`FeeFirstInstallment` equal to the fee) swaps the
+  installment sentences in Paragraphs 2 and 3 and the key-terms row for
+  "due in full when Client signs".
+- The trust-or-operating-account election stays for the client to tick
+  and initial. `FeeOperatingAccount` does not change these templates.
 
 ## What the template must still contain
 

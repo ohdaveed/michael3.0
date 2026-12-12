@@ -3190,7 +3190,7 @@ const FEE_FORM = {
   firstName: "Ana",
   lastName: "Diaz",
   email: "ana@example.com",
-  product: "WILL_ONLY",
+  product: "TRUST_PACKAGE",
   fee: "950",
 };
 
@@ -3279,7 +3279,9 @@ test("POST /fee-agreement downloads the filled single-client draft", async () =>
       );
       assertPrivateHeaders(res);
       const out = docxParagraphs(Buffer.from(await res.arrayBuffer()));
-      assert.deepEqual(out, ["Agreement for Ana Diaz: $950.00, Will Only"]);
+      assert.deepEqual(out, [
+        "Agreement for Ana Diaz: $950.00, Complete Living Trust Package",
+      ]);
       assert.deepEqual(h.downloads, ["Templates/Single.docx"]);
     },
     h.options,
@@ -3300,7 +3302,7 @@ test("POST /fee-agreement uses the joint template when a second client is named"
       assert.equal(res.status, 200);
       const out = docxParagraphs(Buffer.from(await res.arrayBuffer()));
       assert.deepEqual(out, [
-        "Agreement for Ana Diaz and Ben Diaz: $950.00, Will Only",
+        "Agreement for Ana Diaz and Ben Diaz: $950.00, Complete Living Trust Package",
       ]);
       assert.deepEqual(h.downloads, ["Templates/Joint.docx"]);
     },

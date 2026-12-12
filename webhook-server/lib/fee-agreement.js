@@ -139,6 +139,14 @@ function buildFeeAgreementData(
       "The product is not set to a specific service, so check the scope section by hand.",
     );
   }
+  // Michael's current templates list the trust package's documents as
+  // checkboxes; only that product ticks them.
+  const trustPackage = productCode === "TRUST_PACKAGE";
+  if (productLabel && productCode !== "NOT_SURE_OTHER" && !trustPackage) {
+    warnings.push(
+      `The scope checkboxes are ticked only for the Complete Living Trust Package. For ${productLabel}, tick the right boxes by hand and check the scope section.`,
+    );
+  }
 
   const operatingAccount = f.FeeOperatingAccount === true;
 
@@ -167,6 +175,7 @@ function buildFeeAgreementData(
     single: !isJoint,
     product_label: productLabel,
     product_code: productCode,
+    trust_package: trustPackage,
     flat_fee: formatUsd(feeCents),
     installment_1: formatUsd(first),
     installment_2: formatUsd(second),
