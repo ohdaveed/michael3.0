@@ -1264,14 +1264,13 @@ test("POST /webhooks/jotform with a valid token syncs, emails Michael and submit
 
       const michael = mailer.calls[0];
       assert.ok(michael.text.includes("Spouse/partner: Sample Spouse"));
-      assert.ok(michael.text.includes("Meeting format: Video call"));
+      assert.ok(!michael.text.includes("Meeting format"));
       assert.ok(michael.text.includes("Lead source: Search engine"));
       assert.ok(
         michael.text.includes(
           "Services: Will Only, Something not in the contract",
         ),
       );
-      assert.ok(michael.html.includes("Meeting format: Video call"));
 
       assert.equal(clio.calls[0].source, "Website Consultation Request");
       assert.equal(clio.calls[0].phone, "(415) 555-0100");

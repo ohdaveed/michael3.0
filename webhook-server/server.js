@@ -1843,9 +1843,6 @@ ${rows
         if (lead.spouseName) {
           extraLines.push(`Spouse/partner: ${lead.spouseName}`);
         }
-        if (lead.meetingFormat) {
-          extraLines.push(`Meeting format: ${lead.meetingFormat}`);
-        }
         if (lead.leadSource) extraLines.push(`Lead source: ${lead.leadSource}`);
         if (lead.serviceLabels.length) {
           extraLines.push(`Services: ${lead.serviceLabels.join(", ")}`);

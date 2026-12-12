@@ -18,7 +18,6 @@ test("maps the fixture to normalized fields", () => {
     serviceLabels: ["Will Only", "Something not in the contract"],
     service: "Will Only",
     spouseName: "Sample Spouse",
-    meetingFormat: "Video call",
     leadSource: "Search engine",
     notes: "Fake note for testing.",
     formSource: "lehr-law-contact",

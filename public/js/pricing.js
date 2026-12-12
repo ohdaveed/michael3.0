@@ -6,14 +6,16 @@
 // llms.txt fee summary generated in vite.config.js, and the probate
 // calculator's savings figure via this import.
 // tests/e2e/pricing-consistency.spec.js fails if a page drifts from it.
-export const TRUST_PACKAGE_PRICE = 2495;
+// $2,950 / $3,950 since 2026-12-12 (David); Michael chose $2,495 / $3,795 on
+// 2026-12-04.
+export const TRUST_PACKAGE_PRICE = 2950;
 
 export const TRUST_PACKAGE_PRICE_DISPLAY =
   "$" + TRUST_PACKAGE_PRICE.toLocaleString("en-US");
 
 // The same package for a couple. TRUST_PACKAGE_PRICE above is the
 // individual price and stays the "starting at" figure everywhere.
-export const TRUST_PACKAGE_COUPLE_PRICE = 3795;
+export const TRUST_PACKAGE_COUPLE_PRICE = 3950;
 export const TRUST_PACKAGE_COUPLE_PRICE_DISPLAY =
   "$" + TRUST_PACKAGE_COUPLE_PRICE.toLocaleString("en-US");
 

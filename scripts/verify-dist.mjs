@@ -58,6 +58,10 @@ const REQUIRED_BUILD_FILES = [
   "robots.txt",
   "sitemap.xml",
   "llms.txt",
+  // Under their own names at the root, not only hashed into assets/: see
+  // previewGatePlugin in vite.config.js.
+  "favicon.ico",
+  "favicon.svg",
   ...STATIC_IMAGES.map((file) => `images/${file}`),
 ];
 
