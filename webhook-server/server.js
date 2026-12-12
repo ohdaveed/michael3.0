@@ -17,6 +17,8 @@ const { escapeHtml, safeHttpsUrl, singleLine } = require("./lib/html");
 const {
   parseCalendlyWebhook,
   parseGraphNotification,
+  parseClioEvent,
+  parseClioHandshake,
   parseChatLead,
   parseJotformWebhook,
 } = require("./lib/schemas");
@@ -28,6 +30,15 @@ const {
 const { createIntakeTokens } = require("./lib/intake-token");
 const { createIntakeReceipt } = require("./lib/intake-receipt");
 const { createClioGrowClient } = require("./lib/clio-grow");
+const { createClioApi } = require("./lib/clio-api");
+const { createClioWebhooks } = require("./lib/clio-webhooks");
+const { createClioPaymentSync } = require("./lib/clio-payment-sync");
+const {
+  signState: signClioState,
+  verifyState: verifyClioState,
+  buildAuthorizeUrl: buildClioAuthorizeUrl,
+  exchangeCode: exchangeClioCode,
+} = require("./lib/clio-oauth");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
 const { createSharepointClient, CLOSED_STAGES } = require("./lib/sharepoint");
@@ -51,6 +62,7 @@ const { buildBookingInviteEmail } = require("./lib/booking-invite");
 const { verifyPublicBaseUrl } = require("./lib/public-base-url");
 const { reportEnvUrls } = require("./lib/env-urls");
 const {
+  renderClioTokenPage,
   renderConfirmPage,
   renderDeclineConfirmPage,
   renderResultPage,
@@ -128,6 +140,20 @@ const APPROVALS_CONFIGURED = Boolean(
   CALENDLY_EVENT_TYPE_URI &&
   APPROVAL_SIGNING_SECRET &&
   PUBLIC_BASE_URL,
+);
+// Clio Manage payment sync (docs/client-pipeline.md §9). Off until the app's
+// two keys, the refresh token and PUBLIC_BASE_URL are all set. With the keys
+// but no refresh token, the one-time authorize page at /oauth/clio/start is on
+// instead, so Michael can mint the token; it switches off once it is set.
+const CLIO_CLIENT_ID = (process.env.CLIO_CLIENT_ID || "").trim();
+const CLIO_CLIENT_SECRET = (process.env.CLIO_CLIENT_SECRET || "").trim();
+const CLIO_REFRESH_TOKEN = (process.env.CLIO_REFRESH_TOKEN || "").trim();
+const CLIO_BASE_URL = PUBLIC_BASE_URL.replace(/\/+$/, "");
+const CLIO_CONFIGURED = Boolean(
+  CLIO_CLIENT_ID && CLIO_CLIENT_SECRET && CLIO_REFRESH_TOKEN && CLIO_BASE_URL,
+);
+const CLIO_SETUP_MODE = Boolean(
+  CLIO_CLIENT_ID && CLIO_CLIENT_SECRET && !CLIO_REFRESH_TOKEN && CLIO_BASE_URL,
 );
 const SHAREPOINT_ACTIVITY_LIST_ID = (
   process.env.SHAREPOINT_ACTIVITY_LIST_ID || ""
@@ -268,6 +294,41 @@ function buildDefaultClioGrowClient() {
   return createClioGrowClient({ inboxToken: CLIO_GROW_INBOX_TOKEN });
 }
 
+function buildDefaultClio(mailer, itemLock) {
+  if (!CLIO_CONFIGURED) return null;
+  const api = createClioApi({
+    clientId: CLIO_CLIENT_ID,
+    clientSecret: CLIO_CLIENT_SECRET,
+    refreshToken: CLIO_REFRESH_TOKEN,
+  });
+  return {
+    webhooks: createClioWebhooks({
+      api,
+      url: `${CLIO_BASE_URL}/webhooks/clio`,
+      log: logger.child({ scope: "clio-webhooks" }),
+    }),
+    paymentSync: createClioPaymentSync({
+      api,
+      sharepointClient: createSharepointClient({
+        graphClient: createGraphClient(),
+      }),
+      mailer,
+      michaelEmail: MICHAEL_EMAIL,
+      itemLock,
+      log: logger.child({ scope: "clio" }),
+    }),
+  };
+}
+
+function buildDefaultClioOAuth() {
+  if (!CLIO_SETUP_MODE) return null;
+  return {
+    clientId: CLIO_CLIENT_ID,
+    clientSecret: CLIO_CLIENT_SECRET,
+    redirectUri: `${CLIO_BASE_URL}/oauth/clio/callback`,
+  };
+}
+
 // One lock for every writer that touches a Client Pipeline item: the stage
 // engine and the questionnaire receipt both update the same rows, and two
 // locks would not serialize against each other.
@@ -387,6 +448,9 @@ function createApp({
   intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
   intakeReceipt = buildDefaultIntakeReceipt(mailer),
   intakeFormUrl = INTAKE_FORM_URL,
+  clio = buildDefaultClio(mailer, itemLock),
+  clioOAuth = buildDefaultClioOAuth(),
+  clioExchangeCode = exchangeClioCode,
 } = {}) {
   const app = express();
   // Railway serves this behind a reverse proxy, so req.ip is the proxy's
@@ -403,6 +467,8 @@ function createApp({
   const intakeSecret = String(intakeWebhookSecret || "").trim();
   const intakeFormId = formIdFromUrl(intakeFormUrl);
   const inFlight = new Set();
+  // The server's start-up code runs the Clio webhook renewal on this instance.
+  app.locals.clio = clio;
 
   function trackBackground(promise) {
     const tracked = Promise.resolve(promise);
@@ -1295,6 +1361,76 @@ ${rows
     );
   }
 
+  // -------------------------------------------------------------------------
+  // GET /oauth/clio/start and /oauth/clio/callback
+  // One-time Clio authorization. Only mounted while the app's keys are set
+  // and CLIO_REFRESH_TOKEN is not, so the pages vanish once setup is done.
+  // Whoever completes it sees the token for the Clio account they signed in
+  // with, and the service stores nothing, so a stranger finishing the flow
+  // gains nothing of Michael's.
+  // -------------------------------------------------------------------------
+  if (clioOAuth) {
+    const oauthLog = logger.child({ scope: "clio-oauth" });
+    app.use("/oauth/clio", webhookLimiter, setPrivatePageHeaders);
+
+    app.get("/oauth/clio/start", (req, res) => {
+      res.redirect(
+        302,
+        buildClioAuthorizeUrl({
+          clientId: clioOAuth.clientId,
+          redirectUri: clioOAuth.redirectUri,
+          state: signClioState(clioOAuth.clientSecret),
+        }),
+      );
+    });
+
+    app.get("/oauth/clio/callback", async (req, res) => {
+      if (!verifyClioState(clioOAuth.clientSecret, req.query.state)) {
+        oauthLog.warn("state rejected");
+        return res.status(403).send(
+          renderResultPage({
+            title: "Link not valid",
+            message:
+              "This sign-in link has expired or was not started here. Open /oauth/clio/start to begin again.",
+          }),
+        );
+      }
+      const code = typeof req.query.code === "string" ? req.query.code : "";
+      if (req.query.error || !code) {
+        oauthLog.warn({ error: String(req.query.error || "") }, "not granted");
+        return res.status(400).send(
+          renderResultPage({
+            title: "Clio access not granted",
+            message:
+              "Clio did not grant access, so nothing was set up. Open /oauth/clio/start to try again.",
+          }),
+        );
+      }
+      try {
+        const token = await clioExchangeCode({
+          clientId: clioOAuth.clientId,
+          clientSecret: clioOAuth.clientSecret,
+          code,
+          redirectUri: clioOAuth.redirectUri,
+        });
+        if (!token.refresh_token) throw new Error("no refresh_token returned");
+        oauthLog.info("authorization complete");
+        return res
+          .status(200)
+          .send(renderClioTokenPage({ refreshToken: token.refresh_token }));
+      } catch (err) {
+        oauthLog.error({ err: err.message }, "code exchange failed");
+        return res.status(502).send(
+          renderResultPage({
+            title: "Clio sign-in failed",
+            message:
+              "Clio did not accept the sign-in. Open /oauth/clio/start to try again.",
+          }),
+        );
+      }
+    });
+  }
+
   const allowedChatOrigins = parseAllowedOrigins(chatAllowedOrigins);
   const allowAllChatOrigins = allowedChatOrigins.includes("*");
 
@@ -1932,6 +2068,88 @@ ${rows
   });
 
   // -------------------------------------------------------------------------
+  // POST /webhooks/clio
+  // Clio Manage webhook deliveries (lib/clio-webhooks.js). A request with an
+  // X-Hook-Secret header is a handshake for a webhook this service created;
+  // every other request must carry a valid X-Hook-Signature. Clio waits only
+  // briefly, so events are acknowledged first and processed in the
+  // background. 410 when the feature is off: Clio disables a webhook that
+  // answers 410 rather than retrying it.
+  // -------------------------------------------------------------------------
+  app.post("/webhooks/clio", (req, res) => {
+    const log = logger.child({ scope: "clio" });
+    if (!clio) return res.status(410).json({ error: "Gone" });
+    try {
+      const handshakeSecret = req.get("x-hook-secret");
+      if (handshakeSecret) {
+        const parsed = parseClioHandshake(req.body);
+        if (!parsed.ok) {
+          log.warn({ reason: parsed.error }, "rejected malformed handshake");
+          return res.status(400).json({ error: "Invalid payload" });
+        }
+        const webhookId = parsed.data.data.webhook_id;
+        const echo = clio.webhooks.recordHandshake(webhookId, handshakeSecret);
+        if (echo) res.set("X-Hook-Secret", handshakeSecret);
+        log.info({ webhookId, echoed: echo }, "handshake received");
+        return res.status(200).json({ ok: true });
+      }
+
+      const match = clio.webhooks.verify(
+        req.rawBody,
+        req.get("x-hook-signature"),
+      );
+      if (!match) {
+        log.warn("signature rejected");
+        return res.status(401).json({ error: "Invalid signature" });
+      }
+      const parsed = parseClioEvent(req.body);
+      if (!parsed.ok) {
+        log.warn({ reason: parsed.error }, "rejected malformed payload");
+        return res.status(400).json({ error: "Invalid payload" });
+      }
+      const recordId = parsed.data.data.id;
+      const clioEvent = parsed.data.meta.event;
+      res.status(200).json({ ok: true });
+
+      trackBackground(
+        clio.paymentSync
+          .handleEvent({ model: match.model, id: recordId })
+          .then((result) => {
+            log.info(
+              { model: match.model, event: clioEvent, ...result },
+              "event processed",
+            );
+          })
+          .catch(async (err) => {
+            log.error(
+              { model: match.model, recordId, err: err.message },
+              "event processing failed",
+            );
+            // Clio already has its 200, so it will not resend this event.
+            await mailer
+              .sendEmail({
+                to: MICHAEL_EMAIL,
+                subject: `[ALERT] Clio sync failed — ${match.model} ${recordId}`,
+                text: [
+                  `The website could not process a Clio ${match.model} event (Clio id ${recordId}).`,
+                  "",
+                  `Error: ${err.message}`,
+                  "",
+                  "If it was a matter, set ClioMatterID on its pipeline item by hand. If it was a paid bill, record the payment by hand.",
+                ].join("\n"),
+              })
+              .catch(() => {});
+          }),
+      );
+    } catch (err) {
+      log.error({ err: err.message }, "handler error");
+      if (!res.headersSent) {
+        res.status(500).json({ error: "Internal server error" });
+      }
+    }
+  });
+
+  // -------------------------------------------------------------------------
   // POST /api/chat-lead
   // Website Assistant guided concierge lead submission.
   // Runs all delivery steps before answering so a total outage surfaces as
@@ -2141,6 +2359,7 @@ ${rows
 // ---------------------------------------------------------------------------
 if (require.main === module) {
   const app = createApp();
+  let clioTimer = null;
   const server = app.listen(PORT, () => {
     logger.info(
       {
@@ -2161,9 +2380,25 @@ if (require.main === module) {
         ),
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
         intakeWebhook: app.locals.intakeWebhookRegistered,
+        clio: Boolean(app.locals.clio),
+        clioSetup: CLIO_SETUP_MODE,
       },
       "listening",
     );
+
+    // Clio webhooks: created or renewed now, then every 12 hours (renewal
+    // happens within 48h of the 30-day expiry). Run after listen, because
+    // creating a webhook makes Clio call /webhooks/clio straight away.
+    if (app.locals.clio) {
+      const clioLog = logger.child({ scope: "clio-webhooks" });
+      const ensureClio = () =>
+        app.locals.clio.webhooks
+          .ensure()
+          .then((results) => clioLog.info({ results }, "ensured"))
+          .catch((err) => clioLog.error({ err: err.message }, "ensure failed"));
+      ensureClio();
+      clioTimer = setInterval(ensureClio, 12 * 60 * 60 * 1000).unref();
+    }
 
     // APPROVALS_CONFIGURED and DECLINES_CONFIGURED only test that
     // PUBLIC_BASE_URL is non-empty, so a typo in the host reads as configured
@@ -2263,6 +2498,7 @@ if (require.main === module) {
     logger.info({ scope: "server", signal }, "shutting down");
     if (digestHandle) digestHandle.stop();
     if (subscriptionTimer) clearInterval(subscriptionTimer);
+    if (clioTimer) clearInterval(clioTimer);
     await new Promise((resolve) => server.close(resolve));
     await app.locals.drainInFlight(10_000);
     if (typeof logger.flush === "function") logger.flush();

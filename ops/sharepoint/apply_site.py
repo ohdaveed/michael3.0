@@ -292,7 +292,11 @@ for title, spec in SPEC["lists"].items():
             ),
         )
     for name in spec.get("indexes", []):
-        col = cols[name]
+        col = cols.get(name)
+        if col is None:
+            # Only reachable in a dry run, for a column this run would add.
+            step(f"index {name} (after adding it)", True, lambda: None)
+            continue
         step(
             f"index {name}",
             not col.get("indexed"),
