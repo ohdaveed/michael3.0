@@ -7,6 +7,12 @@
 //   matches the matter client's primary email, by writing ClioMatterID.
 // - A bill on a linked matter reaching state "paid" marks the deposit, or if
 //   the deposit is already paid, the final payment, and emails Michael.
+// - A bill it recorded that is no longer paid (payment deleted, bill voided
+//   or deleted) has its payment taken back off the item, and Michael is told.
+//   Clio does not send a webhook for every such change (deleting a payment
+//   sent none in the 2026-12-12 test), so reconcile() re-checks every bill
+//   the sync recorded; server.js runs it on the same 12-hour timer as the
+//   webhook renewal.
 //
 // It reads Clio and never writes to it. It never changes Stage: whether a
 // payment means a client is engaged, and whether money belongs in trust or
@@ -129,7 +135,7 @@ function createClioPaymentSync({
       },
     );
     const bill = (res && res.data) || {};
-    if (bill.state !== "paid") return { action: "skip-not-paid", billId };
+    if (bill.state !== "paid") return unrecordIfRecorded(bill, billId);
 
     const billLabel = bill.number ? `bill ${bill.number}` : `bill #${billId}`;
     const matters = Array.isArray(bill.matters) ? bill.matters : [];
@@ -221,13 +227,132 @@ function createClioPaymentSync({
     });
   }
 
+  const SLOTS = [
+    {
+      name: "deposit",
+      status: "DepositStatus",
+      paidAt: "DepositPaidAt",
+      billId: "DepositClioBillID",
+    },
+    {
+      name: "final payment",
+      status: "FinalPaymentStatus",
+      paidAt: "FinalPaymentPaidAt",
+      billId: "FinalPaymentClioBillID",
+    },
+  ];
+
+  // Takes a payment this sync recorded back off the item once its bill is no
+  // longer paid. The status goes back to Requested while the bill is still
+  // waiting on the client, and to Not requested once it is void or gone.
+  async function unrecord(itemId, key, state, matterLabel) {
+    return itemLock.withItemLock(itemId, async () => {
+      const fresh = await sharepointClient.getPipelineItem(itemId);
+      const f = (fresh && fresh.fields) || {};
+      const slot = SLOTS.find((s) => f[s.billId] === key);
+      if (!slot) return { action: "already-unrecorded", billId: key, itemId };
+
+      const status =
+        state === "awaiting_payment" || state === "awaiting_approval"
+          ? "Requested"
+          : "Not requested";
+      await sharepointClient.updatePipelineItem(itemId, {
+        [slot.status]: status,
+        [slot.paidAt]: null,
+        [slot.billId]: null,
+        PaymentStatusConfirmedBy: CONFIRMED_BY,
+        PaymentStatusConfirmedAt: new Date(now()).toISOString(),
+      });
+      const where = matterLabel ? ` on matter ${matterLabel}` : "";
+      await tell(`${slot.name} no longer paid for ${f.Title || itemId}`, [
+        `Clio bill #${key}${where} was recorded as the ${slot.name}, but it is no longer paid in Clio (${state}).`,
+        "",
+        `The pipeline item "${f.Title || itemId}" now shows the ${slot.name} as ${status}.`,
+        "",
+        "If the client did pay, record it again in Clio or set the status back on the item.",
+      ]);
+      return {
+        action: `unrecorded-${slot.name === "deposit" ? "deposit" : "final"}`,
+        billId: key,
+        itemId,
+      };
+    });
+  }
+
+  async function unrecordIfRecorded(bill, billId) {
+    const key = String(bill.id || billId);
+    const matters = Array.isArray(bill.matters) ? bill.matters : [];
+    if (matters.length !== 1) return { action: "skip-not-paid", billId };
+    const matter = matters[0];
+    const items = await sharepointClient.findItemsByClioMatterId(
+      String(matter.id),
+    );
+    const recorded = items.filter((item) => {
+      const f = item.fields || {};
+      return f.DepositClioBillID === key || f.FinalPaymentClioBillID === key;
+    });
+    if (recorded.length === 0) return { action: "skip-not-paid", billId };
+    const results = [];
+    for (const item of recorded) {
+      results.push(
+        await unrecord(
+          item.id,
+          key,
+          bill.state || "unknown",
+          matter.display_number || `#${matter.id}`,
+        ),
+      );
+    }
+    return results[0];
+  }
+
+  // Re-checks every bill the sync recorded and takes back any that is no
+  // longer paid. A bill Clio answers 404 for has been deleted.
+  async function reconcile() {
+    const items =
+      await sharepointClient.findItemsWithPaymentConfirmedBy(CONFIRMED_BY);
+    const summary = { checked: 0, unrecorded: 0, failed: 0 };
+    for (const item of items) {
+      const f = item.fields || {};
+      for (const slot of SLOTS) {
+        const key = String(f[slot.billId] || "").trim();
+        if (!key) continue;
+        summary.checked++;
+        try {
+          let state;
+          try {
+            const res = await api.request(
+              "GET",
+              `/bills/${encodeURIComponent(key)}.json`,
+              { query: { fields: "id,state" } },
+            );
+            state = ((res && res.data) || {}).state;
+          } catch (err) {
+            if (err.status !== 404) throw err;
+            state = "deleted";
+          }
+          if (state === "paid") continue;
+          const result = await unrecord(item.id, key, state || "unknown");
+          if (result.action.startsWith("unrecorded")) summary.unrecorded++;
+        } catch (err) {
+          summary.failed++;
+          log.error(
+            { err: err.message, billId: key, itemId: item.id },
+            "clio reconcile failed for bill",
+          );
+        }
+      }
+    }
+    return summary;
+  }
+
   async function handleEvent({ model, id }) {
     if (model === "matter") return linkMatter(id);
     if (model === "bill") return recordBill(id);
     return { action: "ignored", model };
   }
 
-  return { handleEvent, linkMatter, recordBill };
+  return { handleEvent, linkMatter, recordBill, reconcile };
 }
 
 module.exports = { createClioPaymentSync, MATTER_FIELDS, BILL_FIELDS };
