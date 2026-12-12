@@ -13,11 +13,14 @@ const DOCX_TYPE =
 // Each segment is encoded on its own so the slashes stay path separators.
 // Graph's path syntax (root:/a/b:) rejects an encoded slash.
 function encodeDrivePath(path) {
-  return String(path)
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
+  const segments = String(path).split("/").filter(Boolean);
+  if (
+    segments.length === 0 ||
+    segments.some((segment) => segment === "." || segment === "..")
+  ) {
+    throw new Error("Invalid SharePoint drive path");
+  }
+  return segments.map((segment) => encodeURIComponent(segment)).join("/");
 }
 
 function createDriveFiles({

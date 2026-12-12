@@ -259,7 +259,14 @@ function llmsPageEntry(file, outDir) {
 // contradict each page's canonical tag. URLs here must stay in the same
 // form as the <link rel="canonical"> tags.
 // noindex pages a visitor only reaches after a form or booking.
-const NOINDEX_PAGES = ["thank-you.html", "booking-confirmed.html", "404.html"];
+// advance-health-care-directive.html is a private preview behind a login in
+// public/.htaccess until Michael approves it; remove it here when it goes public.
+const NOINDEX_PAGES = [
+  "thank-you.html",
+  "booking-confirmed.html",
+  "404.html",
+  "advance-health-care-directive.html",
+];
 
 function seoFilesPlugin() {
   return {
@@ -361,6 +368,10 @@ export default defineConfig({
           "public/estate-planning.html",
         ),
         livingTrusts: resolve(import.meta.dirname, "public/living-trusts.html"),
+        advanceHealthCareDirective: resolve(
+          import.meta.dirname,
+          "public/advance-health-care-directive.html",
+        ),
         probate: resolve(import.meta.dirname, "public/probate.html"),
         trustAdministration: resolve(
           import.meta.dirname,

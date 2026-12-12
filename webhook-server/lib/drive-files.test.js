@@ -22,6 +22,19 @@ test("encodeDrivePath encodes each segment and keeps the separators", () => {
   );
 });
 
+test("encodeDrivePath rejects empty and dot-segment paths", () => {
+  assert.throws(() => encodeDrivePath(""), /Invalid SharePoint drive path/);
+  assert.throws(() => encodeDrivePath("///"), /Invalid SharePoint drive path/);
+  assert.throws(
+    () => encodeDrivePath("Drafts/../Templates/Single.docx"),
+    /Invalid SharePoint drive path/,
+  );
+  assert.throws(
+    () => encodeDrivePath("./Single.docx"),
+    /Invalid SharePoint drive path/,
+  );
+});
+
 test("downloadByPath reads the file from the site's default library as a Buffer", async () => {
   const graph = fakeGraph(Buffer.from("docx"));
   const files = createDriveFiles({ graphClient: graph, siteId: "site1" });

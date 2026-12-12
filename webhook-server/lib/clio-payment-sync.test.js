@@ -1,0 +1,286 @@
+"use strict";
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { createClioPaymentSync } = require("./clio-payment-sync");
+const { createItemLock } = require("./pipeline-item-lock");
+
+const NOW = Date.parse("2026-12-12T12:00:00Z");
+
+function fakeApi(records) {
+  const calls = [];
+  return {
+    calls,
+    request: async (method, path, opts) => {
+      calls.push({ method, path, opts });
+      if (!(path in records)) throw new Error(`unexpected ${path}`);
+      return { data: records[path] };
+    },
+  };
+}
+
+function fakeSharepoint({ byEmail = [], byMatter = [], items = {} } = {}) {
+  const updates = [];
+  return {
+    updates,
+    findOpenItemByEmail: async () => byEmail,
+    findItemsByClioMatterId: async () => byMatter,
+    getPipelineItem: async (id) => ({ id, fields: items[id] || {} }),
+    updatePipelineItem: async (id, fields) => {
+      updates.push({ id, fields });
+      items[id] = { ...(items[id] || {}), ...fields };
+    },
+  };
+}
+
+function fakeMailer() {
+  const sent = [];
+  return { sent, sendEmail: async (msg) => sent.push(msg) };
+}
+
+function sync({ api, sp, mailer = fakeMailer() }) {
+  return {
+    mailer,
+    s: createClioPaymentSync({
+      api,
+      sharepointClient: sp,
+      mailer,
+      michaelEmail: "michael@example.com",
+      itemLock: createItemLock(),
+      now: () => NOW,
+    }),
+  };
+}
+
+const MATTER = {
+  id: 55,
+  display_number: "00055-Doe",
+  client: {
+    id: 9,
+    name: "Jane Doe",
+    primary_email_address: " jane@example.com ",
+  },
+};
+
+function paidBill(overrides = {}) {
+  return {
+    id: 700,
+    number: "17",
+    state: "paid",
+    total: 1250,
+    paid_at: "2026-12-11",
+    matters: [{ id: 55, display_number: "00055-Doe" }],
+    ...overrides,
+  };
+}
+
+// --- matters ---------------------------------------------------------------
+
+test("links a new matter to the one open item with the client's email", async () => {
+  const api = fakeApi({ "/matters/55.json": MATTER });
+  const sp = fakeSharepoint({
+    byEmail: [{ id: "3" }],
+    items: { 3: { Title: "Doe, Jane" } },
+  });
+  const { s, mailer } = sync({ api, sp });
+
+  const result = await s.handleEvent({ model: "matter", id: 55 });
+
+  assert.equal(result.action, "linked");
+  assert.deepEqual(sp.updates, [{ id: "3", fields: { ClioMatterID: "55" } }]);
+  assert.equal(mailer.sent.length, 0);
+  assert.match(
+    api.calls[0].opts.query.fields,
+    /client\{id,name,primary_email_address\}/,
+  );
+});
+
+test("emails Michael instead of guessing when no item matches", async () => {
+  const api = fakeApi({ "/matters/55.json": MATTER });
+  const sp = fakeSharepoint({ byEmail: [] });
+  const { s, mailer } = sync({ api, sp });
+
+  const result = await s.linkMatter(55);
+
+  assert.equal(result.action, "no-match");
+  assert.equal(sp.updates.length, 0);
+  assert.equal(mailer.sent.length, 1);
+  assert.match(
+    mailer.sent[0].subject,
+    /^\[Clio\] Matter 00055-Doe needs linking by hand$/,
+  );
+  assert.match(mailer.sent[0].text, /Set ClioMatterID to 55/);
+});
+
+test("emails Michael when several open items share the email", async () => {
+  const api = fakeApi({ "/matters/55.json": MATTER });
+  const sp = fakeSharepoint({ byEmail: [{ id: "1" }, { id: "2" }] });
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.linkMatter(55)).action, "multiple-matches");
+  assert.equal(sp.updates.length, 0);
+  assert.match(mailer.sent[0].text, /2 open pipeline items/);
+});
+
+test("emails Michael when the matter's client has no email", async () => {
+  const api = fakeApi({
+    "/matters/55.json": { ...MATTER, client: { id: 9, name: "Jane Doe" } },
+  });
+  const sp = fakeSharepoint();
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.linkMatter(55)).action, "no-email");
+  assert.match(mailer.sent[0].subject, /has no client email/);
+});
+
+test("never overwrites an existing different ClioMatterID", async () => {
+  const api = fakeApi({ "/matters/55.json": MATTER });
+  const sp = fakeSharepoint({
+    byEmail: [{ id: "3" }],
+    items: { 3: { Title: "Doe, Jane", ClioMatterID: "44" } },
+  });
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.linkMatter(55)).action, "conflict");
+  assert.equal(sp.updates.length, 0);
+  assert.match(mailer.sent[0].text, /already linked to Clio matter 44/);
+});
+
+test("a repeated matter event is a no-op", async () => {
+  const api = fakeApi({ "/matters/55.json": MATTER });
+  const sp = fakeSharepoint({
+    byEmail: [{ id: "3" }],
+    items: { 3: { ClioMatterID: "55" } },
+  });
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.linkMatter(55)).action, "already-linked");
+  assert.equal(sp.updates.length, 0);
+  assert.equal(mailer.sent.length, 0);
+});
+
+// --- bills -----------------------------------------------------------------
+
+test("an unpaid bill is ignored", async () => {
+  const api = fakeApi({
+    "/bills/700.json": paidBill({ state: "awaiting_payment" }),
+  });
+  const sp = fakeSharepoint();
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal(
+    (await s.handleEvent({ model: "bill", id: 700 })).action,
+    "skip-not-paid",
+  );
+  assert.equal(sp.updates.length, 0);
+  assert.equal(mailer.sent.length, 0);
+});
+
+test("the first paid bill on a linked matter is recorded as the deposit", async () => {
+  const api = fakeApi({ "/bills/700.json": paidBill() });
+  const sp = fakeSharepoint({
+    byMatter: [{ id: "3" }],
+    items: { 3: { Title: "Doe, Jane" } },
+  });
+  const { s, mailer } = sync({ api, sp });
+
+  const result = await s.recordBill(700);
+
+  assert.equal(result.action, "recorded-deposit");
+  assert.deepEqual(sp.updates[0].fields, {
+    DepositStatus: "Paid",
+    DepositPaidAt: "2026-12-11T00:00:00.000Z",
+    DepositClioBillID: "700",
+    PaymentStatusConfirmedBy: "Clio (automatic)",
+    PaymentStatusConfirmedAt: "2026-12-12T12:00:00.000Z",
+  });
+  assert.equal(mailer.sent.length, 1);
+  assert.match(mailer.sent[0].subject, /deposit recorded for Doe, Jane/);
+  assert.match(mailer.sent[0].text, /\$1250\.00/);
+  assert.match(mailer.sent[0].text, /stage has not changed/);
+  assert.doesNotMatch(JSON.stringify(sp.updates), /Stage/);
+});
+
+test("the next paid bill is recorded as the final payment", async () => {
+  const api = fakeApi({
+    "/bills/701.json": paidBill({ id: 701, number: "18" }),
+  });
+  const sp = fakeSharepoint({
+    byMatter: [{ id: "3" }],
+    items: { 3: { DepositStatus: "Paid", DepositClioBillID: "700" } },
+  });
+  const { s } = sync({ api, sp });
+
+  assert.equal((await s.recordBill(701)).action, "recorded-final");
+  assert.equal(sp.updates[0].fields.FinalPaymentStatus, "Paid");
+  assert.equal(sp.updates[0].fields.FinalPaymentClioBillID, "701");
+});
+
+test("a bill already recorded is not counted twice", async () => {
+  const api = fakeApi({ "/bills/700.json": paidBill() });
+  const sp = fakeSharepoint({
+    byMatter: [{ id: "3" }],
+    items: { 3: { DepositStatus: "Paid", DepositClioBillID: "700" } },
+  });
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.recordBill(700)).action, "already-recorded");
+  assert.equal(sp.updates.length, 0);
+  assert.equal(mailer.sent.length, 0);
+});
+
+test("a third paid bill changes nothing and tells Michael", async () => {
+  const api = fakeApi({ "/bills/702.json": paidBill({ id: 702 }) });
+  const sp = fakeSharepoint({
+    byMatter: [{ id: "3" }],
+    items: { 3: { DepositStatus: "Paid", FinalPaymentStatus: "Paid" } },
+  });
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.recordBill(702)).action, "extra-payment");
+  assert.equal(sp.updates.length, 0);
+  assert.match(mailer.sent[0].text, /Nothing was changed/);
+});
+
+test("a paid bill on an unlinked matter tells Michael", async () => {
+  const api = fakeApi({ "/bills/700.json": paidBill() });
+  const sp = fakeSharepoint({ byMatter: [] });
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.recordBill(700)).action, "no-item");
+  assert.match(mailer.sent[0].text, /Set ClioMatterID to 55/);
+});
+
+test("a paid bill covering several matters is left for Michael", async () => {
+  const api = fakeApi({
+    "/bills/700.json": paidBill({ matters: [{ id: 1 }, { id: 2 }] }),
+  });
+  const sp = fakeSharepoint();
+  const { s, mailer } = sync({ api, sp });
+
+  assert.equal((await s.recordBill(700)).action, "not-one-matter");
+  assert.equal(sp.updates.length, 0);
+  assert.equal(mailer.sent.length, 1);
+});
+
+test("a failed notice email does not undo the update", async () => {
+  const api = fakeApi({ "/bills/700.json": paidBill() });
+  const sp = fakeSharepoint({ byMatter: [{ id: "3" }] });
+  const mailer = {
+    sendEmail: async () => {
+      throw new Error("mail down");
+    },
+  };
+  const { s } = sync({ api, sp, mailer });
+
+  assert.equal((await s.recordBill(700)).action, "recorded-deposit");
+  assert.equal(sp.updates.length, 1);
+});
+
+test("other models are ignored", async () => {
+  const { s } = sync({ api: fakeApi({}), sp: fakeSharepoint() });
+  assert.equal(
+    (await s.handleEvent({ model: "task", id: 1 })).action,
+    "ignored",
+  );
+});
