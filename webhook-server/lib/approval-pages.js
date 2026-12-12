@@ -148,7 +148,20 @@ function buildApprovalNotice({
   return { text: lines, html };
 }
 
+// One-time page at the end of the Clio authorization (GET /oauth/clio/callback).
+// It shows the refresh token once so it can be pasted into Railway; the
+// service keeps no copy. Served no-store, like the approval pages.
+function renderClioTokenPage({ refreshToken }) {
+  return page(
+    "Clio connected",
+    `<p>Copy this value into Railway as <strong>CLIO_REFRESH_TOKEN</strong> on the webhook-server service, then close this tab.</p>
+<p><code style="display:block;word-break:break-all;padding:12px;background:#f3f1ec">${escapeHtml(refreshToken)}</code></p>
+<p class="muted">It does not expire. Treat it like a password: don't email or save it anywhere else. Revoking the app in Clio's settings cancels it. Once the variable is set and the service restarts, this page switches off.</p>`,
+  );
+}
+
 module.exports = {
+  renderClioTokenPage,
   renderConfirmPage,
   renderDeclineConfirmPage,
   renderResultPage,

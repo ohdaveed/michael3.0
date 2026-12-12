@@ -2785,6 +2785,350 @@ test("POST /webhooks/jotform-intake alerts Michael when a token-valid payload ha
   );
 });
 
+// --- Clio ---------------------------------------------------------------------
+
+function fakeClio({
+  secret = "clio-secret",
+  model = "bill",
+  echo = false,
+  throws = false,
+} = {}) {
+  const handshakes = [];
+  const events = [];
+  return {
+    handshakes,
+    events,
+    webhooks: {
+      recordHandshake: (id, value) => {
+        handshakes.push({ id, value });
+        return echo;
+      },
+      verify: (raw, sig) => {
+        const want = crypto
+          .createHmac("sha256", secret)
+          .update(raw || "")
+          .digest("hex");
+        return sig === want ? { webhookId: 5, model } : null;
+      },
+    },
+    paymentSync: {
+      handleEvent: async (input) => {
+        events.push(input);
+        if (throws) throw new Error("sharepoint down");
+        return { action: "recorded-deposit" };
+      },
+    },
+  };
+}
+
+async function waitFor(check, timeoutMs = 2000) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeoutMs) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+test("POST /webhooks/clio answers 410 when the Clio sync is off", async () => {
+  await withServer(fakePipelineSync(), async (base) => {
+    const res = await fetch(`${base}/webhooks/clio`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(res.status, 410);
+  });
+});
+
+test("POST /webhooks/clio records a handshake without echoing an unknown secret", async () => {
+  const clio = fakeClio();
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Secret": "hs-1",
+        },
+        body: JSON.stringify({ data: { webhook_id: 42 } }),
+      });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-hook-secret"), null);
+      assert.deepEqual(clio.handshakes, [{ id: 42, value: "hs-1" }]);
+      assert.equal(clio.events.length, 0);
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio echoes a handshake the webhook client recognises", async () => {
+  const clio = fakeClio({ echo: true });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Secret": "hs-2",
+        },
+        body: JSON.stringify({ data: { webhook_id: 43 } }),
+      });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-hook-secret"), "hs-2");
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio rejects an unsigned or wrongly signed event with 401", async () => {
+  const clio = fakeClio();
+  const body = JSON.stringify({
+    data: { id: 700, state: "paid" },
+    meta: { event: "updated", webhook_id: 5 },
+  });
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      for (const sig of [
+        undefined,
+        "00",
+        crypto.createHmac("sha256", "wrong").update(body).digest("hex"),
+      ]) {
+        const res = await fetch(`${base}/webhooks/clio`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(sig ? { "X-Hook-Signature": sig } : {}),
+          },
+          body,
+        });
+        assert.equal(res.status, 401);
+      }
+      assert.equal(clio.events.length, 0);
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio acknowledges a signed event and processes it for the signing webhook's model", async () => {
+  const clio = fakeClio({ model: "bill" });
+  const body = JSON.stringify({
+    data: { id: 700, state: "paid" },
+    meta: { event: "updated", webhook_id: 5 },
+  });
+  const sig = crypto
+    .createHmac("sha256", "clio-secret")
+    .update(body)
+    .digest("hex");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Signature": sig,
+        },
+        body,
+      });
+      assert.equal(res.status, 200);
+      await waitFor(() => clio.events.length === 1);
+      assert.deepEqual(clio.events[0], { model: "bill", id: 700 });
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio rejects a signed but malformed event with 400", async () => {
+  const clio = fakeClio();
+  const body = JSON.stringify({
+    data: {},
+    meta: { event: "updated", webhook_id: 5 },
+  });
+  const sig = crypto
+    .createHmac("sha256", "clio-secret")
+    .update(body)
+    .digest("hex");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Signature": sig,
+        },
+        body,
+      });
+      assert.equal(res.status, 400);
+      assert.equal(clio.events.length, 0);
+    },
+    { clio },
+  );
+});
+
+test("POST /webhooks/clio emails an alert when background processing fails", async () => {
+  const clio = fakeClio({ model: "matter", throws: true });
+  const mailer = fakeMailer();
+  const body = JSON.stringify({
+    data: { id: 55 },
+    meta: { event: "created", webhook_id: 5 },
+  });
+  const sig = crypto
+    .createHmac("sha256", "clio-secret")
+    .update(body)
+    .digest("hex");
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/clio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Hook-Signature": sig,
+        },
+        body,
+      });
+      assert.equal(res.status, 200);
+      await waitFor(() => mailer.calls.length === 1);
+      assert.match(
+        mailer.calls[0].subject,
+        /^\[ALERT\] Clio sync failed — matter 55$/,
+      );
+      assert.match(mailer.calls[0].text, /set ClioMatterID/);
+    },
+    { clio, mailer },
+  );
+});
+
+const CLIO_OAUTH = {
+  clientId: "cid",
+  clientSecret: "csecret",
+  redirectUri: "https://hooks.example.com/oauth/clio/callback",
+};
+
+test("the Clio authorize pages are absent unless setup mode is on", async () => {
+  await withServer(fakePipelineSync(), async (base) => {
+    const res = await fetch(`${base}/oauth/clio/start`, { redirect: "manual" });
+    assert.equal(res.status, 404);
+  });
+});
+
+test("GET /oauth/clio/start redirects to Clio with a signed state", async () => {
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(`${base}/oauth/clio/start`, {
+        redirect: "manual",
+      });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      const to = new URL(res.headers.get("location"));
+      assert.equal(
+        to.origin + to.pathname,
+        "https://app.clio.com/oauth/authorize",
+      );
+      assert.equal(to.searchParams.get("client_id"), "cid");
+      assert.equal(to.searchParams.get("redirect_uri"), CLIO_OAUTH.redirectUri);
+      assert.match(
+        to.searchParams.get("state"),
+        /^\d+\.[0-9a-f]+\.[0-9a-f]{64}$/,
+      );
+    },
+    { clioOAuth: CLIO_OAUTH },
+  );
+});
+
+test("GET /oauth/clio/callback shows the refresh token once for a valid state", async () => {
+  const exchanges = [];
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const start = await fetch(`${base}/oauth/clio/start`, {
+        redirect: "manual",
+      });
+      const state = new URL(start.headers.get("location")).searchParams.get(
+        "state",
+      );
+      const res = await fetch(
+        `${base}/oauth/clio/callback?code=c1&state=${encodeURIComponent(state)}`,
+      );
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      const html = await res.text();
+      assert.match(html, /CLIO_REFRESH_TOKEN/);
+      assert.match(html, /rt-&lt;value&gt;/);
+      assert.deepEqual(exchanges, [
+        {
+          clientId: "cid",
+          clientSecret: "csecret",
+          code: "c1",
+          redirectUri: CLIO_OAUTH.redirectUri,
+        },
+      ]);
+    },
+    {
+      clioOAuth: CLIO_OAUTH,
+      clioExchangeCode: async (input) => {
+        exchanges.push(input);
+        return { access_token: "at", refresh_token: "rt-<value>" };
+      },
+    },
+  );
+});
+
+test("GET /oauth/clio/callback rejects a forged state without calling Clio", async () => {
+  let called = false;
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const res = await fetch(
+        `${base}/oauth/clio/callback?code=c1&state=9999999999999.ab.cd`,
+      );
+      assert.equal(res.status, 403);
+      assert.equal(called, false);
+    },
+    {
+      clioOAuth: CLIO_OAUTH,
+      clioExchangeCode: async () => {
+        called = true;
+        return {};
+      },
+    },
+  );
+});
+
+test("GET /oauth/clio/callback reports a declined grant and a failed exchange", async () => {
+  await withServer(
+    fakePipelineSync(),
+    async (base) => {
+      const start = await fetch(`${base}/oauth/clio/start`, {
+        redirect: "manual",
+      });
+      const state = encodeURIComponent(
+        new URL(start.headers.get("location")).searchParams.get("state"),
+      );
+      const declined = await fetch(
+        `${base}/oauth/clio/callback?error=access_denied&state=${state}`,
+      );
+      assert.equal(declined.status, 400);
+      const failed = await fetch(
+        `${base}/oauth/clio/callback?code=bad&state=${state}`,
+      );
+      assert.equal(failed.status, 502);
+      assert.doesNotMatch(await failed.text(), /bad/);
+    },
+    {
+      clioOAuth: CLIO_OAUTH,
+      clioExchangeCode: async () => {
+        throw new Error("Clio token request failed (400)");
+      },
+    },
+  );
+});
+
 // ---------------------------------------------------------------------------
 // /fee-agreement — the Basic Auth form that downloads a fee agreement draft
 // ---------------------------------------------------------------------------

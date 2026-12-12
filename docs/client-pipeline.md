@@ -611,12 +611,27 @@ calendar.
   **[D10]**. The automation never decides whether funds belong in trust or
   operating accounts, and never treats payment as implying engagement on
   its own **[D8]**.
-- **Later (separate project):** parsing authenticated Clio receipt emails,
-  a Clio API custom connector, or a supported third-party platform — each
-  with its own security/idempotency review.
+- **Clio Manage payment sync (built 2026-12-12, off until configured):**
+  `webhook-server` reads the Clio Manage API directly (no Power Automate or
+  Zapier). A matter created in Clio is linked to the open pipeline item with
+  the matter client's email by writing `ClioMatterID`; a bill on that matter
+  reaching `paid` sets `DepositStatus` (first paid bill) or
+  `FinalPaymentStatus` (the next) to `Paid`, with the date and the Clio bill
+  ID, and `PaymentStatusConfirmedBy = Clio (automatic)`. It never writes to
+  Clio and never changes `Stage`; every ambiguous case (no match, several
+  matches, a bill across several matters, a third payment) is an email to
+  Michael instead of a write. It watches bills, not Clio Payments records,
+  because the payments endpoint only returns payments made through links the
+  app created. Gated on `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`,
+  `CLIO_REFRESH_TOKEN` and `PUBLIC_BASE_URL`; setup is in
+  `webhook-server/README.md`. Unverified against a live account until
+  Michael's first test payment: whether a trust request appears as a bill.
+- **Still manual:** `DepositRequestedAt`/`FinalPaymentRequestedAt` and the
+  `Requested` status (no code writes them), and deciding which payment is the
+  deposit when the first-then-next rule is wrong.
 
-Known v1 limitation: payment status is not machine-visible, so
-`Signed & Paid` is Michael-asserted.
+`Signed & Paid` stays Michael-asserted: the sync records payment, and the
+stage change remains his.
 
 ## 10. Legal execution notes (for Michael's review)
 
@@ -648,8 +663,8 @@ wills, trusts, POAs, or directives — those follow §10.1 in person.
 | --- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | G1  | Personal booking page can't trigger flows                               | Build shared page first (§2) — blocks Flow A/B/C                                                                                                                                                                                                                                                              |
 | G2  | ~~The "detailed questionnaire" exists only on paper~~ **Built**         | It is Jotform `263405479823060`, sent by `lib/intake-invite.js` and acknowledged by `POST /webhooks/jotform-intake`. Not a Microsoft Form, and responses are **not** filed to `01 Intake`: that folder does not exist until `Engaged (Accepted)`. Still gated on `INTAKE_INVITE_ENABLED` + `INTAKE_FORM_URL`. |
-| G3  | Clio has no Power Automate connector                                    | Manual payment status (§9)                                                                                                                                                                                                                                                                                    |
-| G4  | Payment not machine-visible                                             | `Signed & Paid` is Michael-asserted                                                                                                                                                                                                                                                                           |
+| G3  | ~~Clio has no Power Automate connector~~ **Bypassed**                   | `webhook-server` calls the Clio Manage API itself (§9); off until the `CLIO_*` variables are set                                                                                                                                                                                                              |
+| G4  | Payment not machine-visible                                             | Visible once the Clio sync is configured (§9); `Signed & Paid` stays Michael-asserted                                                                                                                                                                                                                         |
 | G5  | Expedited service undefined (no pricing/SLA anywhere)                   | `Expedited` stays internal until **[D16]**; playbook has the column ready                                                                                                                                                                                                                                     |
 | G6  | Conflict-check procedure undocumented                                   | Gate exists (§6); Michael defines procedure **[D7]**                                                                                                                                                                                                                                                          |
 | G7  | Secure upload not automated                                             | Manual per-matter file-request links (§8)                                                                                                                                                                                                                                                                     |

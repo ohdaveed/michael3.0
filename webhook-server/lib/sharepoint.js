@@ -64,6 +64,29 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
     }
   }
 
+  // Every item linked to a Clio matter, open or closed: a final payment can
+  // arrive after Michael has marked the matter Complete.
+  async function findItemsByClioMatterId(matterId) {
+    const escaped = String(matterId).replace(/'/g, "''");
+    const encodedFilter = encodeURIComponent(
+      `fields/ClioMatterID eq '${escaped}'`,
+    );
+    const items = [];
+    let path = `/sites/${SITE_ID}/lists/${LIST_ID}/items?expand=fields&$filter=${encodedFilter}`;
+    for (;;) {
+      const data = await graphClient.graphFetch(path, {
+        method: "GET",
+        headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" },
+      });
+      items.push(...(data.value || []));
+      if (data["@odata.nextLink"]) {
+        path = data["@odata.nextLink"].replace(GRAPH_ORIGIN, "");
+      } else {
+        return items;
+      }
+    }
+  }
+
   async function createPipelineItem(fields) {
     return graphClient.graphFetch(`/sites/${SITE_ID}/lists/${LIST_ID}/items`, {
       method: "POST",
@@ -156,6 +179,7 @@ function createSharepointClient({ graphClient = createGraphClient() } = {}) {
   return {
     findOpenItemByEmail,
     findItemByCalendlyEventUri,
+    findItemsByClioMatterId,
     listOpenPipelineItems,
     createPipelineItem,
     getPipelineItem,

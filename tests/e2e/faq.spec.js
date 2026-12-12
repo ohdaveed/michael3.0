@@ -106,6 +106,7 @@ test.describe("FAQ semantics", () => {
   for (const path of [
     "/faq.html",
     "/living-trusts.html",
+    "/advance-health-care-directive.html",
     "/probate.html",
     "/estate-planning.html",
     "/trust-administration.html",
