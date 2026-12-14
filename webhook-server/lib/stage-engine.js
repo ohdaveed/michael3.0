@@ -7,8 +7,8 @@
 // PreviousStage comparison to detect real transitions (and to no-op the
 // self-triggered notification caused by this engine's own writes), an
 // EventKey idempotency check against the Pipeline Activity list, then a
-// per-stage handler. Implemented cases: `Consult Held` and
-// `Fee Agreement Draft`.
+// per-stage handler. Implemented cases: `Consult Held`,
+// `Fee Agreement Draft` and `Engaged (Accepted)`.
 
 const { logger } = require("./logger");
 const {
@@ -25,6 +25,7 @@ const {
   buildManualDraftEmail,
 } = require("./fee-agreement");
 const { DOCX_TYPE } = require("./drive-files");
+const { buildFolderName } = require("./client-folders");
 
 // An error whose handler already told Michael what to do. processItem still
 // records the failure (so the next change notification retries the case)
@@ -54,6 +55,9 @@ function createStageEngine({
   // then gets a reminder to draft by hand. Drafting only: nothing is sent
   // to the client (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md).
   feeAgreement = {},
+  // Optional: { enabled, clientFolders }. Off unless both are set; Michael
+  // then gets a reminder to make the folder by hand.
+  engagement = {},
   now = () => new Date(),
 }) {
   const inviteActive = Boolean(intakeInvite.enabled && intakeInvite.formUrl);
@@ -295,11 +299,97 @@ function createStageEngine({
     );
   }
 
-  // Later phases add cases here (Fee Agreement Sent, Engaged (Accepted),
-  // Signing Scheduled, Signed & Paid, Declined / Not a Fit).
+  // Engaged (Accepted) (docs/client-pipeline.md §4.5): make the client's
+  // folder in the Clients library, write its link to ClientFolderURL and
+  // email Michael. The §6 engagement gate is not enforced: its conditions
+  // wait on Michael's decisions [D7, D8], and moving the stage is his act.
+  // Nothing goes to the client. Timelines, Matter Tasks and the welcome
+  // email wait on the playbooks and approved copy (§4.3, §4.4, [D17]).
+  async function handleEngaged(item) {
+    const f = item.fields;
+    const name =
+      `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
+      f.Title ||
+      `item ${item.id}`;
+    const pipelineUrl = item.webUrl || `item ${item.id}`;
+
+    async function tellMichael(subject, lines) {
+      const res = await mailer.sendEmail({
+        to: michaelEmail,
+        subject,
+        text: [...lines, "", `Pipeline item: ${pipelineUrl}`].join("\n"),
+      });
+      if (res && res.ok === false) {
+        throw new Error(`engagement email failed: ${res.error || "unknown"}`);
+      }
+    }
+
+    if (!(engagement.enabled && engagement.clientFolders)) {
+      await tellMichael(
+        `[Pipeline] Engaged — make the client folder for ${name}`,
+        [
+          `Stage moved to "Engaged (Accepted)" for ${name}.`,
+          "",
+          "Action needed (automatic client folders are not enabled):",
+          '  1. Copy Clients/_Template to a folder named "MatterID - LastName".',
+          "  2. Paste its link into ClientFolderURL on the pipeline item.",
+        ],
+      );
+      return;
+    }
+
+    if (f.ClientFolderURL) {
+      await tellMichael(`[Pipeline] Engaged — ${name}`, [
+        `Stage moved to "Engaged (Accepted)" for ${name}.`,
+        "",
+        `The item already has a client folder, so no new one was made: ${f.ClientFolderURL}`,
+      ]);
+      return;
+    }
+
+    const folderName = buildFolderName({
+      matterId: f.MatterID,
+      lastName: f.LastName,
+    });
+    if (!folderName) {
+      // Not processed: the next save of the item (Michael filling in
+      // MatterID) runs the case again.
+      if (lastEngagedNotice.get(item.id) !== "no-matter-id") {
+        await tellMichael(`[Pipeline] Engaged — set MatterID for ${name}`, [
+          `Stage moved to "Engaged (Accepted)" for ${name}, but the item has no MatterID, so the client folder was not made.`,
+          "",
+          "Set MatterID on the item and save it; the folder is made then. When the matter is created in Clio, the Clio sync fills MatterID in with Clio's matter number.",
+        ]);
+        lastEngagedNotice.set(item.id, "no-matter-id");
+      }
+      throw new NotifiedError("client folder not made: MatterID is empty");
+    }
+    lastEngagedNotice.delete(item.id);
+
+    const folder =
+      await engagement.clientFolders.ensureClientFolder(folderName);
+    await sharepointClient.updatePipelineItem(item.id, {
+      ClientFolderURL: folder.webUrl,
+    });
+    await tellMichael(`[Pipeline] Engaged — client folder ready for ${name}`, [
+      `Stage moved to "Engaged (Accepted)" for ${name}.`,
+      "",
+      folder.created
+        ? `The client folder "${folder.name}" was made in Clients, with ${folder.subfolders.length} subfolders from _Template:`
+        : `The client folder "${folder.name}" was already in Clients, so it was reused and its subfolders checked:`,
+      `  ${folder.webUrl}`,
+      "",
+      "Its link is in ClientFolderURL on the item.",
+    ]);
+  }
+  const lastEngagedNotice = new Map();
+
+  // Later phases add cases here (Fee Agreement Sent, Signing Scheduled,
+  // Signed & Paid, Declined / Not a Fit).
   const CASE_HANDLERS = {
     "Consult Held": handleConsultHeld,
     "Fee Agreement Draft": handleFeeAgreementDraft,
+    "Engaged (Accepted)": handleEngaged,
   };
 
   async function processItem(item) {

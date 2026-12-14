@@ -52,6 +52,10 @@ corrected by Michael_, not to define legal procedure.
 > questionnaire receipt webhook (`JOTFORM_INTAKE_WEBHOOK_SECRET`, which also
 > needs `INTAKE_FORM_URL` before its route registers at all).
 >
+> **Built 2026-12-12, off until configured:** client folders on
+> `Engaged (Accepted)` (`CLIENT_FOLDERS_ENABLED`, plus the `ClientFolderURL`
+> column), and the Clio sync marking an issued bill `Requested`.
+>
 > **Still a future plan:** `Matter Tasks` and `Product Playbooks` (§4.3,
 > §4.4), e-signature, document generation, and the Clio boundary beyond the
 > Clio Grow relay.
@@ -470,7 +474,13 @@ Trigger, as designed: SharePoint "When an item is modified" on
   trigger saves the signed PDF to `02 Engagement and Fees`, sets
   `AgreementStatus = Signed` + `ESignAgreementID`, and notifies Michael to
   send the Clio deposit request.
-- **`Engaged (Accepted)`** — **gated, see §6.** Then: assign `MatterID`;
+- **`Engaged (Accepted)`** — **As built (2026-12-12):** the client folder
+  only. The stage engine makes `MatterID - LastName` in `Clients` with
+  `_Template`'s numbered subfolders recreated by name (not copied), writes
+  `ClientFolderURL` and emails Michael. Gated on `CLIENT_FOLDERS_ENABLED`;
+  off, he gets a reminder. The §6 gate below is **not** enforced yet [D7,
+  D8]; timelines, `Matter Tasks` and the welcome email are not built. See
+  `webhook-server/README.md` → Client folders. As designed: **gated, see §6.** Then: assign `MatterID`;
   create the client folder from `_Template` (write `ClientFolderURL`
   back); read the active playbook for the product and generate the
   timeline (§7); create `Matter Tasks` rows and calendar events; send the
@@ -631,8 +641,12 @@ calendar.
   re-check. Tested end to end against Michael's live Clio on 2026-12-12
   ($1 invoice, manual payment). Trust requests are out of scope: Michael
   does not take payments into trust.
-- **Still manual:** `DepositRequestedAt`/`FinalPaymentRequestedAt` and the
-  `Requested` status (no code writes them), and deciding which payment is the
+- **Requested (built 2026-12-12):** a bill issued on a linked matter
+  (`awaiting_payment`) sets the first unpaid slot to `Requested`, quietly; it
+  never moves a slot back from `Paid`. Linking a matter also fills an empty
+  `MatterID` with Clio's matter number, which names the client folder.
+- **Still manual:** `DepositRequestedAt`/`FinalPaymentRequestedAt` (not on
+  the live list; nothing writes them), and deciding which payment is the
   deposit when the first-then-next rule is wrong.
 
 `Signed & Paid` stays Michael-asserted: the sync records payment, and the

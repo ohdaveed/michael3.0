@@ -4,7 +4,11 @@
 // (docs/client-pipeline.md §9, gap G3).
 //
 // - A matter created in Clio is linked to the open pipeline item whose Email
-//   matches the matter client's primary email, by writing ClioMatterID.
+//   matches the matter client's primary email, by writing ClioMatterID, and
+//   MatterID (Clio's matter number) if the item has none yet.
+// - A bill on a linked matter that is issued to the client (state
+//   "awaiting_payment") marks the deposit, or once the deposit is paid, the
+//   final payment, as Requested. It never moves a status back from Paid.
 // - A bill on a linked matter reaching state "paid" marks the deposit, or if
 //   the deposit is already paid, the final payment, and emails Michael.
 // - A bill it recorded that is no longer paid (payment deleted, bill voided
@@ -108,7 +112,18 @@ function createClioPaymentSync({
       const fresh = await sharepointClient.getPipelineItem(itemId);
       const fields = (fresh && fresh.fields) || {};
       const current = String(fields.ClioMatterID || "").trim();
+      // MatterID names the client folder (lib/client-folders.js). Clio's
+      // matter number fills it only while it is empty: a number Michael set
+      // by hand stays.
+      const matterNumber = !String(fields.MatterID || "").trim()
+        ? String(matter.display_number || "").trim()
+        : "";
       if (current === String(matterId)) {
+        if (matterNumber) {
+          await sharepointClient.updatePipelineItem(itemId, {
+            MatterID: matterNumber,
+          });
+        }
         return { action: "already-linked", matterId, itemId };
       }
       if (current) {
@@ -121,6 +136,7 @@ function createClioPaymentSync({
       }
       await sharepointClient.updatePipelineItem(itemId, {
         ClioMatterID: String(matterId),
+        ...(matterNumber ? { MatterID: matterNumber } : {}),
       });
       return { action: "linked", matterId, itemId };
     });
@@ -135,7 +151,16 @@ function createClioPaymentSync({
       },
     );
     const bill = (res && res.data) || {};
-    if (bill.state !== "paid") return unrecordIfRecorded(bill, billId);
+    if (bill.state !== "paid") {
+      const result = await unrecordIfRecorded(bill, billId);
+      if (
+        result.action === "skip-not-paid" &&
+        bill.state === "awaiting_payment"
+      ) {
+        return markRequested(bill, billId);
+      }
+      return result;
+    }
 
     const billLabel = bill.number ? `bill ${bill.number}` : `bill #${billId}`;
     const matters = Array.isArray(bill.matters) ? bill.matters : [];
@@ -241,6 +266,39 @@ function createClioPaymentSync({
       billId: "FinalPaymentClioBillID",
     },
   ];
+
+  // A bill issued to the client is the payment request Michael used to
+  // record by hand. Quiet on purpose: he sent the bill himself, so there is no
+  // email, and a bill it cannot place is skipped (the paid event, which does
+  // email, will say so). The first unpaid slot gets it; a slot already
+  // Requested or Paid is left as it is.
+  async function markRequested(bill, billId) {
+    const matters = Array.isArray(bill.matters) ? bill.matters : [];
+    if (matters.length !== 1) return { action: "skip-request", billId };
+    const items = await sharepointClient.findItemsByClioMatterId(
+      String(matters[0].id),
+    );
+    if (items.length !== 1) return { action: "skip-request", billId };
+    const itemId = items[0].id;
+    return itemLock.withItemLock(itemId, async () => {
+      const fresh = await sharepointClient.getPipelineItem(itemId);
+      const f = (fresh && fresh.fields) || {};
+      const slot = SLOTS.find((s) => f[s.status] !== "Paid");
+      if (!slot || f[slot.status] === "Requested") {
+        return { action: "already-requested", billId, itemId };
+      }
+      await sharepointClient.updatePipelineItem(itemId, {
+        [slot.status]: "Requested",
+        PaymentStatusConfirmedBy: CONFIRMED_BY,
+        PaymentStatusConfirmedAt: new Date(now()).toISOString(),
+      });
+      return {
+        action: `requested-${slot.name === "deposit" ? "deposit" : "final"}`,
+        billId,
+        itemId,
+      };
+    });
+  }
 
   // Takes a payment this sync recorded back off the item once its bill is no
   // longer paid. The status goes back to Requested while the bill is still
