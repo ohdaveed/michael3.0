@@ -2,13 +2,13 @@
 
 Four emails go to people who contact the firm. They are drafted but switched off, so nothing has reached a client yet. Please read them, answer the questions at the end, and say if any wording should change.
 
-## 1. Acknowledgment (sent after a contact-form message or consultation request)
+## 1. Acknowledgment (sent after a consultation request)
 
-**Subject:** Your message to Michael Lehr
+**Subject:** Your consultation request to Michael Lehr
 
 > Hello {first name},
 >
-> Thank you for reaching out. Michael has received your message. He reads every message himself and usually replies within two business days.
+> Thank you for reaching out. Michael has received your consultation request. He reads every request himself and usually replies within two business days.
 >
 > What to expect next: {link to the What to Expect page}
 >
@@ -16,7 +16,7 @@ Four emails go to people who contact the firm. They are drafted but switched off
 >
 > The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Sending a message does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
+> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -31,6 +31,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 > Thank you for requesting a consultation. You may choose a time with Michael now:
 >
 > {Choose a consultation time: single-use booking link}
+>
+> The consultation runs 45 minutes, by phone, Zoom, or Microsoft Teams.
 >
 > This link is personal to you and may be used once. If none of the available times work for you, please reply to this email.
 >
@@ -51,6 +53,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 > Michael has read your consultation request and would like to meet with you. Please choose a time that works for you:
 >
 > {Choose a consultation time: single-use booking link}
+>
+> The consultation runs 45 minutes, by phone, Zoom, or Microsoft Teams.
 >
 > This link is just for you and works once. If none of the times suit you, reply to this email.
 >
@@ -86,9 +90,9 @@ Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so th
 
 **Subject:** Your inquiry to Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
-> Thank you for contacting Lehr Law. Michael reviewed your message and is not able to take on this matter.
+> Thank you for contacting Lehr Law. Michael reviewed your request and is not able to take on this matter.
 >
 > If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service. You can reach them at (415) 989-1616 or https://www.sfbar.org/lris/.
 >
@@ -102,7 +106,7 @@ Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so th
 
 **Subject:** Your inquiry to Michael Lehr
 
-> Hi {first name},
+> Hello {first name},
 >
 > Thank you for contacting Lehr Law. Michael's practice is focused on California estate planning, trust administration, and probate, so he is not able to assist with this matter.
 >

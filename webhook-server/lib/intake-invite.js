@@ -10,7 +10,7 @@
 // unapproved copy in front of clients.
 
 const { escapeHtml } = require("./html");
-const { SIGN_OFF_TEXT, SIGN_OFF_HTML } = require("./lead-ack");
+const { SIGN_OFF_TEXT, SIGN_OFF_HTML, plainLinkHtml } = require("./lead-ack");
 
 // Jotform prefills a field from a query-string parameter named after the
 // field's *unique name* (Form Builder → field Properties → Advanced).
@@ -89,6 +89,7 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
   <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
     <a href="${escapeHtml(intakeUrl)}" style="color:#0b1d33;font-weight:600">Start your questionnaire</a>
   </div>
+  ${plainLinkHtml(intakeUrl)}
   <p style="font-size:13px;color:#6b6559">
     Only the questions that apply to you will appear, and approximate numbers
     are fine.
