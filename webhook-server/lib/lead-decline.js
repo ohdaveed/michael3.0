@@ -1,7 +1,8 @@
 "use strict";
 
-// Closes a New Inquiry pipeline item from Michael's new-lead email or daily
-// digest, optionally emailing the client a decline notice when
+// Closes a pipeline item that has no consultation booked yet (New Inquiry, or
+// Booking Link Sent with the link unused) from Michael's new-lead email or
+// daily digest, optionally emailing the client a decline notice when
 // DECLINE_EMAIL_ENABLED=true.
 //
 // Runs under the shared per-item lock and re-reads the SharePoint item first,
@@ -14,6 +15,35 @@ const { createItemLock } = require("./pipeline-item-lock");
 const { logger: baseLogger } = require("./logger");
 const { CLOSED_STAGES } = require("./sharepoint");
 const { DECLINE_REASONS, buildDeclineEmail } = require("./decline-email");
+
+// Why a request cannot be declined from Michael's link, or null if it can.
+// A request can be declined until a consultation is booked: at "New Inquiry",
+// or at "Booking Link Sent" while the link is unused, so a conflict found
+// after approval (or after the trust-package auto-approval) can still be
+// closed (audit #242). Calendly cannot withdraw a /scheduling_links link, so
+// the caller warns Michael that it still works.
+function declineBlocker(lead) {
+  if (CLOSED_STAGES.includes(lead.stage)) {
+    return {
+      status: "already-closed",
+      lead,
+      closedReason: lead.closedReason,
+      closedAt: lead.stageChangedAt,
+    };
+  }
+  if (lead.stage === "New Inquiry" || lead.stage === "Booking Link Sent") {
+    return null;
+  }
+  if (lead.bookingLinkSentAt) {
+    return {
+      status: "booking-link-sent",
+      lead,
+      sentAt: lead.bookingLinkSentAt,
+      sentBy: lead.bookingLinkSentBy,
+    };
+  }
+  return { status: "wrong-stage", lead };
+}
 
 function createLeadDecline({
   pipelineSync,
@@ -33,25 +63,9 @@ function createLeadDecline({
 
     const lead = await pipelineSync.getLeadForApproval(itemId);
     if (!lead) return { status: "not-found" };
-    if (CLOSED_STAGES.includes(lead.stage)) {
-      return {
-        status: "already-closed",
-        lead,
-        closedReason: lead.closedReason,
-        closedAt: lead.stageChangedAt,
-      };
-    }
-    if (lead.bookingLinkSentAt) {
-      return {
-        status: "booking-link-sent",
-        lead,
-        sentAt: lead.bookingLinkSentAt,
-        sentBy: lead.bookingLinkSentBy,
-      };
-    }
-    if (lead.stage !== "New Inquiry") {
-      return { status: "wrong-stage", lead };
-    }
+    const blocked = declineBlocker(lead);
+    if (blocked) return blocked;
+    const linkOutstanding = Boolean(lead.bookingLinkSentAt);
 
     const shouldEmail = Boolean(emailEnabled && reasonConfig.sendsEmail);
     if (shouldEmail) {
@@ -62,6 +76,7 @@ function createLeadDecline({
         firstName: lead.firstName,
         reason,
         includeReferral,
+        linkSent: linkOutstanding,
       });
       const sent = await mailer.sendEmail({ to: lead.email, ...msg });
       if (!sent || !sent.ok) {
@@ -135,6 +150,7 @@ function createLeadDecline({
       stage: reasonConfig.stage,
       closedReason: reasonConfig.closedReason,
       closedAt,
+      ...(linkOutstanding ? { linkSentAt: lead.bookingLinkSentAt } : {}),
     };
   }
 
@@ -145,4 +161,4 @@ function createLeadDecline({
   return { declineLead };
 }
 
-module.exports = { createLeadDecline };
+module.exports = { createLeadDecline, declineBlocker };

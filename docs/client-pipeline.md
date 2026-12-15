@@ -30,7 +30,8 @@ corrected by Michael_, not to define legal procedure.
 > `contact.html`; Michael approves it, and the service mints a **single-use**
 > Calendly scheduling link through the Calendly API
 > (`lib/calendly-api.js`, `max_event_count: 1`). Calendly is server-side
-> only. Flow F (daily digest) and Flow G (client nudges) have no code either.
+> only. Flow F (daily digest) is built, and Flow G (client reminders) is
+> built but off; see their sections.
 >
 > **Built and live:** the product contract (§3); the `Client Pipeline` sync
 > (§4.1, with a trimmed column set rather than the fuller schema below); the
@@ -333,12 +334,26 @@ Trigger: Bookings "When an appointment is created" (shared page mailbox).
 6. Do **not** create a calendar event — Bookings already did.
 7. Log to Pipeline Activity.
 
+As built for Calendly (2026-12-15): each single-use link carries a signed
+tag for its pipeline row in `utm_content` (`lib/booking-approval.js`), which
+Calendly returns in the webhook's `tracking`. A booking with a valid tag
+updates that row even when the client typed another email, and notes the
+address they booked with. Without a valid tag (an expired or edited one, a
+closed row, or a booking not made through our link), step 3's email match
+applies.
+
 ### Flow B — Booking updated
 
 Trigger: Bookings "When an appointment is updated".
 Match by `BookingAppointmentID`; update schedule fields and any pending
 reminders; notify Michael if a material field changed; **no** duplicate
 new-booking acknowledgment; log old → new schedule summary.
+
+As built for Calendly (2026-12-15): a reschedule arrives as `invitee.canceled`
+with `rescheduled: true` plus `invitee.created` with `old_invitee`, in either
+order. The canceled half sends nothing and leaves the row's Stage alone; the
+created half moves the row's time and emails Michael "Rescheduled" with the
+old and new times.
 
 ### Flow C — Booking cancelled
 
@@ -347,6 +362,10 @@ Match by `BookingAppointmentID`; set Stage `Consult Cancelled` with a
 `NextAction` for follow-up; cancel pipeline-created reminders; keep the
 lead row; send a rebooking link only if Michael approves that policy
 **[D6]**; log.
+
+As built for Calendly: until D6 is decided, the cancellation alert tells
+Michael the client's single-use link is spent and that a new one has to be
+sent by hand.
 
 ### Flow D — Website message intake
 
@@ -527,6 +546,16 @@ vendor's own reminders may cover this). Controls: max nudge count (2),
 minimum interval, last-nudge timestamp, stop conditions (stage moved on,
 matter closed/declined), a manual suppression flag, and an activity-log
 entry per nudge.
+
+**As built (2026-12-15), off until `CLIENT_NUDGES_ENABLED` [D17]:**
+`webhook-server/lib/client-nudges.js` reminds the client about an unbooked
+booking link (3 and 6 business days after `BookingLinkSentAt`, each with a new
+tagged single-use link) and an unreturned questionnaire (5 and 10 business
+days after `OnboardingSentAt`). Agreement reminders are not built; the e-sign
+vendor's own may cover them. The count, last-nudge time and send-once record
+are `Pipeline Activity` rows (EventKey `nudge:<kind>:<itemId>:<n>`), so the
+§4.1 nudge columns are not used. The suppression flag is `[NO NUDGE]` in
+Notes. Nothing sets `No Response`. Details: `webhook-server/README.md`.
 
 ### Operational dashboard (SharePoint views)
 

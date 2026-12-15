@@ -122,15 +122,35 @@ test("approval notice includes secondary Decline button when declineUrl is provi
   );
 });
 
-test("approval notice omits Decline link when auto-settled", () => {
+test("approval notice keeps Decline after an automatic send, not after wrong-stage", () => {
   const declineUrl = "https://x.up.railway.app/decline/9?exp=1&sig=cd";
-  const { text, html } = buildApprovalNotice({
+  const sent = buildApprovalNotice({
     approveUrl: null,
     declineUrl,
     auto: { status: "sent" },
   });
-  assert.ok(!text.join("\n").includes("/decline/"));
-  assert.ok(!html.includes("/decline/"));
+  assert.ok(sent.text.join("\n").includes("/decline/"));
+  assert.ok(sent.html.includes("/decline/"));
+  assert.ok(!sent.html.includes("/approve/"));
+
+  const moved = buildApprovalNotice({
+    approveUrl: null,
+    declineUrl,
+    auto: { status: "wrong-stage", lead: { stage: "Consult Scheduled" } },
+  });
+  assert.ok(!moved.text.join("\n").includes("/decline/"));
+  assert.ok(!moved.html.includes("/decline/"));
+});
+
+test("decline confirm page shows the link warning when given", () => {
+  const html = renderDeclineConfirmPage({
+    lead: LEAD,
+    action: "/decline/9?exp=1&sig=cd",
+    emailEnabled: false,
+    linkNote: "The booking link sent on <x> still works",
+  });
+  assert.ok(html.includes("still works"));
+  assert.ok(html.includes("&lt;x&gt;"));
 });
 
 test("decline confirm page escapes name/service, omits email, and toggles referral notice", () => {

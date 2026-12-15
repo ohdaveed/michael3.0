@@ -135,8 +135,33 @@ test("returns already-closed when stage is in CLOSED_STAGES", async () => {
   assert.equal(calls.record.length, 0);
 });
 
-test("returns booking-link-sent when bookingLinkSentAt is already set", async () => {
+test("declines an unused booking link and tells the client to disregard it", async () => {
   const { service, calls, state } = setup();
+  state.lead.stage = "Booking Link Sent";
+  state.lead.bookingLinkSentAt = "2026-12-06T10:00:00.000Z";
+  state.lead.bookingLinkSentBy = "Auto";
+
+  const result = await service.declineLead("9", { reason: "conflict" });
+  assert.equal(result.status, "declined");
+  assert.equal(result.linkSentAt, "2026-12-06T10:00:00.000Z");
+  assert.equal(calls.record.length, 1);
+  assert.equal(calls.mail.length, 1);
+  assert.match(calls.mail[0].text, /disregard the scheduling link/);
+  // A conflict decline still never mentions the conflict.
+  assert.doesNotMatch(calls.mail[0].text, /conflict/i);
+});
+
+test("a decline with no link sent leaves the link note out", async () => {
+  const { service, calls } = setup();
+  const result = await service.declineLead("9", { reason: "not-a-fit" });
+  assert.equal(result.status, "declined");
+  assert.equal(result.linkSentAt, undefined);
+  assert.doesNotMatch(calls.mail[0].text, /scheduling link/);
+});
+
+test("returns booking-link-sent once the consultation is booked", async () => {
+  const { service, calls, state } = setup();
+  state.lead.stage = "Consult Scheduled";
   state.lead.bookingLinkSentAt = "2026-12-06T10:00:00.000Z";
   state.lead.bookingLinkSentBy = "Michael";
 

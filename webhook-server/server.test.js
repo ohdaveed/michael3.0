@@ -26,7 +26,9 @@ function fakePipelineSync(overrides = {}) {
     },
     syncCalendlyBooking: async (input) => {
       calls.booking.push(input);
-      return { ok: true, action: "created", itemId: "1" };
+      return (
+        overrides.bookingResult || { ok: true, action: "created", itemId: "1" }
+      );
     },
     syncCalendlyCancellation: async (input) => {
       calls.cancellation.push(input);
@@ -377,6 +379,215 @@ test("POST /webhooks/calendly reads name, email and start time from a v2 invitee
       assert.ok(!mail.subject.includes("(unknown)"), mail.subject);
       assert.ok(mail.subject.includes("August 1, 2026"), mail.subject);
       assert.ok(mail.text.includes("pat@example.com"));
+    },
+    { mailer },
+  );
+});
+
+// Audit #242: a reschedule is one change of time (docs/client-pipeline.md
+// Flow B), not a cancellation plus a fresh booking. Calendly sends both
+// halves, in no guaranteed order.
+const OLD_INVITEE =
+  "https://api.calendly.com/scheduled_events/oldevt/invitees/oldinv";
+
+test("POST /webhooks/calendly: the canceled half of a reschedule sends no alert and leaves the pipeline row alone", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.canceled",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      uri: OLD_INVITEE,
+      status: "canceled",
+      rescheduled: true,
+      new_invitee: CALENDLY_V2_CREATED_BODY.payload.uri,
+      cancellation: { canceled_by: "Pat Example", canceler_type: "invitee" },
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      // Let the background task run to completion before asserting nothing.
+      await new Promise((r) => setTimeout(r, 50));
+      assert.equal(mailer.calls.length, 0);
+      assert.equal(sync.calls.cancellation.length, 0);
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly: the created half of a reschedule says rescheduled and names the old time", async () => {
+  const sync = fakePipelineSync({
+    bookingResult: {
+      ok: true,
+      action: "updated",
+      itemId: "7",
+      previousStart: "2026-07-30T17:00:00.000Z",
+    },
+  });
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.created",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      old_invitee: OLD_INVITEE,
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+      assert.equal(sync.calls.booking.length, 1);
+      const mail = mailer.calls[0];
+      assert.ok(
+        mail.subject.startsWith("Rescheduled: Pat Example"),
+        mail.subject,
+      );
+      assert.ok(!mail.subject.includes("New booking"), mail.subject);
+      assert.ok(mail.text.includes("Consultation rescheduled"));
+      assert.ok(mail.text.includes("July 30, 2026"), mail.text);
+      assert.ok(mail.html.includes("Consultation rescheduled"));
+      assert.ok(mail.html.includes("July 30, 2026"));
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly: a plain booking still reads as new, with no Was line", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(CALENDLY_V2_CREATED_BODY),
+        body: JSON.stringify(CALENDLY_V2_CREATED_BODY),
+      });
+      await until(() => mailer.calls.length >= 1);
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.startsWith("New booking:"), mail.subject);
+      assert.ok(!mail.text.includes("Was:"));
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly: a real cancellation tells Michael the single-use link is spent", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.canceled",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      status: "canceled",
+      rescheduled: false,
+      new_invitee: null,
+      cancellation: { reason: "changed my mind", canceler_type: "invitee" },
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      await until(() => sync.calls.cancellation.length >= 1);
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.startsWith("Booking canceled"), mail.subject);
+      for (const part of [mail.text, mail.html]) {
+        assert.ok(part.includes("single-use booking link is used up"), part);
+      }
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly passes a verified booking-link tag to the sync, and drops a forged one", async () => {
+  const { createApprovalTokens } = require("./lib/approval-token");
+  const { bookingTagFor } = require("./lib/booking-approval");
+  const bookingTokens = createApprovalTokens({
+    secret: "test-booking-secret",
+    action: "booking",
+  });
+  const good = bookingTagFor(bookingTokens, "12");
+  const forged = good.replace(/^12\./, "13.");
+  for (const [utm, expected] of [
+    [good, "12"],
+    [forged, null],
+    [null, null],
+  ]) {
+    const sync = fakePipelineSync();
+    const body = {
+      event: "invitee.created",
+      payload: {
+        ...CALENDLY_V2_CREATED_BODY.payload,
+        email: "pat.other@example.com",
+        tracking: { utm_content: utm, utm_source: null },
+      },
+    };
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await fetch(`${base}/webhooks/calendly`, {
+          method: "POST",
+          headers: calendlyHeaders(body),
+          body: JSON.stringify(body),
+        });
+        assert.equal(res.status, 200);
+        await until(() => sync.calls.booking.length >= 1);
+        assert.equal(sync.calls.booking[0].itemId, expected, String(utm));
+      },
+      { bookingTokens },
+    );
+  }
+});
+
+test("POST /webhooks/calendly flags a booking by a declined client", async () => {
+  const sync = fakePipelineSync({
+    bookingResult: {
+      ok: true,
+      action: "declined-booked",
+      itemId: "12",
+      stage: "Declined",
+      closedReason: "Conflict",
+    },
+  });
+  const mailer = fakeMailer();
+  const body = CALENDLY_V2_CREATED_BODY;
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.startsWith("[DECLINED CLIENT BOOKED] "));
+      assert.ok(mail.text.includes('closed as "Declined" (Conflict)'));
+      assert.ok(
+        mail.html.includes("closed as &quot;Declined&quot; (Conflict)"),
+      );
+      for (const part of [mail.text, mail.html]) {
+        assert.ok(part.includes("Cancel it in Calendly"), part);
+      }
     },
     { mailer },
   );
@@ -2678,7 +2889,7 @@ test("decline routes reject bad sig (403), expired sig (410), missing item (404)
   const bookedH = declineHarness({
     lead: {
       ...APPROVAL_LEAD,
-      stage: "Booking Link Sent",
+      stage: "Consult Scheduled",
       bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
     },
   });
@@ -2687,13 +2898,44 @@ test("decline routes reject bad sig (403), expired sig (410), missing item (404)
     async (base) => {
       const res = await fetch(base + declinePath(bookedH.declineTokens));
       assert.equal(res.status, 409);
-      assert.match(await res.text(), /Booking link already sent/);
+      assert.match(await res.text(), /Consultation already booked/);
     },
     { approval: bookedH.approval, decline: bookedH.decline },
   );
 });
 
-test("concurrent POST /approve/:id and POST /decline/:id serialize so client receives only one email", async () => {
+test("an unused booking link can be declined, with a warning that it still works", async () => {
+  const h = declineHarness({
+    lead: {
+      ...APPROVAL_LEAD,
+      stage: "Booking Link Sent",
+      bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
+      bookingLinkSentBy: "Auto",
+    },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const page = await fetch(base + declinePath(h.declineTokens));
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /still works: Calendly cannot withdraw/);
+
+      const res = await fetch(base + declinePath(h.declineTokens), {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=conflict",
+      });
+      assert.equal(res.status, 200);
+      assert.match(await res.text(), /still works/);
+      assert.equal(h.state.lead.stage, "Declined");
+      assert.equal(h.mailer.calls.length, 1);
+      assert.match(h.mailer.calls[0].text, /disregard the scheduling link/);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("concurrent POST /approve/:id and POST /decline/:id serialize, and the decline always comes last", async () => {
   const h = declineHarness({ emailEnabled: true });
   await withServer(
     h.sync,
@@ -2706,16 +2948,23 @@ test("concurrent POST /approve/:id and POST /decline/:id serialize so client rec
           body: "reason=not-a-fit",
         }),
       ]);
-      assert.ok([200, 409].includes(aRes.status));
-      assert.ok([200, 409].includes(dRes.status));
-      assert.notEqual(aRes.status, dRes.status);
-      assert.equal(h.mailer.calls.length, 1);
+      // The lock serializes the two. Decline first leaves nothing to
+      // approve; approve first still allows the decline, whose email then
+      // tells the client to disregard the link just sent.
+      assert.equal(dRes.status, 200);
+      if (aRes.status === 409) {
+        assert.equal(h.mailer.calls.length, 1);
+      } else {
+        assert.equal(aRes.status, 200);
+        assert.equal(h.mailer.calls.length, 2);
+        assert.match(h.mailer.calls[1].text, /disregard the scheduling link/);
+      }
     },
     { approval: h.approval, decline: h.decline },
   );
 });
 
-test("new-lead email includes both Approve and Decline links, and auto-approved request omits both", async () => {
+test("new-lead email includes both Approve and Decline links, and an auto-approved request keeps only Decline", async () => {
   const h = declineHarness();
   await withServer(
     h.sync,
@@ -2740,7 +2989,7 @@ test("new-lead email includes both Approve and Decline links, and auto-approved 
     },
   );
 
-  // Auto-settled Jotform TRUST_PACKAGE omits both buttons
+  // Auto-settled Jotform TRUST_PACKAGE: no Approve, Decline kept
   const autoH = declineHarness();
   const auto = autoHarness(autoH.mailer, { status: "sent" });
   await withServer(
@@ -2754,7 +3003,8 @@ test("new-lead email includes both Approve and Decline links, and auto-approved 
         m.subject.includes("New message"),
       );
       assert.ok(!michael.text.includes("/approve/"));
-      assert.ok(!michael.text.includes("/decline/"));
+      // Decline stays: a conflict can surface after the automatic send.
+      assert.ok(michael.text.includes("/decline/"));
     },
     {
       mailer: autoH.mailer,

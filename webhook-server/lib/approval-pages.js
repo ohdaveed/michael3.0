@@ -48,7 +48,12 @@ function renderConfirmPage({ lead, action }) {
   );
 }
 
-function renderDeclineConfirmPage({ lead, action, emailEnabled }) {
+function renderDeclineConfirmPage({
+  lead,
+  action,
+  emailEnabled,
+  linkNote = "",
+}) {
   const name = `${lead.firstName} ${lead.lastName}`.trim() || "this client";
   const service = lead.service ? ` (${escapeHtml(lead.service)})` : "";
   const radios = Object.values(DECLINE_REASONS)
@@ -69,7 +74,7 @@ function renderDeclineConfirmPage({ lead, action, emailEnabled }) {
   </ul>${referralHtml}
   <button type="submit">Confirm decline</button>
 </form>
-<p class="muted">Nothing changes until you press the button.</p>`,
+${linkNote ? `<p>${escapeHtml(linkNote)}</p>\n` : ""}<p class="muted">Nothing changes until you press the button.</p>`,
   );
 }
 
@@ -85,10 +90,11 @@ function buildApprovalNotice({
   declineUrl = null,
   auto = null,
 }) {
-  const autoSettled =
-    auto !== null &&
-    ["sent", "already-sent", "wrong-stage"].includes(auto.status);
-  const effectiveDeclineUrl = autoSettled ? null : declineUrl;
+  // Decline stays offered after an automatic send, since a conflict can
+  // surface after the link has gone out (audit #242); only an item that has
+  // moved on loses it.
+  const effectiveDeclineUrl =
+    auto !== null && auto.status === "wrong-stage" ? null : declineUrl;
 
   const lines = [];
   if (auto && auto.status === "sent") {

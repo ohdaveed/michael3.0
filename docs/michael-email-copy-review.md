@@ -1,6 +1,6 @@
 # Client email copy for Michael's review
 
-Four emails go to people who contact the firm. They are drafted but switched off, so nothing has reached a client yet. Please read them, answer the questions at the end, and say if any wording should change.
+Five emails go to people who contact the firm. They are drafted but switched off, so nothing has reached a client yet. Please read them, answer the questions at the end, and say if any wording should change.
 
 ## 1. Acknowledgment (sent after a consultation request)
 
@@ -84,7 +84,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 ## 3. Decline email (sent when you click Decline / Not a fit)
 
-Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so the email never mentions a conflict. The referral paragraph is included when the referral checkbox stays checked.
+Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so the email never mentions a conflict. The referral paragraph is included when the referral checkbox stays checked. When the client was already sent a booking link, both templates add a line after the opening: "Please disregard the scheduling link sent to you earlier."
 
 ### Template A — General decline (Conflict, At capacity, Not a fit)
 
@@ -115,6 +115,42 @@ Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so th
 > Because legal deadlines can apply to estate and probate matters, please do not wait to speak with another attorney if you need legal help.
 >
 > This message does not create an attorney-client relationship, and Michael has not given legal advice on your situation.
+>
+> Lehr Law · Estate Planning · San Francisco
+
+## 4. Reminders (sent when a client stalls)
+
+Off by default (`CLIENT_NUDGES_ENABLED`). Each kind goes out at most twice, on weekday mornings. Putting `[NO NUDGE]` in a client's Notes stops both kinds for that client. Every reminder is logged in Pipeline Activity.
+
+### 4a. Booking reminder (3 and 6 business days after the booking link, if no consultation is booked)
+
+**Subject:** Reminder: choose a time for your consultation with Michael Lehr _(the second one: "Last reminder: …")_
+
+> Hello {first name},
+>
+> A quick reminder that Michael would like to meet with you about your estate planning request. Please choose a time that works for you:
+>
+> _(The second one opens: "This is a last reminder that Michael would still like to meet with you. If you would still like a consultation, please choose a time:")_
+>
+> {button: Choose a consultation time, with a new single-use link}
+>
+> This link is new and works once. If none of the times suit you, or you have decided not to go ahead, reply to this email and let us know.
+>
+> Lehr Law · Estate Planning · San Francisco
+
+### 4b. Questionnaire reminder (5 and 10 business days after the questionnaire, if it hasn't come back)
+
+**Subject:** Reminder: your estate planning questionnaire _(the second one: "Last reminder: …")_
+
+> Hello {first name},
+>
+> A quick reminder about your estate planning questionnaire. Michael needs it before he can prepare your plan. It takes about 20-30 minutes, and you can save your progress and come back to it.
+>
+> _(The second one opens: "This is a last reminder about your estate planning questionnaire.")_
+>
+> Continue here: {the same prefilled questionnaire link}
+>
+> If you have questions, or have already sent it, reply to this email.
 >
 > Lehr Law · Estate Planning · San Francisco
 
