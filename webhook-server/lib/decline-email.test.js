@@ -16,10 +16,10 @@ test("general decline uses Template A with neutral wording and no referral when 
     includeReferral: false,
   });
   assert.equal(msg.subject, "Your inquiry to Michael Lehr");
-  assert.ok(msg.text.startsWith("Hi Jane,"));
+  assert.ok(msg.text.startsWith("Hello Jane,"));
   assert.ok(
     msg.text.includes(
-      "Michael reviewed your message and is not able to take on this matter.",
+      "Michael reviewed your request and is not able to take on this matter.",
     ),
   );
   assert.ok(!msg.text.includes(SF_BAR_LRIS_URL));
@@ -77,7 +77,7 @@ test("escapes firstName in HTML and falls back to Hello when blank", () => {
     firstName: "<script>alert(1)</script>",
     reason: "not-a-fit",
   });
-  assert.ok(xss.html.includes("Hi &lt;script&gt;alert(1)&lt;/script&gt;,"));
+  assert.ok(xss.html.includes("Hello &lt;script&gt;alert(1)&lt;/script&gt;,"));
   assert.ok(!xss.html.includes("<script>"));
 
   const empty = buildDeclineEmail({ firstName: "", reason: "not-a-fit" });

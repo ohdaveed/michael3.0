@@ -51,7 +51,7 @@
         {
           "name": "DepositStatus",
           "displayName": "Deposit status",
-          "description": "Set to Paid by the Clio sync when the first bill on the linked matter is paid. Requested is set by hand.",
+          "description": "Set to Requested by the Clio sync when the first bill on the linked matter is issued, and to Paid when it is paid.",
           "choice": {
             "choices": ["Not requested", "Requested", "Paid"],
             "displayAs": "dropDownMenu",
@@ -75,7 +75,7 @@
         {
           "name": "FinalPaymentStatus",
           "displayName": "Final payment status",
-          "description": "Set to Paid by the Clio sync when the next bill on the linked matter is paid. Requested is set by hand.",
+          "description": "Set to Requested by the Clio sync when the next bill on the linked matter is issued, and to Paid when it is paid.",
           "choice": {
             "choices": ["Not requested", "Requested", "Paid"],
             "displayAs": "dropDownMenu",
@@ -109,6 +109,12 @@
           "dateTime": {
             "format": "dateTime"
           }
+        },
+        {
+          "name": "ClientFolderURL",
+          "displayName": "Client folder",
+          "description": "Link to the matter's folder in the Clients library. Set by the stage engine on Engaged (Accepted), or by hand.",
+          "text": {}
         }
       ],
       "choices_insert": [

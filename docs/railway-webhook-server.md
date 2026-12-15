@@ -8,9 +8,12 @@ Secret values are not stored here, only variable names.
 
 - **Serving.** `GET https://webhook-server-production-a5dd89ec.up.railway.app/`
   returns `{"ok":true,"service":"lehr-law-webhook-server",...}`.
-- The service deploys from `main` on every push, so a merge that touches
-  `webhook-server/` is a production deploy. The latest deployment succeeded
-  2026-12-09 05:05 UTC.
+- The service deploys from `main`, but only for pushes that touch
+  `webhook-server/`: its watch paths are `["/webhook-server/**"]` (set on the
+  service through the Railway API, recorded on #219 on 2026-12-12), so a
+  site-only merge does not redeploy it. A merge that touches
+  `webhook-server/` is a production deploy. The latest deployment recorded
+  here succeeded 2026-12-09 05:05 UTC.
 - An earlier Railway project named `michael 3.0` served this code at
   `michael30-production.up.railway.app`. That project is gone and the host
   404s. Anything still pointing at it is pointing at nothing.
@@ -41,7 +44,7 @@ does.
 | Microsoft Graph | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_NOTIFICATION_URL`, `GRAPH_SUBSCRIPTION_CLIENT_STATE`                                                       |
 | SharePoint      | `SHAREPOINT_SITE_ID`, `SHAREPOINT_LIST_ID`, `SHAREPOINT_ACTIVITY_LIST_ID`                                                                                                      |
 | Clio Grow       | `CLIO_GROW_INBOX_TOKEN`                                                                                                                                                        |
-| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (not set as of 2026-12-12; see the webhook-server README)                                                         |
+| Clio Manage     | `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`, `CLIO_REFRESH_TOKEN` (set; live since 2026-12-12)                                                                                      |
 | Approvals       | `APPROVAL_SIGNING_SECRET`, `PUBLIC_BASE_URL`                                                                                                                                   |
 | Fee agreements  | `FEE_AGREEMENT_PAGE_USER`, `FEE_AGREEMENT_PAGE_PASSWORD`, `FEE_AGREEMENT_TEMPLATE_SINGLE`, `FEE_AGREEMENT_TEMPLATE_JOINT`, `FEE_AGREEMENT_DRAFTS_ENABLED` (all set 2026-12-12) |
 | Other           | `MICHAEL_EMAIL`, `LEAD_ACK_ENABLED`                                                                                                                                            |
@@ -66,7 +69,7 @@ also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
 Michael decides how the preliminary conflict check in
 `docs/client-pipeline.md` §6 fits before a consultation (audit #242).
 
-**Unset, and so switched off:** `DECLINE_ENABLED` and
+**Unset, and so switched off:** `CLIENT_FOLDERS_ENABLED` (added 2026-12-12; needs the `ClientFolderURL` column first), `DECLINE_ENABLED` and
 `DECLINE_EMAIL_ENABLED` (one-click decline), `AUTO_APPROVE_ENABLED` (above)
 and `DOWNSTREAM_URL` (forwarding a copy of each lead). `INTAKE_INVITE_ENABLED`
 is set to `false` (paused 2026-12-09, audit #242): the questionnaire it links

@@ -2132,7 +2132,7 @@ test("a new request on a reused item that already had a link still gets the plai
   assert.equal(client.length, 1);
   assert.ok(!client[0].text.includes(AUTO_URL));
   assert.ok(
-    client[0].text.replace(/\s+/g, " ").includes("reads every message himself"),
+    client[0].text.replace(/\s+/g, " ").includes("reads every request himself"),
   );
   assert.ok(michael.text.includes("already sent on 2026-12-06T10:00:00.000Z"));
 });

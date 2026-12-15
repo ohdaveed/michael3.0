@@ -1,3 +1,5 @@
+<!-- CTA_HIDDEN=%20hidden drops the consultation links on pages reached
+     after a request or booking, so they don't invite a second request. -->
 <header>
   <nav id="nav" aria-label="Primary" {{NAV_CLASS_ATTR}}>
     <div class="container">
@@ -26,6 +28,7 @@
           href="contact.html#message"
           data-cta="request-consult"
           class="nav-drawer-only nav-drawer-cta"
+          {{CTA_HIDDEN}}
           >Request a complimentary consultation</a
         >
         <!-- The drawer link above carries the full CTA label; the bar link
@@ -40,6 +43,7 @@
           href="contact.html#message"
           data-cta="request-consult"
           class="nav-cta"
+          {{CTA_HIDDEN}}
           >Request a consultation</a
         >
       </div>

@@ -51,6 +51,17 @@
   line-height: 1.6;
   margin: 0 0 2rem;
 }
+.funding-complete-note {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: -1rem 0 2rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--gold);
+  background: var(--white);
+}
+.funding-complete-note[hidden] {
+  display: none;
+}
 .funding-progress-label {
   font-size: 0.75rem;
   color: var(--stone);

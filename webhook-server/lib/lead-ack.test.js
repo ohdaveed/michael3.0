@@ -18,7 +18,7 @@ test("buildLeadAckEmail includes the what-to-expect link in both bodies", () => 
   assert.ok(text.includes("Hello Jane,"));
   assert.ok(!text.includes("Hi Jane,"));
   assert.ok(text.includes("Thank you for reaching out."));
-  assert.ok(text.includes("Michael has received your message."));
+  assert.ok(text.includes("Michael has received your consultation request."));
 });
 
 test("buildLeadAckEmail contains no booking link and says Michael sends scheduling to good-fit matters", () => {
@@ -30,7 +30,7 @@ test("buildLeadAckEmail contains no booking link and says Michael sends scheduli
     assert.ok(!/calendly|book a free consultation/i.test(body));
     assert.equal(body.match(/reads (every|each)/g).length, 1);
     assert.ok(
-      body.replace(/\s+/g, " ").includes("reads every message himself"),
+      body.replace(/\s+/g, " ").includes("reads every request himself"),
     );
     assert.ok(body.includes("a good fit"));
   }
@@ -43,7 +43,7 @@ test("buildLeadAckEmail handles a missing first name and unspecified service", (
   });
   assert.ok(text.includes("Hello,"));
   assert.ok(!text.includes("(not specified)"));
-  assert.ok(text.includes("Michael has received your message."));
+  assert.ok(text.includes("Michael has received your consultation request."));
 });
 
 test("buildLeadAckEmail escapes HTML in form-supplied values", () => {
@@ -159,4 +159,41 @@ test("every consultation email says the consultation is complimentary and a fee 
       );
     }
   }
+});
+
+// Audit #242: booking emails state the consultation's length and format,
+// mirrored from public/js/consultation.js, which this service cannot import.
+test("CONSULT_MINUTES and MEETING_OPTIONS match the site's public/js/consultation.js", () => {
+  const { CONSULT_MINUTES, MEETING_OPTIONS } = require("./lead-ack");
+  const site = fs.readFileSync(
+    path.join(__dirname, "../../public/js/consultation.js"),
+    "utf8",
+  );
+  const minutes = site.match(/export const CONSULT_MINUTES = (\d+);/);
+  const options = site.match(/export const MEETING_OPTIONS = "([^"]+)";/);
+  assert.ok(minutes && options, "public/js/consultation.js exports changed");
+  assert.equal(CONSULT_MINUTES, Number(minutes[1]));
+  assert.equal(MEETING_OPTIONS, options[1]);
+});
+
+test("both booking emails state the consultation facts and a plain-link fallback", () => {
+  const { buildBookingInviteEmail } = require("./booking-invite");
+  const { CONSULT_FACTS } = require("./lead-ack");
+  const url = "https://calendly.com/d/x?a=1&b=2";
+  for (const email of [
+    buildLeadAckEmail({ firstName: "Jane", bookingUrl: url }),
+    buildBookingInviteEmail({ firstName: "Jane", bookingUrl: url }),
+  ]) {
+    assert.ok(email.text.includes(CONSULT_FACTS));
+    assert.ok(email.html.includes(CONSULT_FACTS));
+    assert.ok(email.html.includes("copy this address into your browser"));
+    assert.ok(email.html.includes("https://calendly.com/d/x?a=1&amp;b=2"));
+  }
+});
+
+test("the plain acknowledgment answers a consultation request, not a message", () => {
+  const { subject, text } = buildLeadAckEmail({ firstName: "Jane" });
+  assert.equal(subject, "Your consultation request to Michael Lehr");
+  assert.ok(text.includes("Requesting a consultation does not create"));
+  assert.ok(!/your message|Sending a message/.test(text));
 });

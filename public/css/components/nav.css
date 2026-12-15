@@ -207,3 +207,11 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* Post-request pages (thank-you, booking-confirmed) render the consultation
+   links with [hidden] via CTA_HIDDEN in partials/nav.html; the display rules
+   above would otherwise override the attribute. */
+#nav .nav-cta[hidden],
+.nav-links.open .nav-drawer-only[hidden] {
+  display: none;
+}
