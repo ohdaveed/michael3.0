@@ -237,7 +237,7 @@ test("syncCalendlyBooking adds no note when the tagged row has the same email", 
 
 test("syncCalendlyBooking falls back to email when the tagged row is closed or gone", async () => {
   for (const tagged of [
-    { id: "12", fields: { Stage: "Declined", Email: "jane@example.com" } },
+    { id: "12", fields: { Stage: "No Response", Email: "jane@example.com" } },
     null,
   ]) {
     const sp = fakeSharepointClient({
@@ -250,6 +250,27 @@ test("syncCalendlyBooking falls back to email when the tagged row is closed or g
     });
     assert.equal(result.action, "created");
     assert.equal(sp.calls.update.length, 0);
+  }
+});
+
+test("syncCalendlyBooking reports a booking on a declined tagged row and writes nothing", async () => {
+  for (const stage of ["Declined", "Not a Fit"]) {
+    const sp = fakeSharepointClient({
+      getPipelineItem: async () => ({
+        id: "12",
+        fields: { Stage: stage, ClosedReason: "Conflict" },
+      }),
+    });
+    const sync = createPipelineSync({ sharepointClient: sp });
+    const result = await sync.syncCalendlyBooking({
+      ...CALENDLY_BOOKING_INPUT,
+      itemId: "12",
+    });
+    assert.equal(result.action, "declined-booked");
+    assert.equal(result.stage, stage);
+    assert.equal(result.closedReason, "Conflict");
+    assert.equal(sp.calls.update.length, 0);
+    assert.equal(sp.calls.create.length, 0);
   }
 });
 

@@ -41,7 +41,7 @@ const {
 } = require("./lib/clio-oauth");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
-const { createSharepointClient, CLOSED_STAGES } = require("./lib/sharepoint");
+const { createSharepointClient } = require("./lib/sharepoint");
 const { createPipelineSync } = require("./lib/pipeline-sync");
 const { createMailer } = require("./lib/mailer");
 const { buildLeadAckEmail } = require("./lib/lead-ack");
@@ -68,7 +68,7 @@ const {
   createBookingApproval,
   itemIdFromBookingTag,
 } = require("./lib/booking-approval");
-const { createLeadDecline } = require("./lib/lead-decline");
+const { createLeadDecline, declineBlocker } = require("./lib/lead-decline");
 const { createDailyDigest } = require("./lib/daily-digest");
 const { createClientNudges } = require("./lib/client-nudges");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
@@ -928,7 +928,12 @@ ${rows
       approval || decline
         ? buildApprovalNotice({
             approveUrl: autoSettled ? null : approveUrl,
-            declineUrl: autoSettled ? null : declineUrl,
+            // Decline stays offered after an automatic send: a conflict can
+            // surface after the link has gone out (audit #242).
+            declineUrl:
+              auto !== null && auto.status === "wrong-stage"
+                ? null
+                : declineUrl,
             auto,
           })
         : null;
@@ -1310,10 +1315,15 @@ ${rows
       });
     }
 
+    // Calendly's /scheduling_links has no delete, so a declined client's
+    // unused link stays bookable (unused links expire after 90 days).
+    const LINK_STILL_WORKS = (sentAt) =>
+      `The booking link sent on ${sentAt} still works: Calendly cannot withdraw it. If they book with it, you will get an alert; cancel that booking in Calendly.`;
+
     function bookingLinkSentPage(sentAt) {
       return renderResultPage({
-        title: "Booking link already sent",
-        message: `A booking link was already sent on ${sentAt}. Handle this request by hand in SharePoint.`,
+        title: "Consultation already booked",
+        message: `A booking link was sent on ${sentAt} and this request has moved past "Booking Link Sent". Cancel the booking in Calendly, then handle this request by hand in SharePoint.`,
       });
     }
 
@@ -1336,15 +1346,16 @@ ${rows
             }),
           );
         }
-        if (CLOSED_STAGES.includes(lead.stage)) {
+        const blocked = declineBlocker(lead);
+        if (blocked && blocked.status === "already-closed") {
           return res.send(alreadyClosedPage(lead));
         }
-        if (lead.bookingLinkSentAt) {
+        if (blocked && blocked.status === "booking-link-sent") {
           return res
             .status(409)
             .send(bookingLinkSentPage(lead.bookingLinkSentAt));
         }
-        if (lead.stage !== "New Inquiry") {
+        if (blocked) {
           return res.status(409).send(wrongDeclineStagePage(lead.stage));
         }
         return res.send(
@@ -1352,6 +1363,9 @@ ${rows
             lead,
             action: req.originalUrl,
             emailEnabled: Boolean(decline.emailEnabled),
+            linkNote: lead.bookingLinkSentAt
+              ? LINK_STILL_WORKS(lead.bookingLinkSentAt)
+              : "",
           }),
         );
       } catch (err) {
@@ -1396,9 +1410,12 @@ ${rows
               const name =
                 `${result.lead.firstName} ${result.lead.lastName}`.trim() ||
                 "This request";
-              const msg = result.emailed
+              const closed = result.emailed
                 ? `${name} was emailed a decline notice and marked "${result.stage}" (${result.closedReason}).`
                 : `${name} was marked "${result.stage}" (${result.closedReason}) without emailing the client.`;
+              const msg = result.linkSentAt
+                ? `${closed} ${LINK_STILL_WORKS(result.linkSentAt)}`
+                : closed;
               return res.send(
                 renderResultPage({ title: "Request closed", message: msg }),
               );
@@ -2148,8 +2165,18 @@ ${rows
               email,
             );
 
-            const subjectPrefix =
-              syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
+            const declinedBooked = syncResult.action === "declined-booked";
+            const subjectPrefix = declinedBooked
+              ? "[DECLINED CLIENT BOOKED] "
+              : syncResult.action === "flagged-multiple"
+                ? "[NEEDS REVIEW] "
+                : "";
+            const declinedLines = declinedBooked
+              ? [
+                  `This client's request was closed as "${syncResult.stage}"${syncResult.closedReason ? ` (${syncResult.closedReason})` : ""} on pipeline item ${syncResult.itemId}, but they booked with the link sent earlier.`,
+                  `The booking was not added to the pipeline. Cancel it in Calendly if it should not go ahead: ${cancelUrl}`,
+                ]
+              : [];
             const previousStart =
               rescheduledInto && syncResult.previousStart
                 ? formatPacific(syncResult.previousStart)
@@ -2173,6 +2200,7 @@ ${rows
                 ? `Consultation rescheduled via Calendly`
                 : `New consultation booked via Calendly`,
               ``,
+              ...(declinedBooked ? [...declinedLines, ``] : []),
               `Name:    ${name}`,
               `Email:   ${email}`,
               `Event:   ${eventName}`,
@@ -2188,7 +2216,12 @@ ${rows
 
             const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#0b1d33">${heading}</h2>
+  <h2 style="color:#0b1d33">${heading}</h2>${
+    declinedBooked
+      ? `
+  <p style="padding:12px;background:#fdecea;border-left:3px solid #c62828">${declinedLines.map(escapeHtml).join("<br/>")}</p>`
+      : ""
+  }
   <table style="width:100%;border-collapse:collapse">
     <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
         <td style="padding:8px;font-weight:600">${escapeHtml(name)}</td></tr>

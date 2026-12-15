@@ -557,6 +557,42 @@ test("POST /webhooks/calendly passes a verified booking-link tag to the sync, an
   }
 });
 
+test("POST /webhooks/calendly flags a booking by a declined client", async () => {
+  const sync = fakePipelineSync({
+    bookingResult: {
+      ok: true,
+      action: "declined-booked",
+      itemId: "12",
+      stage: "Declined",
+      closedReason: "Conflict",
+    },
+  });
+  const mailer = fakeMailer();
+  const body = CALENDLY_V2_CREATED_BODY;
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.startsWith("[DECLINED CLIENT BOOKED] "));
+      assert.ok(mail.text.includes('closed as "Declined" (Conflict)'));
+      assert.ok(
+        mail.html.includes("closed as &quot;Declined&quot; (Conflict)"),
+      );
+      for (const part of [mail.text, mail.html]) {
+        assert.ok(part.includes("Cancel it in Calendly"), part);
+      }
+    },
+    { mailer },
+  );
+});
+
 test("POST /webhooks/calendly reads the cancellation reason from a v2 invitee.canceled payload", async () => {
   const sync = fakePipelineSync();
   const mailer = fakeMailer();
@@ -2853,7 +2889,7 @@ test("decline routes reject bad sig (403), expired sig (410), missing item (404)
   const bookedH = declineHarness({
     lead: {
       ...APPROVAL_LEAD,
-      stage: "Booking Link Sent",
+      stage: "Consult Scheduled",
       bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
     },
   });
@@ -2862,13 +2898,44 @@ test("decline routes reject bad sig (403), expired sig (410), missing item (404)
     async (base) => {
       const res = await fetch(base + declinePath(bookedH.declineTokens));
       assert.equal(res.status, 409);
-      assert.match(await res.text(), /Booking link already sent/);
+      assert.match(await res.text(), /Consultation already booked/);
     },
     { approval: bookedH.approval, decline: bookedH.decline },
   );
 });
 
-test("concurrent POST /approve/:id and POST /decline/:id serialize so client receives only one email", async () => {
+test("an unused booking link can be declined, with a warning that it still works", async () => {
+  const h = declineHarness({
+    lead: {
+      ...APPROVAL_LEAD,
+      stage: "Booking Link Sent",
+      bookingLinkSentAt: "2026-12-06T10:00:00.000Z",
+      bookingLinkSentBy: "Auto",
+    },
+  });
+  await withServer(
+    h.sync,
+    async (base) => {
+      const page = await fetch(base + declinePath(h.declineTokens));
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /still works: Calendly cannot withdraw/);
+
+      const res = await fetch(base + declinePath(h.declineTokens), {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "reason=conflict",
+      });
+      assert.equal(res.status, 200);
+      assert.match(await res.text(), /still works/);
+      assert.equal(h.state.lead.stage, "Declined");
+      assert.equal(h.mailer.calls.length, 1);
+      assert.match(h.mailer.calls[0].text, /disregard the scheduling link/);
+    },
+    { approval: h.approval, decline: h.decline },
+  );
+});
+
+test("concurrent POST /approve/:id and POST /decline/:id serialize, and the decline always comes last", async () => {
   const h = declineHarness({ emailEnabled: true });
   await withServer(
     h.sync,
@@ -2881,16 +2948,23 @@ test("concurrent POST /approve/:id and POST /decline/:id serialize so client rec
           body: "reason=not-a-fit",
         }),
       ]);
-      assert.ok([200, 409].includes(aRes.status));
-      assert.ok([200, 409].includes(dRes.status));
-      assert.notEqual(aRes.status, dRes.status);
-      assert.equal(h.mailer.calls.length, 1);
+      // The lock serializes the two. Decline first leaves nothing to
+      // approve; approve first still allows the decline, whose email then
+      // tells the client to disregard the link just sent.
+      assert.equal(dRes.status, 200);
+      if (aRes.status === 409) {
+        assert.equal(h.mailer.calls.length, 1);
+      } else {
+        assert.equal(aRes.status, 200);
+        assert.equal(h.mailer.calls.length, 2);
+        assert.match(h.mailer.calls[1].text, /disregard the scheduling link/);
+      }
     },
     { approval: h.approval, decline: h.decline },
   );
 });
 
-test("new-lead email includes both Approve and Decline links, and auto-approved request omits both", async () => {
+test("new-lead email includes both Approve and Decline links, and an auto-approved request keeps only Decline", async () => {
   const h = declineHarness();
   await withServer(
     h.sync,
@@ -2915,7 +2989,7 @@ test("new-lead email includes both Approve and Decline links, and auto-approved 
     },
   );
 
-  // Auto-settled Jotform TRUST_PACKAGE omits both buttons
+  // Auto-settled Jotform TRUST_PACKAGE: no Approve, Decline kept
   const autoH = declineHarness();
   const auto = autoHarness(autoH.mailer, { status: "sent" });
   await withServer(
@@ -2929,7 +3003,8 @@ test("new-lead email includes both Approve and Decline links, and auto-approved 
         m.subject.includes("New message"),
       );
       assert.ok(!michael.text.includes("/approve/"));
-      assert.ok(!michael.text.includes("/decline/"));
+      // Decline stays: a conflict can surface after the automatic send.
+      assert.ok(michael.text.includes("/decline/"));
     },
     {
       mailer: autoH.mailer,
