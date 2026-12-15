@@ -1,8 +1,8 @@
 import { test, expect } from "./fixtures.js";
 import { MEETING_OPTIONS } from "../../public/js/consultation.js";
 
-// Homepage About: client-outcome headline, three benefits, one-line
-// credentials that do not repeat the trust bar above it.
+// Homepage About: client-outcome headline and three benefits. Michael's
+// credentials sit under his portrait in the hero, not at the end of About.
 test.beforeEach(async ({ page }) => {
   await page.context().route(/form\.jotform\.com/, (route) => route.abort());
 });
@@ -39,18 +39,23 @@ test("About expands the meeting-options token", async ({ page }) => {
   await expect(page.locator("#about")).not.toContainText("{{");
 });
 
-test("About credentials are one line that does not repeat the trust bar", async ({
+test("credentials sit under the hero portrait, not in About", async ({
   page,
 }) => {
   await page.goto("/index.html");
-  const creds = page.locator("#about .about-credentials");
+  const creds = page.locator(".hero-portrait .hero-credentials");
   await expect(creds).toContainText("State Bar of California #235888");
   await expect(creds).toContainText("Member in good standing");
   await expect(creds).toContainText(
     "J.D., New College of California School of Law",
   );
   await expect(creds).not.toContainText("20+");
-  await expect(page.locator("#about .credentials")).toHaveCount(0);
+  await expect(
+    creds.locator(
+      'a[href="https://apps.calbar.ca.gov/attorney/Licensee/Detail/235888"]',
+    ),
+  ).toHaveCount(1);
+  await expect(page.locator("#about")).not.toContainText("235888");
 });
 
 const benefitTops = (page) =>
@@ -98,33 +103,25 @@ test("About does not offer office meetings (consultations are remote only)", asy
   await expect(page.locator("#about")).not.toContainText(/meet at his/i);
 });
 
-test("credentials stack without stray separators on a phone", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/index.html");
-  const creds = page.locator("#about .about-credentials");
-  for (const sep of await creds.locator('[aria-hidden="true"]').all()) {
-    await expect(sep).toBeHidden();
-  }
-  const tops = await creds
-    .locator("span:not([aria-hidden])")
-    .evaluateAll((els) =>
-      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+for (const width of [375, 1280]) {
+  test(`credentials stack one per line inside the portrait column at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/index.html");
+    const items = page.locator(".hero-credentials > *");
+    await expect(items).toHaveCount(3);
+    const boxes = await items.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect()),
     );
-  expect(tops[1]).toBeGreaterThan(tops[0]);
-  expect(tops[2]).toBeGreaterThan(tops[1]);
-});
-
-test("credentials keep their separators on one desktop line", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/index.html");
-  const seps = page.locator('#about .about-credentials [aria-hidden="true"]');
-  await expect(seps).toHaveCount(2);
-  for (const sep of await seps.all()) await expect(sep).toBeVisible();
-});
+    expect(boxes[1].top).toBeGreaterThan(boxes[0].top);
+    expect(boxes[2].top).toBeGreaterThan(boxes[1].top);
+    const portrait = await page
+      .locator(".hero-portrait")
+      .evaluate((el) => el.getBoundingClientRect().right);
+    for (const b of boxes) expect(b.right).toBeLessThanOrEqual(portrait + 1);
+  });
+}
 
 test("the lead does not repeat the trust bar's years claim", async ({
   page,
