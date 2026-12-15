@@ -30,7 +30,8 @@ corrected by Michael_, not to define legal procedure.
 > `contact.html`; Michael approves it, and the service mints a **single-use**
 > Calendly scheduling link through the Calendly API
 > (`lib/calendly-api.js`, `max_event_count: 1`). Calendly is server-side
-> only. Flow F (daily digest) and Flow G (client nudges) have no code either.
+> only. Flow F (daily digest) is built, and Flow G (client reminders) is
+> built but off; see their sections.
 >
 > **Built and live:** the product contract (§3); the `Client Pipeline` sync
 > (§4.1, with a trimmed column set rather than the fuller schema below); the
@@ -545,6 +546,16 @@ vendor's own reminders may cover this). Controls: max nudge count (2),
 minimum interval, last-nudge timestamp, stop conditions (stage moved on,
 matter closed/declined), a manual suppression flag, and an activity-log
 entry per nudge.
+
+**As built (2026-12-15), off until `CLIENT_NUDGES_ENABLED` [D17]:**
+`webhook-server/lib/client-nudges.js` reminds the client about an unbooked
+booking link (3 and 6 business days after `BookingLinkSentAt`, each with a new
+tagged single-use link) and an unreturned questionnaire (5 and 10 business
+days after `OnboardingSentAt`). Agreement reminders are not built; the e-sign
+vendor's own may cover them. The count, last-nudge time and send-once record
+are `Pipeline Activity` rows (EventKey `nudge:<kind>:<itemId>:<n>`), so the
+§4.1 nudge columns are not used. The suppression flag is `[NO NUDGE]` in
+Notes. Nothing sets `No Response`. Details: `webhook-server/README.md`.
 
 ### Operational dashboard (SharePoint views)
 

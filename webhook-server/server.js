@@ -70,6 +70,7 @@ const {
 } = require("./lib/booking-approval");
 const { createLeadDecline } = require("./lib/lead-decline");
 const { createDailyDigest } = require("./lib/daily-digest");
+const { createClientNudges } = require("./lib/client-nudges");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
 const { verifyPublicBaseUrl } = require("./lib/public-base-url");
 const { reportEnvUrls } = require("./lib/env-urls");
@@ -213,6 +214,11 @@ const DAILY_DIGEST_TIMEZONE = (
 ).trim();
 const DAILY_DIGEST_SEND_WHEN_EMPTY =
   process.env.DAILY_DIGEST_SEND_WHEN_EMPTY !== "false";
+// Flow G client reminders (lib/client-nudges.js). Off by default: the copy is
+// DRAFT pending Michael's approval [D17]. Needs SHAREPOINT_ACTIVITY_LIST_ID,
+// which is its send-once record; each kind also needs its own link source.
+const CLIENT_NUDGES_ENABLED = process.env.CLIENT_NUDGES_ENABLED === "true";
+const CLIENT_NUDGES_TIME = (process.env.CLIENT_NUDGES_TIME || "10:00").trim();
 
 const SERVICE_LABELS = new Map(
   productContract.products.map((p) => [p.code, p.label]),
@@ -2687,6 +2693,9 @@ if (require.main === module) {
         dailyDigest: Boolean(
           DAILY_DIGEST_ENABLED && SHAREPOINT_ACTIVITY_LIST_ID,
         ),
+        clientNudges: Boolean(
+          CLIENT_NUDGES_ENABLED && SHAREPOINT_ACTIVITY_LIST_ID,
+        ),
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
         intakeWebhook: app.locals.intakeWebhookRegistered,
         feeAgreementDrafts: Boolean(
@@ -2799,6 +2808,41 @@ if (require.main === module) {
     }
   }
 
+  let nudgesHandle = null;
+  if (CLIENT_NUDGES_ENABLED) {
+    if (!SHAREPOINT_ACTIVITY_LIST_ID) {
+      logger.warn(
+        { scope: "client-nudges" },
+        "client reminders disabled (set SHAREPOINT_ACTIVITY_LIST_ID, their send-once record)",
+      );
+    } else {
+      const graphClient = createGraphClient();
+      const nudges = createClientNudges({
+        sharepointClient: createSharepointClient({ graphClient }),
+        activityClient: createPipelineActivityClient({ graphClient }),
+        mailer: buildDefaultMailer(),
+        alertTo: MICHAEL_EMAIL,
+        calendly:
+          CALENDLY_API_TOKEN && CALENDLY_EVENT_TYPE_URI
+            ? createCalendlyClient({
+                token: CALENDLY_API_TOKEN,
+                eventTypeUri: CALENDLY_EVENT_TYPE_URI,
+              })
+            : null,
+        bookingTokens: buildDefaultBookingTokens(),
+        intakeInvite: { formUrl: INTAKE_FORM_URL, tokens: INTAKE_TOKENS },
+        itemLock: PIPELINE_ITEM_LOCK,
+        timeZone: DAILY_DIGEST_TIMEZONE,
+        sendTime: CLIENT_NUDGES_TIME,
+      });
+      logger.info(
+        { scope: "client-nudges", ...nudges.kindsEnabled },
+        "client reminders on",
+      );
+      nudgesHandle = nudges.start();
+    }
+  }
+
   // Flow E subscription bootstrap: ensure immediately on boot (an interval
   // alone can miss a lapse across Railway restarts), then re-check every
   // 12 hours — renewals trigger when a subscription is within 48h of
@@ -2831,6 +2875,7 @@ if (require.main === module) {
     shuttingDown = true;
     logger.info({ scope: "server", signal }, "shutting down");
     if (digestHandle) digestHandle.stop();
+    if (nudgesHandle) nudgesHandle.stop();
     if (subscriptionTimer) clearInterval(subscriptionTimer);
     if (clioTimer) clearInterval(clioTimer);
     await new Promise((resolve) => server.close(resolve));

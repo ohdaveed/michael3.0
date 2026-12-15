@@ -694,6 +694,29 @@ on quiet mornings. Before turning it on, confirm `Stage` is indexed on
 `EventKey`/`EventTimestamp` are indexed on `Pipeline Activity`. Design:
 `docs/superpowers/specs/2026-12-07-daily-digest-and-decline-design.md`.
 
+## Client reminders (Flow G)
+
+Off until `CLIENT_NUDGES_ENABLED=true`, because the copy is DRAFT pending
+Michael's approval **[D17]** (`docs/michael-email-copy-review.md` §4). It also
+needs `SHAREPOINT_ACTIVITY_LIST_ID`. `lib/client-nudges.js` checks every 15
+minutes and runs once per weekday from `CLIENT_NUDGES_TIME` (default `10:00`,
+in `DAILY_DIGEST_TIMEZONE`) until 17:00:
+
+| Stall                                                          | Reminders at        | Link in it                                        | Needs                                           |
+| -------------------------------------------------------------- | ------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| `Booking Link Sent`, nothing booked                            | 3, 6 business days  | a new single-use Calendly link, tagged to the row | `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI` |
+| `Consult Held`, `OnboardingSent` Yes, `IntakeReceived` not Yes | 5, 10 business days | the prefilled questionnaire link                  | `INTAKE_FORM_URL`                               |
+
+At most two of each per row, never two within the first interval, counted
+from `BookingLinkSentAt` / `OnboardingSentAt`. The send-once record is a
+`Pipeline Activity` Success row with EventKey `nudge:<booking|intake>:<itemId>:<n>`,
+so no Client Pipeline columns are needed (`IntakeNudgeCount` and the like in
+the spec are unused). A row stops matching when it books, the questionnaire
+arrives, the stage moves, or it closes. `[NO NUDGE]` in a row's Notes stops
+both kinds by hand. If a reminder is sent but its ledger write fails, Michael
+gets an `[ALERT]` naming the EventKey to add. Nothing moves a row to
+`No Response` yet; the digest's "Needs follow-up" list is where that is decided.
+
 ## Clio Manage payment sync
 
 Records Clio payments on the Client Pipeline (`docs/client-pipeline.md` §9).
