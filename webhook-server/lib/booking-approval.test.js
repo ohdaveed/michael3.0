@@ -13,6 +13,7 @@ function setup({
   mailOk = true,
   recordThrows,
   linkUrl = URL_OK,
+  bookingTokens = null,
 } = {}) {
   const state = {
     lead:
@@ -59,6 +60,7 @@ function setup({
     mailer,
     alertTo: "michael@example.com",
     now: () => NOW,
+    bookingTokens,
   });
   const buildEmail = (l, url) => ({
     to: l.email,
@@ -234,4 +236,71 @@ test("a malformed booking_url fails as stage prefill, not calendly", async () =>
   assert.equal(result.stage, "prefill");
   assert.equal(calls.mail.length, 0);
   assert.equal(calls.record.length, 0);
+});
+
+// Audit #242: the single-use link carries a signed tag naming the pipeline
+// row, so a booking under another email still finds it.
+const { createApprovalTokens } = require("./approval-token");
+const { bookingTagFor, itemIdFromBookingTag } = require("./booking-approval");
+
+function bookingTokens(nowMs = NOW.getTime(), secret = "s3cret") {
+  return createApprovalTokens({
+    secret,
+    action: "booking",
+    ttlSeconds: 3600,
+    now: () => nowMs,
+  });
+}
+
+test("the sent link carries the signed row tag in utm_content", async () => {
+  const tokens = bookingTokens();
+  const { approval, calls, buildEmail } = setup({ bookingTokens: tokens });
+  await approval.sendBookingLink("9", { by: "Michael", buildEmail });
+  const url = new URL(calls.mail[0].text);
+  const tag = url.searchParams.get("utm_content");
+  assert.ok(tag && tag.length <= 255, tag);
+  assert.ok(!tag.includes("jane"), "the tag holds no client details");
+  assert.equal(itemIdFromBookingTag(tokens, tag), "9");
+  assert.equal(url.searchParams.get("email"), "jane@example.com");
+});
+
+test("without booking tokens the link has no utm_content", async () => {
+  const { approval, calls, buildEmail } = setup();
+  await approval.sendBookingLink("9", { by: "Michael", buildEmail });
+  assert.equal(
+    new URL(calls.mail[0].text).searchParams.get("utm_content"),
+    null,
+  );
+});
+
+test("itemIdFromBookingTag rejects edited, foreign, expired and other-action tags", () => {
+  const tokens = bookingTokens();
+  const tag = bookingTagFor(tokens, "9");
+  const [, exp, sig] = tag.split(".");
+  assert.equal(itemIdFromBookingTag(tokens, tag), "9");
+  // Another row's id with this row's signature.
+  assert.equal(itemIdFromBookingTag(tokens, `10.${exp}.${sig}`), null);
+  // Signed with another secret.
+  assert.equal(
+    itemIdFromBookingTag(
+      tokens,
+      bookingTagFor(bookingTokens(undefined, "other"), "9"),
+    ),
+    null,
+  );
+  // Expired.
+  const later = bookingTokens(NOW.getTime() + 2 * 3600 * 1000);
+  assert.equal(itemIdFromBookingTag(later, tag), null);
+  // An approve token for the same row is not a booking tag.
+  const approve = createApprovalTokens({
+    secret: "s3cret",
+    now: () => NOW.getTime(),
+  });
+  const a = approve.sign("9");
+  assert.equal(itemIdFromBookingTag(tokens, `9.${a.exp}.${a.sig}`), null);
+  // Junk and absent values.
+  for (const junk of [undefined, null, "", "utm-campaign", "9..abc"]) {
+    assert.equal(itemIdFromBookingTag(tokens, junk), null);
+  }
+  assert.equal(itemIdFromBookingTag(null, tag), null);
 });

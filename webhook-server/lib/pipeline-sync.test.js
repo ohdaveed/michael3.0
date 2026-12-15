@@ -156,6 +156,122 @@ test("syncCalendlyBooking is a no-op on re-delivery of the same eventUri", async
   assert.equal(sp.calls.update.length, 0);
 });
 
+test("syncCalendlyBooking reports the row's previous start when it moves a booking", async () => {
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "4",
+        fields: {
+          CalendlyEventURI:
+            "https://api.calendly.com/scheduled_events/old/invitees/old",
+          ConsultStart: "2026-07-30T17:00:00.000Z",
+        },
+      },
+    ],
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncCalendlyBooking(CALENDLY_BOOKING_INPUT);
+
+  assert.equal(result.action, "updated");
+  assert.equal(result.previousStart, "2026-07-30T17:00:00.000Z");
+  assert.equal(
+    sp.calls.update[0].fields.ConsultStart,
+    CALENDLY_BOOKING_INPUT.startTime,
+  );
+  assert.equal(sp.calls.update[0].fields.Stage, "Consult Scheduled");
+});
+
+// Audit #242: a booking under another email used to create a second row
+// (LastName "(unknown)") and leave the lead's row at Booking Link Sent.
+test("syncCalendlyBooking updates the tagged row even when the booking email differs", async () => {
+  const sp = fakeSharepointClient({
+    getPipelineItem: async (id) =>
+      id === "12"
+        ? {
+            id: "12",
+            fields: {
+              Stage: "Booking Link Sent",
+              Email: "jane@work.example",
+              Notes: "Request via Jotform",
+            },
+          }
+        : null,
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncCalendlyBooking({
+    ...CALENDLY_BOOKING_INPUT,
+    email: "jane.personal@example.com",
+    itemId: "12",
+  });
+
+  assert.equal(result.action, "updated");
+  assert.equal(result.itemId, "12");
+  assert.equal(result.matchedBy, "booking-link");
+  assert.equal(sp.calls.create.length, 0);
+  assert.equal(sp.calls.update.length, 1);
+  const { itemId, fields } = sp.calls.update[0];
+  assert.equal(itemId, "12");
+  assert.equal(fields.Stage, "Consult Scheduled");
+  assert.equal(fields.CalendlyEventURI, CALENDLY_BOOKING_INPUT.eventUri);
+  assert.equal(fields.Email, undefined, "the row keeps its own email");
+  assert.match(fields.Notes, /^Request via Jotform\n/);
+  assert.match(
+    fields.Notes,
+    /Booked in Calendly as jane\.personal@example\.com/,
+  );
+});
+
+test("syncCalendlyBooking adds no note when the tagged row has the same email", async () => {
+  const sp = fakeSharepointClient({
+    getPipelineItem: async () => ({
+      id: "12",
+      fields: { Stage: "Booking Link Sent", Email: "JANE@example.com" },
+    }),
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+  await sync.syncCalendlyBooking({ ...CALENDLY_BOOKING_INPUT, itemId: "12" });
+  assert.doesNotMatch(sp.calls.update[0].fields.Notes, /Booked in Calendly as/);
+});
+
+test("syncCalendlyBooking falls back to email when the tagged row is closed or gone", async () => {
+  for (const tagged of [
+    { id: "12", fields: { Stage: "Declined", Email: "jane@example.com" } },
+    null,
+  ]) {
+    const sp = fakeSharepointClient({
+      getPipelineItem: async () => tagged,
+    });
+    const sync = createPipelineSync({ sharepointClient: sp });
+    const result = await sync.syncCalendlyBooking({
+      ...CALENDLY_BOOKING_INPUT,
+      itemId: "12",
+    });
+    assert.equal(result.action, "created");
+    assert.equal(sp.calls.update.length, 0);
+  }
+});
+
+test("syncCalendlyBooking is a no-op on re-delivery to the tagged row", async () => {
+  const sp = fakeSharepointClient({
+    getPipelineItem: async () => ({
+      id: "12",
+      fields: {
+        Stage: "Consult Scheduled",
+        CalendlyEventURI: CALENDLY_BOOKING_INPUT.eventUri,
+      },
+    }),
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+  const result = await sync.syncCalendlyBooking({
+    ...CALENDLY_BOOKING_INPUT,
+    itemId: "12",
+  });
+  assert.equal(result.action, "no-op-duplicate");
+  assert.equal(sp.calls.update.length, 0);
+});
+
 test("syncCalendlyCancellation matches by CalendlyEventURI, not email", async () => {
   const sp = fakeSharepointClient({
     findItemByCalendlyEventUri: async (uri) =>

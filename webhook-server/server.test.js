@@ -26,7 +26,9 @@ function fakePipelineSync(overrides = {}) {
     },
     syncCalendlyBooking: async (input) => {
       calls.booking.push(input);
-      return { ok: true, action: "created", itemId: "1" };
+      return (
+        overrides.bookingResult || { ok: true, action: "created", itemId: "1" }
+      );
     },
     syncCalendlyCancellation: async (input) => {
       calls.cancellation.push(input);
@@ -380,6 +382,179 @@ test("POST /webhooks/calendly reads name, email and start time from a v2 invitee
     },
     { mailer },
   );
+});
+
+// Audit #242: a reschedule is one change of time (docs/client-pipeline.md
+// Flow B), not a cancellation plus a fresh booking. Calendly sends both
+// halves, in no guaranteed order.
+const OLD_INVITEE =
+  "https://api.calendly.com/scheduled_events/oldevt/invitees/oldinv";
+
+test("POST /webhooks/calendly: the canceled half of a reschedule sends no alert and leaves the pipeline row alone", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.canceled",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      uri: OLD_INVITEE,
+      status: "canceled",
+      rescheduled: true,
+      new_invitee: CALENDLY_V2_CREATED_BODY.payload.uri,
+      cancellation: { canceled_by: "Pat Example", canceler_type: "invitee" },
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      // Let the background task run to completion before asserting nothing.
+      await new Promise((r) => setTimeout(r, 50));
+      assert.equal(mailer.calls.length, 0);
+      assert.equal(sync.calls.cancellation.length, 0);
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly: the created half of a reschedule says rescheduled and names the old time", async () => {
+  const sync = fakePipelineSync({
+    bookingResult: {
+      ok: true,
+      action: "updated",
+      itemId: "7",
+      previousStart: "2026-07-30T17:00:00.000Z",
+    },
+  });
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.created",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      old_invitee: OLD_INVITEE,
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      const res = await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      assert.equal(res.status, 200);
+      await until(() => mailer.calls.length >= 1);
+      assert.equal(sync.calls.booking.length, 1);
+      const mail = mailer.calls[0];
+      assert.ok(
+        mail.subject.startsWith("Rescheduled: Pat Example"),
+        mail.subject,
+      );
+      assert.ok(!mail.subject.includes("New booking"), mail.subject);
+      assert.ok(mail.text.includes("Consultation rescheduled"));
+      assert.ok(mail.text.includes("July 30, 2026"), mail.text);
+      assert.ok(mail.html.includes("Consultation rescheduled"));
+      assert.ok(mail.html.includes("July 30, 2026"));
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly: a plain booking still reads as new, with no Was line", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  await withServer(
+    sync,
+    async (base) => {
+      await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(CALENDLY_V2_CREATED_BODY),
+        body: JSON.stringify(CALENDLY_V2_CREATED_BODY),
+      });
+      await until(() => mailer.calls.length >= 1);
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.startsWith("New booking:"), mail.subject);
+      assert.ok(!mail.text.includes("Was:"));
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly: a real cancellation tells Michael the single-use link is spent", async () => {
+  const sync = fakePipelineSync();
+  const mailer = fakeMailer();
+  const body = {
+    event: "invitee.canceled",
+    payload: {
+      ...CALENDLY_V2_CREATED_BODY.payload,
+      status: "canceled",
+      rescheduled: false,
+      new_invitee: null,
+      cancellation: { reason: "changed my mind", canceler_type: "invitee" },
+    },
+  };
+  await withServer(
+    sync,
+    async (base) => {
+      await fetch(`${base}/webhooks/calendly`, {
+        method: "POST",
+        headers: calendlyHeaders(body),
+        body: JSON.stringify(body),
+      });
+      await until(() => sync.calls.cancellation.length >= 1);
+      const mail = mailer.calls[0];
+      assert.ok(mail.subject.startsWith("Booking canceled"), mail.subject);
+      for (const part of [mail.text, mail.html]) {
+        assert.ok(part.includes("single-use booking link is used up"), part);
+      }
+    },
+    { mailer },
+  );
+});
+
+test("POST /webhooks/calendly passes a verified booking-link tag to the sync, and drops a forged one", async () => {
+  const { createApprovalTokens } = require("./lib/approval-token");
+  const { bookingTagFor } = require("./lib/booking-approval");
+  const bookingTokens = createApprovalTokens({
+    secret: "test-booking-secret",
+    action: "booking",
+  });
+  const good = bookingTagFor(bookingTokens, "12");
+  const forged = good.replace(/^12\./, "13.");
+  for (const [utm, expected] of [
+    [good, "12"],
+    [forged, null],
+    [null, null],
+  ]) {
+    const sync = fakePipelineSync();
+    const body = {
+      event: "invitee.created",
+      payload: {
+        ...CALENDLY_V2_CREATED_BODY.payload,
+        email: "pat.other@example.com",
+        tracking: { utm_content: utm, utm_source: null },
+      },
+    };
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await fetch(`${base}/webhooks/calendly`, {
+          method: "POST",
+          headers: calendlyHeaders(body),
+          body: JSON.stringify(body),
+        });
+        assert.equal(res.status, 200);
+        await until(() => sync.calls.booking.length >= 1);
+        assert.equal(sync.calls.booking[0].itemId, expected, String(utm));
+      },
+      { bookingTokens },
+    );
+  }
 });
 
 test("POST /webhooks/calendly reads the cancellation reason from a v2 invitee.canceled payload", async () => {
