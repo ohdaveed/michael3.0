@@ -1,6 +1,6 @@
 "use strict";
 
-// Client-facing acknowledgment email for website contact-form messages —
+// Client-facing acknowledgment email for website consultation requests —
 // client-pipeline.md Flow D step 5: "received, here's what happens next"
 // and, for good-fit matters, that Michael emails a scheduling link himself.
 // There is no self-booking link: every request is screened first.
@@ -15,6 +15,12 @@ const WHAT_TO_EXPECT_URL = "https://www.lehr-law.com/what-to-expect.html";
 // builds only webhook-server/). lead-ack.test.js fails if they disagree.
 const REPLY_TIME = "two business days";
 
+// Mirror public/js/consultation.js for the same reason; lead-ack.test.js
+// fails if either drifts from the site.
+const CONSULT_MINUTES = 45;
+const MEETING_OPTIONS = "phone, Zoom, or Microsoft Teams";
+const CONSULT_FACTS = `The consultation runs ${CONSULT_MINUTES} minutes, by ${MEETING_OPTIONS}.`;
+
 // Field values come from the form submission, so everything interpolated into
 // the HTML body is escaped. Shared with the Michael-facing notification
 // emails in server.js, which render the same untrusted form content.
@@ -26,8 +32,7 @@ const SIGN_OFF_TEXT = "Lehr Law · Estate Planning · San Francisco";
 const SIGN_OFF_HTML =
   "Lehr Law &middot; Estate Planning &middot; San Francisco";
 
-// `action` is what the client did: "Sending a message" or "Requesting a
-// consultation". Two sentences, each under the copy checklist's 25 words.
+// `action` is what the client did, such as "Requesting a consultation". Two sentences, each under the copy checklist's 25 words.
 function noRelationshipNote(action) {
   return [
     `${action} does not create an attorney-client relationship.`,
@@ -79,6 +84,8 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
       ``,
       bookingUrl,
       ``,
+      CONSULT_FACTS,
+      ``,
       `This link is personal to you and may be used once. If none of the`,
       `available times work for you, please reply to this email.`,
       ``,
@@ -96,6 +103,7 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
   <p>${escapeHtml(greeting)}</p>
   <p>${escapeHtml(thanks)} You may choose a time with Michael now.</p>
   ${bookingButtonHtml(bookingUrl)}
+  <p>${CONSULT_FACTS}</p>
   <p>
     This link is personal to you and may be used once. If none of the
     available times work for you, please reply to this email.
@@ -113,13 +121,15 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
     };
   }
 
-  const received = "Michael has received your message.";
-  const action = "Sending a message";
+  // Every acknowledgment without a booking link answers a consultation
+  // request from the Jotform form (audit #242: it used to say "message").
+  const received = "Michael has received your consultation request.";
+  const action = "Requesting a consultation";
   const text = [
     greeting,
     ``,
     `Thank you for reaching out. ${received} He reads every`,
-    `message himself and usually replies within ${REPLY_TIME}.`,
+    `request himself and usually replies within ${REPLY_TIME}.`,
     ``,
     `What to expect next: ${WHAT_TO_EXPECT_URL}`,
     ``,
@@ -138,7 +148,7 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
   <h2 style="color:#0b1d33">${escapeHtml(received.replace(/\.$/, ""))}</h2>
   <p>${escapeHtml(greeting)}</p>
   <p>
-    Thank you for reaching out. Michael reads every message himself and
+    Thank you for reaching out. Michael reads every request himself and
     usually replies within ${REPLY_TIME}.
   </p>
   <p>
@@ -151,19 +161,37 @@ function buildLeadAckEmail({ firstName, bookingUrl }) {
   </div>${signOffHtml(action)}
 </div>`;
 
-  return { subject: `Your message to Michael Lehr`, text, html };
+  return {
+    subject: "Your consultation request to Michael Lehr",
+    text,
+    html,
+  };
 }
 
 // Shared with lib/booking-invite.js so both emails show the same button.
+// The plain link under it is for mail clients that strip or block buttons.
 function bookingButtonHtml(bookingUrl) {
   return `<p style="margin:24px 0">
     <a href="${escapeHtml(bookingUrl)}" style="display:inline-block;padding:12px 20px;background:#0b1d33;color:#ffffff;text-decoration:none;border-radius:4px">Choose a consultation time</a>
+  </p>
+  ${plainLinkHtml(bookingUrl)}`;
+}
+
+// "If the button doesn't work" fallback, shared with lib/intake-invite.js.
+function plainLinkHtml(url) {
+  return `<p style="font-size:13px;color:#6b6559;word-break:break-all">
+    If the link doesn't work, copy this address into your browser:<br />
+    ${escapeHtml(url)}
   </p>`;
 }
 
 module.exports = {
   buildLeadAckEmail,
   bookingButtonHtml,
+  plainLinkHtml,
+  CONSULT_FACTS,
+  CONSULT_MINUTES,
+  MEETING_OPTIONS,
   FEE_NOTE,
   noRelationshipNote,
   signOffHtml,

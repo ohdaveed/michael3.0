@@ -99,3 +99,38 @@ test.describe("Send a message", () => {
     expect(top).toBeLessThan(844 / 2);
   });
 });
+
+// Audit #242: after a request or a booking, the nav and footer don't invite
+// a second request. Every other page keeps them.
+test.describe("Post-request pages drop the consultation CTAs", () => {
+  const ctas = (page) =>
+    page.locator(
+      '#nav [data-cta="request-consult"], footer [data-cta="request-consult"]',
+    );
+
+  for (const path of ["/thank-you.html", "/booking-confirmed.html"]) {
+    test(`${path} on desktop`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await expect(ctas(page)).toHaveCount(3);
+      for (const cta of await ctas(page).all()) await expect(cta).toBeHidden();
+    });
+
+    test(`${path} in the phone drawer`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      await page.locator(".mobile-toggle").click();
+      await expect(page.locator(".nav-drawer-tel")).toBeVisible();
+      await expect(page.locator(".nav-drawer-cta")).toBeHidden();
+    });
+  }
+
+  test("the homepage keeps them", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/index.html");
+    await expect(page.locator("#nav .nav-cta")).toBeVisible();
+    await expect(
+      page.locator('footer [data-cta="request-consult"]'),
+    ).toBeVisible();
+  });
+});

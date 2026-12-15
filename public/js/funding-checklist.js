@@ -11,6 +11,8 @@
   var fill = document.getElementById("fundingProgressFill");
   var label = document.getElementById("fundingProgressLabel");
   var resetBtn = document.getElementById("fundingResetBtn");
+  // Shown only at total of total: the end of the task gets a next step.
+  var completeNote = document.getElementById("fundingCompleteNote");
   var checkboxes = Array.prototype.slice.call(
     list.querySelectorAll('input[type="checkbox"]'),
   );
@@ -49,6 +51,7 @@
     if (track) track.setAttribute("aria-valuenow", String(pct));
     label.textContent = checked + " of " + total + " assets retitled";
     if (resetBtn) resetBtn.hidden = checked === 0;
+    if (completeNote) completeNote.hidden = !(total && checked === total);
   }
 
   var state = loadState();

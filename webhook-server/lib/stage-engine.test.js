@@ -74,6 +74,7 @@ function makeEngine({
   mailer,
   log = null,
   intakeInvite,
+  engagement,
 } = {}) {
   const sp = sharepoint || fakeSharepoint({ log });
   const act = activity || fakeActivity({ log });
@@ -85,6 +86,7 @@ function makeEngine({
     mailer: mail,
     michaelEmail: "michael@example.com",
     intakeInvite,
+    engagement,
   });
   return { engine, sp, act, mail };
 }
@@ -867,4 +869,144 @@ test("a draft email that fails to send fails the case so it retries", async () =
   assert.equal(res.action, "failed");
   assert.equal(act.calls.records.at(-1).outcome, "Failed");
   assert.equal(sp.calls.updates.length, 0);
+});
+
+// --- Engaged (Accepted) ----------------------------------------------------
+
+function engagedItem(fields = {}) {
+  return {
+    id: "42",
+    webUrl: "https://sp.example/item/42",
+    fields: {
+      Stage: "Engaged (Accepted)",
+      PreviousStage: "Fee Agreement Sent",
+      FirstName: "Jane",
+      LastName: "Doe",
+      MatterID: "00055-Doe",
+      ...fields,
+    },
+  };
+}
+
+function fakeClientFolders({ created = true } = {}) {
+  const calls = [];
+  return {
+    calls,
+    ensureClientFolder: async (name) => {
+      calls.push(name);
+      return {
+        name,
+        created,
+        webUrl: `https://sp.example/Clients/${name}`,
+        subfolders: ["01 Intake", "02 Engagement and Fees"],
+      };
+    },
+  };
+}
+
+test("Engaged makes the client folder, writes ClientFolderURL and emails Michael", async () => {
+  const clientFolders = fakeClientFolders();
+  const { engine, sp, act, mail } = makeEngine({
+    engagement: { enabled: true, clientFolders },
+  });
+
+  const result = await engine.processItem(engagedItem());
+
+  assert.equal(result.action, "processed");
+  assert.deepEqual(clientFolders.calls, ["00055-Doe"]);
+  assert.deepEqual(sp.calls.updates[0], {
+    itemId: "42",
+    fields: { ClientFolderURL: "https://sp.example/Clients/00055-Doe" },
+  });
+  assert.equal(sp.calls.updates[1].fields.PreviousStage, "Engaged (Accepted)");
+  assert.equal(mail.calls.length, 1);
+  assert.equal(mail.calls[0].to, "michael@example.com");
+  assert.match(mail.calls[0].subject, /client folder ready for Jane Doe/);
+  assert.match(mail.calls[0].text, /2 subfolders from _Template/);
+  assert.equal(act.calls.records.at(-1).outcome, "Success");
+});
+
+test("Engaged names the folder MatterID - LastName when the ID lacks the name", async () => {
+  const clientFolders = fakeClientFolders();
+  const { engine } = makeEngine({
+    engagement: { enabled: true, clientFolders },
+  });
+
+  await engine.processItem(engagedItem({ MatterID: "2026-004" }));
+
+  assert.deepEqual(clientFolders.calls, ["2026-004 - Doe"]);
+});
+
+test("Engaged with no MatterID emails Michael once and leaves the stage to retry", async () => {
+  const clientFolders = fakeClientFolders();
+  const { engine, sp, act, mail } = makeEngine({
+    engagement: { enabled: true, clientFolders },
+  });
+
+  const first = await engine.processItem(engagedItem({ MatterID: "" }));
+  const second = await engine.processItem(engagedItem({ MatterID: "" }));
+
+  assert.equal(first.action, "failed");
+  assert.equal(second.action, "failed");
+  assert.equal(clientFolders.calls.length, 0);
+  assert.equal(sp.calls.updates.length, 0);
+  assert.equal(mail.calls.length, 1);
+  assert.match(mail.calls[0].subject, /set MatterID for Jane Doe/);
+  assert.equal(act.calls.records.at(-1).outcome, "Failed");
+
+  const third = await engine.processItem(engagedItem());
+  assert.equal(third.action, "processed");
+  assert.deepEqual(clientFolders.calls, ["00055-Doe"]);
+});
+
+test("Engaged with a ClientFolderURL already set makes no new folder", async () => {
+  const clientFolders = fakeClientFolders();
+  const { engine, sp, mail } = makeEngine({
+    engagement: { enabled: true, clientFolders },
+  });
+
+  const result = await engine.processItem(
+    engagedItem({ ClientFolderURL: "https://sp.example/Clients/old" }),
+  );
+
+  assert.equal(result.action, "processed");
+  assert.equal(clientFolders.calls.length, 0);
+  assert.equal(
+    sp.calls.updates.some((u) => "ClientFolderURL" in u.fields),
+    false,
+  );
+  assert.match(mail.calls[0].text, /already has a client folder/);
+});
+
+test("with client folders off, Engaged reminds Michael to make it by hand", async () => {
+  const clientFolders = fakeClientFolders();
+  const { engine, mail } = makeEngine({
+    engagement: { enabled: false, clientFolders },
+  });
+
+  const result = await engine.processItem(engagedItem());
+
+  assert.equal(result.action, "processed");
+  assert.equal(clientFolders.calls.length, 0);
+  assert.match(mail.calls[0].subject, /make the client folder for Jane Doe/);
+});
+
+test("a folder error fails the case with the generic alert, so it retries", async () => {
+  const clientFolders = {
+    ensureClientFolder: async () => {
+      const err = new Error("Graph 503");
+      err.status = 503;
+      throw err;
+    },
+  };
+  const { engine, sp, act, mail } = makeEngine({
+    engagement: { enabled: true, clientFolders },
+  });
+
+  const result = await engine.processItem(engagedItem());
+
+  assert.equal(result.action, "failed");
+  assert.equal(sp.calls.updates.length, 0);
+  assert.equal(act.calls.records.at(-1).outcome, "Failed");
+  assert.match(mail.calls[0].subject, /Stage engine failed/);
 });

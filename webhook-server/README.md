@@ -114,12 +114,13 @@ LEAD_ACK_ENABLED      (leave unset until the acknowledgment copy is approved)
 INTAKE_INVITE_ENABLED (leave unset until the questionnaire email copy is approved)
 INTAKE_FORM_URL       (Jotform questionnaire link; required with INTAKE_INVITE_ENABLED)
 INTAKE_SSN_FORM_URL   (optional; the encrypted Social Security number form, linked in the invite)
-FEE_AGREEMENT_DRAFTS_ENABLED (leave unset until Michael approves the fee agreement templates)
+FEE_AGREEMENT_DRAFTS_ENABLED (true makes the Fee Agreement Draft stage draft from the templates; on since 2026-12-12)
 FEE_AGREEMENT_TEMPLATE_SINGLE (template path in the site's Documents library; required with the flag)
 FEE_AGREEMENT_TEMPLATE_JOINT  (template path for couples; required with the flag)
 FEE_AGREEMENT_DRAFTS_FOLDER   (optional; defaults to "Fee Agreement Drafts")
 FEE_AGREEMENT_PAGE_USER       (login for the /fee-agreement form; leave unset to keep it off)
 FEE_AGREEMENT_PAGE_PASSWORD   (at least 16 characters; shorter keeps the form off)
+CLIENT_FOLDERS_ENABLED (optional; true makes the client folder on Engaged (Accepted))
 JOTFORM_INTAKE_WEBHOOK_SECRET (optional; enables POST /webhooks/jotform-intake and signs the lead_id field)
 CLIO_GROW_INBOX_TOKEN <required for Clio Grow Lead Inbox delivery on /webhooks/jotform and /api/chat-lead>
 CLIO_CLIENT_ID        (optional; Clio Manage payment sync — see "Clio Manage payment sync")
@@ -416,7 +417,11 @@ back does not make a new one (the stage engine's event key is per stage).
 Edit the Word draft instead.
 
 Off until `FEE_AGREEMENT_DRAFTS_ENABLED=true` and both template paths are
-set. With the flag off, the stage still emails Michael a reminder to draft
+set. Both are set in production since 2026-12-12, at David's request and
+before Michael approved the template wording: the templates' first line
+reads "DRAFT TEMPLATE — NOT YET APPROVED", and drafts go only to Michael.
+A test item that day produced the Word draft and the PDF copy under the
+service's `Sites.Selected` grant, and the review email was sent. With the flag off, the stage still emails Michael a reminder to draft
 by hand. The stage choice and the `FeeQuoted`, `FeeFirstInstallment` and
 `FeeOperatingAccount` columns are in `ops/sharepoint/site.json` and are
 on the live list (a dry run on 2026-12-12 reported nothing to change).
@@ -451,6 +456,34 @@ Protection:
   asked for. A form posted from another site is refused.
 - `Cache-Control: no-store`, `noindex`, `no-referrer`, like the approval
   pages. Logs record only whether the draft was joint, never names.
+
+## Client folders (Engaged (Accepted))
+
+Moving a Client Pipeline item to `Engaged (Accepted)` makes the matter's
+folder in the Lehr Law Practice site's `Clients` library
+(`lib/client-folders.js`, `docs/client-pipeline.md` §4.5):
+
+1. The name is `MatterID - LastName`, or just `MatterID` when it already
+   contains the last name (Clio's `00012-Smith`). No full names.
+2. The folder is made, then each numbered subfolder of `_Template`
+   (`01 Intake` ... `06 Correspondence`) is made inside it by name. Nothing
+   is copied, which sidesteps §4.5's warning about nested copies. Files in
+   `_Template` and product folders under it are not carried over.
+3. Its link goes into `ClientFolderURL`, and Michael is emailed it.
+
+A folder that already exists is reused, so a retry after a partial failure
+finishes the job. An item that already has `ClientFolderURL` gets no new
+folder. With `MatterID` empty, Michael gets one email asking for it and the
+case retries on the item's next save (the Clio sync fills `MatterID` when the
+matter is created in Clio). Nothing goes to the client, and the §6 engagement
+gate is **not** checked: its conditions wait on [D7] and [D8].
+
+Off until `CLIENT_FOLDERS_ENABLED=true`; with it off the stage emails Michael
+a reminder to make the folder by hand. Before turning it on, add the
+`ClientFolderURL` column: it is in `ops/sharepoint/site.json`, applied with
+`ops/sharepoint/apply_site.py --apply`. Writing to a column that does not
+exist fails the case. The service's `Sites.Selected` grant covers the
+`Clients` library; no new permission is needed.
 
 ## Tally webhooks (retired)
 
@@ -663,22 +696,40 @@ Records Clio payments on the Client Pipeline (`docs/client-pipeline.md` §9).
 It reads Clio and never writes to it, and it never changes `Stage`.
 
 - **Matter created** in Clio: the server reads the matter's client and links
-  the one open pipeline item with that email by writing `ClioMatterID`. No
+  the one open pipeline item with that email by writing `ClioMatterID`, and
+  `MatterID` (Clio's matter number, such as `00012-Smith`) if the item has
+  none. A `MatterID` set by hand is never replaced. No
   match, several matches, a client without an email, or an item already
   linked to another matter: Michael gets a `[Clio]` email and nothing is
   written.
+- **Bill issued** on a linked matter (state `awaiting_payment`): the first
+  slot not yet `Paid` (`DepositStatus`, then `FinalPaymentStatus`) becomes
+  `Requested`. No email, since Michael sent the bill himself. A slot already
+  `Requested` or `Paid` is left alone, and a bill on an unlinked matter is
+  skipped quietly (its paid event emails him). Clio's bill webhook fires on
+  state changes, so a bill that goes from draft to issued is seen; one
+  created straight into `awaiting_payment` is not, until it is paid.
 - **Bill paid** on a linked matter: the first paid bill sets `DepositStatus`
   to `Paid` (with `DepositPaidAt` and `DepositClioBillID`), the next sets
   `FinalPaymentStatus`, and `PaymentStatusConfirmedBy` becomes
   `Clio (automatic)`. Michael is emailed each time so he can correct the
   deposit/final call. A bill already recorded is skipped, so a repeated Clio
   event changes nothing.
+- **Payment reversed**: when a bill the sync recorded is no longer paid
+  (payment deleted, bill voided or deleted), its status goes back to
+  `Requested` (bill still awaiting payment) or `Not requested` (void or
+  gone), its date and bill ID are cleared, and Michael is emailed. Clio sends
+  no webhook when a payment is deleted (seen in the 2026-12-12 live test), so
+  the 12-hour timer also re-checks every bill recorded on an item whose
+  `PaymentStatusConfirmedBy` is `Clio (automatic)` (log line `reconciled`).
+  A bill paid again later is recorded again.
 
 It watches bills rather than Clio Payments records because
 `/clio_payments/payments` returns only payments made through links the app
 itself created, which would miss every request Michael sends from Clio.
 
-**Webhooks** (`lib/clio-webhooks.js`). On boot and every 12 hours the server
+**Webhooks** (`lib/clio-webhooks.js`). On boot and every 12 hours (before the
+reversal re-check) the server
 lists its webhooks, keeps an enabled one whose secret it knows, renews it
 within 48 hours of its 30-day expiry, and replaces anything else. A new
 webhook's handshake secret is never trusted as sent: it is used only once

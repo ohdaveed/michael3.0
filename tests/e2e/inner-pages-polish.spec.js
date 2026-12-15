@@ -220,7 +220,7 @@ test("Results case title sits beside the outcome box on desktop, under it on a p
 
 // Contact review fixes.
 
-test("the request form comes before Direct Contact on a phone and stays on the right on desktop", async ({
+test("the request form comes before Direct Contact on a phone and takes the wider left column on desktop", async ({
   page,
 }) => {
   const boxes = () =>
@@ -231,8 +231,10 @@ test("the request form comes before Direct Contact on a phone and stays on the r
       return {
         formTop: form.top,
         formLeft: form.left,
+        formWidth: form.width,
         detailsTop: details.top,
         detailsLeft: details.left,
+        detailsWidth: details.width,
       };
     });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -245,8 +247,12 @@ test("the request form comes before Direct Contact on a phone and stays on the r
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/contact.html");
   b = await boxes();
-  expect(b.formLeft).toBeGreaterThan(b.detailsLeft);
+  expect(b.formLeft).toBeLessThan(b.detailsLeft);
   expect(Math.abs(b.formTop - b.detailsTop)).toBeLessThan(2);
+  // About 60/40 of the two columns' combined width.
+  const share = b.formWidth / (b.formWidth + b.detailsWidth);
+  expect(share).toBeGreaterThan(0.57);
+  expect(share).toBeLessThan(0.63);
 });
 
 test("the message frame fills the form column without horizontal scroll", async ({
@@ -273,6 +279,28 @@ test("the message frame fills the form column without horizontal scroll", async 
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
   }
+});
+
+test("the office map loads only near the viewport and marks One Sansome Street", async ({
+  page,
+}) => {
+  await page.route(/openstreetmap\.org/, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/contact.html");
+  const map = page.locator("iframe.office-map-frame");
+  await expect(map).toHaveAttribute("title", /map/i);
+  // Far below the fold on a phone: nothing requested yet.
+  expect(await map.getAttribute("src")).toBeNull();
+
+  await map.scrollIntoViewIfNeeded();
+  await expect(map).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?.*marker=37\.79043%2C-122\.40117/,
+  );
+  const { width, height } = await map.boundingBox();
+  expect(Math.round((width / height) * 3)).toBe(4);
 });
 
 // What to Expect review fixes.

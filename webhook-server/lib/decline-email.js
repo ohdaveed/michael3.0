@@ -60,7 +60,7 @@ const DECLINE_REASONS = {
 
 const OPENING_BY_VARIANT = {
   general:
-    "Thank you for contacting Lehr Law. Michael reviewed your message and is not able to take on this matter.",
+    "Thank you for contacting Lehr Law. Michael reviewed your request and is not able to take on this matter.",
   "outside-practice-area":
     "Thank you for contacting Lehr Law. Michael's practice is focused on California estate planning, trust administration, and probate, so he is not able to assist with this matter.",
 };
@@ -85,7 +85,7 @@ function buildDeclineEmail({ firstName, reason, includeReferral = false }) {
   if (!config.sendsEmail) return null;
 
   const opening = OPENING_BY_VARIANT[config.variant];
-  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const greeting = firstName ? `Hello ${firstName},` : "Hello,";
 
   const referralText = includeReferral
     ? `If you are looking for another California attorney, the Bar Association of San Francisco runs a Lawyer Referral and Information Service. You can reach them at ${SF_BAR_LRIS_PHONE} or ${SF_BAR_LRIS_URL}.`

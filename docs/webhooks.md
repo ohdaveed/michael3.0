@@ -151,7 +151,8 @@ The token is part of the URL, so treat the full URL as a secret: enter it in Jot
 
 ## 4. Jotform Intake Questionnaire Webhook
 
-The intake questionnaire (Jotform `263405479823060`) posts to a second route,
+The intake questionnaire (Jotform `263411472337050`, whatever
+`INTAKE_FORM_URL` names) posts to a second route,
 `POST /webhooks/jotform-intake`, which marks the pipeline row as having
 received it. The by-hand setup steps are §5 of
 [docs/jotform-questionnaire-setup.md](./jotform-questionnaire-setup.md); this

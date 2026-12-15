@@ -2,7 +2,8 @@
 
 Reviewed 2026-12-07 against the as-built pipeline in `docs/client-pipeline.md`,
 `webhook-server/README.md`, and `webhook-server/lib/intake-invite.js`. No code
-was changed by this review.
+was changed by this review. The Jotform Sign webhook findings in §3, §5 and §6
+were added 2026-12-13.
 
 > The request named "DocForms". I found no legal-sector product by that name.
 > The only real match is [docforms.co](https://docforms.co/), an ambulatory
@@ -93,9 +94,36 @@ availability varies by plan.
 Price is secondary. §6 makes `AgreementStatus = Signed` a gate the
 stage engine verifies, and §10.2 chose Adobe Sign and DocuSign specifically as
 **standard Power Automate connectors**, so a completion is visible to the
-system. Before recommending Jotform Sign, confirm it can post a completion
-webhook into `webhook-server`. If it cannot, `AgreementStatus` becomes
-Michael-asserted and the engagement gate inherits G4's weakness.
+system. If Jotform Sign cannot report a completed signature to `webhook-server`,
+`AgreementStatus` becomes Michael-asserted and the engagement gate inherits G4's
+weakness.
+
+**Webhook: available, completion semantics unverified (checked 2026-12-13).**
+Jotform's
+[How to Set up a Webhook With Jotform Sign](https://www.jotform.com/help/how-to-set-up-a-webhook-with-jotform-sign/)
+(last updated 2026-05-27) documents a per-document webhook: _Sign Builder →
+Settings → Integrations → Webhook_, one or more endpoint URLs, a 30-second
+request timeout. It says the webhook sends data "whenever signing activity
+happens". It does not say:
+
+- **When it fires.** "Signing activity" could mean each signer's completion or
+  only the whole document's. A joint client means two signers, and a webhook
+  after the first signature must not set `AgreementStatus = Signed`. Jotform's
+  [Sign guide](https://www.jotform.com/help/guide-jotform-sign/) says it keeps a
+  completed copy "once all recipients have finished signing", so it tracks
+  completion, but nothing ties that to the webhook.
+- **What it sends.** No sample payload, so no documented document id, status or
+  signer fields to match against `ESignAgreementID`.
+- **How the request is authenticated.** No signature is described. A
+  `?token=<secret>` query parameter, as `/webhooks/jotform` and
+  `/webhooks/jotform-intake` already use, would cover it.
+
+Settle the first two with one test before putting Jotform Sign to Michael: a
+throwaway two-signer document whose webhook points at a request inspector (or a
+temporary logging route), signed by each signer in turn. One request after the
+second signature means completion-only; a request per signer is usable only if
+the payload says how many have signed or carries a document status. This needs
+the practice's Jotform account on a plan that includes Sign.
 
 Keep §10.1 intact either way: wills, trusts, POAs, and directives are signed in
 person. Do not let e-signature creep past the two documents in §10.2.
@@ -135,8 +163,9 @@ review item under §8 and **[D13]**.
 3. Add the pipeline item id to the questionnaire invite URL and give that form a
    webhook into `webhook-server`, which files the response once Flow E has
    created the folder. This closes G2.
-4. Check whether Jotform Sign can post a completion webhook, then put it to
-   Michael as the third **[D11]** option with that answer attached.
+4. Run the two-signer Jotform Sign webhook test in §3, then put it to Michael
+   as the third **[D11]** option with the result attached. The webhook exists
+   (checked 2026-12-13); when it fires and what it carries do not.
 5. Only then consider Clio contact creation, with matter creation off, as a
    vendor review item.
 
@@ -144,8 +173,9 @@ review item under §8 and **[D13]**.
 
 - Whether encryption disables **webhooks** specifically or only the named
   integrations. Decides item 2.
-- Whether **Jotform Sign** can notify an external endpoint on completion.
-  Decides item 4.
+- Whether the **Jotform Sign** webhook fires per signer or only on document
+  completion, and what its payload contains. That it can notify an external
+  endpoint at all is documented (§3). Decides item 4.
 - Whether the Zapier Clio app targets **Clio Grow** or **Clio Manage**. The
   practice uses Grow, and the integration page does not say.
 - The account's Jotform plan tier, which governs Jotform Sign, encryption, and

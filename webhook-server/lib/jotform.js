@@ -64,7 +64,7 @@ function normalizeIntakeSubmission(rawRequest) {
 
 // The route checks the posted formID against INTAKE_FORM_URL rather than a
 // second environment variable. That link has already changed once
-// (263358336012049 to 263405479823060); a copy of the id kept alongside it
+// (263358336012049 to 263405479823060, then 263411472337050); a copy of the id kept alongside it
 // would silently reject every submission after the next change.
 function formIdFromUrl(url) {
   try {

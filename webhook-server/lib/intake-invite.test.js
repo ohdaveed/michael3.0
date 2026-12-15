@@ -162,3 +162,13 @@ test("buildIntakeInviteUrl encodes spaces as %20 instead of + for Jotform prefil
   assert.ok(out.includes("Van%20Der%20Berg"));
   assert.equal(out.includes("+"), false);
 });
+
+// Audit #242: mail clients that block links still get the address.
+test("the invite shows the questionnaire address as plain text too", () => {
+  const { buildIntakeInviteEmail } = require("./intake-invite");
+  const email = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: "https://form.jotform.com/263411472337050?lead_id=a.b.c",
+  });
+  assert.ok(email.html.includes("copy this address into your browser"));
+});

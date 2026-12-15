@@ -19,7 +19,7 @@
   text-wrap: pretty;
 }
 /* Phones reach the form before Direct Contact, so the urgent-call route is
-   repeated above the form there; side by side it sits in the left column. */
+   repeated above the form there; side by side it sits in the right column. */
 .form-urgent {
   display: none;
   font-size: 0.95rem;
@@ -49,24 +49,25 @@
 }
 .contact-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* About 60/40: the request form is the page's main action and needs the
+     width; Direct Contact is a short list that reads fine narrower. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 4rem;
   align-items: start;
 }
-/* The form comes first in the source so it leads on phones, where the grid
-   stacks (responsive/general.css). Side by side, Direct Contact stays on the
-   left and the form on the right. */
-.contact-details-column {
+/* The form comes first in the source and on the left side by side, so it
+   leads both when scanning a wide screen and on phones, where the grid
+   stacks (responsive/general.css). Direct Contact sits in the right column. */
+.contact-form-column {
   grid-column: 1;
   grid-row: 1;
-  /* The form column runs far taller; keep the contact details in view beside
-     it instead of leaving the left column empty. */
-  position: sticky;
-  top: 100px;
 }
-.contact-form-column {
+.contact-details-column {
   grid-column: 2;
   grid-row: 1;
+  /* Not sticky: with the office map the details run about as tall as the
+     form, taller than most laptop screens, so pinning them would hide the
+     urgent-call note under the fold until the end of the section. */
 }
 .contact-info-heading {
   font-family: var(--serif);
@@ -112,15 +113,39 @@
 .contact-action {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 0.15rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--gold-text);
   background: var(--white, #fff);
   min-height: 44px;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color var(--motion-base) var(--ease-out),
+    background-color var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
 }
-.contact-action:hover {
+/* The whole card is the link. Hover and keyboard focus both tint it cream,
+   darken the edge to navy and add a gold bar on the left, so it reads as one
+   control rather than a box around a link. Focus keeps the global ring
+   (base/accessibility.css) alongside the bar. */
+.contact-action:hover,
+.contact-action:focus-visible {
   border-color: var(--navy);
+  background: var(--cream-light);
+  box-shadow: inset 3px 0 0 var(--gold-text);
+}
+.contact-action:focus-visible {
+  box-shadow:
+    inset 3px 0 0 var(--gold-text),
+    0 0 0 2px rgba(11, 29, 51, 0.65);
+}
+.contact-action:active {
+  background: var(--cream);
+  transition-duration: var(--motion-fast);
+}
+.contact-action:hover .contact-action-value,
+.contact-action:focus-visible .contact-action-value {
+  color: var(--navy);
 }
 .contact-action-label {
   font-size: 0.75rem;
@@ -133,6 +158,20 @@
   font-size: 1.35rem;
   color: var(--text-dark);
   overflow-wrap: anywhere;
+}
+/* The office map sits under the address in Direct Contact. A fixed aspect
+   ratio reserves its space before the lazy frame loads, so nothing shifts. */
+.office-map {
+  margin-top: 1rem;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--gold-a40);
+  background: var(--cream);
+}
+.office-map-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 .jotform-frame {
   display: block;

@@ -52,6 +52,10 @@ corrected by Michael_, not to define legal procedure.
 > questionnaire receipt webhook (`JOTFORM_INTAKE_WEBHOOK_SECRET`, which also
 > needs `INTAKE_FORM_URL` before its route registers at all).
 >
+> **Built 2026-12-12, off until configured:** client folders on
+> `Engaged (Accepted)` (`CLIENT_FOLDERS_ENABLED`, plus the `ClientFolderURL`
+> column), and the Clio sync marking an issued bill `Requested`.
+>
 > **Still a future plan:** `Matter Tasks` and `Product Playbooks` (§4.3,
 > §4.4), e-signature, document generation, and the Clio boundary beyond the
 > Clio Grow relay.
@@ -174,7 +178,8 @@ Thank You redirect sends the visitor to `thank-you.html?lead=jotform`.
 Michael reviews each request in Clio Grow and emails accepted clients a
 scheduling link; that booking's confirmation redirect lands on
 `booking-confirmed.html`. The standalone intake questionnaire is the **Jotform** form at
-`INTAKE_FORM_URL` (`263405479823060`). Nobody hand-assembles its link:
+`INTAKE_FORM_URL` (`263411472337050`, the "100-Field Draft"; see the note
+in `docs/jotform-questionnaire-setup.md` Form 1 on why not `263405479823060`). Nobody hand-assembles its link:
 `lib/intake-invite.js` builds a prefilled one per client and fills a single
 hidden field, `lead_id`. That value is not a GUID or a bare row ID but
 `<itemId>.<exp>.<sig>`, an HMAC-signed SharePoint item ID with a 90-day TTL,
@@ -470,7 +475,13 @@ Trigger, as designed: SharePoint "When an item is modified" on
   trigger saves the signed PDF to `02 Engagement and Fees`, sets
   `AgreementStatus = Signed` + `ESignAgreementID`, and notifies Michael to
   send the Clio deposit request.
-- **`Engaged (Accepted)`** — **gated, see §6.** Then: assign `MatterID`;
+- **`Engaged (Accepted)`** — **As built (2026-12-12):** the client folder
+  only. The stage engine makes `MatterID - LastName` in `Clients` with
+  `_Template`'s numbered subfolders recreated by name (not copied), writes
+  `ClientFolderURL` and emails Michael. Gated on `CLIENT_FOLDERS_ENABLED`;
+  off, he gets a reminder. The §6 gate below is **not** enforced yet [D7,
+  D8]; timelines, `Matter Tasks` and the welcome email are not built. See
+  `webhook-server/README.md` → Client folders. As designed: **gated, see §6.** Then: assign `MatterID`;
   create the client folder from `_Template` (write `ClientFolderURL`
   back); read the active playbook for the product and generate the
   timeline (§7); create `Matter Tasks` rows and calendar events; send the
@@ -625,10 +636,18 @@ calendar.
   because the payments endpoint only returns payments made through links the
   app created. Gated on `CLIO_CLIENT_ID`, `CLIO_CLIENT_SECRET`,
   `CLIO_REFRESH_TOKEN` and `PUBLIC_BASE_URL`; setup is in
-  `webhook-server/README.md`. Unverified against a live account until
-  Michael's first test payment: whether a trust request appears as a bill.
-- **Still manual:** `DepositRequestedAt`/`FinalPaymentRequestedAt` and the
-  `Requested` status (no code writes them), and deciding which payment is the
+  `webhook-server/README.md`. A bill that stops being paid (payment
+  deleted, bill voided or deleted) is taken back off the item, from its
+  webhook or, since Clio sends none for a deleted payment, a 12-hour
+  re-check. Tested end to end against Michael's live Clio on 2026-12-12
+  ($1 invoice, manual payment). Trust requests are out of scope: Michael
+  does not take payments into trust.
+- **Requested (built 2026-12-12):** a bill issued on a linked matter
+  (`awaiting_payment`) sets the first unpaid slot to `Requested`, quietly; it
+  never moves a slot back from `Paid`. Linking a matter also fills an empty
+  `MatterID` with Clio's matter number, which names the client folder.
+- **Still manual:** `DepositRequestedAt`/`FinalPaymentRequestedAt` (not on
+  the live list; nothing writes them), and deciding which payment is the
   deposit when the first-then-next rule is wrong.
 
 `Signed & Paid` stays Michael-asserted: the sync records payment, and the
@@ -660,19 +679,19 @@ wills, trusts, POAs, or directives — those follow §10.1 in person.
 
 ## 11. Known gaps / needs definition
 
-| #   | Gap                                                                     | v1 handling                                                                                                                                                                                                                                                                                                   |
-| --- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G1  | Personal booking page can't trigger flows                               | Build shared page first (§2) — blocks Flow A/B/C                                                                                                                                                                                                                                                              |
-| G2  | ~~The "detailed questionnaire" exists only on paper~~ **Built**         | It is Jotform `263405479823060`, sent by `lib/intake-invite.js` and acknowledged by `POST /webhooks/jotform-intake`. Not a Microsoft Form, and responses are **not** filed to `01 Intake`: that folder does not exist until `Engaged (Accepted)`. Still gated on `INTAKE_INVITE_ENABLED` + `INTAKE_FORM_URL`. |
-| G3  | ~~Clio has no Power Automate connector~~ **Bypassed**                   | `webhook-server` calls the Clio Manage API itself (§9); off until the `CLIO_*` variables are set                                                                                                                                                                                                              |
-| G4  | Payment not machine-visible                                             | Visible once the Clio sync is configured (§9); `Signed & Paid` stays Michael-asserted                                                                                                                                                                                                                         |
-| G5  | Expedited service undefined (no pricing/SLA anywhere)                   | `Expedited` stays internal until **[D16]**; playbook has the column ready                                                                                                                                                                                                                                     |
-| G6  | Conflict-check procedure undocumented                                   | Gate exists (§6); Michael defines procedure **[D7]**                                                                                                                                                                                                                                                          |
-| G7  | Secure upload not automated                                             | Manual per-matter file-request links (§8)                                                                                                                                                                                                                                                                     |
-| G8  | Notary/witness logistics untracked                                      | Playbook rows `ARRANGE_NOTARY` etc. (§4.4, §10.1)                                                                                                                                                                                                                                                             |
-| G9  | ~~Email parsing is format-fragile~~ **Gap closed**                      | There is no email parsing anywhere in the service; the v1 Web3Forms path that needed it is retired (§3). Webhooks deliver structured JSON. This row describes a risk that no longer exists.                                                                                                                   |
-| G10 | Privacy-policy/disclaimer pages may need updates for the new data flows | Flagged for lawyer review — not edited by this project                                                                                                                                                                                                                                                        |
-| G11 | Site funding checklist stores to localStorage only                      | Post-signing funding tracked via `Matter Tasks`; deeper integration later                                                                                                                                                                                                                                     |
+| #   | Gap                                                                     | v1 handling                                                                                                                                                                                                                                                                                                                       |
+| --- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | Personal booking page can't trigger flows                               | Build shared page first (§2) — blocks Flow A/B/C                                                                                                                                                                                                                                                                                  |
+| G2  | ~~The "detailed questionnaire" exists only on paper~~ **Built**         | It is Jotform `263411472337050` (`INTAKE_FORM_URL`), sent by `lib/intake-invite.js` and acknowledged by `POST /webhooks/jotform-intake`. Not a Microsoft Form, and responses are **not** filed to `01 Intake`: that folder does not exist until `Engaged (Accepted)`. Still gated on `INTAKE_INVITE_ENABLED` + `INTAKE_FORM_URL`. |
+| G3  | ~~Clio has no Power Automate connector~~ **Bypassed**                   | `webhook-server` calls the Clio Manage API itself (§9); off until the `CLIO_*` variables are set                                                                                                                                                                                                                                  |
+| G4  | Payment not machine-visible                                             | Visible once the Clio sync is configured (§9); `Signed & Paid` stays Michael-asserted                                                                                                                                                                                                                                             |
+| G5  | Expedited service undefined (no pricing/SLA anywhere)                   | `Expedited` stays internal until **[D16]**; playbook has the column ready                                                                                                                                                                                                                                                         |
+| G6  | Conflict-check procedure undocumented                                   | Gate exists (§6); Michael defines procedure **[D7]**                                                                                                                                                                                                                                                                              |
+| G7  | Secure upload not automated                                             | Manual per-matter file-request links (§8)                                                                                                                                                                                                                                                                                         |
+| G8  | Notary/witness logistics untracked                                      | Playbook rows `ARRANGE_NOTARY` etc. (§4.4, §10.1)                                                                                                                                                                                                                                                                                 |
+| G9  | ~~Email parsing is format-fragile~~ **Gap closed**                      | There is no email parsing anywhere in the service; the v1 Web3Forms path that needed it is retired (§3). Webhooks deliver structured JSON. This row describes a risk that no longer exists.                                                                                                                                       |
+| G10 | Privacy-policy/disclaimer pages may need updates for the new data flows | Flagged for lawyer review — not edited by this project                                                                                                                                                                                                                                                                            |
+| G11 | Site funding checklist stores to localStorage only                      | Post-signing funding tracked via `Matter Tasks`; deeper integration later                                                                                                                                                                                                                                                         |
 
 ## 12. Build order and exit criteria
 

@@ -79,6 +79,24 @@ test.describe("Mobile drawer actions", () => {
     ).toBeVisible();
   });
 
+  for (const width of [320, 375]) {
+    test(`keeps the consultation button inside the screen at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/index.html");
+      await page.getByRole("button", { name: /open menu/i }).click();
+
+      const box = await page
+        .locator(".nav-links.open .nav-drawer-cta")
+        .boundingBox();
+      // At least a 1rem gutter on each side, so the border never meets the
+      // screen edge.
+      expect(box.x).toBeGreaterThanOrEqual(16);
+      expect(box.x + box.width).toBeLessThanOrEqual(width - 16);
+    });
+  }
+
   test("keeps them out of the drawer at 900px, where the bar shows them", async ({
     page,
   }) => {

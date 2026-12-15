@@ -23,6 +23,8 @@ Michael, logged in as himself:
 
 Form: [builder](https://www.jotform.com/build/263405479823060) · [public](https://form.jotform.com/263405479823060)
 
+> **Not the form clients get (2026-12-09, #242).** Production's `INTAKE_FORM_URL` points to **`263411472337050`** ("100-Field Draft", 97 questions, 24 conditions, client autoresponder added 2026-12-09). `263405479823060` has 144 elements, over the plan's 100-element limit, so it is not used. The steps below were written for `263405479823060`; the same unique names (`fulllegal`, `emailaddress`, `cellphone`, `lead_id`) apply to `263411472337050`. Do not disable `263411472337050`.
+
 All 14 pages and their fields are built, in the spec's order. Save and Continue Later is on. Everything below is by hand.
 
 ### 1. Unique names (prefill and the receipt webhook depend on these)

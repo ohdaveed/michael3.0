@@ -14,6 +14,7 @@ import "./decorative-icons.js";
 import "./smooth-scroll.js";
 import "./faq.js";
 import "./jotform-embed.js";
+import "./office-map.js";
 import "./prep-questionnaire.js";
 import "./quiz.js";
 import "./stat-counters.js";

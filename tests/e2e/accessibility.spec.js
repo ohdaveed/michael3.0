@@ -127,6 +127,9 @@ for (const path of PAGES) {
       // contents while leaving the <iframe> element itself in scope, so our
       // own markup on it (title, dimensions) is still checked.
       .exclude(["iframe[data-jotform-src]", "*"])
+      // Same for the OpenStreetMap embed on contact.html: its map controls
+      // are OpenStreetMap's markup, not ours.
+      .exclude(["iframe.office-map-frame", "*"])
       .analyze();
 
     // Map before asserting so a failure prints the rule and the offending
