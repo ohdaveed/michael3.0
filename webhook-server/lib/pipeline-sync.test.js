@@ -156,6 +156,32 @@ test("syncCalendlyBooking is a no-op on re-delivery of the same eventUri", async
   assert.equal(sp.calls.update.length, 0);
 });
 
+test("syncCalendlyBooking reports the row's previous start when it moves a booking", async () => {
+  const sp = fakeSharepointClient({
+    findOpenItemByEmail: async () => [
+      {
+        id: "4",
+        fields: {
+          CalendlyEventURI:
+            "https://api.calendly.com/scheduled_events/old/invitees/old",
+          ConsultStart: "2026-07-30T17:00:00.000Z",
+        },
+      },
+    ],
+  });
+  const sync = createPipelineSync({ sharepointClient: sp });
+
+  const result = await sync.syncCalendlyBooking(CALENDLY_BOOKING_INPUT);
+
+  assert.equal(result.action, "updated");
+  assert.equal(result.previousStart, "2026-07-30T17:00:00.000Z");
+  assert.equal(
+    sp.calls.update[0].fields.ConsultStart,
+    CALENDLY_BOOKING_INPUT.startTime,
+  );
+  assert.equal(sp.calls.update[0].fields.Stage, "Consult Scheduled");
+});
+
 test("syncCalendlyCancellation matches by CalendlyEventURI, not email", async () => {
   const sp = fakeSharepointClient({
     findItemByCalendlyEventUri: async (uri) =>

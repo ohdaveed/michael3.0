@@ -69,6 +69,12 @@ const calendlyWebhookSchema = z.looseObject({
       last_name: z.string().nullish(),
       cancel_url: z.string().optional(),
       reschedule_url: z.string().optional(),
+      // A reschedule fires invitee.canceled (rescheduled: true, new_invitee)
+      // for the old booking and invitee.created (old_invitee) for the new
+      // one, in no guaranteed order.
+      rescheduled: z.boolean().nullish(),
+      old_invitee: z.string().nullish(),
+      new_invitee: z.string().nullish(),
       // Present on invitee.* events; the handler reads name/email off it.
       invitee: z
         .looseObject({
@@ -76,6 +82,9 @@ const calendlyWebhookSchema = z.looseObject({
           first_name: z.string().nullish(),
           last_name: z.string().nullish(),
           email: z.string().optional(),
+          rescheduled: z.boolean().nullish(),
+          old_invitee: z.string().nullish(),
+          new_invitee: z.string().nullish(),
         })
         .optional(),
       // Calendly sends this two ways depending on how the hook is wired: an

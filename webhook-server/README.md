@@ -237,8 +237,9 @@ its API. Since November 2026 that includes the Free plan. Use
 
 4. Book a test consultation on the live booking page. Railway's logs should
    show a `calendly` line with status 200, and Michael should get the "New
-   consultation booked" email. Cancel the test booking to check
-   `invitee.canceled` too.
+   consultation booked" email. Reschedule the test booking: Michael should
+   get one "Rescheduled" email with the old and new times, and no
+   "canceled" alert. Then cancel it to check `invitee.canceled` too.
 
 Calendly's own new-booking email goes to whichever address owns the
 Calendly account, independently of this server. Check in Calendly's
@@ -782,7 +783,9 @@ Set `DOWNSTREAM_URL` to any HTTP endpoint that accepts POST with
 }
 ```
 
-**Calendly booking payload:**
+**Calendly booking payload** (`eventType` is `booking.rescheduled` when the
+booking replaces one the client rescheduled; the old half of a reschedule
+forwards nothing):
 
 ```json
 {

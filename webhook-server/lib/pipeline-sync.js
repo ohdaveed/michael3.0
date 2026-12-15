@@ -119,7 +119,13 @@ function createPipelineSync({ sharepointClient }) {
         ...bookingFields,
         Notes: [existingNotes.trim(), bookingNotes].filter(Boolean).join("\n"),
       });
-      return { ok: true, action: "updated", itemId: item.id };
+      // previousStart lets a reschedule notice say old -> new (Flow B).
+      return {
+        ok: true,
+        action: "updated",
+        itemId: item.id,
+        previousStart: (item.fields && item.fields.ConsultStart) || null,
+      };
     }
 
     const [firstName, ...rest] = name.split(" ");

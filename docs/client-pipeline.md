@@ -340,6 +340,12 @@ Match by `BookingAppointmentID`; update schedule fields and any pending
 reminders; notify Michael if a material field changed; **no** duplicate
 new-booking acknowledgment; log old → new schedule summary.
 
+As built for Calendly (2026-12-15): a reschedule arrives as `invitee.canceled`
+with `rescheduled: true` plus `invitee.created` with `old_invitee`, in either
+order. The canceled half sends nothing and leaves the row's Stage alone; the
+created half moves the row's time and emails Michael "Rescheduled" with the
+old and new times.
+
 ### Flow C — Booking cancelled
 
 Trigger: Bookings "When an appointment is cancelled".
@@ -347,6 +353,10 @@ Match by `BookingAppointmentID`; set Stage `Consult Cancelled` with a
 `NextAction` for follow-up; cancel pipeline-created reminders; keep the
 lead row; send a rebooking link only if Michael approves that policy
 **[D6]**; log.
+
+As built for Calendly: until D6 is decided, the cancellation alert tells
+Michael the client's single-use link is spent and that a new one has to be
+sent by hand.
 
 ### Flow D — Website message intake
 

@@ -1998,6 +1998,13 @@ ${rows
     );
   }
 
+  // A real cancellation strands the client: the single-use link that booked
+  // the consultation is spent. Whether a new link goes out automatically is
+  // Michael's policy decision [D6] (docs/client-pipeline.md Flow C), so for
+  // now the alert says what to do by hand.
+  const SPENT_LINK_NOTE =
+    "The client's single-use booking link is used up, so they cannot rebook with it. If they should rebook, reply with a new scheduling link.";
+
   app.post("/webhooks/calendly", (req, res) => {
     const log = logger.child({ scope: "calendly" });
     let eventType;
@@ -2036,18 +2043,26 @@ ${rows
         invitee.name ||
         `${invitee.first_name || ""} ${invitee.last_name || ""}`.trim();
       const email = invitee.email || "";
+      const formatPacific = (iso) =>
+        new Date(iso).toLocaleString("en-US", {
+          timeZone: "America/Los_Angeles",
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        });
       const startTime = event.start_time
-        ? new Date(event.start_time).toLocaleString("en-US", {
-            timeZone: "America/Los_Angeles",
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-            timeZoneName: "short",
-          })
+        ? formatPacific(event.start_time)
         : "(unknown)";
+      // A reschedule arrives as invitee.canceled (rescheduled: true) for the
+      // old booking plus invitee.created (old_invitee set) for the new one,
+      // in either order. Per docs/client-pipeline.md Flow B it is one change
+      // of time, not a cancellation followed by a fresh booking.
+      const rescheduledAway = invitee.rescheduled === true;
+      const rescheduledInto = Boolean(invitee.old_invitee);
       const eventName = event.name || "Estate Planning Consultation";
       // Rendered into href attributes below. escapeHtml cannot reject a
       // `javascript:` scheme, so these are scheme-checked here instead; a
@@ -2060,7 +2075,16 @@ ${rows
         .map((qa) => `${qa.question}: ${qa.answer}`)
         .join("\n");
 
-      log.info({ eventType, name, email, startTime }, "booking event");
+      log.info(
+        {
+          eventType,
+          name,
+          email,
+          startTime,
+          rescheduled: rescheduledAway || rescheduledInto,
+        },
+        "booking event",
+      );
 
       // Respond immediately — the SharePoint sync and email send continue
       // in the background below (see the /webhooks/tally handler for why).
@@ -2087,16 +2111,34 @@ ${rows
 
             const subjectPrefix =
               syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
+            const previousStart =
+              rescheduledInto && syncResult.previousStart
+                ? formatPacific(syncResult.previousStart)
+                : "";
+            if (rescheduledInto) {
+              log.info(
+                { email, from: previousStart || "(unknown)", to: startTime },
+                "consultation rescheduled",
+              );
+            }
+            const heading = rescheduledInto
+              ? "Consultation rescheduled"
+              : "New consultation booked";
             const subject = singleLine(
-              `${subjectPrefix}New booking: ${name} — ${startTime}`,
+              rescheduledInto
+                ? `${subjectPrefix}Rescheduled: ${name} — now ${startTime}`
+                : `${subjectPrefix}New booking: ${name} — ${startTime}`,
             );
             const text = [
-              `New consultation booked via Calendly`,
+              rescheduledInto
+                ? `Consultation rescheduled via Calendly`
+                : `New consultation booked via Calendly`,
               ``,
               `Name:    ${name}`,
               `Email:   ${email}`,
               `Event:   ${eventName}`,
               `Time:    ${startTime}`,
+              ...(previousStart ? [`Was:     ${previousStart}`] : []),
               qas ? `\nResponses:\n${qas}` : "",
               ``,
               `Reschedule: ${rescheduleUrl}`,
@@ -2107,7 +2149,7 @@ ${rows
 
             const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#0b1d33">New consultation booked</h2>
+  <h2 style="color:#0b1d33">${heading}</h2>
   <table style="width:100%;border-collapse:collapse">
     <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
         <td style="padding:8px;font-weight:600">${escapeHtml(name)}</td></tr>
@@ -2115,7 +2157,13 @@ ${rows
         <td style="padding:8px;color:#6b6559">Email</td>
         <td style="padding:8px"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
     <tr><td style="padding:8px;color:#6b6559">Time</td>
-        <td style="padding:8px;font-weight:600;color:#c5a55a">${escapeHtml(startTime)}</td></tr>
+        <td style="padding:8px;font-weight:600;color:#c5a55a">${escapeHtml(startTime)}</td></tr>${
+          previousStart
+            ? `
+    <tr><td style="padding:8px;color:#6b6559">Was</td>
+        <td style="padding:8px">${escapeHtml(previousStart)}</td></tr>`
+            : ""
+        }
     <tr style="background:#f5f0e8">
         <td style="padding:8px;color:#6b6559">Event</td>
         <td style="padding:8px">${escapeHtml(eventName)}</td></tr>
@@ -2141,7 +2189,9 @@ ${rows
               mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
               forwardDownstream({
                 source: "calendly",
-                eventType: "booking.created",
+                eventType: rescheduledInto
+                  ? "booking.rescheduled"
+                  : "booking.created",
                 name,
                 email,
                 eventName,
@@ -2153,6 +2203,15 @@ ${rows
                 receivedAt: new Date().toISOString(),
               }),
             ]);
+          } else if (eventType === "invitee.canceled" && rescheduledAway) {
+            // The old half of a reschedule. The matching invitee.created
+            // moves the pipeline row and tells Michael the new time, so this
+            // sends no "canceled" alert and leaves the row's Stage alone:
+            // setting Consult Cancelled here could land after that update.
+            log.info(
+              { email, was: startTime },
+              "old booking superseded by a reschedule",
+            );
           } else if (eventType === "invitee.canceled") {
             const reason = invitee?.cancellation?.reason || "(no reason given)";
             const subject = singleLine(`Booking canceled: ${name}`);
@@ -2164,6 +2223,8 @@ ${rows
               `Event:  ${eventName}`,
               `Time:   ${startTime}`,
               `Reason: ${reason}`,
+              ``,
+              SPENT_LINK_NOTE,
               ``,
               `Received: ${new Date().toISOString()}`,
             ].join("\n");
@@ -2183,6 +2244,7 @@ ${rows
         <td style="padding:8px;color:#6b6559">Reason</td>
         <td style="padding:8px">${escapeHtml(reason)}</td></tr>
   </table>
+  <p style="margin-top:20px">${escapeHtml(SPENT_LINK_NOTE)}</p>
   <p style="margin-top:20px;font-size:12px;color:#9a9088">
     Received: ${new Date().toISOString()}
   </p>
