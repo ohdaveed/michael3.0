@@ -1,7 +1,7 @@
 /* === ABOUT === */
-/* Michael's portrait opens the page in the hero. About states the
-   promise on the left (heading + lead) and stacks three peer benefits on
-   the right, then closes with one full-width credentials line. Stacked,
+/* Michael's portrait and credentials open the page in the hero. About
+   states the promise on the left (heading + lead) and stacks three peer
+   benefits on the right. Stacked,
    the benefits can differ in length without leaving a ragged row; they
    share one style on purpose: none outranks the others. Below 1025px it
    collapses to one column in source order. */
@@ -38,15 +38,13 @@
   background: var(--gold-text);
 }
 .about-lead a,
-.about-benefits a,
-.about-credentials a {
+.about-benefits a {
   color: var(--gold-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .about-lead a:hover,
-.about-benefits a:hover,
-.about-credentials a:hover {
+.about-benefits a:hover {
   color: var(--navy-mid);
 }
 .about-benefits {
@@ -82,31 +80,15 @@
 /* Proof, not a CV: one quiet line under a gold rule. Each item is an
    inline block, so lines break between items; one wider than the line
    (the J.D. at 320px) wraps inside itself instead of overflowing. */
-.about-credentials {
-  margin: 0;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--gold);
-  font-size: 0.9rem;
-  line-height: 1.8;
-  color: var(--text-body);
-}
-.about-credentials span:not([aria-hidden]) {
-  display: inline-block;
-  max-width: 100%;
-}
-.about-credentials [aria-hidden="true"] {
-  margin: 0 0.5rem;
-  color: var(--gold-text);
-}
 
 /* Two columns once both fit: the statement leads at left, the benefits
-   support at right, and the credentials rule closes the section. DOM order
-   (heading, lead, benefits, credentials) matches the reading order. */
+   support at right. DOM order (heading, lead, benefits) matches the
+   reading order. */
 @media (min-width: 1025px) {
   .about .container {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto 1fr;
     column-gap: 6rem;
   }
   .about .section-title {
@@ -123,10 +105,5 @@
     grid-row: 1 / span 2;
     align-self: start;
     margin: 0;
-  }
-  .about-credentials {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    margin-top: 4rem;
   }
 }

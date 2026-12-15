@@ -160,7 +160,7 @@ Motion tokens live in `tokens.css`: `--ease-out` (`cubic-bezier(0.22, 1, 0.36, 1
 - **Breakpoints (desktop-first `max-width`).** These four carry the layout, but the list is not exhaustive: `trust-bar.css` uses `1000px`, `what-to-expect.css` uses `640px`, and `responsive/general.css` has a `(min-width: 481px) and (max-width: 768px)` band. Check with `grep -rho "@media[^{]*" public/css/ | sort | uniq -c` before adding one.
   - `1240px` — `.nav-links` hides and `.mobile-toggle` shows (the full nav row needs about 1140px; `mobileNavQuery` in `js/nav.js` matches it).
   - `1024px` — multi-column grids drop to 1-col (`.results-grid`, `.pricing-grid`, `.video-grid`, `.process-step`, `.case-body`, `.about-benefits`); `.practices-grid` is unaffected, being 2-col at every width. Stacked `.about-benefits` caps at `40em`, matching `.about-lead`.
-  - `768px` — `.nav-actions` (phone + CTA) hides; remaining 2-col grids stack to `1fr`; `.calc-input-row`, `.quiz-options`, `.footer-top` stack; `.trust-divider` hides; `.about-credentials` items stack one per line and their middot separators hide.
+  - `768px` — `.nav-actions` (phone + CTA) hides; remaining 2-col grids stack to `1fr`; `.calc-input-row`, `.quiz-options`, `.footer-top` stack; `.trust-divider` hides.
   - `480px` — `.container` padding `1.15rem`; smaller hero/section title clamps; `min-height: 44px` on buttons; full-width stacked `.next-steps-actions`; compact `.sticky-cta` and `.case-card`.
 - **Z-index scale:** `10001` `.skip-link` · `9999` `.custom-cursor` · `1000` `#nav` · `999` `.sticky-cta` · `500` `.section-subnav` · `1–3` local stacking only.
 
