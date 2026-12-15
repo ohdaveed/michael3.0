@@ -669,6 +669,15 @@ across routes.
   `Pipeline Activity` (when `SHAREPOINT_ACTIVITY_LIST_ID` is set).
 - Client-facing decline emails (`lib/decline-email.js`) stay disabled until
   `DECLINE_EMAIL_ENABLED=true` is set after Michael approves the copy **[D17]**.
+- A request can be declined until a consultation is booked: at `New Inquiry`,
+  or at `Booking Link Sent`, so a conflict found after approval (or after the
+  trust-package auto-approval, whose new-lead email keeps its Decline link) can
+  still be closed. Calendly cannot withdraw a `/scheduling_links` link, which
+  stays bookable for up to 90 days, so the confirm and result pages say so and
+  the decline email asks the client to disregard it. If the client books with
+  it anyway, the booking is left off the closed row and Michael gets a
+  `[DECLINED CLIENT BOOKED]` alert with the Calendly cancel link. Once a
+  consultation is booked, the link answers 409: cancel in Calendly first.
 
 ---
 

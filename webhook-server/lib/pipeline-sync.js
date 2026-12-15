@@ -2,6 +2,7 @@
 
 const { mapLabelToCode } = require("./product-contract");
 const { CLOSED_STAGES } = require("./sharepoint");
+const DECLINED_STAGES = ["Declined", "Not a Fit"];
 
 function newestFirst(items) {
   return [...items].sort(
@@ -108,6 +109,18 @@ function createPipelineSync({ sharepointClient }) {
     if (itemId) {
       const tagged = await sharepointClient.getPipelineItem(itemId);
       const f = (tagged && tagged.fields) || {};
+      // Declined after the link went out: the link cannot be withdrawn, so
+      // the booking is left off the closed row and reported to Michael
+      // rather than opening a fresh row for a client he turned away.
+      if (tagged && DECLINED_STAGES.includes(f.Stage)) {
+        return {
+          ok: true,
+          action: "declined-booked",
+          itemId,
+          stage: f.Stage,
+          closedReason: f.ClosedReason || "",
+        };
+      }
       if (tagged && !CLOSED_STAGES.includes(f.Stage)) {
         if (f.CalendlyEventURI === eventUri) {
           return { ok: true, action: "no-op-duplicate", itemId };
