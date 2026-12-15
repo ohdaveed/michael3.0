@@ -201,7 +201,11 @@ test.describe("Thank-you", () => {
   });
 
   test("the next-step button scrolls to the prep list", async ({ page }) => {
+    // A phone screen keeps the list below the fold, so the in-view check
+    // below proves the jump rather than passing on a short page.
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/thank-you.html");
+    await expect(page.locator("#prep-heading")).not.toBeInViewport();
     await page.locator(".thank-you-actions a").click();
     // js/smooth-scroll.js handles the jump: no hash in the URL, focus moved.
     await expect(page.locator("#prep-heading")).toBeInViewport();
