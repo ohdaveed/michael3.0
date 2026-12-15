@@ -333,6 +333,14 @@ Trigger: Bookings "When an appointment is created" (shared page mailbox).
 6. Do **not** create a calendar event — Bookings already did.
 7. Log to Pipeline Activity.
 
+As built for Calendly (2026-12-15): each single-use link carries a signed
+tag for its pipeline row in `utm_content` (`lib/booking-approval.js`), which
+Calendly returns in the webhook's `tracking`. A booking with a valid tag
+updates that row even when the client typed another email, and notes the
+address they booked with. Without a valid tag (an expired or edited one, a
+closed row, or a booking not made through our link), step 3's email match
+applies.
+
 ### Flow B — Booking updated
 
 Trigger: Bookings "When an appointment is updated".

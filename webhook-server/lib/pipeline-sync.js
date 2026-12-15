@@ -1,6 +1,7 @@
 "use strict";
 
 const { mapLabelToCode } = require("./product-contract");
+const { CLOSED_STAGES } = require("./sharepoint");
 
 function newestFirst(items) {
   return [...items].sort(
@@ -89,16 +90,8 @@ function createPipelineSync({ sharepointClient }) {
     timeZone,
     cancelUrl,
     rescheduleUrl,
+    itemId,
   }) {
-    if (!email || !String(email).trim()) {
-      return { ok: true, action: "skipped-no-email" };
-    }
-    const openItems = await sharepointClient.findOpenItemByEmail(email);
-
-    if (openItems.length > 1) {
-      return flagMultipleMatches(sharepointClient, openItems);
-    }
-
     const bookingNotes = `Reschedule: ${rescheduleUrl}\nCancel: ${cancelUrl}`;
     const bookingFields = {
       Stage: "Consult Scheduled",
@@ -108,6 +101,52 @@ function createPipelineSync({ sharepointClient }) {
       CalendlyEventURI: eventUri,
       Notes: bookingNotes,
     };
+
+    // itemId comes from the signed tag on the single-use link (server.js
+    // verifies it). It finds the lead's own row even when they book under
+    // another email address, which an email match cannot (audit #242).
+    if (itemId) {
+      const tagged = await sharepointClient.getPipelineItem(itemId);
+      const f = (tagged && tagged.fields) || {};
+      if (tagged && !CLOSED_STAGES.includes(f.Stage)) {
+        if (f.CalendlyEventURI === eventUri) {
+          return { ok: true, action: "no-op-duplicate", itemId };
+        }
+        const otherEmail =
+          email &&
+          String(email).trim().toLowerCase() !==
+            String(f.Email || "")
+              .trim()
+              .toLowerCase();
+        const notes = [
+          String(f.Notes || "").trim(),
+          otherEmail ? `Booked in Calendly as ${String(email).trim()}` : "",
+          bookingNotes,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        await sharepointClient.updatePipelineItem(itemId, {
+          ...bookingFields,
+          Notes: notes,
+        });
+        return {
+          ok: true,
+          action: "updated",
+          itemId,
+          matchedBy: "booking-link",
+          previousStart: f.ConsultStart || null,
+        };
+      }
+    }
+
+    if (!email || !String(email).trim()) {
+      return { ok: true, action: "skipped-no-email" };
+    }
+    const openItems = await sharepointClient.findOpenItemByEmail(email);
+
+    if (openItems.length > 1) {
+      return flagMultipleMatches(sharepointClient, openItems);
+    }
 
     if (openItems.length === 1) {
       const item = openItems[0];

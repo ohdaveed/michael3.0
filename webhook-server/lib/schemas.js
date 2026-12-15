@@ -75,6 +75,9 @@ const calendlyWebhookSchema = z.looseObject({
       rescheduled: z.boolean().nullish(),
       old_invitee: z.string().nullish(),
       new_invitee: z.string().nullish(),
+      // UTM values from the booking link; utm_content carries the signed
+      // pipeline-row tag set by lib/booking-approval.js.
+      tracking: z.looseObject({ utm_content: z.string().nullish() }).nullish(),
       // Present on invitee.* events; the handler reads name/email off it.
       invitee: z
         .looseObject({

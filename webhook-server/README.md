@@ -574,7 +574,10 @@ the token names.
 Michael's new-lead email carries an **Approve** button. It opens
 `/approve/:itemId` (a confirmation page; mail scanners open links, so GET
 never sends anything), and confirming there emails the client a single-use
-Calendly link. With `AUTO_APPROVE_ENABLED=true`, a Jotform request whose only
+Calendly link. The link carries a signed tag for the pipeline row in
+`utm_content` (signed with `APPROVAL_SIGNING_SECRET`, its own action, valid a
+year), so the booking lands on that row even if the client books under
+another email. With `AUTO_APPROVE_ENABLED=true`, a Jotform request whose only
 service is the Complete Living Trust Package gets that link automatically,
 inside the acknowledgment email. Unset (the default), it waits for **Approve**
 like every other request, which keeps the preliminary conflict review

@@ -517,6 +517,46 @@ test("POST /webhooks/calendly: a real cancellation tells Michael the single-use 
   );
 });
 
+test("POST /webhooks/calendly passes a verified booking-link tag to the sync, and drops a forged one", async () => {
+  const { createApprovalTokens } = require("./lib/approval-token");
+  const { bookingTagFor } = require("./lib/booking-approval");
+  const bookingTokens = createApprovalTokens({
+    secret: "test-booking-secret",
+    action: "booking",
+  });
+  const good = bookingTagFor(bookingTokens, "12");
+  const forged = good.replace(/^12\./, "13.");
+  for (const [utm, expected] of [
+    [good, "12"],
+    [forged, null],
+    [null, null],
+  ]) {
+    const sync = fakePipelineSync();
+    const body = {
+      event: "invitee.created",
+      payload: {
+        ...CALENDLY_V2_CREATED_BODY.payload,
+        email: "pat.other@example.com",
+        tracking: { utm_content: utm, utm_source: null },
+      },
+    };
+    await withServer(
+      sync,
+      async (base) => {
+        const res = await fetch(`${base}/webhooks/calendly`, {
+          method: "POST",
+          headers: calendlyHeaders(body),
+          body: JSON.stringify(body),
+        });
+        assert.equal(res.status, 200);
+        await until(() => sync.calls.booking.length >= 1);
+        assert.equal(sync.calls.booking[0].itemId, expected, String(utm));
+      },
+      { bookingTokens },
+    );
+  }
+});
+
 test("POST /webhooks/calendly reads the cancellation reason from a v2 invitee.canceled payload", async () => {
   const sync = fakePipelineSync();
   const mailer = fakeMailer();

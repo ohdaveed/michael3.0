@@ -64,7 +64,10 @@ const {
   buildDeclineUrl,
 } = require("./lib/approval-token");
 const { createCalendlyClient } = require("./lib/calendly-api");
-const { createBookingApproval } = require("./lib/booking-approval");
+const {
+  createBookingApproval,
+  itemIdFromBookingTag,
+} = require("./lib/booking-approval");
 const { createLeadDecline } = require("./lib/lead-decline");
 const { createDailyDigest } = require("./lib/daily-digest");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
@@ -265,10 +268,26 @@ const AUTO_APPROVE_LABEL = productContract.products.find(
   (p) => p.code === "TRUST_PACKAGE",
 ).label;
 
+// Signs the pipeline-row tag carried in each single-use booking link's
+// utm_content (lib/booking-approval.js), so a booking under a different
+// email still lands on the lead's own row. Its own action keeps these tokens
+// from ever passing as approve or decline links. A year outlives any
+// sensible gap between approval and a (re)booking; an expired tag only
+// falls back to matching by email.
+function buildDefaultBookingTokens() {
+  if (!APPROVAL_SIGNING_SECRET) return null;
+  return createApprovalTokens({
+    secret: APPROVAL_SIGNING_SECRET,
+    action: "booking",
+    ttlSeconds: 365 * 24 * 3600,
+  });
+}
+
 function buildDefaultApproval(
   pipelineSync,
   mailer,
   itemLock = createItemLock(),
+  bookingTokens = null,
 ) {
   if (!APPROVALS_CONFIGURED) return null;
   return {
@@ -283,6 +302,7 @@ function buildDefaultApproval(
       mailer,
       alertTo: MICHAEL_EMAIL,
       itemLock,
+      bookingTokens,
     }),
   };
 }
@@ -506,7 +526,13 @@ function createApp({
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
   itemLock = PIPELINE_ITEM_LOCK,
-  approval = buildDefaultApproval(pipelineSync, mailer, itemLock),
+  bookingTokens = buildDefaultBookingTokens(),
+  approval = buildDefaultApproval(
+    pipelineSync,
+    mailer,
+    itemLock,
+    bookingTokens,
+  ),
   decline = buildDefaultDecline(pipelineSync, mailer, itemLock),
   intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
   intakeReceipt = buildDefaultIntakeReceipt(mailer),
@@ -2062,6 +2088,12 @@ ${rows
       // in either order. Per docs/client-pipeline.md Flow B it is one change
       // of time, not a cancellation followed by a fresh booking.
       const rescheduledAway = invitee.rescheduled === true;
+      // The signed tag our single-use links carry (lib/booking-approval.js);
+      // null for a forged, expired or absent one.
+      const taggedItemId = itemIdFromBookingTag(
+        bookingTokens,
+        (invitee.tracking || payload.tracking || {}).utm_content,
+      );
       const rescheduledInto = Boolean(invitee.old_invitee);
       const eventName = event.name || "Estate Planning Consultation";
       // Rendered into href attributes below. escapeHtml cannot reject a
@@ -2104,6 +2136,7 @@ ${rows
                   timeZone: "America/Los_Angeles",
                   cancelUrl,
                   rescheduleUrl,
+                  itemId: taggedItemId,
                 }),
               `Calendly booking ${eventUri}`,
               email,
