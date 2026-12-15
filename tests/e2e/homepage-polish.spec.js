@@ -210,6 +210,46 @@ test("the hero portrait's fallback src has the 3:4 shape it declares", async ({
   expect(ratio).toBeCloseTo(1200 / 1600, 3);
 });
 
+test("the hero portrait loads a file sized for its rendered width", async ({
+  browser,
+}) => {
+  // sizes must follow the portrait's CSS max-width (240 px on phones, 420 px
+  // on desktop); when it overstated the phone width, phones fetched the
+  // 600 px file for a 240 px slot (#245).
+  for (const [width, deviceScaleFactor] of [
+    [375, 2],
+    [1300, 1],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 800 },
+      deviceScaleFactor,
+    });
+    await page.goto("/index.html");
+    const img = page.locator(".hero-photo");
+    await expect(img).toHaveJSProperty("complete", true);
+    expect(await img.evaluate((el) => el.currentSrc)).toMatch(
+      /michael-lehr-480(-[\w-]+)?\.webp$/,
+    );
+    await page.close();
+  }
+});
+
+test("the hero preload asks for the same files as the portrait", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const img = page.locator(".hero-photo");
+  const preload = page.locator('link[rel="preload"][as="image"]');
+  const squash = (s) => s.replace(/\s+/g, " ").trim();
+  expect(squash(await preload.getAttribute("imagesrcset"))).toBe(
+    squash(await img.getAttribute("srcset")),
+  );
+  await expect(preload).toHaveAttribute(
+    "imagesizes",
+    await img.getAttribute("sizes"),
+  );
+});
+
 test("the page closes with one consultation request, after the parent note", async ({
   page,
 }) => {
