@@ -176,9 +176,11 @@ test.describe("Thank-you", () => {
   }) => {
     await page.goto("/thank-you.html");
     await expect(page.locator("main [data-cta]")).toHaveCount(0);
+    // The next step keeps the visitor on the page, at the prep list, rather
+    // than sending them away from it (audit #242).
     await expect(page.locator(".thank-you-actions a")).toHaveAttribute(
       "href",
-      "process.html",
+      "#prep-heading",
     );
     await expect(page.locator(".thank-you-hero")).toContainText(
       "email you a link to choose a consultation time",
@@ -193,6 +195,17 @@ test.describe("Thank-you", () => {
     await expect(
       page.locator('.thank-you-prep a[href="what-to-expect.html#prepare"]'),
     ).toHaveCount(1);
+    await expect(
+      page.locator('.thank-you-prep a[href="process.html"]'),
+    ).toHaveCount(1);
+  });
+
+  test("the next-step button scrolls to the prep list", async ({ page }) => {
+    await page.goto("/thank-you.html");
+    await page.locator(".thank-you-actions a").click();
+    // js/smooth-scroll.js handles the jump: no hash in the URL, focus moved.
+    await expect(page.locator("#prep-heading")).toBeInViewport();
+    await expect(page.locator("#prep-heading")).toBeFocused();
   });
 
   test("on a phone the next-step button is on the first screen", async ({
