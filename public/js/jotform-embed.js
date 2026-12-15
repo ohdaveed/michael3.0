@@ -1,5 +1,6 @@
 import productContract from "./product-contract.json";
 import { useIntersectionObserver } from "./hooks.js";
+import { sendEvent } from "./analytics.js";
 
 // Loads the Jotform consultation request into its iframe on contact.html and
 // keeps the frame sized to the form. Only contact.html has a
@@ -49,6 +50,13 @@ if (embeds.length > 0) {
     iframe.style.height = `${height}px`;
     // The first height message means the form has rendered.
     const shell = iframe.closest(".jotform-shell");
+    if (shell && shell.dataset.state !== "ready") {
+      // consult_form_view: the request form actually rendered, once per load.
+      // The service is a product code, never anything the visitor typed.
+      sendEvent("consult_form_view", {
+        service: requestedProduct ? requestedProduct.code : "none",
+      });
+    }
     if (shell) shell.dataset.state = "ready";
   });
 

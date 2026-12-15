@@ -21,6 +21,8 @@
 // URL (partials/head-analytics.html), and they are removed from the address
 // bar here so a reload, bookmark or shared link cannot carry them. Nothing is
 // stored.
+import { sendEvent } from "./analytics.js";
+
 const PREFILL = {
   invitee_email: "q4_email2",
   event_start_time: "event_start_time",
@@ -42,6 +44,15 @@ const link = document.querySelector("#prepQuestionnaire a[href]");
 
 if (link) {
   const params = new URLSearchParams(window.location.search);
+  // consult_booked: only a real Calendly redirect carries these keys, so a
+  // visit from a bookmark or a link isn't counted. Sent before the keys are
+  // stripped below; no invitee detail goes with it.
+  if (params.has("invitee_email") || params.has("event_start_time")) {
+    sendEvent("consult_booked", {});
+  }
+  link.addEventListener("click", () => {
+    sendEvent("questionnaire_click", { link_location: "booking-confirmed" });
+  });
   const url = new URL(link.href);
   for (const [from, to] of Object.entries(PREFILL)) {
     const value = params.get(from);

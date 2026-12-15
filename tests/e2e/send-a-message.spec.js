@@ -300,3 +300,34 @@ test("the production CSP frames both Jotform origins", () => {
     ]),
   );
 });
+
+// Audit #242: the request funnel is measurable from form view onwards.
+test("consult_form_view fires once when the form renders, with the service code only", async ({
+  page,
+}) => {
+  await mockJotform(page);
+  await page.goto("/contact.html?service=PROBATE_ADMINISTRATION");
+  const frame = await waitForJotformFrame(page);
+  for (const h of [900, 1200]) {
+    await frame.evaluate(
+      ([id, px]) => window.parent.postMessage(`setHeight:${px}:${id}`, "*"),
+      [FORM_ID, h],
+    );
+  }
+  await expect(page.locator(".jotform-shell")).toHaveAttribute(
+    "data-state",
+    "ready",
+  );
+  const events = () =>
+    page.evaluate(() =>
+      (window.dataLayer || [])
+        .map((entry) => Array.from(entry))
+        .filter((a) => a[0] === "event" && a[1] === "consult_form_view")
+        .map((a) => a[2]),
+    );
+  await expect.poll(events).toHaveLength(1);
+  expect((await events())[0]).toEqual({
+    service: "PROBATE_ADMINISTRATION",
+    page_path: "/contact.html",
+  });
+});

@@ -8,9 +8,12 @@ Secret values are not stored here, only variable names.
 
 - **Serving.** `GET https://webhook-server-production-a5dd89ec.up.railway.app/`
   returns `{"ok":true,"service":"lehr-law-webhook-server",...}`.
-- The service deploys from `main` on every push, so a merge that touches
-  `webhook-server/` is a production deploy. The latest deployment succeeded
-  2026-12-09 05:05 UTC.
+- The service deploys from `main`, but only for pushes that touch
+  `webhook-server/`: its watch paths are `["/webhook-server/**"]` (set on the
+  service through the Railway API, recorded on #219 on 2026-12-12), so a
+  site-only merge does not redeploy it. A merge that touches
+  `webhook-server/` is a production deploy. The latest deployment recorded
+  here succeeded 2026-12-09 05:05 UTC.
 - An earlier Railway project named `michael 3.0` served this code at
   `michael30-production.up.railway.app`. That project is gone and the host
   404s. Anything still pointing at it is pointing at nothing.
