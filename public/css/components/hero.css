@@ -148,3 +148,27 @@
   letter-spacing: 0.04em;
   color: var(--white-a70);
 }
+/* Bar number and degree sit under Michael's name, so the credentials
+   answer "who is this?" beside the photo rather than at the end of About. */
+.hero-credentials {
+  display: block;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--gold-a30);
+  line-height: 1.7;
+}
+.hero-credentials > * {
+  display: block;
+}
+.hero-credentials a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  /* 24px tap height (WCAG 2.5.8) without moving the line. */
+  display: inline-block;
+  padding: 4px 0;
+  margin: -4px 0;
+}
+.hero-credentials a:hover {
+  color: var(--white);
+}
