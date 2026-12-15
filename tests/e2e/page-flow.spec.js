@@ -206,6 +206,7 @@ test.describe("Thank-you", () => {
     // js/smooth-scroll.js handles the jump: no hash in the URL, focus moved.
     await expect(page.locator("#prep-heading")).toBeInViewport();
     await expect(page.locator("#prep-heading")).toBeFocused();
+    await expect(page).not.toHaveURL(/#/);
   });
 
   test("on a phone the next-step button is on the first screen", async ({
