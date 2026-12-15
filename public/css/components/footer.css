@@ -87,3 +87,8 @@ footer {
 .footer-legal a:hover {
   color: var(--white);
 }
+
+/* See the [hidden] note in components/nav.css. */
+.footer-links-group a[hidden] {
+  display: none;
+}

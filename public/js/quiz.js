@@ -17,7 +17,9 @@ import { sendEvent } from "./analytics.js";
   // what Michael does about it, so the result reads as next steps rather
   // than a grade. needsPlan questions only make sense after "Yes" to the
   // first question and are skipped otherwise. canSkip adds a "Doesn't
-  // apply" answer that is never treated as a gap.
+  // apply" answer that is never treated as a gap. service is the
+  // product-contract code the result's consultation button prefills when
+  // that gap is on the result; only gaps that map to one product carry it.
   const questions = [
     {
       id: "plan",
@@ -27,6 +29,7 @@ import { sendEvent } from "./analytics.js";
         "Michael drafts the documents and walks you through what each one does.",
       gapAnchor: "living-trusts.html",
       gapLabel: "About living trusts",
+      service: "TRUST_PACKAGE",
     },
     {
       id: "reviewed",
@@ -202,9 +205,17 @@ import { sendEvent } from "./analytics.js";
         "</ul>"
       : "";
 
+    const serviceGap = gaps.find(function (q) {
+      return q.service;
+    });
+    const consultHref = serviceGap
+      ? "contact.html?service=" + serviceGap.service + "#message"
+      : "contact.html#message";
     const actionsHtml =
       '<div class="quiz-result-actions">' +
-      '<a href="contact.html#message" data-cta="request-consult" class="btn-primary">Request a complimentary consultation →</a>' +
+      '<a href="' +
+      consultHref +
+      '" data-cta="request-consult" class="btn-primary">Request a complimentary consultation →</a>' +
       "</div>";
 
     resultView.className =

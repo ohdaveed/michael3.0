@@ -46,7 +46,7 @@ import { CONSULT_MINUTES, MEETING_OPTIONS } from "./consultation.js";
           popover: {
             title: "Step 1: Request a Consultation",
             description:
-              "A short form: who is in your family, roughly what you own, and what you want in place. Nothing confidential is needed yet.",
+              "A short form: a sentence about what you want in place is enough. Leave out account and family specifics until Michael has agreed to represent you.",
             side: "top",
             align: "start",
           },

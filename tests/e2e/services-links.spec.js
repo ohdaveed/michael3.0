@@ -93,3 +93,25 @@ test.describe("Services page", () => {
     }
   });
 });
+
+// Audit #242: each practice guide's closing CTA prefills its service on the
+// request form, the way services.html and the homepage already do.
+test.describe("Practice guide CTAs prefill the service", () => {
+  const GUIDES = {
+    "/probate.html": "PROBATE_ADMINISTRATION",
+    "/trust-administration.html": "TRUST_ADMINISTRATION",
+    "/living-trusts.html": "TRUST_PACKAGE",
+    "/estate-planning.html": "TRUST_PACKAGE",
+  };
+  for (const [path, code] of Object.entries(GUIDES)) {
+    test(`${path} asks for ${code}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(
+        page.locator(`main a[href="contact.html?service=${code}#message"]`),
+      ).toHaveCount(1);
+      await expect(
+        page.locator('main a[href="contact.html#message"]'),
+      ).toHaveCount(0);
+    });
+  }
+});

@@ -218,3 +218,43 @@ test.describe("estate quiz GA4 events", () => {
       .toEqual(["quiz"]);
   });
 });
+
+// Audit #242: booking and questionnaire steps of the funnel. No invitee
+// detail ever goes with either event.
+test.describe("booking-confirmed GA4 events", () => {
+  test.beforeEach(async ({ page }) => {
+    await page
+      .context()
+      .route(/calendly\.com|jotform\.com/, (route) => route.abort());
+  });
+
+  test("consult_booked fires on a Calendly redirect and carries no invitee details", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/booking-confirmed.html?invitee_email=jane%40example.com&event_start_time=2026-12-10T18%3A00%3A00Z",
+    );
+    await expect
+      .poll(() => eventsNamed(page, "consult_booked"))
+      .toHaveLength(1);
+    const [params] = await eventsNamed(page, "consult_booked");
+    expect(params).toEqual({ page_path: "/booking-confirmed.html" });
+  });
+
+  test("consult_booked does not fire on a direct visit", async ({ page }) => {
+    await page.goto("/booking-confirmed.html");
+    await page.waitForLoadState("load");
+    expect(await eventsNamed(page, "consult_booked")).toHaveLength(0);
+  });
+
+  test("questionnaire_click fires when the questionnaire link is clicked", async ({
+    page,
+  }) => {
+    await page.goto("/booking-confirmed.html");
+    await stayOnPage(page);
+    await page.locator("#prepQuestionnaire a").click();
+    await expect
+      .poll(() => eventsNamed(page, "questionnaire_click"))
+      .toHaveLength(1);
+  });
+});
