@@ -172,3 +172,15 @@ test("the invite shows the questionnaire address as plain text too", () => {
   });
   assert.ok(email.html.includes("copy this address into your browser"));
 });
+
+test("the email says what happens after the questionnaire", () => {
+  const { text, html } = buildIntakeInviteEmail({
+    firstName: "Jane",
+    intakeUrl: "https://form.jotform.com/1",
+  });
+  for (const part of [text, html]) {
+    const flat = part.replace(/\s+/g, " ");
+    assert.ok(flat.includes("Michael will review your answers"));
+    assert.ok(flat.includes("a fee agreement for you to review and sign"));
+  }
+});
