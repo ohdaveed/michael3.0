@@ -76,6 +76,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Only the questions that apply to you will appear, and approximate numbers are fine.
 >
+> When you submit it, Michael will review your answers. The next step after that is a fee agreement for you to review and sign.
+>
 > Please do not send Social Security numbers by email. Enter them in this separate encrypted form instead: {link to the encrypted form, with name and email prefilled}
 >
 > _(Until the encrypted form is ready, this paragraph reads: "Please do not send Social Security numbers by email. Michael will ask for them separately, through an encrypted form.")_

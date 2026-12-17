@@ -72,6 +72,9 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
     `Only the questions that apply to you will appear, and approximate`,
     `numbers are fine.`,
     ``,
+    `When you submit it, Michael will review your answers. The next step`,
+    `after that is a fee agreement for you to review and sign.`,
+    ``,
     ...ssnText,
     ``,
     SIGN_OFF_TEXT,
@@ -93,6 +96,10 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
   <p style="font-size:13px;color:#6b6559">
     Only the questions that apply to you will appear, and approximate numbers
     are fine.
+  </p>
+  <p>
+    When you submit it, Michael will review your answers. The next step after
+    that is a fee agreement for you to review and sign.
   </p>
   ${
     ssnUrl
