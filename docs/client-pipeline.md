@@ -189,6 +189,28 @@ signed with a key derived from `JOTFORM_INTAKE_WEBHOOK_SECRET`. There is no
 (**tally.so/r/4ax92A**), the Tally questionnaire (**tally.so/r/q4MKYO**) and
 v1 (Web3Forms email parsing) are all retired.
 
+### 3.1 Client-facing Jotform forms
+
+Every Jotform form a client can reach, in the order a client meets them.
+Status is as checked through the Jotform connector on 2026-12-17; check
+again before relying on it.
+
+| Form                           | ID                | When the client gets it                                                                                                                        | How it is sent                                                                              | Read by                                   | Status   |
+| ------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- | -------- |
+| Consultation request           | `261987912769074` | Anyone, on `contact.html`                                                                                                                      | Embedded by `js/jotform-embed.js`                                                           | `/webhooks/jotform` (`lib/jotform.js`)    | Enabled  |
+| Pre-consultation questionnaire | `263420162488053` | Optional, after booking a consultation: linked from `booking-confirmed.html`, prefilled from Calendly's redirect by `js/prep-questionnaire.js` | Link on the page                                                                            | Jotform only; no webhook in this repo     | Enabled  |
+| Intake questionnaire           | `263411472337050` | After the consultation, when the pipeline row moves to `Consult Held`                                                                          | Email from `lib/intake-invite.js` (`INTAKE_FORM_URL`), prefilled, with the signed `lead_id` | `/webhooks/jotform-intake` (receipt only) | Enabled  |
+| Social Security numbers        | `263405216042042` | With the intake invite, when `INTAKE_SSN_FORM_URL` is set                                                                                      | Link in the same email                                                                      | Jotform only (encrypted)                  | Disabled |
+
+Retired and disabled: `263405479823060` (the 144-question questionnaire,
+over the plan's element limit) and `263352708071051` (the first intake
+form).
+
+The pre-consultation and intake questionnaires overlap: both ask about
+household, children, real estate and existing documents, so a client who
+books and is then engaged answers those twice. Whether both stay is
+**[D18]** in §14.
+
 ## 4. SharePoint structure
 
 **As built (2026-12-09):** the site's structure is defined in
@@ -792,3 +814,8 @@ flow-owner accounts.
 17. **[D17]** Approved templates: acknowledgment, reminder, nudge,
     decline/close-out emails; the form confidentiality notice; Bookings
     page notices.
+18. **[D18]** The pre-consultation questionnaire (`263420162488053`) and
+    the intake questionnaire (`263411472337050`) both ask about household,
+    children, real estate and existing documents (§3.1). Keep both, drop
+    the pre-consultation one, or have the intake form skip what the client
+    already answered?
