@@ -27,21 +27,26 @@ issues, and creates or updates the tracking issue.
 2. **Dedupe against open `audit` issues** in `ohdaveed/michael3.0`:
    - **Local (`gh` CLI):**
      `gh issue list --label audit --state open --search "<area>" --json number,title,body`
-   - **Web (`mcp__github__*`):** call `mcp__github__list_issues` (or
-     `mcp__github__search_issues`) for `owner: "ohdaveed"`, `repo: "michael3.0"`,
-     `state: "open"`, `labels: ["audit"]`.
+   - **Claude Code on the web:** `gh issue` and `gh pr` fail there with HTTP
+     403 (the web refuses GitHub's GraphQL API), but `gh api` (REST) works:
+     `gh api -X GET search/issues -f q='repo:ohdaveed/michael3.0 is:issue is:open label:audit <area>' --jq '.items[] | {number, title, body}'`.
+     Don't count on the `mcp__github__*` tools there; they may not be
+     connected.
    - If an open issue already covers `<area>`, update it instead of opening a
      duplicate.
 
 3. **File or update the tracking issue** (without asking first):
-   - **Updating an existing issue:** post a comment (`gh issue comment <n> --body "..."`
-     or `mcp__github__add_issue_comment`) listing new findings and noting
-     resolved ones, and tick fixed `- [ ]` boxes to `- [x]` in the issue body
-     (`gh issue edit` or `mcp__github__update_issue`).
+   - **Updating an existing issue:** post a comment listing new findings and
+     noting resolved ones, and tick fixed `- [ ]` boxes to `- [x]` in the issue
+     body. Locally: `gh issue comment <n> --body-file comment.md` and
+     `gh issue edit <n> --body-file body.md`. On the web:
+     `gh api repos/ohdaveed/michael3.0/issues/<n>/comments -F body=@comment.md`
+     and `gh api -X PATCH repos/ohdaveed/michael3.0/issues/<n> -F body=@body.md`.
    - **Creating a new issue:** title `audit(<area>): <YYYY-MM-DD>`, label
-     `audit` (plus labels from `docs/agents/triage-labels.md` if needed). Use
-     `gh issue create --label audit --title "audit(<area>): <YYYY-MM-DD>"` with
-     a heredoc body, or `mcp__github__create_issue`.
+     `audit` (plus labels from `docs/agents/triage-labels.md` if needed).
+     Locally: `gh issue create --label audit --title "audit(<area>): <YYYY-MM-DD>"`
+     with a heredoc body. On the web:
+     `gh api repos/ohdaveed/michael3.0/issues -f title="audit(<area>): <YYYY-MM-DD>" -f 'labels[]=audit' -F body=@body.md`.
    - **Required body contents:**
      - Commit SHA, scope (`site`, `webhook-server/`, or `both`), and command
        or skill run.
