@@ -181,7 +181,7 @@ function preview_valid_page(string $page): bool
     return preg_match(PREVIEW_PAGE_RE, $page) === 1 && is_file(preview_dir() . '/' . $page);
 }
 
-// "/preview-home.html" from a next= value, or null for anything else.
+// "/preview-faq.html" from a next= value, or null for anything else.
 function preview_valid_next(string $next): ?string
 {
     if (!str_starts_with($next, '/')) {
