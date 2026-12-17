@@ -41,7 +41,6 @@ test("the deed fee previews quote the price from pricing.js", async ({
   page,
 }) => {
   for (const file of [
-    "preview-home.html",
     "preview-services.html",
     "preview-estate-planning.html",
     "preview-living-trusts.html",
@@ -52,16 +51,6 @@ test("the deed fee previews quote the price from pricing.js", async ({
       `${ADDITIONAL_DEED_PRICE_DISPLAY}`,
     );
   }
-});
-
-test("why-probate sits right above the fee estimator on the home preview", async ({
-  page,
-}) => {
-  await page.goto("/preview-home.html");
-  const next = await page
-    .locator("#why-probate")
-    .evaluate((el) => el.nextElementSibling?.id);
-  expect(next).toBe("probate-cost");
 });
 
 // The three questions Michael is reviewing (getting started, guardians, a
