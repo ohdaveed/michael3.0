@@ -69,10 +69,45 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
     return Math.min(Math.max(window.scrollY, 0), Math.max(max, 0));
   };
 
+  const height = () => document.documentElement.scrollHeight;
+
   let lastY = position();
+  let lastHeight = height();
+
+  // When content above the viewport grows or shrinks (a late image, an
+  // accordion closing above the reader), the browser's scroll anchoring moves
+  // the page by the same amount so the text stays put. Nobody scrolled, so a
+  // move that matches the change in page height goes into the anchor instead
+  // of being reported.
+  const isAnchoring = (shift, h) =>
+    shift !== 0 && Math.abs(shift - (h - lastHeight)) < tolerance;
+
+  // Anchoring after an ordinary layout reaches this observer before the
+  // scroll event it causes. It also records height changes that move nothing
+  // (content growing below the reader), so a stale height can't make a later
+  // real scroll look like anchoring.
+  const resizeObserver =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          const h = height();
+          const shift = position() - lastY;
+          if (isAnchoring(shift, h)) lastY += shift;
+          lastHeight = h;
+        })
+      : null;
+  resizeObserver?.observe(document.body);
 
   const checkScroll = () => {
     const y = position();
+    const h = height();
+    // Anchoring after a layout that a script forced (by reading a size right
+    // after changing the page) reaches here before the observer runs.
+    const anchoring = isAnchoring(y - lastY, h);
+    lastHeight = h;
+    if (anchoring) {
+      lastY = y;
+      return;
+    }
     if (Math.abs(y - lastY) < tolerance) return;
 
     const next = y > lastY ? "down" : "up";
@@ -97,10 +132,12 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
 
   const cleanup = () => {
     window.removeEventListener("scroll", handler);
+    resizeObserver?.disconnect();
   };
   cleanup.reset = () => {
     direction = null;
     lastY = position();
+    lastHeight = height();
   };
   return cleanup;
 }
