@@ -244,7 +244,7 @@ All copy is grounded in the site's single-source-of-truth files (`PRODUCT.md`, `
 | Sitelink                     | Line 1                                   | Line 2                                   | Final URL                                        |
 | ---------------------------- | ---------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
 | Living Trusts (13)           | Revocable trusts from $2,950 (28)        | Includes one recorded deed transfer (35) | `https://www.lehr-law.com/living-trusts.html`    |
-| Flat-Fee Pricing (16)        | Clear starting fees for every plan (34)  | Trusts, wills, POAs, and directives (35) | `https://www.lehr-law.com/services.html#pricing` |
+| Flat-Fee Pricing (16)        | Clear starting fees for every plan (34)  | Trusts, wills, POAs, and directives (35) | `https://www.lehr-law.com/#pricing`              |
 | How the Process Works (21)   | From consult to signed, funded plan (35) | Most plans take 3 to 5 weeks (28)        | `https://www.lehr-law.com/process.html`          |
 | Bay Area Remote Service (23) | Meet by phone, Zoom, or Teams (29)       | Serving six Bay Area counties (29)       | `https://www.lehr-law.com/bay-area-virtual.html` |
 
