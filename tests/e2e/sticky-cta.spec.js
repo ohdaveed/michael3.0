@@ -225,7 +225,19 @@ test.describe("Sticky consultation CTA", () => {
       await expect(stickyCta).toHaveClass(/visible/);
 
       // A desktop scroll down is not a phone scroll down.
+      // setViewportSize resolves before the page hears the breakpoint's
+      // change event. Scroll before it lands and the module's direction
+      // reset fires in the same frame as the scroll, takes the scrolled-to
+      // position as its baseline, and the scroll down below never registers.
+      await page.evaluate(() => {
+        window.__phoneBreakpoint = new Promise((resolve) =>
+          window
+            .matchMedia("(max-width: 767px)")
+            .addEventListener("change", resolve, { once: true }),
+        );
+      });
       await page.setViewportSize({ width: 767, height: 812 });
+      await page.evaluate(() => window.__phoneBreakpoint);
       // One pixel narrower rewraps some text, which moves the page height by a
       // few pixels and varies between runs. The reflow this guard is here to
       // catch is a jump to a different layout: 768px -> 375px grows the page by

@@ -180,7 +180,7 @@ Eleven repo skills in `.claude/skills/`, each with a `SKILL.md`, plus project-sc
 
 ### Issue tracker
 
-GitHub Issues (`ohdaveed/michael3.0`). **Every audit ends with an `audit`-labelled issue** — follow `.claude/skills/audit-issue/SKILL.md` (`/audit-issue`) and the procedure in `docs/agents/issue-tracker.md` → Audits, also pointed to from `AGENTS.md` for non-Claude agents. See `docs/agents/issue-tracker.md` for the conventions — note it is written against the `gh` CLI, which is **not available in Claude Code on the web**; use the GitHub MCP tools (`mcp__github__*`) there instead, applying the same conventions.
+GitHub Issues (`ohdaveed/michael3.0`). **Every audit ends with an `audit`-labelled issue** — follow `.claude/skills/audit-issue/SKILL.md` (`/audit-issue`) and the procedure in `docs/agents/issue-tracker.md` → Audits, also pointed to from `AGENTS.md` for non-Claude agents. See `docs/agents/issue-tracker.md` for the conventions. It is written against `gh`'s issue commands, which call GitHub's GraphQL API. **Claude Code on the web refuses GraphQL**, so there `gh issue …` and `gh pr …` fail with HTTP 403. `gh` is installed and `gh api` (REST) works, so apply the same conventions through it: `gh api "repos/ohdaveed/michael3.0/issues?labels=audit&state=open"` to list, `gh api repos/ohdaveed/michael3.0/issues -f title=… -f body=… -f 'labels[]=audit'` to open, `gh api repos/ohdaveed/michael3.0/issues/<n>/comments -f body=…` to comment, and `gh api -X PATCH repos/ohdaveed/michael3.0/issues/<n> …` to edit or close. Don't count on the `mcp__github__*` tools there; they may not be connected.
 
 ### Triage labels
 
