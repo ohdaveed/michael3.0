@@ -813,7 +813,8 @@ flow-owner accounts.
 16. **[D16]** Expedited-service pricing and service-level commitment.
 17. **[D17]** Approved templates: acknowledgment, reminder, nudge,
     decline/close-out emails; the form confidentiality notice; Bookings
-    page notices.
+    page notices. Decline emails (Templates A and B in
+    `docs/michael-email-copy-review.md` §3) approved 2026-12-18 and live.
 18. **[D18]** The pre-consultation questionnaire (`263420162488053`) and
     the intake questionnaire (`263411472337050`) both ask about household,
     children, real estate and existing documents (§3.1). Keep both, drop

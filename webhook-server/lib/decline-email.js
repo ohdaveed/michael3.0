@@ -1,7 +1,8 @@
 "use strict";
 
-// Client-facing decline emails sent only when DECLINE_EMAIL_ENABLED=true
-// (copy pending Michael's sign-off [D17]). Conflict declines use the same
+// Client-facing decline emails sent only when DECLINE_EMAIL_ENABLED=true.
+// Michael approved this copy on 2026-12-18 [D17] (Templates A and B in
+// docs/michael-email-copy-review.md §3). Conflict declines use the same
 // neutral general template so the email never discloses a conflict.
 
 const { escapeHtml } = require("./html");

@@ -69,8 +69,12 @@ also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
 Michael decides how the preliminary conflict check in
 `docs/client-pipeline.md` §6 fits before a consultation (audit #242).
 
-**Unset, and so switched off:** `CLIENT_FOLDERS_ENABLED` (added 2026-12-12; needs the `ClientFolderURL` column first), `DECLINE_ENABLED` and
-`DECLINE_EMAIL_ENABLED` (one-click decline), `AUTO_APPROVE_ENABLED` (above)
+`DECLINE_ENABLED` and `DECLINE_EMAIL_ENABLED` (one-click decline and the
+client decline email) were set to `true` on 2026-12-18, after Michael approved
+the decline templates; the deploy's startup log shows `declines: true` and
+`declineEmail: true`.
+
+**Unset, and so switched off:** `CLIENT_FOLDERS_ENABLED` (added 2026-12-12; needs the `ClientFolderURL` column first), `AUTO_APPROVE_ENABLED` (above)
 and `DOWNSTREAM_URL` (forwarding a copy of each lead). `INTAKE_INVITE_ENABLED`
 is set to `false` (paused 2026-12-09, audit #242): the questionnaire it links
 to has none of its show/hide conditions built yet

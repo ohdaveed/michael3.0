@@ -667,8 +667,9 @@ across routes.
   sets `Stage` (`Not a Fit` or `Declined`), `PreviousStage`, `ClosedReason`, and
   `StageChangedAt` in SharePoint, and writes a `lead:declined` row in
   `Pipeline Activity` (when `SHAREPOINT_ACTIVITY_LIST_ID` is set).
-- Client-facing decline emails (`lib/decline-email.js`) stay disabled until
-  `DECLINE_EMAIL_ENABLED=true` is set after Michael approves the copy **[D17]**.
+- Client-facing decline emails (`lib/decline-email.js`) are sent only when
+  `DECLINE_EMAIL_ENABLED=true`. Michael approved the copy on 2026-12-18 **[D17]**,
+  and both variables were set in production that day.
 - A request can be declined until a consultation is booked: at `New Inquiry`,
   or at `Booking Link Sent`, so a conflict found after approval (or after the
   trust-package auto-approval, whose new-lead email keeps its Decline link) can

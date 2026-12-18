@@ -86,7 +86,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 ## 3. Decline email (sent when you click Decline / Not a fit)
 
-Off by default (`DECLINE_EMAIL_ENABLED`). Conflict declines use Template A so the email never mentions a conflict. The referral paragraph is included when the referral checkbox stays checked. When the client was already sent a booking link, both templates add a line after the opening: "Please disregard the scheduling link sent to you earlier."
+**Approved by Michael on 2026-12-18, and live:** `DECLINE_ENABLED` and `DECLINE_EMAIL_ENABLED` were set in production that day. Conflict declines use Template A so the email never mentions a conflict. The referral paragraph is included when the referral checkbox stays checked. When the client was already sent a booking link, both templates add a line after the opening: "Please disregard the scheduling link sent to you earlier."
 
 ### Template A — General decline (Conflict, At capacity, Not a fit)
 
