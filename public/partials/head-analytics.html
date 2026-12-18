@@ -10,12 +10,6 @@
   async
   src="https://www.googletagmanager.com/gtag/js?id=G-9PV0J0XLVC"
 ></script>
-<!-- Google Tag Manager container. It shares the dataLayer, gtag() and
-     gtag("js") set up below, so the snippet's own copies of those are left out. -->
-<script
-  async
-  src="https://www.googletagmanager.com/gtm.js?id=GTM-KBDS73KH"
-></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag() {
@@ -37,6 +31,15 @@
       }
     });
     return url.href;
+  }
+  // Google Tag Manager container. Its tags read the raw page URL, which
+  // analyticsLocation() cannot clean for them, so it is not loaded on a visit
+  // whose URL carries Calendly invitee details (booking-confirmed.html).
+  if (!/[?&](invitee_|answer_|a\d+=|text_reminder)/.test(location.search)) {
+    var gtm = document.createElement("script");
+    gtm.async = true;
+    gtm.src = "https://www.googletagmanager.com/gtm.js?id=GTM-KBDS73KH";
+    document.head.appendChild(gtm);
   }
   gtag("js", new Date());
   gtag("config", "G-9PV0J0XLVC", {
