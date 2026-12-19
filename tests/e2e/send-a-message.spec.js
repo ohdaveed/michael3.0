@@ -220,12 +220,15 @@ test.describe("Thank-you page", () => {
     );
   });
 
-  const leadEvents = (page) =>
-    page.evaluate(() =>
-      (window.dataLayer || [])
-        .map((entry) => Array.from(entry))
-        .filter((args) => args[0] === "event" && args[1] === "generate_lead"),
+  const leadEvents = (page, name = "generate_lead") =>
+    page.evaluate(
+      (eventName) =>
+        (window.dataLayer || [])
+          .map((entry) => Array.from(entry))
+          .filter((args) => args[0] === "event" && args[1] === eventName),
+      name,
     );
+  const adsConversion = "conversion_event_submit_lead_form";
 
   test("is reachable directly and excluded from indexing", async ({ page }) => {
     const response = await page.goto("/thank-you.html");
@@ -252,9 +255,18 @@ test.describe("Thank-you page", () => {
     // Codes only: nothing beyond the method and the page path.
     expect(Object.keys(events[0][2]).sort()).toEqual(["method", "page_path"]);
 
+    // The Google Ads lead-form conversion fires once, with the same codes.
+    const conversions = await leadEvents(page, adsConversion);
+    expect(conversions).toHaveLength(1);
+    expect(Object.keys(conversions[0][2]).sort()).toEqual([
+      "method",
+      "page_path",
+    ]);
+
     // A reload of the cleaned URL does not count the lead again.
     await page.reload();
     expect(await leadEvents(page)).toHaveLength(0);
+    expect(await leadEvents(page, adsConversion)).toHaveLength(0);
   });
 
   test("the page_view location GA receives leaves out lead=", async ({
@@ -272,13 +284,14 @@ test.describe("Thank-you page", () => {
     expect(location).toContain("utm_source=test");
   });
 
-  test("thank-you.html without lead= fires no generate_lead", async ({
+  test("thank-you.html without lead= fires no lead events", async ({
     page,
   }) => {
     await page.goto("/thank-you.html");
     // Let main.js and its imports finish running.
     await page.waitForLoadState("load");
     expect(await leadEvents(page)).toHaveLength(0);
+    expect(await leadEvents(page, adsConversion)).toHaveLength(0);
   });
 });
 
