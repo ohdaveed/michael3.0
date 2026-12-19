@@ -243,6 +243,24 @@
   .container {
     padding: 0 1.15rem;
   }
+  /* Michael's decision (2026-12-19, #102): on phones the portrait follows
+     the trust bar, so the bar reaches the first screen. The hero's copy is
+     hidden and the trust bar's own copy shown (components/trust-bar.css). */
+  .hero-portrait {
+    display: none;
+  }
+  .trust-portrait {
+    display: block;
+  }
+  /* With the portrait gone from the hero, its 4rem bottom padding and the
+     bar's 3rem top padding kept the bar below the first screen. 1.5rem still
+     clears the phone link's tap area (12px below its text). */
+  .hero {
+    padding-bottom: 1.5rem;
+  }
+  .trust-bar {
+    padding-top: 1rem;
+  }
   .pricing-card {
     padding: 2.5rem 1.5rem 2rem;
   }

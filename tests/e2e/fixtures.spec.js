@@ -1,15 +1,18 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, gotoAsLiveSite } from "./fixtures.js";
 
 test.describe("Shared third-party-blocking fixture", () => {
   test("aborts googletagmanager.com requests automatically", async ({
     page,
+    baseURL,
   }) => {
     const failedHosts = [];
     page.on("requestfailed", (request) => {
       failedHosts.push(new URL(request.url()).hostname);
     });
 
-    await page.goto("/index.html");
+    // Off the live hostname the page makes no Google requests at all, so
+    // load it as lehr-law.com to have one to abort.
+    await gotoAsLiveSite(page, baseURL, "/index.html");
     // This spec asserts the third-party requests were blocked, so it has to
     // wait for the network to settle before inspecting the failed list.
     // eslint-disable-next-line playwright/no-networkidle
