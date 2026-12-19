@@ -66,6 +66,8 @@ A request whose only service is the Complete Living Trust Package gets this vers
 
 ## 2. Questionnaire invitation (sent when you mark a client "Consult Held")
 
+_Decided 2026-12-19:_ the email gives no review time on purpose. It says Michael reviews the answers and a fee agreement comes next, without saying when.
+
 **Subject:** Your estate planning questionnaire from Michael Lehr
 
 > Hello {first name},

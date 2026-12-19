@@ -161,7 +161,9 @@ text, so they need no change; existing rows keep their old values.
 **Website form contract (v3, Jotform — implemented).** The site has no
 self-booking: every "Request a consultation" button links to
 `contact.html#message`, which embeds Jotform form **261987912769074**
-inline via `js/jotform-embed.js`. Submissions reach `webhook-server` as a
+inline via `js/jotform-embed.js`. Phone number is optional on the form
+(Michael's decision, 2026-12-19; email stays required); the webhook already
+treats a missing phone as an empty string. Submissions reach `webhook-server` as a
 Jotform webhook (`POST /webhooks/jotform`, `multipart/form-data`), which
 syncs SharePoint, emails Michael and relays the lead to the Clio Grow Lead
 Inbox — no email parsing. Hidden fields `form_source=lehr-law-contact`,
@@ -796,6 +798,10 @@ flow-owner accounts.
 6. **[D6]** Consultation duration, buffer, locations, cancellation window;
    rebooking-after-cancellation policy.
 7. **[D7]** Preliminary conflict-check procedure and when it runs.
+   _Decided 2026-12-19, in part:_ trust-package auto-approval stays off
+   (`AUTO_APPROVE_ENABLED` unset). Michael approves every request by hand, so
+   his review comes before any booking link. The conflict-check procedure
+   itself is still open.
 8. **[D8]** When does a prospect become "engaged" (signed agreement only /
    - deposit / + conflict check)?
 9. **[D9]** Deposit and final-payment requirements per product.
@@ -820,3 +826,6 @@ flow-owner accounts.
     children, real estate and existing documents (§3.1). Keep both, drop
     the pre-consultation one, or have the intake form skip what the client
     already answered?
+    _Decided 2026-12-19:_ keep both, and trim the overlapping questions from
+    one of them. Which form loses them is still to choose; the trim is a
+    by-hand edit in the Jotform builder.
