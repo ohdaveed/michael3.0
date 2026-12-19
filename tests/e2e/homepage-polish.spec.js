@@ -45,6 +45,12 @@ test("on a phone the portrait follows the trust bar, not the hero text", async (
   const items = await box(page, ".trust-items");
   const portrait = await box(page, ".trust-portrait");
   expect(portrait.y).toBeGreaterThan(items.y + items.height);
+  // The bar starts on the first screen, with the phone link's tap area
+  // still clear of it.
+  const bar = await box(page, ".trust-bar");
+  expect(bar.y).toBeLessThan(844);
+  const phone = await box(page, ".hero-phone-line a");
+  expect(bar.y).toBeGreaterThanOrEqual(phone.y + phone.height);
   const srcset = (sel) =>
     page
       .locator(sel)
