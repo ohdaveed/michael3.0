@@ -9,6 +9,7 @@ import {
   renameSync,
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
+import Beasties from "beasties";
 import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
@@ -140,6 +141,61 @@ function staticImagesPlugin() {
           resolve(outDir, file),
         );
       }
+    },
+  };
+}
+
+// The one stylesheet blocked first paint until it had downloaded (Lighthouse
+// "render-blocking requests", ~560 ms on mobile). Beasties inlines, per page,
+// the rules that match that page's markup and loads the full stylesheet
+// without blocking, so the page paints from the HTML response alone.
+// "media" loads it as media="print" and swaps to "all" from an inline onload
+// handler (allowed by the CSP's script-src 'unsafe-inline'), with a
+// <noscript> <link> for visitors without scripts.
+// allowRules keeps rules whose selectors only match once a script has run:
+// html.js (head-analytics.html) hides .animate content, scroll-reveal.js,
+// nav.js and sticky-cta.js add .visible and .scrolled, nav.js marks the
+// current page with aria-current, and section-subnav.js adds .active.
+// Without them, the first paint could differ from the fully styled page.
+// Runs before previewGatePlugin moves the private pages into _preview/.
+function criticalCssPlugin() {
+  return {
+    name: "critical-css",
+    apply: "build",
+    writeBundle: {
+      sequential: true,
+      order: "pre",
+      async handler(outputOptions) {
+        const outDir = outputOptions.dir;
+        const beasties = new Beasties({
+          path: outDir,
+          publicPath: "/",
+          preload: "media",
+          noscriptFallback: true,
+          // Keep the @font-face rules inline so text paints in Fraunces and
+          // Lexend, not a fallback that swaps (and shifts) once the full
+          // stylesheet lands. Every page already preloads the three files.
+          inlineFonts: true,
+          preloadFonts: false,
+          allowRules: [
+            /\.js\b/,
+            /\.visible\b/,
+            /\.scrolled\b/,
+            /\.active\b/,
+            /aria-current/,
+          ],
+          logLevel: "warn",
+        });
+        for (const file of readdirSync(outDir).filter((f) =>
+          f.endsWith(".html"),
+        )) {
+          const path = resolve(outDir, file);
+          writeFileSync(
+            path,
+            await beasties.process(readFileSync(path, "utf-8")),
+          );
+        }
+      },
     },
   };
 }
@@ -406,6 +462,7 @@ export default defineConfig({
     notFoundLinksPlugin(),
     staticImagesPlugin(),
     htaccessPlugin(),
+    criticalCssPlugin(),
     previewGatePlugin(),
     ViteImageOptimizer({
       png: {
