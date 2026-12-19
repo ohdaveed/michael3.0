@@ -40,3 +40,71 @@
     justify-content: start;
   }
 }
+
+/* Michael's portrait on phones (the hero hides its own copy at 480px and
+   below; responsive/general.css switches the two). Same frame and accent as
+   the hero portrait, with dark caption text for the cream band. */
+.trust-portrait {
+  display: none;
+  position: relative;
+  margin: 2.5rem 0 0;
+  max-width: 240px;
+}
+.trust-portrait::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--gold);
+  opacity: 0.35;
+}
+.trust-portrait-frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: var(--navy);
+  overflow: hidden;
+}
+.trust-portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid var(--gold-a30);
+  pointer-events: none;
+}
+.trust-portrait-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.trust-portrait-caption {
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--stone);
+}
+.trust-credentials {
+  display: block;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--gold-muted);
+  line-height: 1.7;
+}
+.trust-credentials > * {
+  display: block;
+}
+.trust-credentials a {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  /* 24px tap height (WCAG 2.5.8) without moving the line. */
+  display: inline-block;
+  padding: 4px 0;
+  margin: -4px 0;
+}
+.trust-credentials a:hover {
+  text-decoration-color: var(--gold);
+}
