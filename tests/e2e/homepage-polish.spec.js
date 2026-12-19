@@ -33,6 +33,35 @@ test("at 768px the portrait sits beside the hero text", async ({ page }) => {
   expect(portrait.y).toBeLessThan(text.y + 100);
 });
 
+test("on a phone the portrait follows the trust bar, not the hero text", async ({
+  page,
+}) => {
+  // Michael's decision (2026-12-19, #102): the trust bar comes first on
+  // phones. Only one portrait is ever visible, and both use the same files.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html");
+  await expect(page.locator(".hero-portrait")).toBeHidden();
+  await expect(page.locator(".trust-portrait")).toBeVisible();
+  const items = await box(page, ".trust-items");
+  const portrait = await box(page, ".trust-portrait");
+  expect(portrait.y).toBeGreaterThan(items.y + items.height);
+  const srcset = (sel) =>
+    page
+      .locator(sel)
+      .getAttribute("srcset")
+      .then((s) => s.replace(/\s+/g, " "));
+  expect(await srcset(".trust-portrait-photo")).toBe(
+    await srcset(".hero-photo"),
+  );
+});
+
+test("off phones only the hero portrait shows", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/index.html");
+  await expect(page.locator(".hero-portrait")).toBeVisible();
+  await expect(page.locator(".trust-portrait")).toBeHidden();
+});
+
 test("on a phone the hero button is full width", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/index.html");
