@@ -103,13 +103,18 @@ test("About does not offer office meetings (consultations are remote only)", asy
   await expect(page.locator("#about")).not.toContainText(/meet at his/i);
 });
 
-for (const width of [375, 1280]) {
+// On phones the hero portrait is hidden and the trust bar's copy shows
+// (#102), so each width checks the copy a visitor sees.
+for (const [width, portraitSel, credsSel] of [
+  [375, ".trust-portrait", ".trust-credentials"],
+  [1280, ".hero-portrait", ".hero-credentials"],
+]) {
   test(`credentials stack one per line inside the portrait column at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/index.html");
-    const items = page.locator(".hero-credentials > *");
+    const items = page.locator(`${credsSel} > *`);
     await expect(items).toHaveCount(3);
     const boxes = await items.evaluateAll((els) =>
       els.map((el) => el.getBoundingClientRect()),
@@ -117,7 +122,7 @@ for (const width of [375, 1280]) {
     expect(boxes[1].top).toBeGreaterThan(boxes[0].top);
     expect(boxes[2].top).toBeGreaterThan(boxes[1].top);
     const portrait = await page
-      .locator(".hero-portrait")
+      .locator(portraitSel)
       .evaluate((el) => el.getBoundingClientRect().right);
     for (const b of boxes) expect(b.right).toBeLessThanOrEqual(portrait + 1);
   });
