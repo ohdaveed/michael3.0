@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
+import { createHash } from "crypto";
 import {
   readFileSync,
   writeFileSync,
@@ -95,7 +96,7 @@ function htmlIncludePlugin() {
           return partial.replace(/\{\{[A-Z_]+\}\}/g, "");
         },
       );
-      return substituteGlobalTokens(withIncludes);
+      return versionStaticImages(substituteGlobalTokens(withIncludes));
     },
   };
 }
@@ -128,6 +129,29 @@ const STATIC_IMAGES = [
   // 1200×630 social share card used by every page's og:image/twitter:image.
   "og-card.jpg",
 ];
+
+// A STATIC_IMAGES file keeps its name across deploys, so .htaccess can only
+// cache it for a week. Where a page loads one through a src attribute (the
+// nav and footer logo), add ?v=<content hash>: a changed file gets a new URL,
+// and .htaccess caches a versioned URL for a year, like Vite's hashed assets.
+// Absolute URLs (JSON-LD, og:image) are left alone.
+const STATIC_IMAGE_VERSIONS = Object.fromEntries(
+  STATIC_IMAGES.map((file) => [
+    file,
+    createHash("sha256")
+      .update(readFileSync(resolve(import.meta.dirname, "public/images", file)))
+      .digest("hex")
+      .slice(0, 8),
+  ]),
+);
+const STATIC_IMAGE_SRC = /\bsrc="(\/?images\/([^"?#]+))"/g;
+function versionStaticImages(html) {
+  return html.replace(STATIC_IMAGE_SRC, (match, url, file) =>
+    STATIC_IMAGE_VERSIONS[file]
+      ? `src="${url}?v=${STATIC_IMAGE_VERSIONS[file]}"`
+      : match,
+  );
+}
 
 function staticImagesPlugin() {
   return {
