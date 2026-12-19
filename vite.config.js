@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { resolve } from "path";
+import { createHash } from "crypto";
 import {
   readFileSync,
   writeFileSync,
@@ -9,6 +10,7 @@ import {
   renameSync,
 } from "fs";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
+import Beasties from "beasties";
 import {
   TRUST_PACKAGE_PRICE,
   TRUST_PACKAGE_PRICE_DISPLAY,
@@ -94,7 +96,7 @@ function htmlIncludePlugin() {
           return partial.replace(/\{\{[A-Z_]+\}\}/g, "");
         },
       );
-      return substituteGlobalTokens(withIncludes);
+      return versionStaticImages(substituteGlobalTokens(withIncludes));
     },
   };
 }
@@ -128,6 +130,29 @@ const STATIC_IMAGES = [
   "og-card.jpg",
 ];
 
+// A STATIC_IMAGES file keeps its name across deploys, so .htaccess can only
+// cache it for a week. Where a page loads one through a src attribute (the
+// nav and footer logo), add ?v=<content hash>: a changed file gets a new URL,
+// and .htaccess caches a versioned URL for a year, like Vite's hashed assets.
+// Absolute URLs (JSON-LD, og:image) are left alone.
+const STATIC_IMAGE_VERSIONS = Object.fromEntries(
+  STATIC_IMAGES.map((file) => [
+    file,
+    createHash("sha256")
+      .update(readFileSync(resolve(import.meta.dirname, "public/images", file)))
+      .digest("hex")
+      .slice(0, 8),
+  ]),
+);
+const STATIC_IMAGE_SRC = /\bsrc="(\/?images\/([^"?#]+))"/g;
+function versionStaticImages(html) {
+  return html.replace(STATIC_IMAGE_SRC, (match, url, file) =>
+    STATIC_IMAGE_VERSIONS[file]
+      ? `src="${url}?v=${STATIC_IMAGE_VERSIONS[file]}"`
+      : match,
+  );
+}
+
 function staticImagesPlugin() {
   return {
     name: "static-images",
@@ -140,6 +165,61 @@ function staticImagesPlugin() {
           resolve(outDir, file),
         );
       }
+    },
+  };
+}
+
+// The one stylesheet blocked first paint until it had downloaded (Lighthouse
+// "render-blocking requests", ~560 ms on mobile). Beasties inlines, per page,
+// the rules that match that page's markup and loads the full stylesheet
+// without blocking, so the page paints from the HTML response alone.
+// "media" loads it as media="print" and swaps to "all" from an inline onload
+// handler (allowed by the CSP's script-src 'unsafe-inline'), with a
+// <noscript> <link> for visitors without scripts.
+// allowRules keeps rules whose selectors only match once a script has run:
+// html.js (head-analytics.html) hides .animate content, scroll-reveal.js,
+// nav.js and sticky-cta.js add .visible and .scrolled, nav.js marks the
+// current page with aria-current, and section-subnav.js adds .active.
+// Without them, the first paint could differ from the fully styled page.
+// Runs before previewGatePlugin moves the private pages into _preview/.
+function criticalCssPlugin() {
+  return {
+    name: "critical-css",
+    apply: "build",
+    writeBundle: {
+      sequential: true,
+      order: "pre",
+      async handler(outputOptions) {
+        const outDir = outputOptions.dir;
+        const beasties = new Beasties({
+          path: outDir,
+          publicPath: "/",
+          preload: "media",
+          noscriptFallback: true,
+          // Keep the @font-face rules inline so text paints in Fraunces and
+          // Lexend, not a fallback that swaps (and shifts) once the full
+          // stylesheet lands. Every page already preloads the three files.
+          inlineFonts: true,
+          preloadFonts: false,
+          allowRules: [
+            /\.js\b/,
+            /\.visible\b/,
+            /\.scrolled\b/,
+            /\.active\b/,
+            /aria-current/,
+          ],
+          logLevel: "warn",
+        });
+        for (const file of readdirSync(outDir).filter((f) =>
+          f.endsWith(".html"),
+        )) {
+          const path = resolve(outDir, file);
+          writeFileSync(
+            path,
+            await beasties.process(readFileSync(path, "utf-8")),
+          );
+        }
+      },
     },
   };
 }
@@ -406,6 +486,7 @@ export default defineConfig({
     notFoundLinksPlugin(),
     staticImagesPlugin(),
     htaccessPlugin(),
+    criticalCssPlugin(),
     previewGatePlugin(),
     ViteImageOptimizer({
       png: {
