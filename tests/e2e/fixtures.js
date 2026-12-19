@@ -18,4 +18,19 @@ export const test = base.extend({
   ],
 });
 
+// gtag.js and the GTM container load only on lehr-law.com hosts
+// (partials/head-analytics.html). Serves the dev build under the live
+// hostname so a spec can see them load; the fixture above still aborts the
+// Google requests, so nothing is sent.
+export const gotoAsLiveSite = async (page, baseURL, path) => {
+  await page.route("https://www.lehr-law.com/**", async (route) => {
+    const url = route
+      .request()
+      .url()
+      .replace("https://www.lehr-law.com", baseURL);
+    await route.fulfill({ response: await route.fetch({ url }) });
+  });
+  return page.goto(`https://www.lehr-law.com${path}`);
+};
+
 export { expect };

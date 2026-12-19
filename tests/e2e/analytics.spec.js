@@ -1,5 +1,5 @@
 // tests/e2e/analytics.spec.js
-import { test, expect } from "./fixtures.js";
+import { test, expect, gotoAsLiveSite } from "./fixtures.js";
 
 // Consultation-request links navigate to contact.html#message. Cancelling
 // the navigation keeps the dataLayer inspectable on the page clicked.
@@ -256,5 +256,37 @@ test.describe("booking-confirmed GA4 events", () => {
     await expect
       .poll(() => eventsNamed(page, "questionnaire_click"))
       .toHaveLength(1);
+  });
+});
+
+test.describe("GA4 and GTM loading", () => {
+  const googleScripts = (page) =>
+    page
+      .locator('script[src*="googletagmanager.com"]')
+      .evaluateAll((els) => els.map((el) => new URL(el.src).pathname));
+
+  const configCalls = (page) =>
+    page.evaluate(
+      () =>
+        (window.dataLayer || [])
+          .map((entry) => Array.from(entry))
+          .filter((args) => args[0] === "config").length,
+    );
+
+  test("off the live site, neither gtag.js nor GTM loads, but gtag() still queues", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    expect(await googleScripts(page)).toEqual([]);
+    expect(await configCalls(page)).toBe(1);
+  });
+
+  test("on lehr-law.com, gtag.js and the GTM container both load", async ({
+    page,
+    baseURL,
+  }) => {
+    await gotoAsLiveSite(page, baseURL, "/index.html");
+    expect((await googleScripts(page)).sort()).toEqual(["/gtag/js", "/gtm.js"]);
+    expect(await configCalls(page)).toBe(1);
   });
 });
