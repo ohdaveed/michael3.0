@@ -1,3 +1,20 @@
+// Runs `fn` once, right after the browser's next layout. Startup code that
+// reads scroll position or page height makes the browser lay out the page on
+// the spot whenever the page has changed since the last layout, which costs
+// about 100-200 ms on a phone (Lighthouse "forced reflow"). ResizeObserver
+// callbacks run just after layout, so the same read there costs nothing.
+function afterLayout(fn) {
+  if (typeof ResizeObserver !== "function") {
+    window.requestAnimationFrame(() => setTimeout(fn, 0));
+    return;
+  }
+  const observer = new ResizeObserver(() => {
+    observer.disconnect();
+    fn();
+  });
+  observer.observe(document.documentElement);
+}
+
 /**
  * Monitors scroll position and notifies when it crosses a threshold.
  *
@@ -34,8 +51,15 @@ export function useScroll(callback, threshold) {
     }
   };
 
-  // Run initial check
-  checkScroll();
+  // Start from the top of the page without measuring, which is where almost
+  // every load begins, so the first paint already has the right state (the
+  // nav drops the `scrolled` class most pages ship with). A page that opens
+  // already scrolled (a reload, a back navigation or an anchor link) is
+  // corrected after the next layout. Thresholds are never negative, so the
+  // top is never "passed".
+  previouslyPassed = false;
+  callback(false, 0);
+  afterLayout(checkScroll);
 
   window.addEventListener("scroll", handler, { passive: true });
 
@@ -71,8 +95,17 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
 
   const height = () => document.documentElement.scrollHeight;
 
-  let lastY = position();
-  let lastHeight = height();
+  // Anchored after the next layout, not now, so startup doesn't force one.
+  // Until then (null) there is nothing to compare a scroll against.
+  let lastY = null;
+  let lastHeight = null;
+  const anchor = () => {
+    lastY = position();
+    lastHeight = height();
+  };
+  afterLayout(() => {
+    if (lastY === null) anchor();
+  });
 
   // When content above the viewport grows or shrinks (a late image, an
   // accordion closing above the reader), the browser's scroll anchoring moves
@@ -89,6 +122,7 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
   const resizeObserver =
     typeof ResizeObserver === "function"
       ? new ResizeObserver(() => {
+          if (lastY === null) return;
           const h = height();
           const shift = position() - lastY;
           if (isAnchoring(shift, h)) lastY += shift;
@@ -98,6 +132,10 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
   resizeObserver?.observe(document.body);
 
   const checkScroll = () => {
+    if (lastY === null) {
+      anchor();
+      return;
+    }
     const y = position();
     const h = height();
     // Anchoring after a layout that a script forced (by reading a size right
@@ -136,8 +174,7 @@ export function useScrollDirection(callback, { tolerance = 8 } = {}) {
   };
   cleanup.reset = () => {
     direction = null;
-    lastY = position();
-    lastHeight = height();
+    anchor();
   };
   return cleanup;
 }
