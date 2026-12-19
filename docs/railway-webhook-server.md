@@ -65,9 +65,10 @@ him. The four approval variables
 
 A request whose only service is the trust package gets its Calendly link
 automatically, with no review step, only when `AUTO_APPROVE_ENABLED=true` is
-also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
-Michael decides how the preliminary conflict check in
-`docs/client-pipeline.md` §6 fits before a consultation (audit #242).
+also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays unset:
+on 2026-12-19 Michael decided to keep approving every request by hand, so his
+review, including the preliminary conflict check in `docs/client-pipeline.md`
+§6, always comes before a booking link (audit #242, D7).
 
 `INTAKE_INVITE_ENABLED` is `true`. It was paused on 2026-12-09 (audit #242)
 while the questionnaire lacked its show/hide conditions, but on 2026-12-18 it

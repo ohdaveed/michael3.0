@@ -796,6 +796,10 @@ flow-owner accounts.
 6. **[D6]** Consultation duration, buffer, locations, cancellation window;
    rebooking-after-cancellation policy.
 7. **[D7]** Preliminary conflict-check procedure and when it runs.
+   _Decided 2026-12-19, in part:_ trust-package auto-approval stays off
+   (`AUTO_APPROVE_ENABLED` unset). Michael approves every request by hand, so
+   his review comes before any booking link. The conflict-check procedure
+   itself is still open.
 8. **[D8]** When does a prospect become "engaged" (signed agreement only /
    - deposit / + conflict check)?
 9. **[D9]** Deposit and final-payment requirements per product.
