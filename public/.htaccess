@@ -47,6 +47,19 @@ RewriteRule ^_preview(/|$) - [F]
 RewriteRule ^preview/?$ preview-login.php [L]
 RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive)\.html)$ preview-gate.php?page=$1 [L]
 
+# Pages are served only at their .html paths (no MultiViews), so a link or a
+# typed address without the extension (/services, /faq/) used to 404. Send it
+# to the page when one exists, in a single 301. index and 404 are left out:
+# / is the homepage's URL, and /404.html answers 200 when asked for directly.
+# A private page fails the -f test (the build moves it into _preview/), so its
+# extensionless URL still 404s rather than revealing it exists.
+RewriteCond $1 !^(index|404)$
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} ^(.*?)/?$
+RewriteCond %1.html -f
+RewriteRule ^([a-z0-9-]+)/?$ https://www.lehr-law.com/$1.html [L,R=301]
+
 # The PHP sets its own no-store headers; keep mod_expires from adding a
 # cache lifetime to them.
 <FilesMatch "^preview-(login|gate)\.php$">
