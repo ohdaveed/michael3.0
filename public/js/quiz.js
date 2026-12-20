@@ -6,7 +6,6 @@ import { sendEvent } from "./analytics.js";
   const questionsView = document.getElementById("quizQuestionsView");
   const resultView = document.getElementById("quizResultView");
   const startBtn = document.getElementById("quizStartBtn");
-  const progressFill = document.getElementById("quizProgressFill");
   const progressLabel = document.getElementById("quizProgressLabel");
   const progressBar = document.getElementById("quizProgress");
   const questionArea = document.getElementById("quizQuestionArea");
@@ -103,10 +102,8 @@ import { sendEvent } from "./analytics.js";
   function showQuestion(question) {
     const list = askable();
     const position = list.indexOf(question) + 1;
-    const pct = Math.round((position / list.length) * 100);
-    progressFill.style.width = pct + "%";
-    progressBar.setAttribute("aria-valuenow", position);
-    progressBar.setAttribute("aria-valuemax", list.length);
+    progressBar.max = list.length;
+    progressBar.value = position;
     progressLabel.textContent = "Question " + position + " of " + list.length;
 
     const prior = answers[question.id];
@@ -251,7 +248,7 @@ import { sendEvent } from "./analytics.js";
     answers = {};
     path = [];
     resultView.hidden = true;
-    resultView.innerHTML = "";
+    resultView.replaceChildren();
     startView.hidden = false;
     startBtn.focus();
   }

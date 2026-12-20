@@ -8,7 +8,7 @@ test.describe("Trust funding checklist", () => {
       "0 of 6 assets retitled",
     );
     await expect(page.locator("#fundingProgress")).toHaveAttribute(
-      "aria-valuenow",
+      "value",
       "0",
     );
 
@@ -18,7 +18,7 @@ test.describe("Trust funding checklist", () => {
       "1 of 6 assets retitled",
     );
     await expect(page.locator("#fundingProgress")).toHaveAttribute(
-      "aria-valuenow",
+      "value",
       "17",
     );
   });

@@ -187,7 +187,11 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
   calcBtn.addEventListener("click", calculate);
   input.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") calculate();
+    if (e.key === "Enter") {
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      calculate();
+    }
   });
 
   if (slider && sliderValueEl) {
