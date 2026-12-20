@@ -164,6 +164,71 @@ test.describe("Sticky consultation CTA", () => {
       await expect(stickyCta).not.toHaveClass(/visible/);
     });
 
+    test("ignores scroll anchoring when content above the viewport changes height", async ({
+      page,
+    }) => {
+      const stickyCta = page.locator("#stickyCta");
+      // Grows or shrinks a block at the top of main, as a late image or a
+      // closing accordion above the reader would, and moves the page by the
+      // same amount in the same task, which is what scroll anchoring does.
+      // Chromium's own anchoring is switched off because whether it engages
+      // depends on which element it picks as the anchor, which made the test
+      // flaky; doing it by hand keeps the test about the hook. Returns how far
+      // the page moved, so the test can't pass if nothing moved.
+      const resizeAbove = (height) =>
+        page.evaluate(async (h) => {
+          document.documentElement.style.overflowAnchor = "none";
+          let block = document.getElementById("anchor-test-block");
+          if (!block) {
+            block = document.createElement("div");
+            block.id = "anchor-test-block";
+            block.style.height = "0px";
+            document.querySelector("main").prepend(block);
+          }
+          const before = window.scrollY;
+          const delta = h - block.offsetHeight;
+          block.style.height = `${h}px`;
+          window.scrollBy({ top: delta, behavior: "instant" });
+          await new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          );
+          return Math.round(window.scrollY - before);
+        }, height);
+
+      await revealDock(page);
+      expect(await resizeAbove(300)).toBe(300);
+      await expect(stickyCta).toHaveClass(/visible/);
+
+      await scrollByY(page, 200);
+      await expect(stickyCta).not.toHaveClass(/visible/);
+      expect(await resizeAbove(100)).toBe(-200);
+      await expect(stickyCta).not.toHaveClass(/visible/);
+    });
+
+    test("still hides on a real scroll down after content below the viewport grows", async ({
+      page,
+    }) => {
+      const stickyCta = page.locator("#stickyCta");
+
+      await revealDock(page);
+      // Content growing below the reader doesn't move the page, and the
+      // next scroll down of the same size must not be mistaken for anchoring.
+      const moved = await page.evaluate(async () => {
+        const before = window.scrollY;
+        const block = document.createElement("div");
+        block.style.height = "200px";
+        document.querySelector("main").append(block);
+        await new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(r)),
+        );
+        return Math.round(window.scrollY - before);
+      });
+      expect(moved).toBe(0);
+
+      await scrollByY(page, 200);
+      await expect(stickyCta).not.toHaveClass(/visible/);
+    });
+
     test("stays hidden when scrolling up past the fold", async ({ page }) => {
       const stickyCta = page.locator("#stickyCta");
 
@@ -225,7 +290,19 @@ test.describe("Sticky consultation CTA", () => {
       await expect(stickyCta).toHaveClass(/visible/);
 
       // A desktop scroll down is not a phone scroll down.
+      // setViewportSize resolves before the page hears the breakpoint's
+      // change event. Scroll before it lands and the module's direction
+      // reset fires in the same frame as the scroll, takes the scrolled-to
+      // position as its baseline, and the scroll down below never registers.
+      await page.evaluate(() => {
+        window.__phoneBreakpoint = new Promise((resolve) =>
+          window
+            .matchMedia("(max-width: 767px)")
+            .addEventListener("change", resolve, { once: true }),
+        );
+      });
       await page.setViewportSize({ width: 767, height: 812 });
+      await page.evaluate(() => window.__phoneBreakpoint);
       // One pixel narrower rewraps some text, which moves the page height by a
       // few pixels and varies between runs. The reflow this guard is here to
       // catch is a jump to a different layout: 768px -> 375px grows the page by

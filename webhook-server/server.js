@@ -41,7 +41,7 @@ const {
 } = require("./lib/clio-oauth");
 const productContract = require("./product-contract.json");
 const { createGraphClient } = require("./lib/graph-client");
-const { createSharepointClient, CLOSED_STAGES } = require("./lib/sharepoint");
+const { createSharepointClient } = require("./lib/sharepoint");
 const { createPipelineSync } = require("./lib/pipeline-sync");
 const { createMailer } = require("./lib/mailer");
 const { buildLeadAckEmail } = require("./lib/lead-ack");
@@ -64,9 +64,13 @@ const {
   buildDeclineUrl,
 } = require("./lib/approval-token");
 const { createCalendlyClient } = require("./lib/calendly-api");
-const { createBookingApproval } = require("./lib/booking-approval");
-const { createLeadDecline } = require("./lib/lead-decline");
+const {
+  createBookingApproval,
+  itemIdFromBookingTag,
+} = require("./lib/booking-approval");
+const { createLeadDecline, declineBlocker } = require("./lib/lead-decline");
 const { createDailyDigest } = require("./lib/daily-digest");
+const { createClientNudges } = require("./lib/client-nudges");
 const { buildBookingInviteEmail } = require("./lib/booking-invite");
 const { verifyPublicBaseUrl } = require("./lib/public-base-url");
 const { reportEnvUrls } = require("./lib/env-urls");
@@ -210,6 +214,11 @@ const DAILY_DIGEST_TIMEZONE = (
 ).trim();
 const DAILY_DIGEST_SEND_WHEN_EMPTY =
   process.env.DAILY_DIGEST_SEND_WHEN_EMPTY !== "false";
+// Flow G client reminders (lib/client-nudges.js). Off by default: the copy is
+// DRAFT pending Michael's approval [D17]. Needs SHAREPOINT_ACTIVITY_LIST_ID,
+// which is its send-once record; each kind also needs its own link source.
+const CLIENT_NUDGES_ENABLED = process.env.CLIENT_NUDGES_ENABLED === "true";
+const CLIENT_NUDGES_TIME = (process.env.CLIENT_NUDGES_TIME || "10:00").trim();
 
 const SERVICE_LABELS = new Map(
   productContract.products.map((p) => [p.code, p.label]),
@@ -265,10 +274,26 @@ const AUTO_APPROVE_LABEL = productContract.products.find(
   (p) => p.code === "TRUST_PACKAGE",
 ).label;
 
+// Signs the pipeline-row tag carried in each single-use booking link's
+// utm_content (lib/booking-approval.js), so a booking under a different
+// email still lands on the lead's own row. Its own action keeps these tokens
+// from ever passing as approve or decline links. A year outlives any
+// sensible gap between approval and a (re)booking; an expired tag only
+// falls back to matching by email.
+function buildDefaultBookingTokens() {
+  if (!APPROVAL_SIGNING_SECRET) return null;
+  return createApprovalTokens({
+    secret: APPROVAL_SIGNING_SECRET,
+    action: "booking",
+    ttlSeconds: 365 * 24 * 3600,
+  });
+}
+
 function buildDefaultApproval(
   pipelineSync,
   mailer,
   itemLock = createItemLock(),
+  bookingTokens = null,
 ) {
   if (!APPROVALS_CONFIGURED) return null;
   return {
@@ -283,6 +308,7 @@ function buildDefaultApproval(
       mailer,
       alertTo: MICHAEL_EMAIL,
       itemLock,
+      bookingTokens,
     }),
   };
 }
@@ -506,7 +532,13 @@ function createApp({
   chatAllowedOrigins = CHAT_ALLOWED_ORIGINS,
   chatRateLimit = 10,
   itemLock = PIPELINE_ITEM_LOCK,
-  approval = buildDefaultApproval(pipelineSync, mailer, itemLock),
+  bookingTokens = buildDefaultBookingTokens(),
+  approval = buildDefaultApproval(
+    pipelineSync,
+    mailer,
+    itemLock,
+    bookingTokens,
+  ),
   decline = buildDefaultDecline(pipelineSync, mailer, itemLock),
   intakeWebhookSecret = JOTFORM_INTAKE_WEBHOOK_SECRET,
   intakeReceipt = buildDefaultIntakeReceipt(mailer),
@@ -896,7 +928,12 @@ ${rows
       approval || decline
         ? buildApprovalNotice({
             approveUrl: autoSettled ? null : approveUrl,
-            declineUrl: autoSettled ? null : declineUrl,
+            // Decline stays offered after an automatic send: a conflict can
+            // surface after the link has gone out (audit #242).
+            declineUrl:
+              auto !== null && auto.status === "wrong-stage"
+                ? null
+                : declineUrl,
             auto,
           })
         : null;
@@ -1278,10 +1315,15 @@ ${rows
       });
     }
 
+    // Calendly's /scheduling_links has no delete, so a declined client's
+    // unused link stays bookable (unused links expire after 90 days).
+    const LINK_STILL_WORKS = (sentAt) =>
+      `The booking link sent on ${sentAt} still works: Calendly cannot withdraw it. If they book with it, you will get an alert; cancel that booking in Calendly.`;
+
     function bookingLinkSentPage(sentAt) {
       return renderResultPage({
-        title: "Booking link already sent",
-        message: `A booking link was already sent on ${sentAt}. Handle this request by hand in SharePoint.`,
+        title: "Consultation already booked",
+        message: `A booking link was sent on ${sentAt} and this request has moved past "Booking Link Sent". Cancel the booking in Calendly, then handle this request by hand in SharePoint.`,
       });
     }
 
@@ -1304,15 +1346,16 @@ ${rows
             }),
           );
         }
-        if (CLOSED_STAGES.includes(lead.stage)) {
+        const blocked = declineBlocker(lead);
+        if (blocked && blocked.status === "already-closed") {
           return res.send(alreadyClosedPage(lead));
         }
-        if (lead.bookingLinkSentAt) {
+        if (blocked && blocked.status === "booking-link-sent") {
           return res
             .status(409)
             .send(bookingLinkSentPage(lead.bookingLinkSentAt));
         }
-        if (lead.stage !== "New Inquiry") {
+        if (blocked) {
           return res.status(409).send(wrongDeclineStagePage(lead.stage));
         }
         return res.send(
@@ -1320,6 +1363,9 @@ ${rows
             lead,
             action: req.originalUrl,
             emailEnabled: Boolean(decline.emailEnabled),
+            linkNote: lead.bookingLinkSentAt
+              ? LINK_STILL_WORKS(lead.bookingLinkSentAt)
+              : "",
           }),
         );
       } catch (err) {
@@ -1364,9 +1410,12 @@ ${rows
               const name =
                 `${result.lead.firstName} ${result.lead.lastName}`.trim() ||
                 "This request";
-              const msg = result.emailed
+              const closed = result.emailed
                 ? `${name} was emailed a decline notice and marked "${result.stage}" (${result.closedReason}).`
                 : `${name} was marked "${result.stage}" (${result.closedReason}) without emailing the client.`;
+              const msg = result.linkSentAt
+                ? `${closed} ${LINK_STILL_WORKS(result.linkSentAt)}`
+                : closed;
               return res.send(
                 renderResultPage({ title: "Request closed", message: msg }),
               );
@@ -1998,6 +2047,13 @@ ${rows
     );
   }
 
+  // A real cancellation strands the client: the single-use link that booked
+  // the consultation is spent. Whether a new link goes out automatically is
+  // Michael's policy decision [D6] (docs/client-pipeline.md Flow C), so for
+  // now the alert says what to do by hand.
+  const SPENT_LINK_NOTE =
+    "The client's single-use booking link is used up, so they cannot rebook with it. If they should rebook, reply with a new scheduling link.";
+
   app.post("/webhooks/calendly", (req, res) => {
     const log = logger.child({ scope: "calendly" });
     let eventType;
@@ -2036,18 +2092,32 @@ ${rows
         invitee.name ||
         `${invitee.first_name || ""} ${invitee.last_name || ""}`.trim();
       const email = invitee.email || "";
+      const formatPacific = (iso) =>
+        new Date(iso).toLocaleString("en-US", {
+          timeZone: "America/Los_Angeles",
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        });
       const startTime = event.start_time
-        ? new Date(event.start_time).toLocaleString("en-US", {
-            timeZone: "America/Los_Angeles",
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-            timeZoneName: "short",
-          })
+        ? formatPacific(event.start_time)
         : "(unknown)";
+      // A reschedule arrives as invitee.canceled (rescheduled: true) for the
+      // old booking plus invitee.created (old_invitee set) for the new one,
+      // in either order. Per docs/client-pipeline.md Flow B it is one change
+      // of time, not a cancellation followed by a fresh booking.
+      const rescheduledAway = invitee.rescheduled === true;
+      // The signed tag our single-use links carry (lib/booking-approval.js);
+      // null for a forged, expired or absent one.
+      const taggedItemId = itemIdFromBookingTag(
+        bookingTokens,
+        (invitee.tracking || payload.tracking || {}).utm_content,
+      );
+      const rescheduledInto = Boolean(invitee.old_invitee);
       const eventName = event.name || "Estate Planning Consultation";
       // Rendered into href attributes below. escapeHtml cannot reject a
       // `javascript:` scheme, so these are scheme-checked here instead; a
@@ -2060,7 +2130,16 @@ ${rows
         .map((qa) => `${qa.question}: ${qa.answer}`)
         .join("\n");
 
-      log.info({ eventType, name, email, startTime }, "booking event");
+      log.info(
+        {
+          eventType,
+          name,
+          email,
+          startTime,
+          rescheduled: rescheduledAway || rescheduledInto,
+        },
+        "booking event",
+      );
 
       // Respond immediately — the SharePoint sync and email send continue
       // in the background below (see the /webhooks/tally handler for why).
@@ -2080,23 +2159,53 @@ ${rows
                   timeZone: "America/Los_Angeles",
                   cancelUrl,
                   rescheduleUrl,
+                  itemId: taggedItemId,
                 }),
               `Calendly booking ${eventUri}`,
               email,
             );
 
-            const subjectPrefix =
-              syncResult.action === "flagged-multiple" ? "[NEEDS REVIEW] " : "";
+            const declinedBooked = syncResult.action === "declined-booked";
+            const subjectPrefix = declinedBooked
+              ? "[DECLINED CLIENT BOOKED] "
+              : syncResult.action === "flagged-multiple"
+                ? "[NEEDS REVIEW] "
+                : "";
+            const declinedLines = declinedBooked
+              ? [
+                  `This client's request was closed as "${syncResult.stage}"${syncResult.closedReason ? ` (${syncResult.closedReason})` : ""} on pipeline item ${syncResult.itemId}, but they booked with the link sent earlier.`,
+                  `The booking was not added to the pipeline. Cancel it in Calendly if it should not go ahead: ${cancelUrl}`,
+                ]
+              : [];
+            const previousStart =
+              rescheduledInto && syncResult.previousStart
+                ? formatPacific(syncResult.previousStart)
+                : "";
+            if (rescheduledInto) {
+              log.info(
+                { email, from: previousStart || "(unknown)", to: startTime },
+                "consultation rescheduled",
+              );
+            }
+            const heading = rescheduledInto
+              ? "Consultation rescheduled"
+              : "New consultation booked";
             const subject = singleLine(
-              `${subjectPrefix}New booking: ${name} — ${startTime}`,
+              rescheduledInto
+                ? `${subjectPrefix}Rescheduled: ${name} — now ${startTime}`
+                : `${subjectPrefix}New booking: ${name} — ${startTime}`,
             );
             const text = [
-              `New consultation booked via Calendly`,
+              rescheduledInto
+                ? `Consultation rescheduled via Calendly`
+                : `New consultation booked via Calendly`,
               ``,
+              ...(declinedBooked ? [...declinedLines, ``] : []),
               `Name:    ${name}`,
               `Email:   ${email}`,
               `Event:   ${eventName}`,
               `Time:    ${startTime}`,
+              ...(previousStart ? [`Was:     ${previousStart}`] : []),
               qas ? `\nResponses:\n${qas}` : "",
               ``,
               `Reschedule: ${rescheduleUrl}`,
@@ -2107,7 +2216,12 @@ ${rows
 
             const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#0b1d33">New consultation booked</h2>
+  <h2 style="color:#0b1d33">${heading}</h2>${
+    declinedBooked
+      ? `
+  <p style="padding:12px;background:#fdecea;border-left:3px solid #c62828">${declinedLines.map(escapeHtml).join("<br/>")}</p>`
+      : ""
+  }
   <table style="width:100%;border-collapse:collapse">
     <tr><td style="padding:8px;color:#6b6559;width:100px">Name</td>
         <td style="padding:8px;font-weight:600">${escapeHtml(name)}</td></tr>
@@ -2115,7 +2229,13 @@ ${rows
         <td style="padding:8px;color:#6b6559">Email</td>
         <td style="padding:8px"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
     <tr><td style="padding:8px;color:#6b6559">Time</td>
-        <td style="padding:8px;font-weight:600;color:#c5a55a">${escapeHtml(startTime)}</td></tr>
+        <td style="padding:8px;font-weight:600;color:#c5a55a">${escapeHtml(startTime)}</td></tr>${
+          previousStart
+            ? `
+    <tr><td style="padding:8px;color:#6b6559">Was</td>
+        <td style="padding:8px">${escapeHtml(previousStart)}</td></tr>`
+            : ""
+        }
     <tr style="background:#f5f0e8">
         <td style="padding:8px;color:#6b6559">Event</td>
         <td style="padding:8px">${escapeHtml(eventName)}</td></tr>
@@ -2141,7 +2261,9 @@ ${rows
               mailer.sendEmail({ to: MICHAEL_EMAIL, subject, text, html }),
               forwardDownstream({
                 source: "calendly",
-                eventType: "booking.created",
+                eventType: rescheduledInto
+                  ? "booking.rescheduled"
+                  : "booking.created",
                 name,
                 email,
                 eventName,
@@ -2153,6 +2275,15 @@ ${rows
                 receivedAt: new Date().toISOString(),
               }),
             ]);
+          } else if (eventType === "invitee.canceled" && rescheduledAway) {
+            // The old half of a reschedule. The matching invitee.created
+            // moves the pipeline row and tells Michael the new time, so this
+            // sends no "canceled" alert and leaves the row's Stage alone:
+            // setting Consult Cancelled here could land after that update.
+            log.info(
+              { email, was: startTime },
+              "old booking superseded by a reschedule",
+            );
           } else if (eventType === "invitee.canceled") {
             const reason = invitee?.cancellation?.reason || "(no reason given)";
             const subject = singleLine(`Booking canceled: ${name}`);
@@ -2164,6 +2295,8 @@ ${rows
               `Event:  ${eventName}`,
               `Time:   ${startTime}`,
               `Reason: ${reason}`,
+              ``,
+              SPENT_LINK_NOTE,
               ``,
               `Received: ${new Date().toISOString()}`,
             ].join("\n");
@@ -2183,6 +2316,7 @@ ${rows
         <td style="padding:8px;color:#6b6559">Reason</td>
         <td style="padding:8px">${escapeHtml(reason)}</td></tr>
   </table>
+  <p style="margin-top:20px">${escapeHtml(SPENT_LINK_NOTE)}</p>
   <p style="margin-top:20px;font-size:12px;color:#9a9088">
     Received: ${new Date().toISOString()}
   </p>
@@ -2592,6 +2726,9 @@ if (require.main === module) {
         dailyDigest: Boolean(
           DAILY_DIGEST_ENABLED && SHAREPOINT_ACTIVITY_LIST_ID,
         ),
+        clientNudges: Boolean(
+          CLIENT_NUDGES_ENABLED && SHAREPOINT_ACTIVITY_LIST_ID,
+        ),
         ssnForm: Boolean(safeHttpsUrl(INTAKE_SSN_FORM_URL)),
         intakeWebhook: app.locals.intakeWebhookRegistered,
         feeAgreementDrafts: Boolean(
@@ -2704,6 +2841,41 @@ if (require.main === module) {
     }
   }
 
+  let nudgesHandle = null;
+  if (CLIENT_NUDGES_ENABLED) {
+    if (!SHAREPOINT_ACTIVITY_LIST_ID) {
+      logger.warn(
+        { scope: "client-nudges" },
+        "client reminders disabled (set SHAREPOINT_ACTIVITY_LIST_ID, their send-once record)",
+      );
+    } else {
+      const graphClient = createGraphClient();
+      const nudges = createClientNudges({
+        sharepointClient: createSharepointClient({ graphClient }),
+        activityClient: createPipelineActivityClient({ graphClient }),
+        mailer: buildDefaultMailer(),
+        alertTo: MICHAEL_EMAIL,
+        calendly:
+          CALENDLY_API_TOKEN && CALENDLY_EVENT_TYPE_URI
+            ? createCalendlyClient({
+                token: CALENDLY_API_TOKEN,
+                eventTypeUri: CALENDLY_EVENT_TYPE_URI,
+              })
+            : null,
+        bookingTokens: buildDefaultBookingTokens(),
+        intakeInvite: { formUrl: INTAKE_FORM_URL, tokens: INTAKE_TOKENS },
+        itemLock: PIPELINE_ITEM_LOCK,
+        timeZone: DAILY_DIGEST_TIMEZONE,
+        sendTime: CLIENT_NUDGES_TIME,
+      });
+      logger.info(
+        { scope: "client-nudges", ...nudges.kindsEnabled },
+        "client reminders on",
+      );
+      nudgesHandle = nudges.start();
+    }
+  }
+
   // Flow E subscription bootstrap: ensure immediately on boot (an interval
   // alone can miss a lapse across Railway restarts), then re-check every
   // 12 hours — renewals trigger when a subscription is within 48h of
@@ -2736,6 +2908,7 @@ if (require.main === module) {
     shuttingDown = true;
     logger.info({ scope: "server", signal }, "shutting down");
     if (digestHandle) digestHandle.stop();
+    if (nudgesHandle) nudgesHandle.stop();
     if (subscriptionTimer) clearInterval(subscriptionTimer);
     if (clioTimer) clearInterval(clioTimer);
     await new Promise((resolve) => server.close(resolve));

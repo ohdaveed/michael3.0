@@ -1,7 +1,8 @@
 "use strict";
 
-// Client-facing decline emails sent only when DECLINE_EMAIL_ENABLED=true
-// (copy pending Michael's sign-off [D17]). Conflict declines use the same
+// Client-facing decline emails sent only when DECLINE_EMAIL_ENABLED=true.
+// Michael approved this copy on 2026-12-18 [D17] (Templates A and B in
+// docs/michael-email-copy-review.md §3). Conflict declines use the same
 // neutral general template so the email never discloses a conflict.
 
 const { escapeHtml } = require("./html");
@@ -65,6 +66,9 @@ const OPENING_BY_VARIANT = {
     "Thank you for contacting Lehr Law. Michael's practice is focused on California estate planning, trust administration, and probate, so he is not able to assist with this matter.",
 };
 
+const LINK_SENT_NOTE =
+  "Please disregard the scheduling link sent to you earlier.";
+
 const DEADLINE_NOTE =
   "Because legal deadlines can apply to estate and probate matters, please do not wait to speak with another attorney if you need legal help.";
 
@@ -75,7 +79,12 @@ const NO_RELATIONSHIP_NOTE =
  * Builds the subject, plain-text, and HTML body for a decline email.
  * Returns null for silent closures.
  */
-function buildDeclineEmail({ firstName, reason, includeReferral = false }) {
+function buildDeclineEmail({
+  firstName,
+  reason,
+  includeReferral = false,
+  linkSent = false,
+}) {
   const config = Object.hasOwn(DECLINE_REASONS, reason)
     ? DECLINE_REASONS[reason]
     : null;
@@ -85,6 +94,9 @@ function buildDeclineEmail({ firstName, reason, includeReferral = false }) {
   if (!config.sendsEmail) return null;
 
   const opening = OPENING_BY_VARIANT[config.variant];
+  // Calendly cannot withdraw a link already sent, so the client is asked
+  // not to use it.
+  const linkNote = linkSent ? LINK_SENT_NOTE : "";
   const greeting = firstName ? `Hello ${firstName},` : "Hello,";
 
   const referralText = includeReferral
@@ -94,6 +106,7 @@ function buildDeclineEmail({ firstName, reason, includeReferral = false }) {
   const textParagraphs = [
     greeting,
     opening,
+    ...(linkNote ? [linkNote] : []),
     ...(referralText ? [referralText] : []),
     DEADLINE_NOTE,
     NO_RELATIONSHIP_NOTE,
@@ -108,7 +121,7 @@ function buildDeclineEmail({ firstName, reason, includeReferral = false }) {
   const html = `
 <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#0b1d33">
   <p>${escapeHtml(greeting)}</p>
-  <p>${escapeHtml(opening)}</p>${referralHtml}
+  <p>${escapeHtml(opening)}</p>${linkNote ? `\n  <p>${escapeHtml(linkNote)}</p>` : ""}${referralHtml}
   <p>${escapeHtml(DEADLINE_NOTE)}</p>
   <p style="font-size:13px;color:#6b6559">
     ${escapeHtml(NO_RELATIONSHIP_NOTE)}

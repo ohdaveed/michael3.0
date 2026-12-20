@@ -30,7 +30,8 @@ corrected by Michael_, not to define legal procedure.
 > `contact.html`; Michael approves it, and the service mints a **single-use**
 > Calendly scheduling link through the Calendly API
 > (`lib/calendly-api.js`, `max_event_count: 1`). Calendly is server-side
-> only. Flow F (daily digest) and Flow G (client nudges) have no code either.
+> only. Flow F (daily digest) is built, and Flow G (client reminders) is
+> built but off; see their sections.
 >
 > **Built and live:** the product contract (§3); the `Client Pipeline` sync
 > (§4.1, with a trimmed column set rather than the fuller schema below); the
@@ -160,7 +161,9 @@ text, so they need no change; existing rows keep their old values.
 **Website form contract (v3, Jotform — implemented).** The site has no
 self-booking: every "Request a consultation" button links to
 `contact.html#message`, which embeds Jotform form **261987912769074**
-inline via `js/jotform-embed.js`. Submissions reach `webhook-server` as a
+inline via `js/jotform-embed.js`. Phone number is optional on the form
+(Michael's decision, 2026-12-19; email stays required); the webhook already
+treats a missing phone as an empty string. Submissions reach `webhook-server` as a
 Jotform webhook (`POST /webhooks/jotform`, `multipart/form-data`), which
 syncs SharePoint, emails Michael and relays the lead to the Clio Grow Lead
 Inbox — no email parsing. Hidden fields `form_source=lehr-law-contact`,
@@ -187,6 +190,28 @@ signed with a key derived from `JOTFORM_INTAKE_WEBHOOK_SECRET`. There is no
 `matter` field. The earlier inline Tally contact form
 (**tally.so/r/4ax92A**), the Tally questionnaire (**tally.so/r/q4MKYO**) and
 v1 (Web3Forms email parsing) are all retired.
+
+### 3.1 Client-facing Jotform forms
+
+Every Jotform form a client can reach, in the order a client meets them.
+Status is as checked through the Jotform connector on 2026-12-17; check
+again before relying on it.
+
+| Form                           | ID                | When the client gets it                                                                                                                        | How it is sent                                                                              | Read by                                   | Status  |
+| ------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- | ------- |
+| Consultation request           | `261987912769074` | Anyone, on `contact.html`                                                                                                                      | Embedded by `js/jotform-embed.js`                                                           | `/webhooks/jotform` (`lib/jotform.js`)    | Enabled |
+| Pre-consultation questionnaire | `263420162488053` | Optional, after booking a consultation: linked from `booking-confirmed.html`, prefilled from Calendly's redirect by `js/prep-questionnaire.js` | Link on the page                                                                            | Jotform only; no webhook in this repo     | Enabled |
+| Intake questionnaire           | `263411472337050` | After the consultation, when the pipeline row moves to `Consult Held`                                                                          | Email from `lib/intake-invite.js` (`INTAKE_FORM_URL`), prefilled, with the signed `lead_id` | `/webhooks/jotform-intake` (receipt only) | Enabled |
+| Social Security numbers        | `263405216042042` | With the intake invite, when `INTAKE_SSN_FORM_URL` is set                                                                                      | Link in the same email                                                                      | Jotform only (encrypted)                  | Enabled |
+
+Retired and disabled: `263405479823060` (the 144-question questionnaire,
+over the plan's element limit) and `263352708071051` (the first intake
+form).
+
+The pre-consultation and intake questionnaires overlap: both ask about
+household, children, real estate and existing documents, so a client who
+books and is then engaged answers those twice. Whether both stay is
+**[D18]** in §14.
 
 ## 4. SharePoint structure
 
@@ -333,12 +358,26 @@ Trigger: Bookings "When an appointment is created" (shared page mailbox).
 6. Do **not** create a calendar event — Bookings already did.
 7. Log to Pipeline Activity.
 
+As built for Calendly (2026-12-15): each single-use link carries a signed
+tag for its pipeline row in `utm_content` (`lib/booking-approval.js`), which
+Calendly returns in the webhook's `tracking`. A booking with a valid tag
+updates that row even when the client typed another email, and notes the
+address they booked with. Without a valid tag (an expired or edited one, a
+closed row, or a booking not made through our link), step 3's email match
+applies.
+
 ### Flow B — Booking updated
 
 Trigger: Bookings "When an appointment is updated".
 Match by `BookingAppointmentID`; update schedule fields and any pending
 reminders; notify Michael if a material field changed; **no** duplicate
 new-booking acknowledgment; log old → new schedule summary.
+
+As built for Calendly (2026-12-15): a reschedule arrives as `invitee.canceled`
+with `rescheduled: true` plus `invitee.created` with `old_invitee`, in either
+order. The canceled half sends nothing and leaves the row's Stage alone; the
+created half moves the row's time and emails Michael "Rescheduled" with the
+old and new times.
 
 ### Flow C — Booking cancelled
 
@@ -347,6 +386,10 @@ Match by `BookingAppointmentID`; set Stage `Consult Cancelled` with a
 `NextAction` for follow-up; cancel pipeline-created reminders; keep the
 lead row; send a rebooking link only if Michael approves that policy
 **[D6]**; log.
+
+As built for Calendly: until D6 is decided, the cancellation alert tells
+Michael the client's single-use link is spent and that a new one has to be
+sent by hand.
 
 ### Flow D — Website message intake
 
@@ -527,6 +570,16 @@ vendor's own reminders may cover this). Controls: max nudge count (2),
 minimum interval, last-nudge timestamp, stop conditions (stage moved on,
 matter closed/declined), a manual suppression flag, and an activity-log
 entry per nudge.
+
+**As built (2026-12-15), off until `CLIENT_NUDGES_ENABLED` [D17]:**
+`webhook-server/lib/client-nudges.js` reminds the client about an unbooked
+booking link (3 and 6 business days after `BookingLinkSentAt`, each with a new
+tagged single-use link) and an unreturned questionnaire (5 and 10 business
+days after `OnboardingSentAt`). Agreement reminders are not built; the e-sign
+vendor's own may cover them. The count, last-nudge time and send-once record
+are `Pipeline Activity` rows (EventKey `nudge:<kind>:<itemId>:<n>`), so the
+§4.1 nudge columns are not used. The suppression flag is `[NO NUDGE]` in
+Notes. Nothing sets `No Response`. Details: `webhook-server/README.md`.
 
 ### Operational dashboard (SharePoint views)
 
@@ -745,6 +798,10 @@ flow-owner accounts.
 6. **[D6]** Consultation duration, buffer, locations, cancellation window;
    rebooking-after-cancellation policy.
 7. **[D7]** Preliminary conflict-check procedure and when it runs.
+   _Decided 2026-12-19, in part:_ trust-package auto-approval stays off
+   (`AUTO_APPROVE_ENABLED` unset). Michael approves every request by hand, so
+   his review comes before any booking link. The conflict-check procedure
+   itself is still open.
 8. **[D8]** When does a prospect become "engaged" (signed agreement only /
    - deposit / + conflict check)?
 9. **[D9]** Deposit and final-payment requirements per product.
@@ -762,4 +819,13 @@ flow-owner accounts.
 16. **[D16]** Expedited-service pricing and service-level commitment.
 17. **[D17]** Approved templates: acknowledgment, reminder, nudge,
     decline/close-out emails; the form confidentiality notice; Bookings
-    page notices.
+    page notices. Decline emails (Templates A and B in
+    `docs/michael-email-copy-review.md` §3) approved 2026-12-18 and live.
+18. **[D18]** The pre-consultation questionnaire (`263420162488053`) and
+    the intake questionnaire (`263411472337050`) both ask about household,
+    children, real estate and existing documents (§3.1). Keep both, drop
+    the pre-consultation one, or have the intake form skip what the client
+    already answered?
+    _Decided 2026-12-19:_ keep both, and trim the overlapping questions from
+    one of them. Which form loses them is still to choose; the trim is a
+    by-hand edit in the Jotform builder.

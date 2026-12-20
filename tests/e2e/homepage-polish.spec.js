@@ -33,6 +33,41 @@ test("at 768px the portrait sits beside the hero text", async ({ page }) => {
   expect(portrait.y).toBeLessThan(text.y + 100);
 });
 
+test("on a phone the portrait follows the trust bar, not the hero text", async ({
+  page,
+}) => {
+  // Michael's decision (2026-12-19, #102): the trust bar comes first on
+  // phones. Only one portrait is ever visible, and both use the same files.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html");
+  await expect(page.locator(".hero-portrait")).toBeHidden();
+  await expect(page.locator(".trust-portrait")).toBeVisible();
+  const items = await box(page, ".trust-items");
+  const portrait = await box(page, ".trust-portrait");
+  expect(portrait.y).toBeGreaterThan(items.y + items.height);
+  // The bar starts on the first screen, with the phone link's tap area
+  // still clear of it.
+  const bar = await box(page, ".trust-bar");
+  expect(bar.y).toBeLessThan(844);
+  const phone = await box(page, ".hero-phone-line a");
+  expect(bar.y).toBeGreaterThanOrEqual(phone.y + phone.height);
+  const srcset = (sel) =>
+    page
+      .locator(sel)
+      .getAttribute("srcset")
+      .then((s) => s.replace(/\s+/g, " "));
+  expect(await srcset(".trust-portrait-photo")).toBe(
+    await srcset(".hero-photo"),
+  );
+});
+
+test("off phones only the hero portrait shows", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/index.html");
+  await expect(page.locator(".hero-portrait")).toBeVisible();
+  await expect(page.locator(".trust-portrait")).toBeHidden();
+});
+
 test("on a phone the hero button is full width", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/index.html");
@@ -208,6 +243,46 @@ test("the hero portrait's fallback src has the 3:4 shape it declares", async ({
     return probe.naturalWidth / probe.naturalHeight;
   });
   expect(ratio).toBeCloseTo(1200 / 1600, 3);
+});
+
+test("the hero portrait loads a file sized for its rendered width", async ({
+  browser,
+}) => {
+  // sizes must follow the portrait's CSS max-width (240 px on phones, 420 px
+  // on desktop); when it overstated the phone width, phones fetched the
+  // 600 px file for a 240 px slot (#245).
+  for (const [width, deviceScaleFactor] of [
+    [375, 2],
+    [1300, 1],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 800 },
+      deviceScaleFactor,
+    });
+    await page.goto("/index.html");
+    const img = page.locator(".hero-photo");
+    await expect(img).toHaveJSProperty("complete", true);
+    expect(await img.evaluate((el) => el.currentSrc)).toMatch(
+      /michael-lehr-480(-[\w-]+)?\.webp$/,
+    );
+    await page.close();
+  }
+});
+
+test("the hero preload asks for the same files as the portrait", async ({
+  page,
+}) => {
+  await page.goto("/index.html");
+  const img = page.locator(".hero-photo");
+  const preload = page.locator('link[rel="preload"][as="image"]');
+  const squash = (s) => s.replace(/\s+/g, " ").trim();
+  expect(squash(await preload.getAttribute("imagesrcset"))).toBe(
+    squash(await img.getAttribute("srcset")),
+  );
+  await expect(preload).toHaveAttribute(
+    "imagesizes",
+    await img.getAttribute("sizes"),
+  );
 });
 
 test("the page closes with one consultation request, after the parent note", async ({

@@ -21,8 +21,16 @@ const { logger: baseLogger } = require("./logger");
 // query parameters. The phone number is deliberately not sent: Calendly has
 // no documented parameter for the "Send text messages to" field, and
 // `location=` would steer clients who want Zoom or Teams toward a phone call.
-function prefillBookingUrl(bookingUrl, { firstName, lastName, email }) {
+//
+// `tag`, when given, goes in utm_content: Calendly hides UTM values from the
+// booking form and returns them in the webhook's payload.tracking, so the
+// booking can be matched to this pipeline row whatever email the client
+// types (audit #242). It is a signed "<itemId>.<exp>.<sig>" (see
+// bookingTagFor), holds no client details, and is well under Calendly's
+// 255-character UTM limit.
+function prefillBookingUrl(bookingUrl, { firstName, lastName, email }, tag) {
   const url = new URL(bookingUrl);
+  if (tag) url.searchParams.set("utm_content", tag);
   const name = [firstName, lastName]
     .map((part) => (part || "").trim())
     .filter(Boolean)
@@ -32,11 +40,28 @@ function prefillBookingUrl(bookingUrl, { firstName, lastName, email }) {
   return url.toString();
 }
 
+function bookingTagFor(tokens, itemId) {
+  const { exp, sig } = tokens.sign(itemId);
+  return `${itemId}.${exp}.${sig}`;
+}
+
+// The inverse, for the Calendly webhook. Returns the item ID only for a tag
+// this server signed and that has not expired; anything else is null, and
+// the booking falls back to matching by email.
+function itemIdFromBookingTag(tokens, tag) {
+  if (!tokens || typeof tag !== "string") return null;
+  const match = tag.match(/^(.+)\.(\d+)\.([0-9a-f]+)$/);
+  if (!match) return null;
+  const [, itemId, exp, sig] = match;
+  return tokens.verify(itemId, exp, sig) === "ok" ? itemId : null;
+}
+
 function createBookingApproval({
   pipelineSync,
   calendly,
   mailer,
   alertTo,
+  bookingTokens = null,
   itemLock = createItemLock(),
   now = () => new Date(),
   logger = baseLogger.child({ scope: "booking-approval" }),
@@ -73,7 +98,11 @@ function createBookingApproval({
     // that will not parse is reported separately from a failed API call.
     let bookingUrl;
     try {
-      bookingUrl = prefillBookingUrl(calendlyUrl, lead);
+      bookingUrl = prefillBookingUrl(
+        calendlyUrl,
+        lead,
+        bookingTokens ? bookingTagFor(bookingTokens, itemId) : undefined,
+      );
     } catch (err) {
       logger.error({ itemId, err: err.message }, "booking link prefill failed");
       return { status: "failed", lead, stage: "prefill" };
@@ -116,4 +145,9 @@ function createBookingApproval({
   return { sendBookingLink };
 }
 
-module.exports = { createBookingApproval, prefillBookingUrl };
+module.exports = {
+  createBookingApproval,
+  prefillBookingUrl,
+  bookingTagFor,
+  itemIdFromBookingTag,
+};

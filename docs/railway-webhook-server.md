@@ -65,17 +65,26 @@ him. The four approval variables
 
 A request whose only service is the trust package gets its Calendly link
 automatically, with no review step, only when `AUTO_APPROVE_ENABLED=true` is
-also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays so until
-Michael decides how the preliminary conflict check in
-`docs/client-pipeline.md` §6 fits before a consultation (audit #242).
+also set (`AUTO_APPROVE_LABEL` in `server.js`). It is unset, and stays unset:
+on 2026-12-19 Michael decided to keep approving every request by hand, so his
+review, including the preliminary conflict check in `docs/client-pipeline.md`
+§6, always comes before a booking link (audit #242, D7).
 
-**Unset, and so switched off:** `CLIENT_FOLDERS_ENABLED` (added 2026-12-12; needs the `ClientFolderURL` column first), `DECLINE_ENABLED` and
-`DECLINE_EMAIL_ENABLED` (one-click decline), `AUTO_APPROVE_ENABLED` (above)
-and `DOWNSTREAM_URL` (forwarding a copy of each lead). `INTAKE_INVITE_ENABLED`
-is set to `false` (paused 2026-12-09, audit #242): the questionnaire it links
-to has none of its show/hide conditions built yet
-(`docs/jotform-questionnaire-setup.md` §2–3), so every client would see all of
-its questions. Set it back to `true` once those are live. Each
+`INTAKE_INVITE_ENABLED` is `true`. It was paused on 2026-12-09 (audit #242)
+while the questionnaire lacked its show/hide conditions, but on 2026-12-18 it
+was found already `true`: setting `true` triggered no redeploy, and setting
+`false` did. The questionnaire it links to (`263411472337050`) has had its 24
+conditions live since 2026-12-09, so the reason for the pause is gone. It was
+toggled to `false` and back to `true` that day to force a fresh deploy
+(`cb6ea28a`, 00:21 UTC on 2026-12-19), which runs with invites on.
+
+`DECLINE_ENABLED` and `DECLINE_EMAIL_ENABLED` (one-click decline and the
+client decline email) were set to `true` on 2026-12-18, after Michael approved
+the decline templates; the deploy's startup log shows `declines: true` and
+`declineEmail: true`.
+
+**Unset, and so switched off:** `CLIENT_FOLDERS_ENABLED` (added 2026-12-12; needs the `ClientFolderURL` column first), `AUTO_APPROVE_ENABLED` (above)
+and `DOWNSTREAM_URL` (forwarding a copy of each lead). Each
 gates a feature that is deployed but dormant. Note that
 `CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
 `!== "false"`, so leaving it unset turns the chat-lead sync **on**.
@@ -94,10 +103,11 @@ nothing under `webhook-server/`; the only remaining mentions are in
 
 The boot log line (`scope: "server"`, message `listening`) prints most of
 these flags as resolved, which is the quickest way to confirm what a running
-instance actually has. As of deployment `ee485092` it reads: `leadAck: true`,
-`approvals: true`, `clioGrow: true`, `jotform: true`, `intakeWebhook: true`,
-`ssnForm: true`, `chatSharepointSync: true`, `declines: false`,
-`declineEmail: false`, `dailyDigest: false`, `downstream: false`.
+instance actually has. As of deployment `ca14c35c` (2026-12-18 23:55 UTC) it
+reads: `leadAck: true`, `approvals: true`, `clioGrow: true`, `jotform: true`,
+`intakeWebhook: true`, `ssnForm: true`, `chatSharepointSync: true`,
+`declines: true`, `declineEmail: true`, `dailyDigest: true`,
+`clientNudges: false`, `clientFolders: false`, `downstream: false`.
 
 **`INTAKE_INVITE_ENABLED` is not among them**, so the boot log cannot confirm
 it. The flag only reaches `reportEnvUrls`, where it raises the severity of the
