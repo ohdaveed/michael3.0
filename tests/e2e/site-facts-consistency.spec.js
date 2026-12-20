@@ -23,6 +23,7 @@ const PAGES = [
   "/probate.html",
   "/trust-administration.html",
   "/bay-area-virtual.html",
+  "/about.html",
   "/process.html",
   "/results.html",
   "/faq.html",
