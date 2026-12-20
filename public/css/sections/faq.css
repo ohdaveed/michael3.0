@@ -158,16 +158,27 @@
 .faq-item.active .faq-icon {
   transform: rotate(180deg);
 }
+:root {
+  interpolate-size: allow-keywords;
+}
 .faq-answer {
+  block-size: 0;
   max-height: 0;
   overflow: hidden;
   transition:
+    block-size 0.4s ease,
     max-height 0.4s ease,
     padding 0.4s ease;
 }
 .faq-item.active .faq-answer {
+  block-size: auto;
   max-height: 1000px;
   padding: 0 2rem 1.5rem 2rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-answer {
+    transition: none;
+  }
 }
 .faq-answer p {
   font-size: 0.95rem;

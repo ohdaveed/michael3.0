@@ -1128,16 +1128,13 @@
                 </button>
               </div>
               <div class="quiz-questions-view" id="quizQuestionsView" hidden>
-                <div
+                <progress
                   class="quiz-progress-track"
-                  role="progressbar"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-valuenow="0"
+                  value="0"
+                  max="100"
+                  aria-label="Quiz progress"
                   id="quizProgress"
-                >
-                  <div class="quiz-progress-fill" id="quizProgressFill"></div>
-                </div>
+                ></progress>
                 <p
                   class="quiz-progress-label"
                   id="quizProgressLabel"

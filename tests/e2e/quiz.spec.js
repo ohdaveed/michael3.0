@@ -16,10 +16,7 @@ test.describe("Estate readiness quiz", () => {
     // "Reviewed recently?" and "funded?" only make sense with a plan, so a
     // "No" to the first question drops them and the total shrinks.
     await expect(progress(page)).toHaveText("Question 2 of 3");
-    await expect(page.locator("#quizProgress")).toHaveAttribute(
-      "aria-valuemax",
-      "3",
-    );
+    await expect(page.locator("#quizProgress")).toHaveAttribute("max", "3");
     await page.getByRole("button", { name: /^no/i }).click();
     await expect(progress(page)).toHaveText("Question 3 of 3");
     await page.getByRole("button", { name: /^no/i }).click();

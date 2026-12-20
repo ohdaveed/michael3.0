@@ -47,16 +47,25 @@
   text-align: center;
 }
 .quiz-progress-track {
+  appearance: none;
+  border: 0 solid;
+  display: block;
+  width: 100%;
   height: 4px;
   background: rgba(255, 255, 255, 0.1);
   margin-bottom: 0.75rem;
-  overflow: hidden;
+  overflow: clip;
 }
-.quiz-progress-fill {
-  height: 100%;
+.quiz-progress-track::-webkit-progress-bar {
+  background: transparent;
+}
+.quiz-progress-track::-webkit-progress-value {
   background: var(--gold);
-  transition: width 0.4s ease;
-  width: 0%;
+  transition: inline-size 0.4s ease;
+}
+.quiz-progress-track::-moz-progress-bar {
+  background: var(--gold);
+  transition: inline-size 0.4s ease;
 }
 .quiz-progress-label {
   font-size: 0.75rem;
