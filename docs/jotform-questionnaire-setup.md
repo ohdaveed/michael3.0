@@ -86,7 +86,7 @@ Settings → Conditions → Show/Hide Field. "Show B if A" means B is hidden oth
 - **Total debts** on page 8: add a Form Calculation widget after "Other debts" that adds the nine debt fields.
 - **List columns**: open each Configurable List and check its columns match the spec (pages 5, 7, 9, 10, 12).
 - **Notification** (Settings → Emails): sends to Michael's address from Jotform's default sender.
-- **Autoresponder**: Jotform adds one by default. Edit it to say "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" followed by the Edit Link field, and **remove every answer** from it.
+- **Autoresponder**: Jotform adds one by default. Edit it to say "Thank you. Michael will review your answers. The next step after that is a fee agreement for you to review and sign. If you need to correct something, use this link:" followed by the Edit Link field, and **remove every answer** from it. It gives no review time, on purpose (decided 2026-12-19), and matches the invite email in `webhook-server/lib/intake-invite.js`. Done on `263411472337050` on 2026-12-19 (#242).
 - **Thank You page**: check it reads "Thank you. Michael will review your answers and be in touch."
 - **Accessibility** (Settings → Form Settings → Show More Options → Form Accessibility): turn on, then fix or note what it flags.
 
