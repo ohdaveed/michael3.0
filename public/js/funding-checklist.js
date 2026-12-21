@@ -8,7 +8,6 @@
   // rather than corrupting others — no migration needed for item changes.
   var STORAGE_KEY = "lehr-law-funding-checklist";
   var track = document.getElementById("fundingProgress");
-  var fill = document.getElementById("fundingProgressFill");
   var label = document.getElementById("fundingProgressLabel");
   var resetBtn = document.getElementById("fundingResetBtn");
   // Shown only at total of total: the end of the task gets a next step.
@@ -47,8 +46,10 @@
       return cb.checked;
     }).length;
     var pct = total ? Math.round((checked / total) * 100) : 0;
-    fill.style.width = pct + "%";
-    if (track) track.setAttribute("aria-valuenow", String(pct));
+    if (track) {
+      track.value = pct;
+      track.max = 100;
+    }
     label.textContent = checked + " of " + total + " assets retitled";
     if (resetBtn) resetBtn.hidden = checked === 0;
     if (completeNote) completeNote.hidden = !(total && checked === total);
