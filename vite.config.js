@@ -356,6 +356,7 @@ const NOINDEX_PAGES = [
   "booking-confirmed.html",
   "404.html",
   "advance-health-care-directive.html",
+  "preventing-will-trust-contests.html",
   ...PREVIEW_PAGES,
 ];
 
@@ -365,10 +366,14 @@ const NOINDEX_PAGES = [
 // (preview-login.php) and the gate (preview-gate.php) that serves them to a
 // signed-in session. public/.htaccess rewrites their public URLs to the gate.
 // In dev and `vite preview`, they are served directly, with no sign-in.
-const PRIVATE_PAGES = ["advance-health-care-directive.html", ...PREVIEW_PAGES];
+const PRIVATE_PAGES = [
+  "advance-health-care-directive.html",
+  "preventing-will-trust-contests.html",
+  ...PREVIEW_PAGES,
+];
 
 const PRIVATE_URL_RE =
-  /^\/((?:preview-[a-z0-9-]+|advance-health-care-directive)\.html)([?#].*)?$/;
+  /^\/((?:preview-[a-z0-9-]+|advance-health-care-directive|preventing-will-trust-contests)\.html)([?#].*)?$/;
 
 function previewGatePlugin() {
   return {
@@ -524,6 +529,10 @@ export default defineConfig({
           "public/estate-planning.html",
         ),
         livingTrusts: resolve(import.meta.dirname, "public/living-trusts.html"),
+        preventingWillTrustContests: resolve(
+          import.meta.dirname,
+          "public/preventing-will-trust-contests.html",
+        ),
         advanceHealthCareDirective: resolve(
           import.meta.dirname,
           "public/advance-health-care-directive.html",
