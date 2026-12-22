@@ -107,6 +107,11 @@
   .about {
     padding: 5rem 0;
   }
+  /* Desktop 7rem kept the starting-point cards 112px from their neighbours,
+     which sit at 64-80px on a phone. */
+  .needs {
+    padding: 4.5rem 0;
+  }
   .funded-grid,
   .parent-note-inner {
     grid-template-columns: minmax(0, 1fr);

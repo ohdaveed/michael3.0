@@ -60,9 +60,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem 1.75rem;
-  margin-top: 2rem;
+  /* Each link carries its own 44px-tall tap area (below), so stacked links
+     on a phone need no row gap to stay apart. */
+  gap: 0 1.75rem;
+  margin-top: 1.25rem;
   font-size: 0.9rem;
+}
+.cta-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 /* One-line route for visitors who aren't requesting a consultation (current
    clients, referrers), under the request button on the homepage. */

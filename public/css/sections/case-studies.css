@@ -145,10 +145,14 @@
 .case-service-link {
   /* Inline-block so margin-top still applies when .case-card stops being a
      grid at 768px and below. */
-  display: inline-block;
+  /* Inline-flex with a 44px minimum height gives a full-size tap area while
+     the text stays the same size. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   grid-column: 1 / -1;
   justify-self: start;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--gold-text);

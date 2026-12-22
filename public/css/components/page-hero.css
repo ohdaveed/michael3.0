@@ -39,3 +39,13 @@
 .page-hero p a {
   text-decoration: underline;
 }
+
+/* 10rem clears the desktop nav; the phone nav is about 70px tall, so 7.5rem
+   (as on the homepage hero) leaves the title close under it. Here rather
+   than in responsive/general.css because styles.css imports this file after
+   that one, so a rule there would lose to the base padding above. */
+@media (max-width: 768px) {
+  .page-hero {
+    padding-top: 7.5rem;
+  }
+}

@@ -453,3 +453,31 @@ test("print media hides fixed chrome and expands FAQ answers", async ({
   await expect(page.locator(".sticky-dock")).toBeHidden();
   await expect(page.locator(".faq-answer").first()).toBeVisible();
 });
+
+test("on a phone the menu button names itself and its state", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/probate.html");
+  const toggle = page.locator(".mobile-toggle");
+  await expect(toggle).toHaveText(/menu/i);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveText(/close/i);
+});
+
+test("on a phone the closing links and breadcrumbs have full-size tap areas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/probate.html");
+  for (const sel of [".cta-links a", ".breadcrumb-nav a"]) {
+    const heights = await page
+      .locator(sel)
+      .evaluateAll((els) =>
+        els.map((e) => Math.round(e.getBoundingClientRect().height)),
+      );
+    expect(heights.length, sel).toBeGreaterThan(0);
+    for (const h of heights) expect(h, sel).toBeGreaterThanOrEqual(42);
+  }
+});

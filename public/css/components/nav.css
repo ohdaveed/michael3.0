@@ -158,8 +158,13 @@
   background: none;
   border: none;
   cursor: pointer;
-  flex-direction: column;
-  gap: 5px;
+  /* Bars and a visible "Menu" label side by side, so the button says what
+     it opens; the accessible name comes from aria-label (nav.js). */
+  flex-direction: row;
+  /* Never squeezed by the logo: at 320px the nav would otherwise shrink the
+     button below its bars-plus-label width. */
+  flex-shrink: 0;
+  gap: 0.5rem;
   justify-content: center;
   align-items: center;
   min-width: 44px;
@@ -167,7 +172,35 @@
   padding: 0.5rem;
   border-radius: 4px;
 }
-.mobile-toggle span {
+.mobile-toggle-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mobile-toggle-label {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+/* The word follows the bars: "Menu" while closed, "Close" beside the X. */
+.mobile-toggle-label-close,
+.mobile-toggle[aria-expanded="true"] .mobile-toggle-label-open {
+  display: none;
+}
+.mobile-toggle[aria-expanded="true"] .mobile-toggle-label-close {
+  display: inline;
+}
+/* Below 360px the logo leaves no room for the word; the bars stay, and the
+   button keeps its "Open menu" / "Close menu" name for screen readers. */
+@media (max-width: 359px) {
+  .mobile-toggle-label {
+    display: none;
+  }
+}
+.mobile-toggle-bars span {
   display: block;
   width: 24px;
   height: 2px;
@@ -177,13 +210,13 @@
 /* Open state: the three bars become an X, so the button reads as "close"
    to sighted users as well as through its aria-label. Each outer bar moves
    one bar height plus the 5px gap to meet the middle one. */
-.mobile-toggle[aria-expanded="true"] span:nth-child(1) {
+.mobile-toggle[aria-expanded="true"] .mobile-toggle-bars span:nth-child(1) {
   transform: translateY(7px) rotate(45deg);
 }
-.mobile-toggle[aria-expanded="true"] span:nth-child(2) {
+.mobile-toggle[aria-expanded="true"] .mobile-toggle-bars span:nth-child(2) {
   opacity: 0;
 }
-.mobile-toggle[aria-expanded="true"] span:nth-child(3) {
+.mobile-toggle[aria-expanded="true"] .mobile-toggle-bars span:nth-child(3) {
   transform: translateY(-7px) rotate(-45deg);
 }
 /* Mobile nav open state */
