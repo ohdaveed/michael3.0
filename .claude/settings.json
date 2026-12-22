@@ -1,5 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
+  },
   "autoMode": {
     "environment": [
       "**Repository visibility**: PUBLIC at github.com/ohdaveed/michael3.0. Any commit, push, issue, or PR comment is public; never place secrets, credentials, client PII, or unredacted fee agreements in tracked files, logs, or GitHub threads.",
