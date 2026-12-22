@@ -352,3 +352,36 @@ test("the What Do You Need cards link to all four practice guides and keep CTAs 
     expect(h).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("on desktop the trust bar runs as one row across the band", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/index.html");
+  const tops = await page
+    .locator(".trust-item")
+    .evaluateAll((els) =>
+      els.map((e) => Math.round(e.getBoundingClientRect().top)),
+    );
+  expect(tops).toHaveLength(4);
+  // One row: the items start within a line-height of each other.
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(20);
+});
+
+test("each single-document price sits on its own line on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/index.html");
+  const items = page.locator("#needs .needs-price-list").first().locator("li");
+  await expect(items).toHaveText([
+    /^Directive \$\d/,
+    /^Power of Attorney \$\d/,
+    /^Will \$\d/,
+  ]);
+  const tops = await items.evaluateAll((els) =>
+    els.map((e) => Math.round(e.getBoundingClientRect().top)),
+  );
+  expect(tops[1]).toBeGreaterThan(tops[0]);
+  expect(tops[2]).toBeGreaterThan(tops[1]);
+});
