@@ -147,6 +147,21 @@
   border-color: var(--error);
   box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12);
 }
+/* A rejected Calculate gives the field one small shake, added by the
+   script on each error. Off under reduced motion (below). */
+.calc-input-wrapper--shake {
+  animation: calcShake 0.35s ease-in-out;
+}
+@keyframes calcShake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
 .calc-error:not([hidden]) {
   animation: microRise var(--motion-base) var(--ease-out) both;
 }
@@ -225,6 +240,7 @@
   .nav-links.open,
   .nav-links.open > *,
   .calc-error,
+  .calc-input-wrapper--shake,
   .calc-output,
   .calc-output--updated .calc-cost,
   .faq-item.active .faq-answer > *,
