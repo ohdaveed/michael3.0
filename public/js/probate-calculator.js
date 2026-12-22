@@ -66,7 +66,16 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
   var baseDescribedBy = input.getAttribute("aria-describedby") || "";
 
+  var inputWrapper = input.closest(".calc-input-wrapper");
+
   function showError(message) {
+    // One short shake ties the message to the field. Removing the class and
+    // reading layout restarts it, so a second bad submit shakes again.
+    if (inputWrapper) {
+      inputWrapper.classList.remove("calc-input-wrapper--shake");
+      void inputWrapper.offsetWidth;
+      inputWrapper.classList.add("calc-input-wrapper--shake");
+    }
     errorMsg.textContent = message;
     errorMsg.hidden = false;
     input.setAttribute("aria-invalid", "true");

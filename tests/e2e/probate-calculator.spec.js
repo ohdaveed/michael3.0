@@ -57,6 +57,23 @@ test.describe("Probate cost calculator", () => {
     await expect(field).not.toHaveAttribute("aria-describedby", /calcError/);
   });
 
+  test("shakes the field once per rejected calculation, not under reduced motion", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const wrapper = page.locator(".calc-input-wrapper").first();
+    const name = () =>
+      wrapper.evaluate((el) => getComputedStyle(el).animationName);
+
+    await page.locator("#estateValueInput").fill("-100");
+    await page.locator("#calcGoBtn").click();
+    await expect(wrapper).toHaveClass(/calc-input-wrapper--shake/);
+    expect(await name()).toBe("calcShake");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await name()).toBe("none");
+  });
+
   test("announces one settled summary, not every slider step", async ({
     page,
   }) => {
