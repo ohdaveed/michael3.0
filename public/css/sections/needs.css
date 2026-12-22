@@ -47,6 +47,11 @@
   padding-top: 1.25rem;
   border-top: 1px solid var(--gold-a12);
 }
+/* One price per line, so a price never wraps away from its document. */
+.needs-price-list {
+  list-style: none;
+  padding-left: 0;
+}
 .needs-grid .doc-card .btn-text {
   margin-top: auto;
   padding-top: 1.5rem;

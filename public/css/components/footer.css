@@ -66,7 +66,7 @@ footer {
   gap: 1rem;
 }
 .footer-copy {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   color: var(--white-a70);
   font-weight: 300;
 }
@@ -79,7 +79,7 @@ footer {
   gap: 1.5rem;
 }
 .footer-legal a {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   color: var(--white-a70);
   text-decoration: none;
   transition: color 0.3s;

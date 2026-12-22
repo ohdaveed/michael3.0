@@ -5,11 +5,9 @@
   border-bottom: 1px solid var(--gold-muted);
 }
 .trust-items {
-  /* Credential-length labels (bar number, years, fees, appointment options)
-     are too long for one row in the 1136px container without squeezing onto
-     two lines, so they sit in a 2 x 2 grid at every width, aligned to the
-     container's left edge like the headings around it. Centred, the two
-     unequal columns left the block visibly off-centre. */
+  /* A 2 x 2 grid aligned to the container's left edge like the headings
+     around it (centred, the two unequal columns looked off-centre). From
+     1100px the four sit in one row of equal columns instead (below). */
   display: grid;
   grid-template-columns: repeat(2, max-content);
   justify-content: start;
@@ -29,6 +27,20 @@
 }
 .trust-divider {
   display: none;
+}
+/* Wide screens: one row of four equal columns. The labels need ~1180px on
+   one line against a 1136px container, so the longer ones wrap to a second
+   line rather than shrink, and the row spans the full width instead of
+   leaving the right half of the band empty. */
+@media (min-width: 1100px) {
+  .trust-items {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+  }
+  /* Split a wrapped label evenly instead of leaving one word on line two. */
+  .trust-item {
+    text-wrap: balance;
+  }
 }
 /* Two max-content columns need ~913px (a ~977px viewport). Narrower, one column
    whose labels may wrap, so the longest never forces sideways scrolling. */
