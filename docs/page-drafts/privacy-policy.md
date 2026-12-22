@@ -42,7 +42,7 @@ Every statement about what the website collects was checked against the site's c
 
 **Effective date:** [SET ON PUBLICATION]
 
-Michael Lehr, Attorney at Law, is a solo estate planning practice at One Sansome Street, Suite 1400, San Francisco, CA 94104 (State Bar of California #235888). This policy explains what information the website at www.lehr-law.com collects, how Michael uses it, and who else receives it. It also covers information you give Michael when you book a consultation or become a client.
+Michael Lehr, Attorney at Law, is a solo estate planning practice at One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104 (State Bar of California #235888). This policy explains what information the website at www.lehr-law.com collects, how Michael uses it, and who else receives it. It also covers information you give Michael when you book a consultation or become a client.
 
 ## Website inquiries are not confidential
 
@@ -159,6 +159,6 @@ When this policy changes, the new version will be posted here with a new effecti
 Questions or requests about this policy:
 
 Michael Lehr, Attorney at Law
-One Sansome Street, Suite 1400, San Francisco, CA 94104
+One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104
 Phone: (415) 800-1795
 Email: michael@lehr-law.com

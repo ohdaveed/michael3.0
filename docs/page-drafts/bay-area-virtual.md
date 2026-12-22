@@ -46,7 +46,7 @@ Michael handles every stage of the [planning process](process.html) before wet-i
 
 ## Local San Francisco Office Presence
 
-Michael Lehr Estate Planning keeps an office at **One Sansome Street, Suite 1400, San Francisco, CA 94104** for local San Francisco presence and State Bar compliance. Initial consultations are remote by phone, Zoom, or Microsoft Teams, not walk-in appointments. Read more about Michael's background and credentials on the [About Michael Lehr page](about.html).
+Michael Lehr Estate Planning keeps an office at **One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104** for local San Francisco presence and State Bar compliance. Initial consultations are remote by phone, Zoom, or Microsoft Teams, not walk-in appointments. Read more about Michael's background and credentials on the [About Michael Lehr page](about.html).
 
 ## Hospital and Bedside Travel Within 10 Miles of San Francisco
 
@@ -89,4 +89,4 @@ Schedule a complimentary 45-minute consultation by phone, Zoom, or Microsoft Tea
 
 ---
 
-_General Legal Information & Attorney Advertising Notice: This page provides general information about California estate planning and the services of Michael Lehr, Attorney at Law (State Bar of California #235888), One Sansome Street, Suite 1400, San Francisco, CA 94104. It is not individualized legal advice, does not create an attorney-client relationship, and does not predict or promise a similar outcome in any future matter. See our [Legal Disclaimer](disclaimer.html) and [Attorney Advertising Disclosure](attorney-advertising.html)._
+_General Legal Information & Attorney Advertising Notice: This page provides general information about California estate planning and the services of Michael Lehr, Attorney at Law (State Bar of California #235888), One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104. It is not individualized legal advice, does not create an attorney-client relationship, and does not predict or promise a similar outcome in any future matter. See our [Legal Disclaimer](disclaimer.html) and [Attorney Advertising Disclosure](attorney-advertising.html)._

@@ -76,6 +76,20 @@ test.describe("Shared site facts stay consistent", () => {
     });
   }
 
+  test("every stated office suite includes the A1063 unit", async ({
+    page,
+  }) => {
+    for (const path of PAGES) {
+      await page.goto(path);
+      // Whole document, so the JSON-LD addresses are covered too. The Maps
+      // link writes "Suite+1400" and is left as a building search.
+      const html = (await page.content()).replace(/\s+/g, " ");
+      const suites = html.match(/Suite 1400( A1063)?/g) ?? [];
+      expect(suites.length, path).toBeGreaterThan(0);
+      for (const suite of suites) expect(suite, path).toBe("Suite 1400 A1063");
+    }
+  });
+
   test("pages that state the consultation length use the shared value", async ({
     page,
   }) => {

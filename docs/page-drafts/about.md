@@ -25,7 +25,7 @@ internal_links_to:
 
 Michael Lehr is a San Francisco estate planning attorney (State Bar of California #235888) with over 20 years of experience practicing estate planning and probate law. Clients work directly with Michael from the initial consultation through document drafting, signing guidance, and trust funding.
 
-Michael focuses his California practice on four areas: [estate planning](estate-planning.html), [living trusts](living-trusts.html), [probate](probate.html), and [trust administration](trust-administration.html). From his office at One Sansome Street, Suite 1400 in San Francisco's Financial District, Michael works with individuals, couples, and families by phone and video across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
+Michael focuses his California practice on four areas: [estate planning](estate-planning.html), [living trusts](living-trusts.html), [probate](probate.html), and [trust administration](trust-administration.html). From his office at One Sansome Street, Suite 1400 A1063 in San Francisco's Financial District, Michael works with individuals, couples, and families by phone and video across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
 
 ## Credentials and Education
 
@@ -67,4 +67,4 @@ If you want plain-English help creating a California estate plan, updating an ex
 
 ---
 
-_General Legal Information & Attorney Advertising Notice: Michael Lehr, Attorney at Law (State Bar of California #235888), One Sansome Street, Suite 1400, San Francisco, CA 94104, is licensed to practice law only in California. This page provides general information, does not create an attorney-client relationship, and does not predict or promise a similar outcome in any future matter. See our [Legal Disclaimer](disclaimer.html) and [Attorney Advertising Disclosure](attorney-advertising.html)._
+_General Legal Information & Attorney Advertising Notice: Michael Lehr, Attorney at Law (State Bar of California #235888), One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104, is licensed to practice law only in California. This page provides general information, does not create an attorney-client relationship, and does not predict or promise a similar outcome in any future matter. See our [Legal Disclaimer](disclaimer.html) and [Attorney Advertising Disclosure](attorney-advertising.html)._

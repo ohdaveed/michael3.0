@@ -9,7 +9,7 @@ Draft Google Search Responsive Search Ads (RSAs), keyword lists, match types, ne
 All copy is grounded in the site's single-source-of-truth files (`PRODUCT.md`, `public/js/pricing.js`, `public/js/consultation.js`, `public/js/reply-time.js`, `public/attorney-advertising.html`, and `.claude/skills/lehr-law-copy-qa/SKILL.md`):
 
 - **Attorney & credentials:** Michael Lehr, Attorney at Law, State Bar of California #235888, Member in Good Standing, over 20 years practicing estate planning and probate law.
-- **Service area:** Office at One Sansome Street, Suite 1400, San Francisco, CA 94104. Serves six Bay Area counties (San Francisco, Alameda, Contra Costa, Marin, San Mateo, Santa Clara).
+- **Service area:** Office at One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104. Serves six Bay Area counties (San Francisco, Alameda, Contra Costa, Marin, San Mateo, Santa Clara).
 - **Consultation offer:** Complimentary 45-minute initial consultation by phone, Zoom, or Microsoft Teams (remote only; request-based via `contact.html#message`, no instant self-booking; Michael replies within two business days).
 - **Hours:** Tuesday through Sunday, 10 AM to 7 PM.
 - **Starting flat fees:** Complete Living Trust Package from $2,950 (individual) / $3,950 (couple), including one recorded California deed transfer and unlimited draft revisions; standalone Will $795+, Financial Power of Attorney $395+, Advance Health Care Directive $250+, Trust Amendment $595+.
