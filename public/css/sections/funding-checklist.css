@@ -64,9 +64,32 @@
   font-size: 0.95rem;
   line-height: 1.6;
   margin: -1rem 0 2rem;
-  padding: 0.75rem 1rem;
+  position: relative;
+  padding: 0.75rem 1rem 0.75rem 2.5rem;
   border-left: 3px solid var(--gold);
   background: var(--white);
+}
+/* Success check: draws in each time the note appears (leaving
+   display: none restarts the animation). */
+.funding-complete-note::before {
+  content: "";
+  position: absolute;
+  left: 1.1rem;
+  top: 0.95rem;
+  width: 6px;
+  height: 12px;
+  border: solid var(--gold-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  animation: fundingCheckDraw 0.4s ease-out 0.1s both;
+}
+@keyframes fundingCheckDraw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 .funding-complete-note[hidden] {
   display: none;
@@ -116,13 +139,53 @@
 .funding-item label:hover {
   background: var(--gold-a05);
 }
+/* Drawn box so the tick can draw itself in: the check is a rotated
+   L-shaped border on ::after, revealed left to right by clip-path. */
 .funding-item input[type="checkbox"] {
-  margin-top: 0.2rem;
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-content: center;
+  margin: 0.2rem 0 0;
   width: 18px;
   height: 18px;
-  accent-color: var(--gold-text);
+  border: 1.5px solid var(--gold-text);
+  background: var(--white);
   flex-shrink: 0;
   cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.funding-item input[type="checkbox"]::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid var(--white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.25s ease-out 0.05s;
+}
+.funding-item input[type="checkbox"]:checked {
+  background: var(--navy);
+  border-color: var(--navy);
+}
+.funding-item input[type="checkbox"]:checked::after {
+  clip-path: inset(0 0 0 0);
+}
+@media (forced-colors: active) {
+  .funding-item input[type="checkbox"] {
+    border-color: CanvasText;
+  }
+  .funding-item input[type="checkbox"]:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .funding-item input[type="checkbox"]::after {
+    border-color: HighlightText;
+  }
 }
 .funding-item-text {
   font-size: 0.95rem;
@@ -165,5 +228,14 @@
     flex-direction: column;
     align-items: stretch;
     text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .funding-item input[type="checkbox"],
+  .funding-item input[type="checkbox"]::after {
+    transition: none;
+  }
+  .funding-complete-note::before {
+    animation: none;
   }
 }
