@@ -1,4 +1,5 @@
 // === PROBATE COST CALCULATOR ===
+import { replayAnimation } from "./hooks.js";
 import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
 (function () {
@@ -74,6 +75,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
       "aria-describedby",
       (errorMsg.id + " " + baseDescribedBy).trim(),
     );
+    replayAnimation(input.parentNode, "calc-input-wrapper--shake");
   }
 
   function clearError() {
@@ -148,14 +150,11 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
 
     // An explicit recalculation over results already on screen re-runs a
     // short settle on the figures (microinteractions.css), so a click that
-    // changes little still visibly did something. Removing the class and
-    // reading layout restarts the animation.
+    // changes little still visibly did something.
     var wasShown = !output.hidden;
     output.hidden = false;
     if (wasShown && !opts.silent) {
-      output.classList.remove("calc-output--updated");
-      void output.offsetWidth;
-      output.classList.add("calc-output--updated");
+      replayAnimation(output, "calc-output--updated");
     }
     announce(
       "Estimated statutory probate fees: " +

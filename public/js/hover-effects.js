@@ -26,6 +26,31 @@ if (supportsHoverPolish && navLinks) {
   });
 }
 
+// === ARROW NUDGE ===
+// Wraps the arrow that ends a link or button so it can slide on hover
+// (microinteractions.css). In a flex button a bare arrow span would become
+// its own item and pick up the button's gap, so the label is wrapped with it.
+if (supportsHoverPolish) {
+  document.querySelectorAll("a, button").forEach((el) => {
+    const last = el.lastChild;
+    if (last?.nodeType !== Node.TEXT_NODE) return;
+    const label = last.data.trimEnd();
+    if (!label.endsWith("→")) return;
+
+    const arrow = document.createElement("span");
+    arrow.className = "link-arrow";
+    arrow.textContent = "→";
+    last.data = label.slice(0, -1);
+    if (getComputedStyle(el).display.includes("flex")) {
+      const wrap = document.createElement("span");
+      last.replaceWith(wrap);
+      wrap.append(last, arrow);
+    } else {
+      el.append(arrow);
+    }
+  });
+}
+
 // === MAGNETIC TILT ON CARDS ===
 // Subtle perspective tilt following the cursor position within the card,
 // scoped to the grid cards that already have a hover-lift affordance.

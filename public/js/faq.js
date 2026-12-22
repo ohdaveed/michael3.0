@@ -136,8 +136,24 @@ window.addEventListener("hashchange", openFromHash);
 
   searchInput.addEventListener("input", performSearch);
 
+  // The box empties at once; only a copy of the old words fades out.
+  function dissolveText(text) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ghost = document.createElement("span");
+    ghost.className = "faq-search-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.textContent = text;
+    searchInput.classList.add("is-clearing");
+    ghost.addEventListener("animationend", () => {
+      ghost.remove();
+      searchInput.classList.remove("is-clearing");
+    });
+    searchInput.parentElement.appendChild(ghost);
+  }
+
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
+      dissolveText(searchInput.value);
       searchInput.value = "";
       performSearch();
       searchInput.focus();
