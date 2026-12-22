@@ -3,10 +3,11 @@
   padding: 7rem 0;
   background: var(--cream-light);
 }
+/* Left-aligned like the other content sections; only the quiz and the
+   closing request band are centred. */
 .pricing-intro {
   max-width: 700px;
-  margin: 0 auto 4rem;
-  text-align: center;
+  margin: 0 0 4rem;
   font-size: 1.05rem;
   line-height: 1.8;
   color: var(--text-body);
@@ -23,6 +24,9 @@
 .pricing-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
+  /* Each card is as tall as its content; stretched, the shorter
+     Individual Services card ended in a tall blank area. */
+  align-items: start;
   gap: 2rem;
   margin-bottom: 4rem;
 }
