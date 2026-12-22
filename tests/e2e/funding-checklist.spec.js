@@ -91,3 +91,24 @@ test("a full checklist shows the next step", async ({ page }) => {
   await boxes.nth(0).uncheck();
   await expect(note).toBeHidden();
 });
+
+test("draws the check in on tick and skips the motion when reduced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/services.html");
+  const box = page.locator('[data-funding-id="home"]');
+  const check = () =>
+    box.evaluate((el) => ({
+      bg: getComputedStyle(el).backgroundColor,
+      clip: getComputedStyle(el, "::after").clipPath,
+      transition: getComputedStyle(el, "::after").transitionDuration,
+    }));
+
+  expect((await check()).clip).toBe("inset(0px 100% 0px 0px)");
+  await box.check();
+  const after = await check();
+  expect(after.bg).toBe("rgb(11, 29, 51)");
+  expect(after.clip).toBe("inset(0px)");
+  expect(after.transition).toBe("0s");
+});
