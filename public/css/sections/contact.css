@@ -185,9 +185,59 @@
 .jotform-shell {
   position: relative;
 }
-.jotform-shell:not([data-state="ready"]) .jotform-frame {
+.jotform-shell:not([data-state="ready"]) {
   background: var(--white);
   box-shadow: inset 0 0 0 1px var(--gold-a20);
+}
+/* The frame sits over the skeleton with a transparent background, so the
+   form covers it as soon as it paints, even before the first height
+   message; data-state="ready" then removes it. */
+.jotform-frame {
+  position: relative;
+}
+/* Form-shaped placeholder behind the empty frame: label and field bars in
+   the order of the request form, below the status line. JS only, since
+   without JS the frame never loads. */
+.jotform-skeleton {
+  display: none;
+}
+html.js .jotform-shell[data-state="loading"] .jotform-skeleton {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 5rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  animation: jotformSkeletonPulse 1.6s ease-in-out infinite;
+}
+.jotform-skeleton-label {
+  width: 30%;
+  height: 0.75rem;
+  margin-bottom: 0.6rem;
+  background: var(--gold-a20);
+}
+.jotform-skeleton-field {
+  height: 2.75rem;
+  margin-bottom: 1.75rem;
+  box-shadow: inset 0 0 0 1px var(--gold-a30);
+}
+.jotform-skeleton-field--tall {
+  height: 8rem;
+}
+.jotform-skeleton-button {
+  width: 12rem;
+  height: 3rem;
+  background: var(--gold-a30);
+}
+@keyframes jotformSkeletonPulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js .jotform-shell[data-state="loading"] .jotform-skeleton {
+    animation: none;
+  }
 }
 /* A slow form collapses the empty frame and puts the status line in flow,
    next to the fallback links it points to. The frame stays loaded, and
