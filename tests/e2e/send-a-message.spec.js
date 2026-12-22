@@ -161,6 +161,10 @@ test.describe("Contact page — send a message", () => {
     await expect(status).toBeVisible();
     await expect(status).toHaveText("Loading the request form…");
     await expect(status).toHaveAttribute("role", "status");
+    // A form-shaped placeholder fills the empty frame, hidden from AT.
+    const skeleton = page.locator(".jotform-skeleton");
+    await expect(skeleton).toBeVisible();
+    await expect(skeleton).toHaveAttribute("aria-hidden", "true");
 
     const frame = await waitForJotformFrame(page);
     await frame.evaluate((id) => {
@@ -171,6 +175,7 @@ test.describe("Contact page — send a message", () => {
       "ready",
     );
     await expect(status).toBeHidden();
+    await expect(skeleton).toBeHidden();
   });
 
   test("points to the fallback links when the form is slow to render", async ({
@@ -190,6 +195,8 @@ test.describe("Contact page — send a message", () => {
     );
     await expect(status).toBeVisible();
     await expect(status).toContainText("taking longer than usual");
+    // The collapsed box shows only the status line, not the placeholder.
+    await expect(page.locator(".jotform-skeleton")).toBeHidden();
     await expect(page.locator(".form-note--fallback a").first()).toBeVisible();
 
     // A form that renders late still takes over the box.
