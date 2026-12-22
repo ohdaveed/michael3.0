@@ -57,7 +57,8 @@ coverage/
 !.claude/skills/pre-pr/
 !.claude/skills/seo-schema-check/
 !.claude/skills/webhook-check/
-.agents/
+.agents/*
+!.agents/environment.json
 .opencode/
 .cline/
 .codex/

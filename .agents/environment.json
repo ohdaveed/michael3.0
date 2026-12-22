@@ -1,0 +1,3 @@
+{
+  "install": "npm ci --no-audit --no-fund && npm --prefix webhook-server ci --no-audit --no-fund && DEBIAN_FRONTEND=noninteractive npx playwright install --with-deps chromium && if [ -x /usr/bin/google-chrome ]; then touch ~/.bashrc; sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true; grep -qxF 'export PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome' ~/.bashrc || echo 'export PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome' >> ~/.bashrc; grep -qxF 'export CHROME_PATH=/usr/bin/google-chrome' ~/.bashrc || echo 'export CHROME_PATH=/usr/bin/google-chrome' >> ~/.bashrc; fi"
+}
