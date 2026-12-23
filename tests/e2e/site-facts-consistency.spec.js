@@ -41,8 +41,10 @@ const STALE = [
   /Google Meet/i,
   /\bremotely\b/i,
   /your home, or remote/i,
-  // Probate duration: the FAQ's "9 to 18 months or more" is the one range.
+  // Probate duration: the site states the statutory deadlines (Prob. Code
+  // §§ 9100, 12200), not a rule-of-thumb range.
   /12\s*(?:-|–|to)\s*18\s*months/i,
+  /9\s*(?:-|–|to)\s*18\s*months/i,
   // Consultations are remote only.
   /in person by arrangement/i,
   /meet in person/i,
