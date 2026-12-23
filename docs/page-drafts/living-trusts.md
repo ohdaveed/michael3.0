@@ -35,7 +35,7 @@ If illness or injury leaves you unable to manage finances, your named successor 
 
 ## Why a Will Alone Does Not Avoid California Probate
 
-Signing a will does not keep an estate out of probate court. Under California law, a will gives instructions to the probate judge, so whenever estate assets exceed statutory small-estate limits, a court proceeding is required to prove the will and appoint an executor. Probate files are public, administration often lasts 9 to 18 months or longer, and a will gives no one authority to manage accounts during incapacity.
+Signing a will does not keep an estate out of probate court. Under California law, a will gives instructions to the probate judge, so whenever estate assets exceed statutory small-estate limits, a court proceeding is required to prove the will and appoint an executor. Probate files are public, creditors have at least four months to file claims (Prob. Code § 9100), and a will gives no one authority to manage accounts during incapacity.
 
 ## California Small-Estate Limits and Bay Area Homes
 

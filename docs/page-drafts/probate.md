@@ -46,7 +46,7 @@ For deaths occurring on or after April 1, 2025 (next statutory adjustment April 
 
 ## How California Probate Administration Works
 
-When full probate is required in San Francisco Superior Court or another California county court, the case usually takes 9 to 18 months or longer depending on court calendars, property sales, or creditor claims. The main stages are:
+When full probate is required in San Francisco Superior Court or another California county court, the executor has one year after appointment to close the estate or report to the court why it isn't ready (Prob. Code § 12200). The deadline is 18 months when a federal estate tax return is due. Court calendars, property sales and creditor claims can make a case run longer. The main stages are:
 
 1. Filing the Petition for Probate, lodging the original will if one exists, publishing statutory notice in a local newspaper, and serving formal notice on heirs and beneficiaries.
 2. Passing Probate Examiner review at San Francisco Superior Court so the judge can approve the petition at the initial hearing and issue Letters Testamentary or Letters of Administration.
