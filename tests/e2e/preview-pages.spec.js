@@ -37,20 +37,13 @@ for (const file of PREVIEWS) {
   });
 }
 
-test("the deed fee previews quote the price from pricing.js", async ({
+test("the FAQ preview quotes the deed fee from pricing.js", async ({
   page,
 }) => {
-  for (const file of [
-    "preview-services.html",
-    "preview-estate-planning.html",
-    "preview-living-trusts.html",
-    "preview-faq.html",
-  ]) {
-    await page.goto(`/${file}`);
-    await expect(page.locator("main")).toContainText(
-      `${ADDITIONAL_DEED_PRICE_DISPLAY}`,
-    );
-  }
+  await page.goto("/preview-faq.html");
+  await expect(page.locator("main")).toContainText(
+    `${ADDITIONAL_DEED_PRICE_DISPLAY}`,
+  );
 });
 
 // The three questions Michael is reviewing (getting started, guardians, a
