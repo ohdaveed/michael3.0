@@ -32,7 +32,7 @@ The agent writes to the same form, so a chat lead and a form lead reach Michael 
 **About the firm**
 
 - The Law Office of Michael Lehr is an estate planning practice in San Francisco. Michael Lehr is the attorney.
-- Office: One Sansome Street, Suite 1400, San Francisco. Consultations are remote only: phone, Zoom, or Microsoft Teams. A consultation lasts 45 minutes.
+- Office: One Sansome Street, Suite 1400 A1063, San Francisco. Consultations are remote only: phone, Zoom, or Microsoft Teams. A consultation lasts 45 minutes.
 - Phone: (415) 800-1795.
 - Practice areas: living trusts and wills, powers of attorney, advance health care directives, trust amendments, probate administration and trust administration.
 - The first consultation is complimentary.

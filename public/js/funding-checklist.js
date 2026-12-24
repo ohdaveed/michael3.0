@@ -1,4 +1,6 @@
 // Trust funding checklist (localStorage-persisted)
+import { replayAnimation } from "./hooks.js";
+
 (function () {
   var list = document.getElementById("fundingChecklistList");
   if (!list) return;
@@ -41,12 +43,14 @@
     }
   }
 
-  function updateProgress() {
+  function updateProgress(animate) {
     var checked = checkboxes.filter(function (cb) {
       return cb.checked;
     }).length;
     var pct = total ? Math.round((checked / total) * 100) : 0;
     if (track) track.value = pct;
+    // Not on load, where a restored count is not news.
+    if (animate) replayAnimation(label, "funding-progress-label--updated");
     label.textContent = checked + " of " + total + " assets retitled";
     if (resetBtn) resetBtn.hidden = checked === 0;
     if (completeNote) completeNote.hidden = !(total && checked === total);
@@ -60,7 +64,7 @@
       var current = loadState();
       current[id] = cb.checked;
       saveState(current);
-      updateProgress();
+      updateProgress(true);
     });
   });
 
@@ -70,7 +74,7 @@
         cb.checked = false;
       });
       clearState();
-      updateProgress();
+      updateProgress(true);
       if (checkboxes[0]) checkboxes[0].focus();
     });
   }

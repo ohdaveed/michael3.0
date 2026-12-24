@@ -1,7 +1,8 @@
 /* === MICROINTERACTIONS ===
    State feedback for controls that had none, or had it only on hover.
-   Everything here animates transform, opacity or colour, never size or
-   position in the flow, so none of it can shift layout (CLS). Each
+   Everything here animates transform, opacity, colour, or the paint-only
+   clip-path and stroke-dashoffset, never size or position in the flow, so
+   none of it can shift layout (CLS). Each
    keyframe runs once, when its element appears; the reduced-motion block
    at the bottom turns all of it off. */
 
@@ -29,6 +30,33 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+/* A refused value: two small swings, under half a second. */
+@keyframes microShake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+@keyframes microDissolve {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+/* For shapes with pathLength="1", so one dash is the whole line. */
+@keyframes drawStroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
@@ -165,6 +193,10 @@
 .calc-error:not([hidden]) {
   animation: microRise var(--motion-base) var(--ease-out) both;
 }
+/* Replayed by probate-calculator.js on every refused submit. */
+.calc-input-wrapper--shake {
+  animation: microShake 0.4s ease-in-out;
+}
 /* Slider thumb: grows while held, and carries its own soft ring when the
    slider has keyboard focus so the thing that moves is the thing marked. */
 .calc-slider:active {
@@ -212,6 +244,30 @@
   animation: microRise var(--motion-base) var(--ease-out) both;
 }
 
+/* Clearing the search lifts the old words away. faq.js puts a copy of them
+   over the box, which is already empty, and holds the placeholder back until
+   the copy is gone. */
+.faq-search-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 3rem 0 calc(3.5rem + 1px);
+  overflow: hidden;
+  white-space: pre;
+  font-family: var(--sans);
+  font-size: 1rem;
+  color: var(--text-dark);
+  pointer-events: none;
+  animation: microDissolve var(--motion-base) ease-out both;
+}
+.faq-search-wrapper input::placeholder {
+  transition: opacity var(--motion-base) ease;
+}
+.faq-search-wrapper input.is-clearing::placeholder {
+  opacity: 0;
+}
+
 /* --- Readiness quiz --- */
 /* Each question is new markup, so this replays per question and reads as
    "the next one" rather than the same box changing its words. */
@@ -235,6 +291,116 @@
     color 0.25s ease,
     text-decoration-color 0.25s ease;
 }
+/* The tick is uncovered left to right, the way it would be written. The box
+   keeps the native control's size and its --gold-text fill. */
+.funding-item input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  border: 1px solid var(--stone);
+  border-radius: 2px;
+  background: var(--white);
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
+}
+.funding-item input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+}
+.funding-item input[type="checkbox"]:checked {
+  border-color: var(--gold-text);
+  background: var(--gold-text);
+}
+/* Transition only on the way in, so unticking is immediate. */
+.funding-item input[type="checkbox"]:checked::before {
+  clip-path: inset(0);
+  transition: clip-path var(--motion-base) var(--ease-out) 60ms;
+}
+/* Backgrounds are dropped in forced colours and in print, and the tick is
+   one, so both go back to the browser's own checkbox. */
+@media print, (forced-colors: active) {
+  .funding-item input[type="checkbox"] {
+    appearance: auto;
+  }
+  .funding-item input[type="checkbox"]::before {
+    content: none;
+  }
+}
+.funding-progress-label--updated {
+  animation: microRise var(--motion-base) var(--ease-out) both;
+}
+
+/* --- Success check ---
+   The circle draws, then the tick. Decorative: the words beside it carry
+   the message. */
+.success-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--gold-text);
+  stroke-width: 2;
+}
+.success-check > * {
+  stroke-dasharray: 1;
+  animation: drawStroke 0.5s var(--ease-out) both;
+}
+.success-check > :last-child {
+  animation-duration: 0.3s;
+  animation-delay: 0.35s;
+}
+.funding-complete-note .success-check {
+  margin-right: 0.35rem;
+  vertical-align: -0.25rem;
+}
+.success-check--hero {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 1.5rem;
+  stroke: var(--gold);
+  stroke-width: 1.25;
+}
+
+/* --- Request form placeholder ---
+   Still outlines of a label and a field, repeated down the empty frame. As
+   the iframe's own background they sit behind the form, so they cannot cover
+   it if its height message is late. The first layer keeps the status line's
+   area clear. */
+.jotform-shell[data-state="loading"] .jotform-frame {
+  background:
+    linear-gradient(var(--white), var(--white)) 0 0 / 100% 5.5rem no-repeat,
+    linear-gradient(var(--cream) 0.75rem, transparent 0.75rem) 1.5rem 6rem / 30%
+      6.5rem repeat-y,
+    linear-gradient(
+        transparent 1.25rem,
+        var(--cream) 1.25rem 4rem,
+        transparent 4rem
+      )
+      1.5rem 6rem / calc(100% - 3rem) 6.5rem repeat-y,
+    var(--white);
+}
+.jotform-shell[data-state="ready"] .jotform-frame {
+  animation: microFade 0.3s ease-out both;
+}
+
+/* --- Arrow links ---
+   hover-effects.js wraps the closing arrow, for mouse users only. An
+   inline-block drops its parent's underline, hence the inherit. */
+.link-arrow {
+  display: inline-block;
+  text-decoration: inherit;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+a:hover > .link-arrow,
+a:hover > span > .link-arrow,
+button:hover > .link-arrow,
+button:hover > span > .link-arrow {
+  transform: translateX(4px);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nav-links.open,
@@ -246,8 +412,17 @@
   .faq-item.active .faq-answer > *,
   .quiz-question-text,
   .quiz-options,
-  .quiz-result-view {
+  .quiz-result-view,
+  .calc-input-wrapper--shake,
+  .funding-progress-label--updated,
+  .success-check > *,
+  .jotform-shell .jotform-frame {
     animation: none !important;
+  }
+  .funding-item input[type="checkbox"]:checked::before,
+  .faq-search-wrapper input::placeholder,
+  .link-arrow {
+    transition: none;
   }
   /* Colour changes stay; movement goes. */
   .btn-primary:hover,
@@ -257,7 +432,9 @@
   .quiz-option-btn:active,
   #nav .nav-cta:active,
   .sticky-cta.visible:hover,
-  .sticky-cta.visible:active {
+  .sticky-cta.visible:active,
+  a:hover .link-arrow,
+  button:hover .link-arrow {
     transform: none;
   }
   .calc-slider:active::-webkit-slider-thumb,

@@ -297,3 +297,16 @@ export function useAccordion(
     });
   });
 }
+
+/**
+ * Runs a class's CSS animation from the start, even if the class is already
+ * on the element. Reading layout between the two makes the browser notice.
+ *
+ * @param {HTMLElement} el
+ * @param {string} className
+ */
+export function replayAnimation(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}

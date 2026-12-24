@@ -49,7 +49,7 @@ Only verified facts from `public/index.html`, `public/attorney-advertising.html`
 
 ## 3. SB 37, State Bar & Pre-HTML Alignment Notes
 
-- [x] **SB 37 & CRPC Rules 7.1 to 7.5 compliance check:** Review the bottom disclaimer block on each page (`State Bar of California #235888`, `One Sansome Street, Suite 1400, San Francisco, CA 94104`, general California legal information only, no outcome predictions, links to `disclaimer.html` and `attorney-advertising.html`).
+- [x] **SB 37 & CRPC Rules 7.1 to 7.5 compliance check:** Review the bottom disclaimer block on each page (`State Bar of California #235888`, `One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104`, general California legal information only, no outcome predictions, links to `disclaimer.html` and `attorney-advertising.html`).
 - [x] **2026 statutory numbers check:** Verify every draft matches the current baseline before HTML buildout:
   - Personal property small-estate affidavit (`Prob. Code §§ 13100-13101`): `$208,850` (40-day wait, excludes real estate)
   - Primary residence petition under AB 2016 (`Prob. Code §§ 13151-13154`): `$750,000` (40-day wait, primary California residence only, formal court petition/notice/hearing)

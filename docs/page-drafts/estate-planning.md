@@ -24,7 +24,7 @@ internal_links_to:
 
 An estate plan sets written rules for who manages your finances and medical care if you become incapacitated, and who receives your property after your death. Without signed documents under California law, state statutes decide who has authority, and relatives may need court orders to access accounts or transfer real estate.
 
-Michael Lehr, Attorney at Law (State Bar of California #235888), works directly with San Francisco and Bay Area clients to draft, sign, and fund estate plans for a flat fee. From his office at One Sansome Street, Suite 1400 in San Francisco, Michael represents clients by phone and video across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
+Michael Lehr, Attorney at Law (State Bar of California #235888), works directly with San Francisco and Bay Area clients to draft, sign, and fund estate plans for a flat fee. From his office at One Sansome Street, Suite 1400 A1063 in San Francisco, Michael represents clients by phone and video across San Francisco, Alameda, Contra Costa, Marin, San Mateo, and Santa Clara counties.
 
 ## Who Needs a California Estate Plan
 
@@ -107,4 +107,4 @@ Schedule a complimentary 45-minute consultation by phone, Zoom, or Microsoft Tea
 
 ---
 
-_General Legal Information & Attorney Advertising Notice: This page provides general information about California estate planning law and the services of Michael Lehr, Attorney at Law (State Bar of California #235888), One Sansome Street, Suite 1400, San Francisco, CA 94104. It is not individualized legal advice, does not create an attorney-client relationship, and does not predict or promise a similar outcome in any future matter. See our [Legal Disclaimer](disclaimer.html) and [Attorney Advertising Disclosure](attorney-advertising.html)._
+_General Legal Information & Attorney Advertising Notice: This page provides general information about California estate planning law and the services of Michael Lehr, Attorney at Law (State Bar of California #235888), One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104. It is not individualized legal advice, does not create an attorney-client relationship, and does not predict or promise a similar outcome in any future matter. See our [Legal Disclaimer](disclaimer.html) and [Attorney Advertising Disclosure](attorney-advertising.html)._

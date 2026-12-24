@@ -31,7 +31,7 @@
 
 **Effective date:** [SET ON PUBLICATION]
 
-These terms apply to your use of www.lehr-law.com, the website of Michael Lehr, Attorney at Law, One Sansome Street, Suite 1400, San Francisco, CA 94104 (State Bar of California #235888). Please read them with the [Attorney Advertising notice](attorney-advertising.html) and the [Privacy Policy](privacy-policy.html).
+These terms apply to your use of www.lehr-law.com, the website of Michael Lehr, Attorney at Law, One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104 (State Bar of California #235888). Please read them with the [Attorney Advertising notice](attorney-advertising.html) and the [Privacy Policy](privacy-policy.html).
 
 ## No attorney-client relationship
 
@@ -127,6 +127,6 @@ When these terms change, the new version will be posted here with a new effectiv
 Questions about these terms:
 
 Michael Lehr, Attorney at Law
-One Sansome Street, Suite 1400, San Francisco, CA 94104
+One Sansome Street, Suite 1400 A1063, San Francisco, CA 94104
 Phone: (415) 800-1795
 Email: michael@lehr-law.com

@@ -138,11 +138,15 @@ Surfaces are flat at rest; shadows are reserved for hover elevation, floating ch
 
 Motion tokens live in `tokens.css`: `--ease-out` (`cubic-bezier(0.22, 1, 0.36, 1)`, the `fadeUp` curve), `--motion-fast` (`120ms`, a press answering a click or key) and `--motion-base` (`240ms`, something appearing in place). Component state feedback that is not part of a component's own file lives in `components/microinteractions.css`, imported last before `print.css`.
 
-- **Animate only `transform`, `opacity` and colours.** Never width, height, margin or position in the flow: the site's CLS is 0 and a layout-moving animation would break that.
+- **Animate only `transform`, `opacity`, colours, and the paint-only `clip-path` and `stroke-dashoffset`.** Never width, height, margin or position in the flow: the site's CLS is 0 and a layout-moving animation would break that.
 - **Press is fast, release is slow.** Buttons shorten their transition to `--motion-fast` on `:active` only, so the `scale(0.96)` press lands at once and eases back at the rest duration.
 - **Keyboard focus mirrors hover colour, not hover movement.** `:focus-visible` on `.btn-primary`, `.btn-secondary`, `.btn-secondary-dark` and `.nav-cta` takes the hover fill alongside the focus ring; lifts and tilts stay pointer-only.
 - **Appearing content rises 6px and fades in once** (`microRise`): the mobile drawer's links, the probate calculator's results and error message, each quiz question and result, and an opened FAQ answer. Elements shown with the `hidden` attribute replay the keyframe each time they reappear; nothing loops.
-- **Fields show their own state.** `.calc-input-wrapper` takes the FAQ search box's `3px var(--gold-muted)` ring on focus, and an `--error` border plus a faint red ring while `aria-invalid="true"`; the error clears as soon as the typed value is usable.
+- **Ticks draw themselves.** The funding checklist's boxes uncover their tick left to right, and `.success-check` (checklist complete, `thank-you.html`, `booking-confirmed.html`) draws its circle, then its tick. Print and forced colours fall back to the native checkbox.
+- **Swaps and arrows.** The checklist count re-rises when it changes, cleared FAQ search text dissolves upward, and the arrow ending a link or button slides 4px on hover (wrapped by `hover-effects.js`, mouse only).
+- **The request form's placeholder is still.** Label and field outlines sit behind the Jotform frame while it loads, with no shimmer, and the form fades in when it reports its height.
+- **Left out on purpose:** confetti, shimmer and gooey effects. The audience includes older and bereaved visitors, and nothing here loops.
+- **Fields show their own state.** `.calc-input-wrapper` takes the FAQ search box's `3px var(--gold-muted)` ring on focus, and an `--error` border plus a faint red ring while `aria-invalid="true"`; a refused value also shakes the field once by 4px, and the error clears as soon as the typed value is usable.
 - **Reduced motion.** The `prefers-reduced-motion: reduce` block at the end of `microinteractions.css` removes every keyframe above and the hover/press transforms on buttons, the nav CTA, the sticky CTA and the slider thumb; colour changes remain. Add any new animation to that block.
 
 ---
