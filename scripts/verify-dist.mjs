@@ -24,6 +24,7 @@ const NOINDEX_PAGES = [
   "booking-confirmed.html",
   "404.html",
   "advance-health-care-directive.html",
+  "preventing-will-trust-contests.html",
 ];
 
 // Private pages. The build (previewGatePlugin in vite.config.js) moves each
@@ -34,7 +35,10 @@ const NOINDEX_PAGES = [
 // private by name (remove one here, from PRIVATE_PAGES in vite.config.js and
 // from the .htaccess rewrite when it goes public); every preview-*.html draft
 // is always private.
-const GATED_PAGES = ["advance-health-care-directive.html"];
+const GATED_PAGES = [
+  "advance-health-care-directive.html",
+  "preventing-will-trust-contests.html",
+];
 const PRIVATE_DIR = "_preview";
 const PREVIEW_PAGE_RE = /^preview-[a-z0-9-]+\.html$/;
 const isPreviewPage = (rel) => PREVIEW_PAGE_RE.test(path.posix.basename(rel));

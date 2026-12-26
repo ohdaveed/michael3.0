@@ -25,7 +25,7 @@ const PREVIEW_FAILURE_WINDOW = 15 * 60;
 
 // The private pages, by file name. Anything else is refused, which also
 // keeps page= and next= from naming another path or an outside site.
-const PREVIEW_PAGE_RE = '/^(?:preview-[a-z0-9-]+|advance-health-care-directive)\.html$/';
+const PREVIEW_PAGE_RE = '/^(?:preview-[a-z0-9-]+|advance-health-care-directive|preventing-will-trust-contests)\.html$/';
 
 function preview_dir(): string
 {

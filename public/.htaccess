@@ -45,7 +45,7 @@ ErrorDocument 404 /404.html
 # again in case that directive is ever ignored.
 RewriteRule ^_preview(/|$) - [F]
 RewriteRule ^preview/?$ preview-login.php [L]
-RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive)\.html)$ preview-gate.php?page=$1 [L]
+RewriteRule ^((?:preview-[a-z0-9-]+|advance-health-care-directive|preventing-will-trust-contests)\.html)$ preview-gate.php?page=$1 [L]
 
 # Pages are served only at their .html paths (no MultiViews), so a link or a
 # typed address without the extension (/services, /faq/) used to 404. Send it
