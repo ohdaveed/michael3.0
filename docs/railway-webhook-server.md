@@ -15,8 +15,11 @@ Secret values are not stored here, only variable names.
   `webhook-server/` is a production deploy. The latest deployment recorded
   here succeeded 2026-12-09 05:05 UTC.
 - An earlier Railway project named `michael 3.0` served this code at
-  `michael30-production.up.railway.app`. That project is gone and the host
-  404s. Anything still pointing at it is pointing at nothing.
+  `michael30-production.up.railway.app`. It kept running, and redeploying
+  from `main`, until 2026-12-31, when it was disconnected from GitHub and its
+  deployment was removed. The host now 404s, so anything still pointing at it
+  is pointing at nothing. The stopped project still exists and can be deleted
+  once nothing turns out to need it.
 
 ## Project layout
 
