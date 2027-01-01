@@ -39,6 +39,10 @@ window.addEventListener("hashchange", openFromHash);
     return;
   }
 
+  function normalizeWhitespace(text) {
+    return text.trim().replace(/\s+/g, " ");
+  }
+
   // 1. Index the DOM elements
   const faqData = faqItems.map((item, index) => {
     const questionText =
@@ -47,8 +51,8 @@ window.addEventListener("hashchange", openFromHash);
     return {
       element: item,
       index: index,
-      question: questionText,
-      answer: answerText,
+      question: normalizeWhitespace(questionText),
+      answer: normalizeWhitespace(answerText),
     };
   });
 
@@ -90,7 +94,7 @@ window.addEventListener("hashchange", openFromHash);
   }
 
   function performSearch() {
-    const query = searchInput.value.trim();
+    const query = normalizeWhitespace(searchInput.value);
 
     if (clearBtn) {
       clearBtn.hidden = query.length === 0;

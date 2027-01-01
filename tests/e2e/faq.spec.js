@@ -32,6 +32,29 @@ test.describe("FAQ accordion", () => {
 });
 
 test.describe("FAQ search", () => {
+  test("matches an answer phrase across an HTML line break", async ({
+    page,
+  }) => {
+    await page.goto("/faq.html");
+    const phrase = "gross estate exceeds $208,850";
+
+    await expect(async () => {
+      await page.locator("#faqSearchInput").fill(phrase);
+      await expect(page.locator("#faqSearchClear")).toBeVisible({
+        timeout: 500,
+      });
+    }).toPass();
+
+    await expect(page.locator("#faqSearchStatus")).toHaveText(
+      `1 question found matching "${phrase}".`,
+    );
+    await expect(
+      page.getByRole("button", {
+        name: "Do I need a Living Trust if I have a Will?",
+      }),
+    ).toBeVisible();
+  });
+
   test("filters to matching items and updates the live-region count", async ({
     page,
   }) => {
