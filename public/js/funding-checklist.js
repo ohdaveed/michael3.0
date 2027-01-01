@@ -52,10 +52,15 @@
     if (completeNote) completeNote.hidden = !(total && checked === total);
   }
 
-  var state = loadState();
+  function applyState(state) {
+    checkboxes.forEach(function (cb) {
+      cb.checked = Boolean(state[cb.getAttribute("data-funding-id")]);
+    });
+    updateProgress();
+  }
+
   checkboxes.forEach(function (cb) {
     var id = cb.getAttribute("data-funding-id");
-    if (state[id]) cb.checked = true;
     cb.addEventListener("change", function () {
       var current = loadState();
       current[id] = cb.checked;
@@ -66,14 +71,17 @@
 
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
-      checkboxes.forEach(function (cb) {
-        cb.checked = false;
-      });
       clearState();
-      updateProgress();
+      applyState({});
       if (checkboxes[0]) checkboxes[0].focus();
     });
   }
 
-  updateProgress();
+  window.addEventListener("storage", function (event) {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    if (event.storageArea !== window.localStorage) return;
+    applyState(loadState());
+  });
+
+  applyState(loadState());
 })();

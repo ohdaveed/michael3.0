@@ -44,6 +44,40 @@ test.describe("Trust funding checklist", () => {
     );
   });
 
+  test("synchronizes checks, unchecks, and reset across open tabs", async ({
+    context,
+    page,
+  }) => {
+    await context.route(
+      /googletagmanager\.com|fonts\.(googleapis|gstatic)\.com/,
+      (route) => route.abort(),
+    );
+    const secondTab = await context.newPage();
+    await page.goto("/services.html");
+    await secondTab.goto("/services.html");
+
+    const home = '[data-funding-id="home"]';
+    const bank = '[data-funding-id="bank"]';
+    const label = "#fundingProgressLabel";
+    await page.locator(home).check();
+    await secondTab.locator(bank).check();
+
+    for (const tab of [page, secondTab]) {
+      await expect(tab.locator(label)).toHaveText("2 of 6 assets retitled");
+      await expect(tab.locator(home)).toBeChecked();
+      await expect(tab.locator(bank)).toBeChecked();
+    }
+
+    await page.locator(home).uncheck();
+    await expect(secondTab.locator(home)).not.toBeChecked();
+    await expect(secondTab.locator(label)).toHaveText("1 of 6 assets retitled");
+
+    await secondTab.locator("#fundingResetBtn").click();
+    await expect(page.locator(bank)).not.toBeChecked();
+    await expect(page.locator(label)).toHaveText("0 of 6 assets retitled");
+    await expect(page.locator("#fundingResetBtn")).toBeHidden();
+  });
+
   test("resets checked items and localStorage via the Reset checklist button", async ({
     page,
   }) => {
