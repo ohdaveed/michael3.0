@@ -57,6 +57,64 @@ test.describe("Probate cost calculator", () => {
     await expect(field).not.toHaveAttribute("aria-describedby", /calcError/);
   });
 
+  test("withdraws a previous estimate when zero is submitted", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const field = page.locator("#estateValueInput");
+    const calculate = page.locator("#calcGoBtn");
+    const output = page.locator("#calcOutput");
+    const status = page.locator("#calcStatus");
+
+    await field.fill("800000");
+    await calculate.click();
+    await expect(status).toContainText("$38,000");
+    await field.fill("0");
+    await calculate.click();
+
+    await expect(page.locator(".calc-error")).toBeVisible();
+    await expect(output).toBeHidden();
+    await expect(status).toBeEmpty();
+  });
+
+  test("withdraws the estimate during an over-limit edit and resumes for a valid value", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const field = page.locator("#estateValueInput");
+    const output = page.locator("#calcOutput");
+    const status = page.locator("#calcStatus");
+
+    await field.fill("800000");
+    await page.locator("#calcGoBtn").click();
+    await expect(status).toContainText("$38,000");
+
+    await field.fill("60000000");
+    await expect(output).toBeHidden();
+    await expect(status).toBeEmpty();
+    await expect(page.locator(".calc-error")).toBeHidden();
+
+    await field.fill("1000000");
+    await expect(output).toBeVisible();
+    await expect(page.locator("#calcProbateCost")).toHaveText("$46,000");
+    await expect(status).toContainText("$46,000");
+  });
+
+  test("rejects an incomplete number instead of using the slider value", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const field = page.locator("#estateValueInput");
+    await field.press("-");
+    expect(await field.evaluate((el) => el.validity.badInput)).toBe(true);
+    await field.press("Enter");
+
+    await expect(page.locator(".calc-error")).toBeVisible();
+    await expect(field).toHaveValue("");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#calcOutput")).toBeHidden();
+  });
+
   test("shakes the field once per rejected calculation, not under reduced motion", async ({
     page,
   }) => {

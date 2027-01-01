@@ -107,29 +107,39 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
     }, 250);
   }
 
+  var hasCalculated = false;
   function calculate(opts) {
     opts = opts || {};
     // An empty field with the slider showing a value means "use that value";
     // erroring while $800,000 is on screen just below would be a trap.
-    if (input.value === "" && slider) input.value = slider.value;
-    var raw = input.valueAsNumber;
-    if (!Number.isFinite(raw) || raw <= 0) {
-      if (opts.silent) return;
-      showError("Please enter an estate value greater than $0 (e.g. 800000).");
-      input.focus();
-      return;
+    if (
+      !opts.silent &&
+      input.value === "" &&
+      !input.validity.badInput &&
+      slider
+    ) {
+      input.value = slider.value;
     }
+    var raw = input.valueAsNumber;
     // The field's own max is only a hint to the browser; typed values past
     // it still arrive here, and the statutory schedule is no guide that high.
     var max = Number(input.max);
-    if (raw > max) {
+    if (!Number.isFinite(raw) || raw <= 0 || raw > max) {
+      output.hidden = true;
+      clearTimeout(announceTimer);
+      if (statusEl) statusEl.textContent = "";
+      probateCostEl.textContent = "—";
+      savingsEl.textContent = "—";
+      if (perRoleEl) perRoleEl.textContent = "—";
+      if (noteEl) noteEl.textContent = "";
       if (opts.silent) return;
       showError(
-        "Please enter a value up to " +
-          formatCurrency(max) +
-          ". For larger estates, talk with Michael directly.",
+        raw > max
+          ? "Please enter a value up to " +
+              formatCurrency(max) +
+              ". For larger estates, talk with Michael directly."
+          : "Please enter an estate value greater than $0 (e.g. 800000).",
       );
-      output.hidden = true;
       input.focus();
       return;
     }
@@ -160,6 +170,7 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
     // changes little still visibly did something. Removing the class and
     // reading layout restarts the animation.
     var wasShown = !output.hidden;
+    hasCalculated = true;
     output.hidden = false;
     if (wasShown && !opts.silent) {
       output.classList.remove("calc-output--updated");
@@ -241,8 +252,10 @@ import { TRUST_PACKAGE_PRICE } from "./pricing.js";
               ? "below"
               : "",
         );
-        if (!output.hidden) calculate({ silent: true });
+      } else {
+        syncSliderLabel();
       }
+      if (hasCalculated) calculate({ silent: true });
     });
   }
 })();
