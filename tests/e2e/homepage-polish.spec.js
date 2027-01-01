@@ -39,6 +39,8 @@ test("on a phone the portrait follows the trust bar, not the hero text", async (
   // Michael's decision (2026-12-19, #102): the trust bar comes first on
   // phones. Only one portrait is ever visible, and both use the same files.
   await page.setViewportSize({ width: 390, height: 844 });
+  // Without this the hero text is measured mid-slide, up to 30px too low.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/index.html");
   await expect(page.locator(".hero-portrait")).toBeHidden();
   await expect(page.locator(".trust-portrait")).toBeVisible();
