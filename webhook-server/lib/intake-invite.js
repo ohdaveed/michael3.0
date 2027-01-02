@@ -2,8 +2,8 @@
 
 // Client-facing intake questionnaire invitation, sent when Michael moves a
 // pipeline item to "Consult Held" (stage-engine.js). Michael's stage change
-// is the approval gate: the acknowledgment email tells leads to hold off on
-// confidential details until he asks, so this email is the "asking".
+// is the approval gate. The earlier emails ask leads to hold confidential
+// details until he has agreed to represent them.
 //
 // Copy is DRAFT pending Michael's approval. The send is gated behind
 // INTAKE_INVITE_ENABLED in server.js so deploying this code does not put

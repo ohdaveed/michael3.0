@@ -16,7 +16,7 @@ Five emails go to people who contact the firm. They are drafted but switched off
 >
 > The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
+> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael has agreed to represent you.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -40,7 +40,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
+> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael has agreed to represent you.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -60,7 +60,7 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > The consultation is complimentary, and there is no obligation to proceed. If you decide to work with Michael, he will provide a written fee agreement before any work begins.
 >
-> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael requests them.
+> Requesting a consultation does not create an attorney-client relationship. Please refrain from sharing confidential details (finances, beneficiaries, health information) until Michael has agreed to represent you.
 >
 > Lehr Law · Estate Planning · San Francisco
 
@@ -186,3 +186,4 @@ Question 8 was added after that review and is still open.
 12. **Encrypted form link.** The invitation now links the encrypted Social Security number form directly (see email 2). Is that how you want to collect them?
 13. **Confirmation email to the client.** After they submit, Jotform sends: "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" with a link to edit their answers. It contains none of their answers. Is that wording right?
 14. **Decline email templates.** Do Templates A and B (including the legal-deadline caution sentence and the Bar Association of San Francisco LRIS phone number `(415) 989-1616` and link) say what you want before we enable `DECLINE_EMAIL_ENABLED`?
+15. **When to share confidential details.** Emails 1, 1a and 1b used to say "until Michael requests them". They now say "until Michael has agreed to represent you", as the website does. Is that right? The questionnaire (email 2) asks for family and financial details before the fee agreement, while the website puts the fee agreement first. Which order do you want?

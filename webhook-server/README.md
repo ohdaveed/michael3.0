@@ -160,9 +160,9 @@ own notification.
 and `INTAKE_FORM_URL` are set, moving a Client Pipeline item to `Consult
 Held` emails the client a link to the Jotform questionnaire, pre-filled with
 their name, email, and phone (`lib/intake-invite.js`). Michael's stage change
-is the approval step; the lead acknowledgment tells people to hold off on
-confidential details until he asks. Michael still gets a notification either
-way. With the flag off, or when the item has no email, he gets the original
+is the approval step; the lead acknowledgment asks people to hold confidential
+details until he has agreed to represent them. Michael still gets a notification
+either way. With the flag off, or when the item has no email, he gets the original
 "send the questionnaire manually" reminder. The pre-fill parameter names in
 `PREFILL_PARAMS` must match the unique names set on the form's first-page
 fields in Jotform. The link carries personal details, so it is only ever put

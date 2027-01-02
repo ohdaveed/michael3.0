@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { buildLeadAckEmail, REPLY_TIME } = require("./lead-ack");
+const { buildBookingInviteEmail } = require("./booking-invite");
 
 test("buildLeadAckEmail includes the what-to-expect link in both bodies", () => {
   const { subject, text, html } = buildLeadAckEmail({
@@ -54,6 +55,26 @@ test("buildLeadAckEmail escapes HTML in form-supplied values", () => {
   assert.ok(!html.includes("<img"));
   assert.ok(html.includes("&lt;img"));
   assert.ok(html.includes("&quot;Jane&quot;"));
+});
+
+test("client emails use the site's condition for sharing confidential details", () => {
+  const flat = (s) => s.replace(/\s+/g, " ");
+  const condition = "until Michael has agreed to represent you.";
+  const page = fs.readFileSync(
+    path.join(__dirname, "../../public/thank-you.html"),
+    "utf8",
+  );
+  assert.ok(flat(page).includes(condition));
+  const bookingUrl = "https://calendly.com/d/abc";
+  for (const email of [
+    buildLeadAckEmail({ firstName: "Jane" }),
+    buildLeadAckEmail({ firstName: "Jane", bookingUrl }),
+    buildBookingInviteEmail({ firstName: "Jane", bookingUrl }),
+  ]) {
+    for (const body of [email.text, email.html]) {
+      assert.ok(flat(body).includes(condition));
+    }
+  }
 });
 
 test("buildLeadAckEmail does not create an attorney-client relationship claim and warns about confidential detail", () => {
