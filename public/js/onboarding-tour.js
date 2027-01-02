@@ -114,7 +114,7 @@ import { CONSULT_MINUTES, MEETING_OPTIONS } from "./consultation.js";
           popover: {
             title: "Step 8: Sign and Fund",
             description:
-              "You sign with witnesses and a notary, at Michael's office or with a notary near you. He then records your deed and walks you through funding each account.",
+              "You sign with witnesses and a notary, at Michael's office or with a notary near you. He then records your deed, guides you through funding each account, and follows up to confirm it is done.",
             side: "top",
             align: "start",
           },
