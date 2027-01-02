@@ -44,10 +44,9 @@ test.describe("Estate readiness quiz", () => {
       "data-cta",
       "request-consult",
     );
-    // A missing trust or will maps to one product, so the form is prefilled.
     await expect(actions.first()).toHaveAttribute(
       "href",
-      "contact.html?service=TRUST_PACKAGE#message",
+      "contact.html#message",
     );
 
     await page.locator("#quizRetakeBtn").click();

@@ -38,6 +38,7 @@ function normalizeJotformSubmission(rawRequest) {
     service: serviceLabels.find((l) => CONTRACT_LABELS.has(l)) || NOT_SPECIFIED,
     spouseName: text(f.spouseName),
     leadSource: text(f.leadSource),
+    howHeard: text(f.howHeard),
     notes: text(f.notes),
     formSource: text(f.form_source),
     contractVersion: text(f.contract_version),
