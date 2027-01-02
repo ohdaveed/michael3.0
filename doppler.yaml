@@ -1,0 +1,4 @@
+setup:
+  - project: lehr-law-webhook-server
+    config: dev
+    path: webhook-server/

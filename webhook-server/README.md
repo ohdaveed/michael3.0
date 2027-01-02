@@ -864,11 +864,33 @@ the trigger URL as `DOWNSTREAM_URL`.
 
 ## Local development
 
+Local values come from the `dev` config of the Doppler project
+`lehr-law-webhook-server`. With the
+[Doppler CLI](https://docs.doppler.com/docs/install-cli) installed and access
+to that project:
+
 ```bash
+# once per checkout or worktree, from the repo root (reads doppler.yaml)
+doppler login
+doppler setup --no-interactive
+
 cd webhook-server
 npm install
-cp .env.example .env    # fill in your values
-npm run dev             # node --watch server.js
+doppler run -- npm run dev    # node --watch server.js
+```
+
+`dev` holds generated secrets and no Microsoft Graph, Clio or Calendly API
+credentials, and the features that email clients are off. Keep it that way:
+the server acts on whatever it is given, so production values would email real
+clients and write to the live Client Pipeline. Production values are set in
+Railway, not Doppler.
+
+Without Doppler, use a `.env` file. The server does not load one itself, so
+`npm run dev` alone ignores it; pass it to Node:
+
+```bash
+cp .env.example .env    # fill in test values, not production ones
+node --env-file=.env --watch server.js
 ```
 
 Test with curl:
