@@ -46,7 +46,7 @@ import { sendEvent } from "./analytics.js";
       text: "If you own a home, is it deeded to your trust, and are your accounts and beneficiaries aligned with it?",
       gapName: "Funding the trust",
       gapNote:
-        "A trust only avoids probate for what it holds. Michael prepares the deed and coaches you through retitling the rest.",
+        "A trust only avoids probate for what it holds. Michael prepares the deed, guides you through retitling the rest, and follows up to confirm it is done.",
       gapAnchor: "services.html#funding-checklist",
       gapLabel: "See the funding checklist",
     },
