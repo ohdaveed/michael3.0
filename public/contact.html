@@ -156,7 +156,7 @@
             <!-- First in source so phones, where the grid stacks, reach the form
                  before Direct Contact; sections/contact.css puts it in the
                  wider left-hand column on wider screens. -->
-            <div class="contact-form-column animate" id="message">
+            <div class="contact-form-column" id="message">
               <h2 class="form-intro-heading">Request a consultation</h2>
               <p class="form-lede">
                 Complimentary, {{CONSULT_MINUTES}} minutes. Michael reviews each
@@ -186,7 +186,7 @@
                 where js/lead-thanks.js counts the lead. See
                 docs/client-pipeline.md §3 before changing anything here.
               -->
-              <div class="jotform-shell" data-state="loading">
+              <div class="jotform-shell" data-state="loading" hidden>
                 <div class="jotform-skeleton" aria-hidden="true">
                   <span class="jotform-skeleton-label"></span>
                   <span class="jotform-skeleton-field"></span>
@@ -258,7 +258,7 @@
               </noscript>
             </div>
             <div class="contact-details-column">
-              <div class="contact-info animate delay-1">
+              <div class="contact-info">
                 <h2 class="contact-info-heading" id="direct-contact">
                   Direct Contact
                 </h2>

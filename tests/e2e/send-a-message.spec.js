@@ -36,6 +36,32 @@ async function waitForJotformFrame(page) {
   return frame();
 }
 
+for (const javaScriptEnabled of [false, true]) {
+  test.describe(`Contact recovery with javaScriptEnabled=${javaScriptEnabled}`, () => {
+    test.use({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+
+    test("keeps the form link and direct contact options visible", async ({
+      page,
+    }) => {
+      await mockJotform(page);
+      await page.route(/\.js(?:\?|$)/, (route) => route.abort());
+      await page.goto("/contact.html#message");
+      await expect(page.locator(".jotform-shell")).toBeHidden();
+      for (const selector of ["#message", ".contact-info"])
+        await expect(page.locator(selector)).toHaveCSS("opacity", "1");
+      await expect(
+        page.locator(".form-note--fallback a").first(),
+      ).toBeInViewport();
+      await expect(
+        page.locator('.contact-info a[href^="tel:"]').first(),
+      ).toBeVisible();
+      await expect(
+        page.locator('.form-note--fallback a[href^="mailto:"]'),
+      ).toBeVisible();
+    });
+  });
+}
+
 test.describe("Contact page — send a message", () => {
   test("embeds the Jotform form with hidden fields and no service prefill by default", async ({
     page,
@@ -241,6 +267,12 @@ test.describe("Thank-you page", () => {
     const response = await page.goto("/thank-you.html");
     expect(response.status()).toBe(200);
     await expect(page).toHaveTitle(/Message Received/);
+    await expect(page.locator(".thank-you-hero")).toContainText(
+      "haven't heard back",
+    );
+    await expect(page.locator(".thank-you-hero")).not.toContainText(
+      "is on its way",
+    );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       "noindex, follow",

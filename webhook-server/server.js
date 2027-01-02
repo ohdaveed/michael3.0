@@ -1902,6 +1902,8 @@ ${rows
           extraLines.push(`Spouse/partner: ${lead.spouseName}`);
         }
         if (lead.leadSource) extraLines.push(`Lead source: ${lead.leadSource}`);
+        if (lead.howHeard)
+          extraLines.push(`How they heard about Michael: ${lead.howHeard}`);
         if (lead.serviceLabels.length) {
           extraLines.push(`Services: ${lead.serviceLabels.join(", ")}`);
         }

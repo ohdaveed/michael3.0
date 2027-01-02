@@ -37,6 +37,7 @@ if (embeds.length > 0) {
     }
     formIds.set(src.pathname.split("/").filter(Boolean).pop(), iframe);
     iframe.src = src.toString();
+    iframe.closest(".jotform-shell").hidden = false;
   });
 
   // Jotform posts "setHeight:<px>:<formId>" while the form lays out.

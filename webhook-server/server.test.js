@@ -1478,7 +1478,12 @@ test("POST /webhooks/jotform with a valid token syncs, emails Michael and submit
       const michael = mailer.calls[0];
       assert.ok(michael.text.includes("Spouse/partner: Sample Spouse"));
       assert.ok(!michael.text.includes("Meeting format"));
-      assert.ok(michael.text.includes("Lead source: Search engine"));
+      assert.ok(
+        michael.text.includes("Lead source: Website - Consultation Form"),
+      );
+      const referral = "How they heard about Michael: Search engine";
+      assert.ok(michael.text.includes(referral));
+      assert.ok(clio.calls[0].message.includes(referral));
       assert.ok(
         michael.text.includes(
           "Services: Will Only, Something not in the contract",
