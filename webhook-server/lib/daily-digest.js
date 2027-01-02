@@ -209,6 +209,10 @@ function normalizePipelineItem(item) {
     consultStart: f.ConsultStart || null,
     consultEnd: f.ConsultEnd || null,
     stageChangedAt: f.StageChangedAt || null,
+    questionnaireSentAt:
+      f.OnboardingSent === true && f.IntakeReceived !== true
+        ? f.OnboardingSentAt || null
+        : null,
     notes: f.Notes || "",
     webUrl: safeHttpsUrl(item.webUrl),
   };
@@ -299,6 +303,17 @@ function categorizeDigestItems({
         waitingOnIntake.push({
           ...item,
           daysOld: Math.floor((nowMs - refMs) / DAY_MS),
+        });
+      }
+      continue;
+    }
+
+    if (item.stage === "Engaged (Accepted)") {
+      const sentMs = Date.parse(item.questionnaireSentAt || "");
+      if (!Number.isNaN(sentMs) && nowMs - sentMs > SEVEN_DAYS_MS) {
+        waitingOnIntake.push({
+          ...item,
+          daysOld: Math.floor((nowMs - sentMs) / DAY_MS),
         });
       }
     }
@@ -537,7 +552,10 @@ function buildDigestEmail({
     })),
     ...summary.stalled.waitingOnIntake.map((item) => ({
       item,
-      reason: `${item.stage} for ${item.daysOld} days`,
+      reason:
+        item.stage === "Engaged (Accepted)"
+          ? `Questionnaire sent ${item.daysOld} days ago — not returned`
+          : `${item.stage} for ${item.daysOld} days`,
     })),
   ];
 

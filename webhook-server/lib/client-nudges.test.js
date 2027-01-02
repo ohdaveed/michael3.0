@@ -33,7 +33,7 @@ function intakeItem(id, sentAt, extra = {}) {
   return {
     id,
     fields: {
-      Stage: "Consult Held",
+      Stage: "Engaged (Accepted)",
       FirstName: "Ada",
       LastName: "Lovelace",
       Email: "ada@example.com",

@@ -5,8 +5,8 @@
 // The submission arrives from Jotform at /webhooks/jotform-intake carrying a
 // signed lead token (intake-token.js) that names its row. Only the token and
 // the email address are read; the 13 pages of estate detail are left in
-// Jotform, which is also where they stay, because the matter folder this spec
-// wants them filed into does not exist until "Engaged (Accepted)".
+// Jotform, which is also where they stay: nothing files them into the matter
+// folder yet.
 //
 // A valid signed token is the only thing that can identify a row. There is
 // deliberately no lookup by email address: the questionnaire is a public form,

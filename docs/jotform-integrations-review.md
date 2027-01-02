@@ -64,8 +64,9 @@ and it can create a subfolder per submission named from a form field. It still
 cannot do this job, for two reasons built into the pipeline:
 
 - **Timing.** Flow E clones the client folder from `_Template` and assigns
-  `MatterID` only at `Engaged (Accepted)`. The questionnaire goes out at
-  `Consult Held`, several stages earlier. At submission time there is no
+  `MatterID` only at `Engaged (Accepted)`. When this was written the
+  questionnaire went out at `Consult Held`, several stages earlier (since
+  2027-01-01 it goes out at `Engaged (Accepted)`). At submission time there was no
   `MatterNumber - ShortName` folder and no `01 Intake` to write into. The
   integration picks its site, list and folder at setup, so it cannot wait for
   one. (Flow E's own text says these responses are "filed to `01 Intake`" at the

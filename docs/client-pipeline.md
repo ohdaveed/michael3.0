@@ -38,8 +38,8 @@ corrected by Michael_, not to define legal procedure.
 > `Pipeline Activity` ledger (§4.2); the Flow D equivalent for website
 > messages, now from **Jotform** rather than Tally, plus a third source the
 > flows below do not cover, the Website Assistant chat lead at
-> `POST /api/chat-lead`; the Flow E stage engine, for the `Consult Held` case
-> only, driven by a Graph change-notification subscription; one-click booking
+> `POST /api/chat-lead`; the Flow E stage engine, for the `Consult Held`,
+> `Fee Agreement Draft` and `Engaged (Accepted)` cases, driven by a Graph change-notification subscription; one-click booking
 > approval at `/approve/:itemId`; the Clio Grow inbox relay; and the
 > questionnaire receipt webhook. Email goes through Graph's **`/sendMail`**,
 > not SMTP: this tenant's Security Defaults policy blocks Basic Auth SMTP
@@ -201,7 +201,7 @@ again before relying on it.
 | ------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- | ------- |
 | Consultation request           | `261987912769074` | Anyone, on `contact.html`                                                                                                                      | Embedded by `js/jotform-embed.js`                                                           | `/webhooks/jotform` (`lib/jotform.js`)    | Enabled |
 | Pre-consultation questionnaire | `263420162488053` | Optional, after booking a consultation: linked from `booking-confirmed.html`, prefilled from Calendly's redirect by `js/prep-questionnaire.js` | Link on the page                                                                            | Jotform only; no webhook in this repo     | Enabled |
-| Intake questionnaire           | `263411472337050` | After the consultation, when the pipeline row moves to `Consult Held`                                                                          | Email from `lib/intake-invite.js` (`INTAKE_FORM_URL`), prefilled, with the signed `lead_id` | `/webhooks/jotform-intake` (receipt only) | Enabled |
+| Intake questionnaire           | `263411472337050` | After the fee agreement is signed, when the row moves to `Engaged (Accepted)`                                                                  | Email from `lib/intake-invite.js` (`INTAKE_FORM_URL`), prefilled, with the signed `lead_id` | `/webhooks/jotform-intake` (receipt only) | Enabled |
 | Social Security numbers        | `263405216042042` | With the intake invite, when `INTAKE_SSN_FORM_URL` is set                                                                                      | Link in the same email                                                                      | Jotform only (encrypted)                  | Enabled |
 
 Retired and disabled: `263405479823060` (the 144-question questionnaire,
@@ -251,6 +251,9 @@ email]` appended and the subject of Michael's email is prefixed
 Review → Fee Agreement Draft → Fee Agreement Sent → Engaged (Accepted) → Drafting → Client Review
 → Signing Scheduled → Signed & Paid → Funding/Follow-up → Complete`.
 Off-ramps: `Declined`, `No Response`, `Not a Fit`, `Consult Cancelled`.
+The questionnaire goes out at `Engaged (Accepted)`, after the fee agreement is
+signed (Michael, 2027-01-01), so `Intake Under Review` is no longer needed
+between `Consult Held` and `Fee Agreement Draft`; it can be skipped.
 `Booking Link Sent` is set by `webhook-server` when Michael approves a request
 from his new-lead email, or when a request for the Complete Living Trust
 Package alone is approved automatically. The stage engine has no handler for
@@ -459,8 +462,7 @@ email address, and the submitted email is a second check against the row's
 `Email` rather than a way of finding it. A submission whose token is missing,
 expired or forged is emailed to Michael as `[NEEDS MANUAL ENTRY]` and nothing
 is written. It sets `IntakeReceived` and `IntakeReceivedAt`, and files
-**nothing**: the answers stay in Jotform, because the matter folder does not
-exist until `Engaged (Accepted)`.
+**nothing**: the answers stay in Jotform.
 
 Before building, submit the real form once and keep a **sanitized
 fixture** of the actual webhook payload. Test against: all fields
@@ -494,15 +496,16 @@ Trigger, as designed: SharePoint "When an item is modified" on
 
 `Switch` on the new Stage:
 
-- **`Consult Held`** → send the intake questionnaire. **As built** it is a
+- **`Consult Held`** → email Michael that the fee agreement is next. Nothing
+  goes to the client.
+- **`Engaged (Accepted)`, questionnaire** → send the intake questionnaire
+  (moved here from `Consult Held` on 2027-01-01). **As built** it is a
   Jotform, not a Microsoft Form; the send is gated on `INTAKE_INVITE_ENABLED`
   **and** `INTAKE_FORM_URL`, and with either unset Michael gets a manual
   reminder email instead. An optional encrypted SSN form is linked alongside
   it when `INTAKE_SSN_FORM_URL` is set. **No task is created** in any list,
-  and responses are deliberately not filed anywhere, because the matter
-  folder does not exist until `Engaged (Accepted)`. Michael is emailed on
-  this transition either way. The nudge flow that would watch
-  `IntakeReceived` is not built.
+  and responses are not filed anywhere. Michael is emailed on this
+  transition either way.
 - **`Fee Agreement Draft`** (added 2026-12-12, **as built**) → fill
   Michael's Single or Joint template from the item and email him the Word
   and PDF draft with a review checklist. Nothing goes to the client; he
@@ -518,8 +521,8 @@ Trigger, as designed: SharePoint "When an item is modified" on
   trigger saves the signed PDF to `02 Engagement and Fees`, sets
   `AgreementStatus = Signed` + `ESignAgreementID`, and notifies Michael to
   send the Clio deposit request.
-- **`Engaged (Accepted)`** — **As built (2026-12-12):** the client folder
-  only. The stage engine makes `MatterID - LastName` in `Clients` with
+- **`Engaged (Accepted)`, folder** — **As built (2026-12-12):** the client
+  folder. The stage engine makes `MatterID - LastName` in `Clients` with
   `_Template`'s numbered subfolders recreated by name (not copied), writes
   `ClientFolderURL` and emails Michael. Gated on `CLIENT_FOLDERS_ENABLED`;
   off, he gets a reminder. The §6 gate below is **not** enforced yet [D7,
@@ -565,7 +568,7 @@ list item instead. Michael runs his day from this digest, not his inbox.
 ### Flow G — Client nudges
 
 Scheduled checker (not per-item delays): intake not received N days after
-`Consult Held`; agreement sent but unsigned after N days (the e-sign
+it is sent; agreement sent but unsigned after N days (the e-sign
 vendor's own reminders may cover this). Controls: max nudge count (2),
 minimum interval, last-nudge timestamp, stop conditions (stage moved on,
 matter closed/declined), a manual suppression flag, and an activity-log
@@ -597,8 +600,8 @@ a notification if unmet:
 - `ConflictCheckStatus = Cleared` (procedure defined by Michael **[D7]** —
   and a _preliminary_ conflict check happens **before** detailed
   confidential intake: basic inquiry → preliminary conflict info →
-  conflict review → consultation → detailed intake → fee agreement →
-  engagement)
+  conflict review → consultation → fee agreement → engagement → detailed
+  intake)
 - `AgreementStatus = Signed`
 - Payment state per Michael's engagement definition **[D8/D9]** (signed
   agreement only vs + deposit vs + conflict check)

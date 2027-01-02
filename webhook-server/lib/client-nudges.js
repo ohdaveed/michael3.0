@@ -8,7 +8,7 @@
 //   booking — "Booking Link Sent" with no consultation booked, 3 and 6 business
 //             days after BookingLinkSentAt. Each reminder carries a fresh
 //             single-use link, tagged to the row like the first one.
-//   intake  — "Consult Held" with the questionnaire sent (OnboardingSent) but
+//   intake  — "Engaged (Accepted)", questionnaire sent (OnboardingSent) but
 //             not received (IntakeReceived), 5 and 10 business days after
 //             OnboardingSentAt.
 //
@@ -68,7 +68,7 @@ function nudgeCandidate(
     kind = "booking";
     refIso = f.BookingLinkSentAt;
   } else if (
-    f.Stage === "Consult Held" &&
+    f.Stage === "Engaged (Accepted)" &&
     f.OnboardingSent === true &&
     f.IntakeReceived !== true &&
     f.OnboardingSentAt

@@ -88,7 +88,9 @@ async function withServer(pipelineSync, fn, appOptions = {}) {
     calendlySigningKey: "test-calendly-signing-key",
     ...appOptions,
   });
-  const server = app.listen(0);
+  // Not every address: macOS would then hand out a port another app already
+  // holds on 127.0.0.1, and that app would answer the test's requests.
+  const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const { port } = server.address();
   try {

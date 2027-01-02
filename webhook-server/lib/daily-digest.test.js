@@ -255,6 +255,36 @@ test("categorizeDigestItems sorts sections, flags 2+ biz day SLA and NEEDS REVIE
   });
 });
 
+test("an engaged client who has not returned the questionnaire needs follow-up after 7 days", () => {
+  const now = new Date("2026-12-08T15:30:00.000Z");
+  const engaged = (id, extra) => ({
+    id,
+    fields: {
+      FirstName: "Ada",
+      LastName: id,
+      Stage: "Engaged (Accepted)",
+      OnboardingSent: true,
+      OnboardingSentAt: "2026-11-28T18:00:00.000Z",
+      ...extra,
+    },
+  });
+  const summary = categorizeDigestItems({
+    openItems: [
+      engaged("late"),
+      engaged("recent", { OnboardingSentAt: "2026-12-05T18:00:00.000Z" }),
+      engaged("returned", { IntakeReceived: true }),
+      engaged("unsent", { OnboardingSent: false, OnboardingSentAt: null }),
+    ],
+    now,
+  });
+  assert.deepEqual(
+    summary.stalled.waitingOnIntake.map((i) => i.itemId),
+    ["late"],
+  );
+  const { text } = buildDigestEmail({ summary, now });
+  assert.match(text, /Questionnaire sent 9 days ago — not returned/);
+});
+
 test("buildDigestEmail escapes HTML, omits PII from subject, and omits buttons on NEEDS REVIEW items", () => {
   const now = new Date("2026-12-08T15:30:00.000Z");
   const summary = categorizeDigestItems({

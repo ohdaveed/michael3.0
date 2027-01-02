@@ -180,7 +180,11 @@ test("the email says what happens after the questionnaire", () => {
   });
   for (const part of [text, html]) {
     const flat = part.replace(/\s+/g, " ");
-    assert.ok(flat.includes("Michael will review your answers"));
-    assert.ok(flat.includes("a fee agreement for you to review and sign"));
+    // The order process.html gives: agreement, questionnaire, drafting.
+    assert.ok(flat.includes("Now that your fee agreement is signed"));
+    assert.ok(
+      flat.includes("go over your answers with you before he starts drafting"),
+    );
+    assert.ok(!flat.includes("a fee agreement for you to review and sign"));
   }
 });

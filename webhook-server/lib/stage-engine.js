@@ -41,6 +41,15 @@ function buildEventKey(itemId, fields) {
   return `${itemId}|${fields.Stage}|${fields.TimelineVersion ?? 0}`;
 }
 
+function clientName(item) {
+  const f = item.fields;
+  return (
+    `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
+    f.Title ||
+    `item ${item.id}`
+  );
+}
+
 function createStageEngine({
   sharepointClient,
   activityClient,
@@ -77,31 +86,69 @@ function createStageEngine({
   // restart he may get one repeat, which is harmless.
   const lastFeeNotice = new Map();
 
+  // Questionnaires sent by this process, by event key. Covers a retry that
+  // still sees OnboardingSent unset: the write failed, or the item was read
+  // before it landed.
+  const sentInvites = new Set();
+
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
   // reprocessing old items a no-op.
   let deltaLink = null;
 
-  // Consult Held (spec §4): Michael moving the item to this stage is the
-  // approval to ask for the questionnaire. When the invite is enabled the
-  // client is emailed a pre-filled link to the Jotform questionnaire;
-  // otherwise Michael gets a manual reminder (the original stub). The
-  // filing-destination question in the spec is unaffected: responses land
-  // in Jotform (and Clio), not the not-yet-created client folder.
+  // Consult Held: nothing goes to the client. The questionnaire follows the
+  // signed fee agreement (Michael, 2027-01-01), as process.html says, so this
+  // only tells Michael the next step.
   async function handleConsultHeld(item) {
     const f = item.fields;
-    const name =
-      `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
-      f.Title ||
-      `item ${item.id}`;
-    const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
-    // OnboardingSent is the record that this row's client already has the
-    // questionnaire, so a retry after a later failure never sends it twice.
-    const alreadySent = f.OnboardingSent === true;
-    const sendInvite = inviteActive && Boolean(clientEmail) && !alreadySent;
-    let flagError = null;
+    const name = clientName(item);
+    const res = await mailer.sendEmail({
+      to: michaelEmail,
+      subject: `[Pipeline] Consult held — fee agreement next for ${name}`,
+      text: [
+        `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
+        ``,
+        `Next step: when you have agreed the fee, set the Stage to "Fee Agreement Draft".`,
+        `The questionnaire is for after they sign, when you set the Stage to "Engaged (Accepted)".`,
+        ``,
+        `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
+      ].join("\n"),
+    });
+    if (res && res.ok === false) {
+      throw new Error(`michael notification failed: ${res.error || "unknown"}`);
+    }
+  }
 
-    if (sendInvite) {
+  // Emails the client the pre-filled questionnaire link, at most once, and
+  // returns the lines that tell Michael what happened. Throws if the send
+  // fails, so the case retries.
+  async function sendQuestionnaire(item) {
+    const f = item.fields;
+    const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
+    const inviteKey = buildEventKey(item.id, f);
+
+    if (f.IntakeReceived === true) {
+      return ["The client has already returned the questionnaire."];
+    }
+    if (f.OnboardingSent === true) {
+      return [
+        "OnboardingSent is already Yes on this item, so the questionnaire was not sent again.",
+      ];
+    }
+    if (!inviteActive) {
+      return [
+        "Action needed (automated questionnaire send is not enabled):",
+        "  1. Send the intake questionnaire.",
+        "  2. Set OnboardingSent to Yes on the pipeline item.",
+      ];
+    }
+    if (!clientEmail) {
+      return [
+        "Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually, then set OnboardingSent to Yes.",
+      ];
+    }
+
+    if (!sentInvites.has(inviteKey)) {
       const client = {
         firstName: f.FirstName,
         lastName: f.LastName,
@@ -117,88 +164,41 @@ function createStageEngine({
           ? intakeInvite.tokens.format(item.id)
           : undefined,
       };
-      const intakeUrl = buildIntakeInviteUrl(intakeInvite.formUrl, client);
-      const ssnUrl = ssnFormUrl
-        ? buildIntakeInviteUrl(ssnFormUrl, client)
-        : undefined;
-      const { subject, text, html } = buildIntakeInviteEmail({
+      const email = buildIntakeInviteEmail({
         firstName: f.FirstName,
-        intakeUrl,
-        ssnUrl,
+        intakeUrl: buildIntakeInviteUrl(intakeInvite.formUrl, client),
+        ssnUrl: ssnFormUrl
+          ? buildIntakeInviteUrl(ssnFormUrl, client)
+          : undefined,
       });
-      const inviteRes = await mailer.sendEmail({
-        to: clientEmail,
-        subject,
-        text,
-        html,
-      });
-      if (inviteRes && inviteRes.ok === false) {
+      const res = await mailer.sendEmail({ to: clientEmail, ...email });
+      if (res && res.ok === false) {
         throw new Error(
-          `intake invite email failed: ${inviteRes.error || "unknown"}`,
+          `intake invite email failed: ${res.error || "unknown"}`,
         );
       }
-      // Recorded straight after the send, before anything else can fail,
-      // so that a retry sees it and skips the send.
-      try {
-        await sharepointClient.updatePipelineItem(item.id, {
-          OnboardingSent: true,
-          OnboardingSentAt: new Date().toISOString(),
-        });
-      } catch (err) {
-        flagError = err;
-        logger.error(
-          { itemId: item.id, status: err.status, message: err.message },
-          "invite sent but OnboardingSent not recorded",
-        );
-      }
+      sentInvites.add(inviteKey);
     }
 
-    let michaelRes;
+    // Recorded straight after the send, before the folder step can fail.
     try {
-      michaelRes = await mailer.sendEmail({
-        to: michaelEmail,
-        subject: sendInvite
-          ? `[Pipeline] Consult held — intake questionnaire sent to ${name}`
-          : alreadySent
-            ? `[Pipeline] Consult held — intake questionnaire already sent to ${name}`
-            : `[Pipeline] Consult held — send intake questionnaire to ${name}`,
-        text: [
-          `Stage moved to "Consult Held" for ${name} <${f.Email || "no email"}>.`,
-          ``,
-          sendInvite
-            ? `The intake questionnaire link was emailed to the client automatically.`
-            : alreadySent
-              ? `OnboardingSent is already Yes on this item, so the questionnaire was not sent again.`
-              : inviteActive
-                ? `Action needed: this item has no email address, so the questionnaire could not be sent. Send it manually, then set OnboardingSent to Yes.`
-                : `Action needed (automated questionnaire send is not enabled):\n  1. Send the intake questionnaire.\n  2. Set OnboardingSent to Yes on the pipeline item.`,
-          ...(flagError
-            ? [
-                ``,
-                `Recording the send failed (${flagError.status || "no status"}): set OnboardingSent to Yes on the item by hand, or the questionnaire could be sent again.`,
-              ]
-            : []),
-          ``,
-          `Pipeline item: ${item.webUrl || `item ${item.id}`}`,
-        ].join("\n"),
+      await sharepointClient.updatePipelineItem(item.id, {
+        OnboardingSent: true,
+        OnboardingSentAt: new Date().toISOString(),
       });
     } catch (err) {
-      michaelRes = { ok: false, error: err.message };
-    }
-    if (michaelRes && michaelRes.ok === false) {
-      // Once the client has the questionnaire, failing the case would only
-      // make the next run repeat it. Michael's note is then lost, so log it.
-      if (sendInvite) {
-        logger.warn(
-          { itemId: item.id, error: michaelRes.error },
-          "invite sent; Michael's notification failed",
-        );
-        return;
-      }
-      throw new Error(
-        `michael notification failed: ${michaelRes.error || "unknown"}`,
+      logger.error(
+        { itemId: item.id, status: err.status, message: err.message },
+        "invite sent but OnboardingSent not recorded",
       );
+      return [
+        "The intake questionnaire link was emailed to the client automatically.",
+        `Recording the send failed (${err.status || "no status"}): set OnboardingSent to Yes on the item by hand, or the questionnaire could be sent again.`,
+      ];
     }
+    return [
+      "The intake questionnaire link was emailed to the client automatically.",
+    ];
   }
 
   // Fee Agreement Draft (docs/superpowers/specs/2026-12-12-fee-agreement-drafts-design.md):
@@ -208,10 +208,7 @@ function createStageEngine({
   // he reviews the draft and sends it from Clio himself.
   async function handleFeeAgreementDraft(item) {
     const f = item.fields;
-    const name =
-      `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
-      f.Title ||
-      `item ${item.id}`;
+    const name = clientName(item);
     const pipelineUrl = item.webUrl;
 
     async function tellMichael(email, what) {
@@ -299,25 +296,30 @@ function createStageEngine({
     );
   }
 
-  // Engaged (Accepted) (docs/client-pipeline.md §4.5): make the client's
-  // folder in the Clients library, write its link to ClientFolderURL and
-  // email Michael. The §6 engagement gate is not enforced: its conditions
-  // wait on Michael's decisions [D7, D8], and moving the stage is his act.
-  // Nothing goes to the client. Timelines, Matter Tasks and the welcome
-  // email wait on the playbooks and approved copy (§4.3, §4.4, [D17]).
+  // Engaged (Accepted) (docs/client-pipeline.md §4.5): email the client the
+  // questionnaire, make their folder in the Clients library, write its link
+  // to ClientFolderURL and email Michael. The §6 engagement gate is not
+  // enforced: its conditions wait on Michael's decisions [D7, D8], and moving
+  // the stage is his act.
+  // Timelines, Matter Tasks and the welcome email wait on the playbooks and
+  // approved copy (§4.3, §4.4, [D17]).
   async function handleEngaged(item) {
     const f = item.fields;
-    const name =
-      `${f.FirstName || ""} ${f.LastName || ""}`.trim() ||
-      f.Title ||
-      `item ${item.id}`;
+    const name = clientName(item);
     const pipelineUrl = item.webUrl || `item ${item.id}`;
+    const questionnaireLines = await sendQuestionnaire(item);
 
     async function tellMichael(subject, lines) {
       const res = await mailer.sendEmail({
         to: michaelEmail,
         subject,
-        text: [...lines, "", `Pipeline item: ${pipelineUrl}`].join("\n"),
+        text: [
+          ...lines,
+          "",
+          ...questionnaireLines,
+          "",
+          `Pipeline item: ${pipelineUrl}`,
+        ].join("\n"),
       });
       if (res && res.ok === false) {
         throw new Error(`engagement email failed: ${res.error || "unknown"}`);
