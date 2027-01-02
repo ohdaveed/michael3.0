@@ -1,7 +1,13 @@
-# For Michael's approval: trust funding wording and the spouse question
+# Trust funding wording and the spouse question
 
-Draft, 2027-01-01. Nothing here is live. Both changes answer Michael's email of
-December 31, 2026.
+**Approved 2027-01-01**, as relayed by David. Both changes answer Michael's email
+of December 31, 2026. The decisions:
+
+- Follow-up is part of every living trust package, at no extra charge, and
+  covers every account.
+- The package lists keep saying "funding checklist".
+- The request form no longer asks for a spouse or partner's name. Michael asks
+  for it before the consultation, in time for the conflict check.
 
 ## 1. How the site describes trust funding
 
@@ -22,36 +28,16 @@ clients retitle accounts themselves, with a checklist and coaching.
 The FAQ answer appears twice in the page: once for visitors and once for search
 engines.
 
-**Questions for Michael**
-
-- Is the follow-up part of every living trust package, at no extra charge?
-- Does it cover every account, or only bank and brokerage accounts?
-- The package lists still say "funding checklist". Should they say that
-  follow-up is included?
-
 ## 2. The spouse or partner question on the request form
 
 **Why:** Michael wrote that asking for a spouse's full name before trust is
 earned is premature. The Process page also tells people to leave out family
 specifics at this stage.
 
-**Proposed:** hide the question on the request form. Michael asks for the name
-in his own reply, before the consultation, and runs the conflict check then.
-
-**Question for Michael:** does that leave enough time for your conflict check?
-The pipeline spec has a preliminary check before the consultation, and its
-procedure is still open (`docs/client-pipeline.md`, [D7]).
-
-**Steps, once approved** (edits to the form go live immediately):
-
-1. In Jotform, open form `261987912769074`.
-2. Open the properties of "Spouse or partner's full name (if applicable)" and
-   turn on **Hide field**. Hide it rather than delete it, so the names on past
-   requests are kept.
-3. Load `contact.html` on a phone and a computer. Check that the question is
-   gone and the submit button is visible.
-4. In `contact.html`, lower the form's starting `height` to match the shorter
-   form, or blank space shows above Jotform's banner on computers.
+**Done 2027-01-01:** the question is hidden, not deleted, in Jotform form
+`261987912769074`, so the names on past requests are kept. To bring it back,
+select the question in the builder and choose **Show**, then raise the form's
+starting `height` in `contact.html` (1326 without the question, 1480 with it).
 
 The server already accepts requests without this name. Michael's notification
 email and Clio then leave that line out.

@@ -813,6 +813,8 @@ flow-owner accounts.
    (`AUTO_APPROVE_ENABLED` unset). Michael approves every request by hand, so
    his review comes before any booking link. The conflict-check procedure
    itself is still open.
+   _Decided 2027-01-01, in part:_ the request form no longer asks for a spouse
+   or partner's name; Michael asks for it before the consultation.
 8. **[D8]** When does a prospect become "engaged" (signed agreement only /
    - deposit / + conflict check)?
 9. **[D9]** Deposit and final-payment requirements per product.
