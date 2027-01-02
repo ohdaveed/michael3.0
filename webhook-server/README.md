@@ -157,13 +157,13 @@ an acknowledgment, and a failed acknowledgment send never blocks Michael's
 own notification.
 
 **Intake questionnaire invitation.** When both `INTAKE_INVITE_ENABLED=true`
-and `INTAKE_FORM_URL` are set, moving a Client Pipeline item to `Consult
-Held` emails the client a link to the Jotform questionnaire, pre-filled with
+and `INTAKE_FORM_URL` are set, moving a Client Pipeline item to `Engaged
+(Accepted)`, after the client signs the fee agreement, emails them a link to the Jotform questionnaire, pre-filled with
 their name, email, and phone (`lib/intake-invite.js`). Michael's stage change
 is the approval step; the lead acknowledgment asks people to hold confidential
 details until he has agreed to represent them. Michael still gets a notification
-either way. With the flag off, or when the item has no email, he gets the original
-"send the questionnaire manually" reminder. The pre-fill parameter names in
+either way. With the flag off, or when the item has no email, that notification asks
+him to send the questionnaire by hand. `Consult Held` emails only Michael. The pre-fill parameter names in
 `PREFILL_PARAMS` must match the unique names set on the form's first-page
 fields in Jotform. The link carries personal details, so it is only ever put
 in the email to that client and is never logged. It ships **disabled** until
@@ -476,8 +476,8 @@ A folder that already exists is reused, so a retry after a partial failure
 finishes the job. An item that already has `ClientFolderURL` gets no new
 folder. With `MatterID` empty, Michael gets one email asking for it and the
 case retries on the item's next save (the Clio sync fills `MatterID` when the
-matter is created in Clio). Nothing goes to the client, and the §6 engagement
-gate is **not** checked: its conditions wait on [D7] and [D8].
+matter is created in Clio). The same stage also sends the client the
+questionnaire (see above), before the folder step. The §6 engagement gate is **not** checked: its conditions wait on [D7] and [D8].
 
 Off until `CLIENT_FOLDERS_ENABLED=true`; with it off the stage emails Michael
 a reminder to make the folder by hand. Before turning it on, add the
@@ -517,9 +517,8 @@ change the Railway variable and the Jotform webhook URL together.
 ## Configure the questionnaire webhook
 
 `POST /webhooks/jotform-intake` marks a Client Pipeline row as having received
-its intake questionnaire. The answers stay in Jotform: the matter folder
-`docs/client-pipeline.md` wants them filed into is not created until
-`Engaged (Accepted)`, several stages after the questionnaire goes out.
+its intake questionnaire. The answers stay in Jotform: nothing files them
+into the matter folder yet.
 
 The route is not registered unless `JOTFORM_INTAKE_WEBHOOK_SECRET` is set and
 `INTAKE_FORM_URL` yields a form id, so an unconfigured deploy exposes nothing.
@@ -712,10 +711,10 @@ needs `SHAREPOINT_ACTIVITY_LIST_ID`. `lib/client-nudges.js` checks every 15
 minutes and runs once per weekday from `CLIENT_NUDGES_TIME` (default `10:00`,
 in `DAILY_DIGEST_TIMEZONE`) until 17:00:
 
-| Stall                                                          | Reminders at        | Link in it                                        | Needs                                           |
-| -------------------------------------------------------------- | ------------------- | ------------------------------------------------- | ----------------------------------------------- |
-| `Booking Link Sent`, nothing booked                            | 3, 6 business days  | a new single-use Calendly link, tagged to the row | `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI` |
-| `Consult Held`, `OnboardingSent` Yes, `IntakeReceived` not Yes | 5, 10 business days | the prefilled questionnaire link                  | `INTAKE_FORM_URL`                               |
+| Stall                                                                | Reminders at        | Link in it                                        | Needs                                           |
+| -------------------------------------------------------------------- | ------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| `Booking Link Sent`, nothing booked                                  | 3, 6 business days  | a new single-use Calendly link, tagged to the row | `CALENDLY_API_TOKEN`, `CALENDLY_EVENT_TYPE_URI` |
+| `Engaged (Accepted)`, `OnboardingSent` Yes, `IntakeReceived` not Yes | 5, 10 business days | the prefilled questionnaire link                  | `INTAKE_FORM_URL`                               |
 
 At most two of each per row, never two within the first interval, counted
 from `BookingLinkSentAt` / `OnboardingSentAt`. The send-once record is a

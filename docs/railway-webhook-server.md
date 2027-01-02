@@ -92,10 +92,10 @@ gates a feature that is deployed but dormant. Note that
 `CHAT_SHAREPOINT_SYNC` is the exception to the pattern: it reads
 `!== "false"`, so leaving it unset turns the chat-lead sync **on**.
 
-`handleConsultHeld` checks only that the client address contains `@`, not that
+`sendQuestionnaire` checks only that the client address contains `@`, not that
 it can receive mail, so a row with a placeholder address still sends the
 invite and the bounce lands in the `MICHAEL_EMAIL` mailbox. Verified live on
-2026-12-09: two items moved to `Consult Held` each logged
+2026-12-09, when the invite still went out at `Consult Held`: two items each logged
 `delta processed acted: 1` and emailed their client, and the one addressed at
 `example.com` bounced.
 
@@ -116,7 +116,7 @@ reads: `leadAck: true`, `approvals: true`, `clioGrow: true`, `jotform: true`,
 it. The flag only reaches `reportEnvUrls`, where it raises the severity of the
 `INTAKE_FORM_URL` check when that URL is bad; while the URL is valid the line
 reads `reason: valid` either way. Check the service config for this one, or
-move an item to `Consult Held` and look for `acted: 1`.
+move an item to `Engaged (Accepted)` and look for `acted: 1`.
 
 `GRAPH_NOTIFICATION_URL` points at the Railway domain. If the service moves,
 update it and recreate the Graph subscription, or SharePoint change

@@ -1,9 +1,9 @@
 "use strict";
 
 // Client-facing intake questionnaire invitation, sent when Michael moves a
-// pipeline item to "Consult Held" (stage-engine.js). Michael's stage change
-// is the approval gate. The earlier emails ask leads to hold confidential
-// details until he has agreed to represent them.
+// pipeline item to "Engaged (Accepted)" (stage-engine.js), after the client
+// signs the fee agreement. The earlier emails ask leads to hold confidential
+// details until Michael has agreed to represent them.
 //
 // Copy is DRAFT pending Michael's approval. The send is gated behind
 // INTAKE_INVITE_ENABLED in server.js so deploying this code does not put
@@ -63,17 +63,18 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
   const text = [
     greeting,
     ``,
-    `Thank you for meeting with Michael. The next step is a short online`,
-    `questionnaire about your family, assets, and wishes. It takes about`,
-    `20-30 minutes, and you can save your progress and come back to it.`,
+    `Thank you for choosing to work with Michael. Now that your fee agreement`,
+    `is signed, the next step is an online questionnaire about your family,`,
+    `assets, and wishes. It takes about 20-30 minutes, and you can save your`,
+    `progress and come back to it.`,
     ``,
     `Start here: ${intakeUrl}`,
     ``,
     `Only the questions that apply to you will appear, and approximate`,
     `numbers are fine.`,
     ``,
-    `When you submit it, Michael will review your answers. The next step`,
-    `after that is a fee agreement for you to review and sign.`,
+    `When you submit it, Michael will go over your answers with you before`,
+    `he starts drafting.`,
     ``,
     ...ssnText,
     ``,
@@ -85,9 +86,10 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
   <h2 style="color:#0b1d33">Your estate planning questionnaire</h2>
   <p>${escapeHtml(greeting)}</p>
   <p>
-    Thank you for meeting with Michael. The next step is a short online
-    questionnaire about your family, assets, and wishes. It takes about
-    20&ndash;30 minutes, and you can save your progress and come back to it.
+    Thank you for choosing to work with Michael. Now that your fee agreement
+    is signed, the next step is an online questionnaire about your family,
+    assets, and wishes. It takes about 20&ndash;30 minutes, and you can save
+    your progress and come back to it.
   </p>
   <div style="margin:24px 0;padding:16px;background:#f5f0e8;border-left:3px solid #c5a55a">
     <a href="${escapeHtml(intakeUrl)}" style="color:#0b1d33;font-weight:600">Start your questionnaire</a>
@@ -98,8 +100,8 @@ function buildIntakeInviteEmail({ firstName, intakeUrl, ssnUrl }) {
     are fine.
   </p>
   <p>
-    When you submit it, Michael will review your answers. The next step after
-    that is a fee agreement for you to review and sign.
+    When you submit it, Michael will go over your answers with you before he
+    starts drafting.
   </p>
   ${
     ssnUrl

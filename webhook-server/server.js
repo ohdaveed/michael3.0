@@ -107,7 +107,7 @@ const LEAD_ACK_ENABLED = process.env.LEAD_ACK_ENABLED === "true";
 // before a consultation (docs/client-pipeline.md §6), trust-package requests
 // wait for his Approve click like every other request.
 const AUTO_APPROVE_ENABLED = process.env.AUTO_APPROVE_ENABLED === "true";
-// Client-facing intake questionnaire invitation, sent on "Consult Held".
+// Client-facing intake questionnaire invitation, sent on "Engaged (Accepted)".
 // Off by default: the email copy needs Michael's approval first. Both vars
 // are required; INTAKE_FORM_URL is the Jotform questionnaire link.
 const INTAKE_INVITE_ENABLED = process.env.INTAKE_INVITE_ENABLED === "true";
@@ -1950,8 +1950,8 @@ ${rows
   // -------------------------------------------------------------------------
   // POST /webhooks/jotform-intake?token=<secret>
   // The completed intake questionnaire. Marks its Client Pipeline row as
-  // received; the answers stay in Jotform, because the matter folder the
-  // spec wants them filed into does not exist until "Engaged (Accepted)".
+  // received; the answers stay in Jotform, and nothing files them into the
+  // matter folder yet.
   //
   // Registered only when the secret and a derivable form id are both present,
   // so an unconfigured deploy exposes nothing. The 1mb limit is deliberately

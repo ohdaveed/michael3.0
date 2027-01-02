@@ -64,21 +64,21 @@ A request whose only service is the Complete Living Trust Package gets this vers
 >
 > Lehr Law · Estate Planning · San Francisco
 
-## 2. Questionnaire invitation (sent when you mark a client "Consult Held")
+## 2. Questionnaire invitation (sent when you mark a client "Engaged (Accepted)")
 
-_Decided 2026-12-19:_ the email gives no review time on purpose. It says Michael reviews the answers and a fee agreement comes next, without saying when.
+_Decided 2027-01-01:_ it goes out after the client signs the fee agreement, as the website says. It used to go out after the consultation. It still gives no review time on purpose (2026-12-19).
 
 **Subject:** Your estate planning questionnaire from Michael Lehr
 
 > Hello {first name},
 >
-> Thank you for meeting with Michael. The next step is a short online questionnaire about your family, assets, and wishes. It takes about 20-30 minutes, and you can save your progress and come back to it.
+> Thank you for choosing to work with Michael. Now that your fee agreement is signed, the next step is an online questionnaire about your family, assets, and wishes. It takes about 20-30 minutes, and you can save your progress and come back to it.
 >
 > Start here: {link, with name, email and phone prefilled}
 >
 > Only the questions that apply to you will appear, and approximate numbers are fine.
 >
-> When you submit it, Michael will review your answers. The next step after that is a fee agreement for you to review and sign.
+> When you submit it, Michael will go over your answers with you before he starts drafting.
 >
 > Please do not send Social Security numbers by email. Enter them in this separate encrypted form instead: {link to the encrypted form, with name and email prefilled}
 >
@@ -175,7 +175,7 @@ Question 8 was added after that review and is still open.
 1. **Reply time.** The acknowledgment says "usually replies within two business days", matching the site. Is that the promise you want to make?
 2. **Encryption claim.** The invitation says the questionnaire is "private and encrypted". The questionnaire's encryption setting is not on yet. It will be turned on before this email is enabled. If it is not, this sentence has to come out.
 3. **Social Security numbers.** The invitation says you collect them in person, but the questionnaire itself asks for them. Which is right? If it is in person, the question should come out of the form. If it is online, the email should say so. Either way, Jotform will not let a form ask for Social Security numbers until you complete its authentication step. You should already have an email from Jotform asking you to verify; please find it (check spam) and follow it, or tell me and I will help you resend it.
-4. **Timing.** The invitation goes out when you move a client to "Consult Held", so you approve each one by making that change. Is that the trigger you want?
+4. **Timing.** _Decided 2027-01-01: after the fee agreement is signed._ The invitation goes out when you move a client to "Engaged (Accepted)".
 5. **Attorney-client note.** Does the "does not create an attorney-client relationship" sentence say what you want it to?
 6. **Automatic booking for the trust package.** Email 1a sends a booking link without your review when someone asks only about the Complete Living Trust Package. You would see the request after the link has gone out. Is that what you want, or should every request wait for your Approve click?
 7. **Replies.** Emails 1a and 1b say "If none of the times suit you, reply to this email." Replies come to your inbox. Is that how you want people to ask for another time?
@@ -184,6 +184,6 @@ Question 8 was added after that review and is still open.
 10. **Children's Social Security numbers.** The encrypted form asks only for yours and your spouse's or partner's. Do you also need your children's?
 11. **Health care agent.** You dropped the health care preferences section, but the questionnaire still asks who your clients want as health care agent (first, second and optional third choice). Keep it?
 12. **Encrypted form link.** The invitation now links the encrypted Social Security number form directly (see email 2). Is that how you want to collect them?
-13. **Confirmation email to the client.** After they submit, Jotform sends: "Thank you. Michael will review your answers and be in touch. If you need to correct something, use this link:" with a link to edit their answers. It contains none of their answers. Is that wording right?
+13. **Confirmation email to the client.** After they submit, Jotform sends: "Thank you. Michael will go over your answers with you before he starts drafting. If you need to correct something, use this link:" with a link to edit their answers. It contains none of their answers. Is that wording right?
 14. **Decline email templates.** Do Templates A and B (including the legal-deadline caution sentence and the Bar Association of San Francisco LRIS phone number `(415) 989-1616` and link) say what you want before we enable `DECLINE_EMAIL_ENABLED`?
-15. **When to share confidential details.** Emails 1, 1a and 1b used to say "until Michael requests them". They now say "until Michael has agreed to represent you", as the website does. Is that right? The questionnaire (email 2) asks for family and financial details before the fee agreement, while the website puts the fee agreement first. Which order do you want?
+15. **When to share confidential details.** Emails 1, 1a and 1b say "until Michael has agreed to represent you", as the website does. _Approved 2027-01-01, along with sending the questionnaire after the fee agreement is signed._
