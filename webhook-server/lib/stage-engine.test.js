@@ -547,6 +547,44 @@ test("a retry after a sent invite never emails the client twice", async () => {
   }
 });
 
+test("after a restart, a send whose OnboardingSent write failed is not repeated", async () => {
+  const sharepoint = fakeSharepoint();
+  sharepoint.updatePipelineItem = async () => {
+    throw new Error("graph 503");
+  };
+  const activity = fakeActivity();
+  const options = {
+    activity,
+    intakeInvite: INVITE_ON,
+    engagement: { enabled: true, clientFolders: fakeClientFolders() },
+  };
+  const before = makeEngine({ ...options, sharepoint });
+  const first = await before.engine.processItem(SIGNED_ITEM);
+  const after = makeEngine(options);
+  await after.engine.processItem(SIGNED_ITEM);
+
+  const toClient = (m) => m.calls.filter((c) => c.to === "jane@example.com");
+  assert.equal(first.action, "failed", "no MatterID yet");
+  assert.equal(toClient(before.mail).length, 1);
+  assert.equal(toClient(after.mail).length, 0);
+  assert.equal(after.sp.calls.updates[0].fields.OnboardingSent, true);
+});
+
+test("a retry keeps the date the questionnaire was first sent", async () => {
+  const { engine, sp } = makeEngine({
+    intakeInvite: INVITE_ON,
+    engagement: { enabled: true, clientFolders: fakeClientFolders() },
+  });
+
+  await engine.processItem(SIGNED_ITEM);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await engine.processItem(SIGNED_ITEM);
+
+  const dates = sp.calls.updates.map((u) => u.fields.OnboardingSentAt);
+  assert.equal(dates.length, 2);
+  assert.equal(dates[0], dates[1]);
+});
+
 test("Michael's note failing after a sent invite is retried without resending it", async () => {
   const calls = [];
   let michaelFails = true;

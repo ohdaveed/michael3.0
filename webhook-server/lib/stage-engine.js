@@ -86,10 +86,11 @@ function createStageEngine({
   // restart he may get one repeat, which is harmless.
   const lastFeeNotice = new Map();
 
-  // Questionnaires sent by this process, by event key. Covers a retry that
-  // still sees OnboardingSent unset: the write failed, or the item was read
-  // before it landed.
-  const sentInvites = new Set();
+  // When this process sent each questionnaire, by item id. Covers a retry
+  // that still sees OnboardingSent unset: the write failed, or the item was
+  // read before it landed. After a restart, the activity ledger covers the
+  // failed write.
+  const sentInvites = new Map();
 
   // In-memory only: a restart falls back to a full baseline sync, which is
   // safe — the Stage/PreviousStage guard and EventKey check make
@@ -125,7 +126,7 @@ function createStageEngine({
   async function sendQuestionnaire(item) {
     const f = item.fields;
     const clientEmail = f.Email && f.Email.includes("@") ? f.Email : "";
-    const inviteKey = buildEventKey(item.id, f);
+    const inviteKey = `questionnaire-sent:${item.id}`;
 
     if (f.IntakeReceived === true) {
       return ["The client has already returned the questionnaire."];
@@ -148,7 +149,16 @@ function createStageEngine({
       ];
     }
 
-    if (!sentInvites.has(inviteKey)) {
+    if (!sentInvites.has(item.id)) {
+      const prior = await activityClient.findSuccessByEventKey(inviteKey);
+      if (prior) {
+        sentInvites.set(
+          item.id,
+          (prior.fields && prior.fields.EventTimestamp) || now().toISOString(),
+        );
+      }
+    }
+    if (!sentInvites.has(item.id)) {
       const client = {
         firstName: f.FirstName,
         lastName: f.LastName,
@@ -177,20 +187,34 @@ function createStageEngine({
           `intake invite email failed: ${res.error || "unknown"}`,
         );
       }
-      sentInvites.add(inviteKey);
+      sentInvites.set(item.id, now().toISOString());
     }
 
     // Recorded straight after the send, before the folder step can fail.
     try {
       await sharepointClient.updatePipelineItem(item.id, {
         OnboardingSent: true,
-        OnboardingSentAt: new Date().toISOString(),
+        OnboardingSentAt: sentInvites.get(item.id),
       });
     } catch (err) {
       logger.error(
         { itemId: item.id, status: err.status, message: err.message },
         "invite sent but OnboardingSent not recorded",
       );
+      try {
+        await activityClient.recordActivity({
+          pipelineItemId: item.id,
+          eventType: "Questionnaire Sent",
+          eventKey: inviteKey,
+          summary: "Questionnaire sent; OnboardingSent not recorded",
+          outcome: "Success",
+        });
+      } catch (ledgerErr) {
+        logger.error(
+          { itemId: item.id, status: ledgerErr.status },
+          "questionnaire send not recorded in the ledger either",
+        );
+      }
       return [
         "The intake questionnaire link was emailed to the client automatically.",
         `Recording the send failed (${err.status || "no status"}): set OnboardingSent to Yes on the item by hand, or the questionnaire could be sent again.`,

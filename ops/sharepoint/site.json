@@ -184,7 +184,7 @@
         {
           "title": "Questionnaire to send",
           "fields": ["LinkTitle", "ConsultStart", "Email", "Modified"],
-          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Engaged (Accepted)</Value></Eq><Or><IsNull><FieldRef Name=\"OnboardingSent\" /></IsNull><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Engaged (Accepted)</Value></Eq><And><Or><IsNull><FieldRef Name=\"OnboardingSent\" /></IsNull><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">0</Value></Eq></Or><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></And></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
         },
         {
           "title": "Waiting on client",
