@@ -33,11 +33,13 @@ const SIGN_OFF_HTML =
   "Lehr Law &middot; Estate Planning &middot; San Francisco";
 
 // `action` is what the client did, such as "Requesting a consultation". Two sentences, each under the copy checklist's 25 words.
+// The "until" condition repeats the site's thank-you page; lead-ack.test.js
+// fails if they disagree.
 function noRelationshipNote(action) {
   return [
     `${action} does not create an attorney-client relationship.`,
     `Please refrain from sharing confidential details (finances, beneficiaries,`,
-    `health information) until Michael requests them.`,
+    `health information) until Michael has agreed to represent you.`,
   ];
 }
 
