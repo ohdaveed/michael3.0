@@ -12,7 +12,14 @@ import { useIntersectionObserver } from "./hooks.js";
       const el = document.getElementById(id);
       return el ? { link, el } : null;
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    // Page order. Services lists Probate second, so phones show it without
+    // scrolling the menu, though its section comes last.
+    .sort((a, b) =>
+      a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
+    );
 
   if (!targets.length) return;
 
@@ -29,15 +36,20 @@ import { useIntersectionObserver } from "./hooks.js";
     });
   }
 
+  // The observed area runs from mid-screen up past the top of the page, so a
+  // target stays "intersecting" once it has scrolled above mid-screen. The
+  // last such target is the current section; above the first there is none.
+  // This holds for instant jumps (Home, End) that skip sections, too.
+  const passed = new Set();
   useIntersectionObserver(
     targets.map((t) => t.el),
     (entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActive(entry.target.id);
-        }
+        if (entry.isIntersecting) passed.add(entry.target);
+        else passed.delete(entry.target);
       });
+      setActive(targets.filter((t) => passed.has(t.el)).pop()?.el.id);
     },
-    { rootMargin: "-45% 0px -50% 0px", threshold: 0 },
+    { rootMargin: "100000px 0px -50% 0px", threshold: 0 },
   );
 })();

@@ -53,6 +53,9 @@
   justify-content: center;
   flex-wrap: wrap;
 }
+.cta-banner .cta-actions + .no-relationship-note {
+  margin-top: 1.5rem;
+}
 /* Secondary "keep reading" links under the consultation buttons. They replace
    the separate .next-steps section on pages that also end in this banner,
    so the page closes with one call to action instead of two. */

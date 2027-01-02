@@ -38,11 +38,14 @@
 .needs-guide a:hover {
   color: var(--gold-text);
 }
-.needs-price {
+/* Two classes, so a price in a <p> isn't restyled by .doc-card p. */
+.doc-card .needs-price {
   font-family: var(--serif);
   font-size: 1.15rem;
+  font-weight: 400;
   color: var(--gold-text);
   line-height: 1.5;
+  text-wrap: balance;
   margin-top: 1.25rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--gold-a12);

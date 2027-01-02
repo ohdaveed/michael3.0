@@ -43,6 +43,8 @@ const INCLUDE_PATTERN = /<!--\s*#include:([^\s?]+)(?:\?([^\s]*))?\s*-->/g;
 // query param. Must be applied to partials BEFORE the unmatched-token
 // cleanup below, or a token such as `{{REPLY_TIME}}` would be silently stripped to "".
 const GLOBAL_TOKENS = {
+  // The footer copyright year, as of the build.
+  CURRENT_YEAR: String(new Date().getFullYear()),
   REPLY_TIME,
   CONSULT_MINUTES: String(CONSULT_MINUTES),
   MEETING_OPTIONS,
