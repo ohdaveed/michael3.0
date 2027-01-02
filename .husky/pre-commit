@@ -1,6 +1,5 @@
 #!/bin/sh
-for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
-                 "$HOME/.local/share/fnm/aliases/default/bin"; do
+for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin"; do
   [ -d "$_hook_dir" ] || continue
   case ":$PATH:" in
     *":$_hook_dir:"*) ;;
@@ -8,6 +7,8 @@ for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
   esac
 done
 unset _hook_dir
+# Fallback only: the fnm default may not be the version in .node-version.
+command -v node >/dev/null 2>&1 || PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
 export PATH
 
 npx lint-staged

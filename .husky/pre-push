@@ -1,8 +1,7 @@
 #!/bin/sh
 set -e
 
-for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
-                 "$HOME/.local/share/fnm/aliases/default/bin"; do
+for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin"; do
   [ -d "$_hook_dir" ] || continue
   case ":$PATH:" in
     *":$_hook_dir:"*) ;;
@@ -10,6 +9,8 @@ for _hook_dir in "$HOME/.local/bin" "$HOME/.bun/bin" \
   esac
 done
 unset _hook_dir
+# Fallback only: the fnm default may not be the version in .node-version.
+command -v node >/dev/null 2>&1 || PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
 export PATH
 
 stdin_file=$(mktemp)
@@ -20,7 +21,10 @@ if [ "${GGSHIELD:-}" != "0" ] && command -v ggshield >/dev/null 2>&1; then
   ggshield secret scan pre-push --no-fail-on-server-error "$@" < "$stdin_file"
 fi
 
-npm run check && npm run build && node scripts/verify-dist.mjs --dir dist
+# Separate lines: `set -e` ignores a failure inside an && chain.
+npm run check
+npm run build
+node scripts/verify-dist.mjs --dir dist
 
 if ! cmp -s public/js/product-contract.json webhook-server/product-contract.json; then
   echo "pre-push: public/js/product-contract.json and webhook-server/product-contract.json differ" >&2
