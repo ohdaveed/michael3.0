@@ -273,13 +273,17 @@ test("an engaged client who has not returned the questionnaire needs follow-up a
       engaged("late"),
       engaged("recent", { OnboardingSentAt: "2026-12-05T18:00:00.000Z" }),
       engaged("returned", { IntakeReceived: true }),
+      engaged("by-hand", {
+        OnboardingSentAt: null,
+        StageChangedAt: "2026-11-29T18:00:00.000Z",
+      }),
       engaged("unsent", { OnboardingSent: false, OnboardingSentAt: null }),
     ],
     now,
   });
   assert.deepEqual(
     summary.stalled.waitingOnIntake.map((i) => i.itemId),
-    ["late"],
+    ["late", "by-hand"],
   );
   const { text } = buildDigestEmail({ summary, now });
   assert.match(text, /Questionnaire sent 9 days ago — not returned/);

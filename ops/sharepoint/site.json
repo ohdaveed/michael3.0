@@ -184,7 +184,7 @@
         {
           "title": "Questionnaire to send",
           "fields": ["LinkTitle", "ConsultStart", "Email", "Modified"],
-          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><Or><IsNull><FieldRef Name=\"OnboardingSent\" /></IsNull><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
+          "query": "<Where><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Engaged (Accepted)</Value></Eq><Or><IsNull><FieldRef Name=\"OnboardingSent\" /></IsNull><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
         },
         {
           "title": "Waiting on client",
@@ -196,7 +196,7 @@
             "Modified",
             "Email"
           ],
-          "query": "<Where><Or><Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Booking Link Sent</Value></Eq><Leq><FieldRef Name=\"BookingLinkSentAt\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-7\" /></Value></Leq></And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Cancelled</Value></Eq></Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Held</Value></Eq><And><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">1</Value></Eq><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></And></Or></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
+          "query": "<Where><Or><Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Booking Link Sent</Value></Eq><Leq><FieldRef Name=\"BookingLinkSentAt\" /><Value Type=\"DateTime\"><Today OffsetDays=\"-7\" /></Value></Leq></And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Consult Cancelled</Value></Eq></Or><And><Eq><FieldRef Name=\"Stage\" /><Value Type=\"Choice\">Engaged (Accepted)</Value></Eq><And><Eq><FieldRef Name=\"OnboardingSent\" /><Value Type=\"Boolean\">1</Value></Eq><Or><IsNull><FieldRef Name=\"IntakeReceived\" /></IsNull><Eq><FieldRef Name=\"IntakeReceived\" /><Value Type=\"Boolean\">0</Value></Eq></Or></And></And></Or></Where><OrderBy><FieldRef Name=\"Modified\" Ascending=\"TRUE\" /></OrderBy>"
         },
         {
           "title": "Active matters",
@@ -320,11 +320,11 @@
           },
           {
             "view": "Consults to mark as held",
-            "note": "consults whose date has passed; setting one to Consult Held emails the client the questionnaire"
+            "note": "consults whose date has passed; set each to Consult Held"
           },
           {
             "view": "Questionnaire to send",
-            "note": "rows at Consult Held where the questionnaire has not gone out; send it, then set OnboardingSent to Yes"
+            "note": "rows at Engaged (Accepted) where the questionnaire has not gone out; send it, then set OnboardingSent to Yes"
           },
           {
             "view": "Waiting on client",
@@ -404,7 +404,7 @@
               "heading": "Client Matter Hub",
               "text": [
                 "Each link opens a view of the Client Pipeline list. Work from the top down: new requests first, then consultations, then matters already under way.",
-                "One stage change emails a client: setting a row to Consult Held sends the intake questionnaire straight away. Every other stage change only updates the list."
+                "One stage change emails a client: setting a row to Engaged (Accepted), once the fee agreement is signed, sends the intake questionnaire straight away. Every other stage change only updates the list."
               ]
             }
           ]
@@ -470,7 +470,7 @@
                 {
                   "list": "Client Pipeline",
                   "view": "Questionnaire to send",
-                  "note": "Consult Held rows where the questionnaire has not gone out"
+                  "note": "Engaged (Accepted) rows where the questionnaire has not gone out"
                 }
               ]
             },
@@ -498,7 +498,7 @@
               "eyebrow": "Matter progress",
               "heading": "Matters under way",
               "text": [
-                "From Intake Under Review onward you move each row yourself. Fee Agreement Draft emails you a draft fee agreement to review; nothing goes to the client."
+                "From Consult Held onward you move each row yourself. Fee Agreement Draft emails you a draft fee agreement to review; nothing goes to the client."
               ],
               "links": [
                 {

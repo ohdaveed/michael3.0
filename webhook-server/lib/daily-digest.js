@@ -211,7 +211,8 @@ function normalizePipelineItem(item) {
     stageChangedAt: f.StageChangedAt || null,
     questionnaireSentAt:
       f.OnboardingSent === true && f.IntakeReceived !== true
-        ? f.OnboardingSentAt || null
+        ? // A send Michael recorded by hand has no date of its own.
+          f.OnboardingSentAt || f.StageChangedAt || null
         : null,
     notes: f.Notes || "",
     webUrl: safeHttpsUrl(item.webUrl),
