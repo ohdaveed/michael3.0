@@ -169,7 +169,15 @@ syncs SharePoint, emails Michael and relays the lead to the Clio Grow Lead
 Inbox — no email parsing. Hidden fields `form_source=lehr-law-contact`,
 `contract_version=3`, and `page` come from the embed URL's query string;
 the server rejects a payload whose `form_source` is missing or
-unrecognized. When a `services.html` practice-card link adds
+unrecognized. The form's custom CSS (Jotform builder → CSS) hides those
+fields (`.jotform-form li.form-line.always-hidden { display: none !important; }`)
+and pads the embedded form
+(`html.isEmbeded .form-all { padding-bottom: 72px !important; }`), because
+Jotform's fixed banner otherwise covers the submit button on phones; keep both
+rules when changing the theme. Don't add that room in `js/jotform-embed.js`:
+Jotform reports at least the frame's current height, so the frame would grow
+on every message. For the same reason the iframe's `height` in `contact.html`
+is a floor: keep it near the form's desktop height. When a `services.html` practice-card link adds
 `?service=<product_code>` to the _page's own_ URL, `js/jotform-embed.js`
 translates the code to its label via the contract table and passes it to
 the form's `services` field, so the field arrives pre-selected (Jotform
